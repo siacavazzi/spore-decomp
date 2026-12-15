@@ -6,7 +6,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_library(spore_resource
   src/resource/DBPF.cpp
   src/resource/RefPack.cpp
-  src/resource/Hash.cpp)
+  src/resource/Hash.cpp
+  src/resource/PackageStack.cpp
+  src/resource/PropertyList.cpp
+  src/resource/PropertyResolver.cpp
+  src/resource/PropertyDatabase.cpp)
 target_include_directories(spore_resource PUBLIC src)
 if(MSVC)
   target_compile_options(spore_resource PRIVATE /W4)
@@ -17,10 +21,20 @@ endif()
 add_executable(dbpf_tool tools/dbpf_tool.cpp)
 target_link_libraries(dbpf_tool PRIVATE spore_resource)
 
+# .prop decoding coverage audit (from MetaSerpent's fork).
+add_executable(spore_prop_audit tools/prop_audit.cpp)
+target_link_libraries(spore_prop_audit PRIVATE spore_resource)
+
 enable_testing()
 add_executable(resource_tests tests/resource_tests.cpp)
 target_link_libraries(resource_tests PRIVATE spore_resource)
 add_test(NAME resource_unit COMMAND resource_tests)
+# Package overlay stack and .prop property layer (from MetaSerpent's fork); synthetic fixtures only.
+foreach(t package_stack property_list property_resolver property_database property_fuzz)
+  add_executable(${t}_tests tests/${t}_tests.cpp)
+  target_link_libraries(${t}_tests PRIVATE spore_resource)
+  add_test(NAME resource_${t} COMMAND ${t}_tests)
+endforeach()
 # Corpus tests need the user's own game data; point SPORE_DATA at Spore/Data.
 if(DEFINED ENV{SPORE_DATA})
   add_test(NAME resource_corpus COMMAND resource_tests --corpus $ENV{SPORE_DATA})
