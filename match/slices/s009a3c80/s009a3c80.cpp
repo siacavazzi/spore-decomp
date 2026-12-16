@@ -651,11 +651,24 @@ nSPCreatureAnim::InsertRetB nSPCreatureAnim::AnimTree::FUN_009a3da0(
 }
 
 // Erase up to `limit` entries whose key owner equals `key` (first tree key field).
+namespace nSPCreatureAnim {
+static __forceinline AnimNodeB* EraseB_9a3f50(AnimTree* tree, AnimNodeB* node)
+{
+    tree->mnSize -= 1;
+    AnimNodeB* next = (AnimNodeB*)FUN_00921580(node);
+    FUN_00921880(node, (AnimNode*)&tree->mAnchor);
+    if (node->mpValue != 0)
+        ((animation_bind_record*)node->mpValue)->Release();
+    if (node->mpOwner != 0)
+        ((creature_static_data*)node->mpOwner)->Release();
+    operator_delete(node);
+    return next;
+}
+}  // namespace nSPCreatureAnim
+
 // @ 0x009a3f50
 unsigned nSPCreatureAnim::FUN_009a3f50(int key, unsigned limit)
 {
-    unsigned savedEcx;
-    __asm { mov savedEcx, ecx }
     unsigned count = 0;
     if (key != 0) {
         if (g_animCacheMgr != 0)
@@ -665,41 +678,39 @@ unsigned nSPCreatureAnim::FUN_009a3f50(int key, unsigned limit)
             AnimNodeB* node = (AnimNodeB*)head->mpNodeLeft;
             while (node != head) {
                 if (node->mpOwner == (void*)key) {
-                    g_animTreeB->mnSize -= 1;
-                    AnimNodeB* next = (AnimNodeB*)FUN_00921580(node);
-                    FUN_00921880(node, (AnimNode*)head);
-                    if (node->mpValue != 0)
-                        ((animation_bind_record*)node->mpValue)->Release();
-                    if (node->mpOwner != 0)
-                        ((creature_static_data*)node->mpOwner)->Release();
-                    operator_delete(node);
-                    count += 1;
-                    if (count == limit)
+                    node = EraseB_9a3f50(g_animTreeB, node);
+                    if (++count == limit)
                         break;
-                    node = next;
                 } else {
                     node = (AnimNodeB*)FUN_00921580(node);
                 }
             }
         }
     }
-    __asm { mov ecx, savedEcx }
     return count;
 }
 
 // Erase up to `limit` cached entries belonging to `data`: first the (owner,id) tree
 // entries whose id matches, then the hash-keyed tree entries whose animation data
 // pointer matches (adjusting the global byte counter).
+namespace nSPCreatureAnim {
+static __forceinline AnimNodeA* EraseA_9a4020(AnimTree* tree, AnimNodeA* node)
+{
+    tree->mnSize -= 1;
+    AnimNodeA* next = (AnimNodeA*)FUN_00921580((AnimNode*)node);
+    FUN_00921880((AnimNode*)node, (AnimNode*)&tree->mAnchor);
+    if (node->mpValue != 0)
+        ((animation_static_data*)node->mpValue)->Release();
+    operator_delete(node);
+    return next;
+}
+}  // namespace nSPCreatureAnim
+
 // @ 0x009a4020
 unsigned nSPCreatureAnim::FUN_009a4020(int data, unsigned limit)
 {
-    unsigned savedEcx;
-    __asm { mov savedEcx, ecx }
     unsigned count = 0;
-    if (data == 0) {
-        __asm { mov ecx, savedEcx }
-        return 0;
-    }
+    if (data != 0) {
     if (g_animCacheMgr != 0)
         count = g_animCacheMgr->FUN_009ab540((void*)data, limit);
 
@@ -708,18 +719,9 @@ unsigned nSPCreatureAnim::FUN_009a4020(int data, unsigned limit)
         AnimNodeB* node = (AnimNodeB*)head->mpNodeLeft;
         while (node != head) {
             if ((node->mId == ((creature_static_data*)data)->mAnimId) && (node->mpValue != 0)) {
-                g_animTreeB->mnSize -= 1;
-                AnimNodeB* next = (AnimNodeB*)FUN_00921580(node);
-                FUN_00921880(node, (AnimNode*)head);
-                if (node->mpValue != 0)
-                    ((animation_bind_record*)node->mpValue)->Release();
-                if (node->mpOwner != 0)
-                    ((creature_static_data*)node->mpOwner)->Release();
-                operator_delete(node);
-                count += 1;
-                if (count == limit)
+                node = EraseB_9a3f50(g_animTreeB, node);
+                if (++count == limit)
                     break;
-                node = next;
             } else {
                 node = (AnimNodeB*)FUN_00921580(node);
             }
@@ -732,22 +734,15 @@ unsigned nSPCreatureAnim::FUN_009a4020(int data, unsigned limit)
         while (node != head) {
             if (node->mpValue == (void*)data) {
                 g_animByteCount -= ((creature_static_data*)data)->mByteSize;
-                g_animTreeA->mnSize -= 1;
-                AnimNodeA* next = (AnimNodeA*)FUN_00921580((AnimNode*)node);
-                FUN_00921880((AnimNode*)node, (AnimNode*)head);
-                if (node->mpValue != 0)
-                    ((animation_static_data*)node->mpValue)->Release();
-                operator_delete(node);
-                count += 1;
-                if (count == limit)
+                node = EraseA_9a4020(g_animTreeA, node);
+                if (++count == limit)
                     break;
-                node = next;
             } else {
                 node = (AnimNodeA*)FUN_00921580((AnimNode*)node);
             }
         }
     }
-    __asm { mov ecx, savedEcx }
+    }
     return count;
 }
 
