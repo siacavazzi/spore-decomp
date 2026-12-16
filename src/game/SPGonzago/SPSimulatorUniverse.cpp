@@ -1333,6 +1333,48 @@ void PromoteHeap(cGameNounOwner** pArray, int topIndex, int nHole, cGameNounOwne
         pValue->Release();
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_100f130 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_100f130 {
+    Obj_100f130* mpObject;
+    Ref_100f130(const Ref_100f130& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_100f130() { if (mpObject) mpObject->Release(); }
+    Ref_100f130& operator=(const Ref_100f130& x) { return operator=(x.mpObject); }
+    Ref_100f130& operator=(Obj_100f130* pObject) {
+        if (pObject != mpObject) {
+            Obj_100f130* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_100f130*() const { return mpObject; }
+};
+struct V3_100f130 {
+    float x, y, z;
+    V3_100f130(const V3_100f130& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_100f130 {
+    V3_100f130 mP;
+    bool operator()(Obj_100f130* a, Obj_100f130* b) const;   // 0x0100dc20
+};
+// @ 0x0100f130
+void PromoteHeap_100f130(Ref_100f130* first, int topPosition, int position, Ref_100f130 value, Cmp_100f130 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1; (position > topPosition) && compare(*(first + parentPosition), value); parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
+}
+
 // @ 0x0100f1e0
 float PirateRaidEvent::GetEventFrequency(unsigned __int64 deltaMs)
 {
