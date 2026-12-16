@@ -733,34 +733,49 @@ void cJobManager::PreShutdown()
     while (((bool (__thiscall*)(cJobManager*, cJobThread*, int, int))(*(void***)this)[7])(this, mpSyncThread, 0, 1)) {}
 }
 
+// matching delete for the named operator new, so the placement ctor below gets its own unwind state
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+
+static inline void PopFront_68fda0(intrusive_list_node* pAnchor) {
+    intrusive_list_node* const pNode = pAnchor->mpNext;
+    pAnchor->mpNext->mpNext->mpPrev = pAnchor;
+    pAnchor->mpNext = pAnchor->mpNext->mpNext;
+    if (pNode != pAnchor)
+        pNode->mpNext = pNode->mpPrev = 0;
+}
+static inline void ResetExtra_68fda0(JdRefObjView** pp) {
+    if (*pp != 0) {
+        JdRefObjView* const pTemp = *pp;
+        *pp = 0;
+        if (pTemp)
+            pTemp->Release();
+    }
+}
+struct JobListLock {
+    Mutex* mpMutex;
+    JobListLock(Mutex& m) : mpMutex(&m) { mpMutex->Lock(g_MutexFlags); }
+    ~JobListLock() { mpMutex->Unlock(); }
+};
+
 // @ 0x0068fda0
 bool cJobManagerExt::GetFreeJob(cJob** ppOut)
 {
-    mMutex.Lock(g_MutexFlags);
+    JobListLock lock(mMutex);
     cJobData* pJob;
     intrusive_list_node* pFree = &mJobs[SP::kJobStatusFree].mAnchor;
     if (!IsListEmpty(pFree)) {
-        intrusive_list_node* pNode = pFree->mpNext;
-        pNode->mpNext->mpPrev = pFree;
-        pFree->mpNext = pNode->mpNext;
-        pNode->mpPrev = 0;
-        pNode->mpNext = 0;
-        pJob = static_cast<cJobData*>(pNode);
+        pJob = static_cast<cJobData*>(pFree->mpNext);
+        PopFront_68fda0(pFree);
     } else {
-        void* pMem = operator new[](sizeof(cJobData), "App/cJobManager/cJob", 0, 0, 0, 0);
-        pJob = pMem ? new (pMem) cJobData : 0;
+        pJob = new ("App/cJobManager/cJob", 0, 0, 0, 0) cJobData;
     }
-    cJob* pOut = 0;
+    cJob* pOut;
     if (pJob != 0) {
         pOut = pJob;
         pOut->AddRef();
         pOut->mpCallback = 0;
-        pOut->mpCallbackData = 0;
-        if (pJob->mpExtraObject.mpObject) {
-            IUnknown32* pExtra = pJob->mpExtraObject.mpObject;
-            pJob->mpExtraObject.mpObject = 0;
-            pExtra->Release();
-        }
+        pJob->mpCallbackData = 0;
+        ResetExtra_68fda0((JdRefObjView**)&pJob->mpExtraObject.mpObject);
         pJob->mpDebugName = 0;
         pJob->mPriority = 0;
         pJob->mRealPriority = 0;
@@ -770,11 +785,10 @@ bool cJobManagerExt::GetFreeJob(cJob** ppOut)
         pJob->mpManager = this;
         pJob->mbSynchronousWait = false;
         AppendTail(&mJobs[SP::kJobStatusSuspended].mAnchor, static_cast<intrusive_list_node*>(pJob));
-    }
+    } else
+        pOut = 0;
     *ppOut = pOut;
-    bool ok = (pJob != 0);
-    mMutex.Unlock();
-    return ok;
+    return pJob != 0;
 }
 
 // @ 0x0068fed0
