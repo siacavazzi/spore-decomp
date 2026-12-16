@@ -1983,6 +1983,7 @@ struct VecE8 {
     int    mAlloc;      // +0x0c
     Elem8* mpInline;    // +0x10
     void DoInsertValuesE8(Elem8* position, unsigned int n, Elem8 const& value);
+    void DoFree(Elem8* p, unsigned int n);
 };
 struct VecE34 {
     Elem34_s004c_e310* mpBegin;      // +0x00
@@ -2941,65 +2942,95 @@ void VectorPtr::DoInsertValues(VecT* position, unsigned int n, const VecT& value
 }
 }  // namespace vp_e770
 
+// eastl's DoInsertValues helpers for the 8-byte element, as retail's /Od body inlines them
+namespace e8_4cef00 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct false_type_ { false_type_() {} };
+struct has_trivial_relocate_ : false_type_ { has_trivial_relocate_() {} };
+struct GenericIterator {   // eastl::generic_iterator<Elem8*>
+    Elem8* mIterator;
+    explicit GenericIterator(Elem8* const& x) : mIterator(x) {}
+};
+GenericIterator UninitCopyImpl(GenericIterator first, GenericIterator last, GenericIterator result, false_type_);  // 0x00541450
+void UninitFillNImpl(GenericIterator first, unsigned int n, const Elem8& value, false_type_);                     // 0x0052c8f0
+Elem8* UninitCopyPtrA(Elem8* first, Elem8* last, Elem8* result);                                               // 0x004d0960
+Elem8* UninitCopyPtrB(Elem8* first, Elem8* last, Elem8* result);                                               // 0x004554f0
+inline void uninitialized_copy(Elem8* first, Elem8* last, Elem8* result)
+{
+    const GenericIterator i(UninitCopyImpl(GenericIterator(first), GenericIterator(last), GenericIterator(result), has_trivial_relocate_()));
+}
+inline void uninitialized_fill_n_ptr(Elem8* first, unsigned int n, const Elem8& value)
+{
+    UninitFillNImpl(GenericIterator(first), n, value, has_trivial_relocate_());
+}
+struct copy_backward_impl {
+    static Elem8* do_copy(Elem8* first, Elem8* last, Elem8* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+inline void CopyBackward(Elem8* first, Elem8* last, Elem8* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy(first, last, dest);
+}
+inline void fill(Elem8* first, Elem8* last, const Elem8& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+inline void FreeBlock(void* p, unsigned int)
+{
+    void* pBlock = p;
+    operator delete[](pBlock);
+}
+}  // namespace e8_4cef00
+inline void VecE8::DoFree(Elem8* p, unsigned int n)
+{
+    if (p && ((unsigned int*)p)[-1])
+        e8_4cef00::FreeBlock(p, n * sizeof(Elem8));
+}
+
 // @ 0x004cef00
 void VecE8::DoInsertValuesE8(Elem8* position, unsigned int n, Elem8 const& value)
 {
-    if (((unsigned int)(mpCapacity - mpEnd)) < n) {
-        unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
-        unsigned int nNewSize = (nPrevSize == 0) ? 1u : (nPrevSize << 1);
-        unsigned int nWant = (nPrevSize + n < nNewSize) ? nNewSize : (nPrevSize + n);
-
-        Elem8* pNewData;
-        if (nWant == 0)
-            pNewData = 0;
-        else
-            pNewData = (Elem8*)EASTL_Allocate(&mAlloc, nWant << 3, 4, 0);
-
-        Elem8* p = (Elem8*)DoFreeNodes(mpBegin, position, pNewData);
-        Elem8FillN(p, n, (void*)&value, 0);
-        Elem8* pNewEnd = (Elem8*)DoFreeNodes(position, mpEnd, &p[n]);
-
-        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            operator delete[](mpBegin);
-
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + nWant;
-        return;
-    }
-
-    if (n == 0)
-        return;
-
-    Elem8 tmp;
-    tmp.a = value.a;
-    tmp.b = value.b;
-
-    unsigned int tail = (unsigned int)(mpEnd - position);
-    Elem8* end = mpEnd;
-
-    if (n < tail) {
-        int holder;
-        MoveTail8(&holder, end - n, end, end, 0);
-        mpEnd = end + n;
-        Elem8* d = end;
-        Elem8* s = end - n;
-        while (s != position) {
-            *--d = *--s;
-        }
-        for (Elem8* it = position; it != position + n; ++it) {
-            it->a = tmp.a;
-            it->b = tmp.b;
+    if (n <= (unsigned int)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const Elem8 temp = value;
+            const unsigned int nExtra = (unsigned int)(mpEnd - position);
+            Elem8* const pEnd = mpEnd;
+            if (n < nExtra) {
+                e8_4cef00::uninitialized_copy(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                e8_4cef00::CopyBackward(position, pEnd - n, pEnd);
+                e8_4cef00::fill(position, position + n, temp);
+            } else {
+                e8_4cef00::uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                e8_4cef00::UninitCopyPtrA(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                e8_4cef00::ScratchSlots<11>();
+                e8_4cef00::fill(position, pEnd, temp);
+            }
         }
     } else {
-        Elem8FillN(mpEnd, n - tail, &tmp, 0);
-        mpEnd = mpEnd + (n - tail);
-        MovePtr8(position, end, mpEnd);
-        mpEnd = mpEnd + tail;
-        for (Elem8* it = position; it != end; ++it) {
-            it->a = tmp.a;
-            it->b = tmp.b;
-        }
+        const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        const unsigned int nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+        Elem8* const pNewData = nNewSize ? (Elem8*)EASTL_Allocate(&mAlloc, nNewSize * sizeof(Elem8), 4, 0) : 0;
+        Elem8* pNewEnd = e8_4cef00::UninitCopyPtrB(mpBegin, position, pNewData);
+        e8_4cef00::ScratchSlots<8>();
+        e8_4cef00::uninitialized_fill_n_ptr(pNewEnd, n, value);
+        pNewEnd = e8_4cef00::UninitCopyPtrB(position, mpEnd, pNewEnd + n);
+        e8_4cef00::ScratchSlots<8>();
+        DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
 
