@@ -2,6 +2,6 @@
 0107ea10 113 havok-equivalent
 0107eb20 117 havok-equivalent [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#7 memory]
 0107ec20 103 havok-equivalent
-0107ed00 88 havok-equivalent ; W2c: other: retail's inlined removeReference keeps &m_referenceCount in eax (add eax,6; dec word [eax]) and copies this to ecx; reference, pointer, helper and volatile forms all fold to dec word [ecx+6]
+0107ed00 88 havok-equivalent
 0107edb0 40 havok-equivalent
 0107f0c0 341 havok-equivalent
