@@ -1799,26 +1799,21 @@ void MeshBuilder::addColors(int index, int n, const Vec4_s0071_6110* c)
 // @ 0x00716ad0
 void MeshBuilder::uniqueAdd(int key)
 {
+    EAVec<Vec8_s0071_6110>& v = vF8;
     n158 = -1;
-    int n = (int)(vF8.mpEnd - vF8.mpBegin);
-    int idx = 0;
-    if (n > 0) {
-        int* p = (int*)vF8.mpBegin;
-        do {
-            if (*p == key) {
-                n158 = idx;
-                break;
-            }
-            ++idx;
-            p += 2;
-        } while (idx < n);
+    int n = (int)(v.mpEnd - v.mpBegin);
+    for (int i = 0; i < n; i++) {
+        if (v.mpBegin[i].a == key) {
+            n158 = i;
+            break;
+        }
     }
     if (n158 < 0) {
-        n158 = (int)(vF8.mpEnd - vF8.mpBegin);
+        n158 = (int)(v.mpEnd - v.mpBegin);
         Vec8_s0071_6110 e;
         e.a = key;
         e.b = n14c;
-        vF8.push_back(e);
+        v.push_back(e);
     }
 }
 
