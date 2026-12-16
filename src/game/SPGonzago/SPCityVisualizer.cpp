@@ -6500,6 +6500,59 @@ CVec* __fastcall FUN_00d59750(CVec* self, void* edx, void* src)
     return self;
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_d597b0Body {
+    virtual void AddRef();
+    virtual void Release();
+    char mBody[0xbc];
+};
+// the positioned interface the comparator reads, at +0xc0
+struct Base_d597b0 {
+    virtual void b00();
+};
+struct Obj_d597b0 : Obj_d597b0Body, Base_d597b0 {
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_d597b0 {
+    Obj_d597b0* mpObject;
+    Ref_d597b0(const Ref_d597b0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_d597b0() { if (mpObject) mpObject->Release(); }
+    Ref_d597b0& operator=(const Ref_d597b0& x) { return operator=(x.mpObject); }
+    Ref_d597b0& operator=(Obj_d597b0* pObject) {
+        if (pObject != mpObject) {
+            Obj_d597b0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_d597b0*() const { return mpObject; }
+};
+struct V3_d597b0 {
+    float x, y, z;
+    V3_d597b0(const V3_d597b0& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_d597b0 {
+    V3_d597b0 mP;
+    bool operator()(Base_d597b0* a, Base_d597b0* b) const;   // 0x00000000
+};
+void AdjustHeap_d597b0(Ref_d597b0* first, int topPosition, int heapSize, int position, Ref_d597b0 value, Cmp_d597b0 compare); // 0x00d592e0 eastl::adjust_heap
+// @ 0x00d597b0
+void MakeHeap_d597b0(Ref_d597b0* first, Ref_d597b0* last, Cmp_d597b0 compare)
+{
+    // eastl::make_heap
+    const int heapSize = (int)(last - first);
+    if (heapSize >= 2) {
+        int parentPosition = ((heapSize - 2) >> 1) + 1;
+        do {
+            --parentPosition;
+            AdjustHeap_d597b0(first, parentPosition, heapSize, parentPosition, *(first + parentPosition), compare);
+        } while (parentPosition != 0);
+    }
+}
+
 // @ 0x00d598d0
 void* FUN_00d598d0(void* begin, void* end, void* out)
 {
