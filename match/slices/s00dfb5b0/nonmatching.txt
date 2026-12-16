@@ -1,5 +1,4 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast; diffs are chk.py best-symbol estimates)
-00dfb720  300  eastl::vector<0x38>::operator=: realloc/copy/uninit-copy path; cl register/order differs (known unsolvable from C++, cf. synth template eastl_vec_assign_trivial_div_stride)
 00dfb8e0   62  uninitialized_copy of 0x44-byte TypeD: the destination is the pointer at arg1 (`*out = dest`, advanced by 0x44 per element) as retail does; retail additionally keeps `first`/`last` in their argument slots (reloads `mov eax,[esp+0x14]` each iteration) while cl keeps them in ebp/esi  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast [equiv: replay clean; random runs UNSUPPORTED 18/400 valid (the original itself faults on the out/range pointers)]
 00dfb930   94  copy-assign range of TypeD: complete (cString=, two wstring assigns, tail dword); differs in inline assign shape
 00dfbc80  101  uninitialized_copy of 0x34-byte TypeB: complete; differs by delegating to the TypeB copy ctor rather than inlining it

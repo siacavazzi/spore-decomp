@@ -17838,28 +17838,51 @@ void* __fastcall FUN_00dfb5b0(int state_obj)
   return &result;
 }
 
+// eastl::vector<0x38-byte element> operator= as a view.
+struct GGAElem { char b[0x38]; };
+GGAElem* __cdecl GGACopy(const GGAElem* first, const GGAElem* last, GGAElem* dest);   // 0x00dfb210
+struct GGATag { GGATag() {} };
+template <class P> struct GGAIt {
+    P mIterator;
+    explicit GGAIt(P p) : mIterator(p) {}
+};
+GGAIt<GGAElem*> __cdecl GGAUninitCopy(GGAIt<const GGAElem*> first, GGAIt<const GGAElem*> last, GGAIt<GGAElem*> dest, GGATag);   // 0x00dfa3c0
+inline GGAElem* GGAUCP(const GGAElem* first, const GGAElem* last, GGAElem* result)
+{
+    const GGAIt<GGAElem*> i(GGAUninitCopy(GGAIt<const GGAElem*>(first), GGAIt<const GGAElem*>(last), GGAIt<GGAElem*>(result), GGATag()));
+    return i.mIterator;
+}
+struct GGAVec {
+    GGAElem* mpBegin;
+    GGAElem* mpEnd;
+    GGAElem* mpCapacity;
+    GGAElem* DoRealloc(unsigned n, const GGAElem* first, const GGAElem* last);   // 0x00dfb1b0
+    __forceinline GGAVec& operator=(const GGAVec& x)
+    {
+        if (&x != this) {
+            const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+            if (n > (unsigned)(mpCapacity - mpBegin)) {
+                GGAElem* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
+                if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+                mpBegin = pNewData;
+                mpCapacity = mpBegin + n;
+            } else if (n > (unsigned)(mpEnd - mpBegin)) {
+                GGACopy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+                GGAUCP(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            } else {
+                GGACopy(x.mpBegin, x.mpEnd, mpBegin);
+            }
+            mpEnd = mpBegin + n;
+        }
+        return *this;
+    }
+};
+
 // @ 0x00dfb720
 Vec38* Vec38::Assign(const Vec38& x)
 {
-  if (this != &x) {
-    uint32_t n = (uint32_t)((x.e - x.b) / 0x38);
-    if ((uint32_t)((c - b) / 0x38) < n) {
-      void* nb = Vec38_AllocCopy(this, (int)n, (void*)x.b, (void*)x.e);
-      if (b && *(int*)(b - 4) != 0) EA_Free((void*)b);
-      b = (uint32_t)nb;
-      c = (uint32_t)((char*)nb + n * 0x38);
-    } else {
-      uint32_t cur = (uint32_t)((e - b) / 0x38);
-      if (cur < n) {
-        Vec38_Copy((void*)x.b, (void*)(x.b + cur * 0x38), (void*)b);
-        VecInsertKey(this, (void*)(b + cur * 0x38), 0);
-      } else {
-        Vec38_Copy((void*)x.b, (void*)x.e, (void*)b);
-      }
-    }
-    e = b + n * 0x38;
-  }
-  return this;
+    *(GGAVec*)this = *(const GGAVec*)&x;
+    return this;
 }
 
 // @ 0x00dfb890
@@ -19190,72 +19213,103 @@ extern "C" void** UninitCopy238(void** dstp, int* first, int* last, int val) thr
     return dstp;
 }
 
+// eastl::vector<0x188-byte element> operator= as a view.
+struct GGBElem { char b[0x188]; };
+GGBElem* __cdecl GGBCopy(const GGBElem* first, const GGBElem* last, GGBElem* dest);   // 0x00dfd250
+struct GGBTag { GGBTag() {} };
+template <class P> struct GGBIt {
+    P mIterator;
+    explicit GGBIt(P p) : mIterator(p) {}
+};
+GGBIt<GGBElem*> __cdecl GGBUninitCopy(GGBIt<const GGBElem*> first, GGBIt<const GGBElem*> last, GGBIt<GGBElem*> dest, GGBTag);   // 0x00dfd4e0
+inline GGBElem* GGBUCP(const GGBElem* first, const GGBElem* last, GGBElem* result)
+{
+    const GGBIt<GGBElem*> i(GGBUninitCopy(GGBIt<const GGBElem*>(first), GGBIt<const GGBElem*>(last), GGBIt<GGBElem*>(result), GGBTag()));
+    return i.mIterator;
+}
+struct GGBVec {
+    GGBElem* mpBegin;
+    GGBElem* mpEnd;
+    GGBElem* mpCapacity;
+    GGBElem* DoRealloc(unsigned n, const GGBElem* first, const GGBElem* last);   // 0x00dfe9e0
+    void DoDestroyValues(GGBElem* first, GGBElem* last);   // 0x00dfc600
+    __forceinline GGBVec& operator=(const GGBVec& x)
+    {
+        if (&x != this) {
+            const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+            if (n > (unsigned)(mpCapacity - mpBegin)) {
+                GGBElem* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
+                DoDestroyValues(mpBegin, mpEnd);
+                if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+                mpBegin = pNewData;
+                mpCapacity = mpBegin + n;
+            } else if (n > (unsigned)(mpEnd - mpBegin)) {
+                GGBCopy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+                GGBUCP(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            } else {
+                GGBElem* const pNewEnd = GGBCopy(x.mpBegin, x.mpEnd, mpBegin);
+                DoDestroyValues(pNewEnd, mpEnd);
+            }
+            mpEnd = mpBegin + n;
+        }
+        return *this;
+    }
+};
+
 // @ 0x00dfeb00
 V188* V188::Assign(V188* other)
 {
-    if (other == this) {
-        return this;
-    }
-    char* pOtherBegin = other->mpBegin;
-    unsigned nOtherCount = (other->mpEnd - pOtherBegin) / 0x188;
-    char* pSelfBegin = mpBegin;
-    if ((unsigned)(mpCapacity - pSelfBegin) / 0x188 < nOtherCount) {
-        pSelfBegin = Alloc(nOtherCount, pOtherBegin, other->mpEnd);
-        Destroy(mpBegin, mpEnd);
-        char* p = mpBegin;
-        if (p != 0 && *(int*)(p - 4) != 0) {
-            EA_Free(p);
-        }
-        mpEnd = pSelfBegin + nOtherCount * 0x188;
-        mpBegin = pSelfBegin;
-        mpCapacity = pSelfBegin + nOtherCount * 0x188;
-        return this;
-    }
-    unsigned nHaveCount = (unsigned)(mpEnd - pSelfBegin) / 0x188;
-    if (nHaveCount < nOtherCount) {
-        FUN_00dfd250(pOtherBegin, pOtherBegin + nHaveCount * 0x188, pSelfBegin);
-        int* pOtherIt = (int*)other->mpEnd;
-        FUN_00dfd4e0(&pOtherIt, (void*)((mpEnd - mpBegin) / 0x188 * 0x188 + *pOtherIt),
-                     pOtherIt, mpEnd, pOtherIt);
-        mpEnd = mpBegin + nOtherCount * 0x188;
-        return this;
-    }
-    void* pCopyEnd = FUN_00dfd250(pOtherBegin, other->mpEnd, pSelfBegin);
-    Destroy(pCopyEnd, mpEnd);
-    mpEnd = mpBegin + nOtherCount * 0x188;
+    *(GGBVec*)this = *(const GGBVec*)other;
     return this;
 }
+
+// eastl::vector<0x4e0-byte element> operator= as a view.
+struct GGCElem { char b[0x4e0]; };
+GGCElem* __cdecl GGCCopy(const GGCElem* first, const GGCElem* last, GGCElem* dest);   // 0x00dfd2c0
+struct GGCTag { GGCTag() {} };
+template <class P> struct GGCIt {
+    P mIterator;
+    explicit GGCIt(P p) : mIterator(p) {}
+};
+GGCIt<GGCElem*> __cdecl GGCUninitCopy(GGCIt<const GGCElem*> first, GGCIt<const GGCElem*> last, GGCIt<GGCElem*> dest, GGCTag);   // 0x00dfd570
+inline GGCElem* GGCUCP(const GGCElem* first, const GGCElem* last, GGCElem* result)
+{
+    const GGCIt<GGCElem*> i(GGCUninitCopy(GGCIt<const GGCElem*>(first), GGCIt<const GGCElem*>(last), GGCIt<GGCElem*>(result), GGCTag()));
+    return i.mIterator;
+}
+struct GGCVec {
+    GGCElem* mpBegin;
+    GGCElem* mpEnd;
+    GGCElem* mpCapacity;
+    GGCElem* DoRealloc(unsigned n, const GGCElem* first, const GGCElem* last);   // 0x00dfea40
+    void DoDestroyValues(GGCElem* first, GGCElem* last);   // 0x00dfc660
+    __forceinline GGCVec& operator=(const GGCVec& x)
+    {
+        if (&x != this) {
+            const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+            if (n > (unsigned)(mpCapacity - mpBegin)) {
+                GGCElem* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
+                DoDestroyValues(mpBegin, mpEnd);
+                if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+                mpBegin = pNewData;
+                mpCapacity = mpBegin + n;
+            } else if (n > (unsigned)(mpEnd - mpBegin)) {
+                GGCCopy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+                GGCUCP(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            } else {
+                GGCElem* const pNewEnd = GGCCopy(x.mpBegin, x.mpEnd, mpBegin);
+                DoDestroyValues(pNewEnd, mpEnd);
+            }
+            mpEnd = mpBegin + n;
+        }
+        return *this;
+    }
+};
 
 // @ 0x00dfec50
 V4e0* V4e0::Assign(V4e0* other)
 {
-    if (other == this)
-        return this;
-    char* pOtherEnd = other->mpEnd;
-    char* pOtherBegin = other->mpBegin;
-    unsigned nOther = (pOtherEnd - pOtherBegin) / 0x4e0;
-    unsigned nCapacity = (mpCapacity - mpBegin) / 0x4e0;
-    if (nOther > nCapacity) {
-        char* pNew = Alloc(nOther, pOtherBegin, pOtherEnd);
-        Destroy(mpBegin, mpEnd);
-        char* p = mpBegin;
-        if (p != 0 && *(int*)(p - 4) != 0)
-            EA_Free(p);
-        mpBegin = pNew;
-        mpCapacity = pNew + nOther * 0x4e0;
-    } else {
-        unsigned nHave = (mpEnd - mpBegin) / 0x4e0;
-        if (nOther > nHave) {
-            FUN_00dfd2c0(pOtherBegin, pOtherBegin + nHave * 0x4e0, mpBegin);
-            V4e0* pOther = other;
-            unsigned nSelf = (mpEnd - mpBegin) / 0x4e0;
-            FUN_00dfd570(&pOther, pOtherBegin + nSelf * 0x4e0, pOtherEnd, mpEnd, other);
-        } else {
-            void* pCopyEnd = FUN_00dfd2c0(pOtherBegin, pOtherEnd, mpBegin);
-            Destroy(pCopyEnd, mpEnd);
-        }
-    }
-    mpEnd = mpBegin + nOther * 0x4e0;
+    *(GGCVec*)this = *(const GGCVec*)other;
     return this;
 }
 
@@ -19478,33 +19532,53 @@ V534* V534::Assign(V534* other)
     return this;
 }
 
+// eastl::vector<0x27e0-byte element> operator= as a view.
+struct GGDElem { char b[0x27e0]; };
+GGDElem* __cdecl GGDCopy(const GGDElem* first, const GGDElem* last, GGDElem* dest);   // 0x00dff2b0
+struct GGDTag { GGDTag() {} };
+template <class P> struct GGDIt {
+    P mIterator;
+    explicit GGDIt(P p) : mIterator(p) {}
+};
+GGDIt<GGDElem*> __cdecl GGDUninitCopy(GGDIt<const GGDElem*> first, GGDIt<const GGDElem*> last, GGDIt<GGDElem*> dest, GGDTag);   // 0x00dff4a0
+inline GGDElem* GGDUCP(const GGDElem* first, const GGDElem* last, GGDElem* result)
+{
+    const GGDIt<GGDElem*> i(GGDUninitCopy(GGDIt<const GGDElem*>(first), GGDIt<const GGDElem*>(last), GGDIt<GGDElem*>(result), GGDTag()));
+    return i.mIterator;
+}
+struct GGDVec {
+    GGDElem* mpBegin;
+    GGDElem* mpEnd;
+    GGDElem* mpCapacity;
+    GGDElem* DoRealloc(unsigned n, const GGDElem* first, const GGDElem* last);   // 0x00dff590
+    void DoDestroyValues(GGDElem* first, GGDElem* last);   // 0x00dfdf70
+    __forceinline GGDVec& operator=(const GGDVec& x)
+    {
+        if (&x != this) {
+            const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+            if (n > (unsigned)(mpCapacity - mpBegin)) {
+                GGDElem* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
+                DoDestroyValues(mpBegin, mpEnd);
+                if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+                mpBegin = pNewData;
+                mpCapacity = mpBegin + n;
+            } else if (n > (unsigned)(mpEnd - mpBegin)) {
+                GGDCopy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+                GGDUCP(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            } else {
+                GGDElem* const pNewEnd = GGDCopy(x.mpBegin, x.mpEnd, mpBegin);
+                DoDestroyValues(pNewEnd, mpEnd);
+            }
+            mpEnd = mpBegin + n;
+        }
+        return *this;
+    }
+};
+
 // @ 0x00dff790
 Vec27e0& Vec27e0::sub_dff790(const Vec27e0& x)
 {
-    if (&x != this) {
-        unsigned n = (unsigned)(((char*)x.end - (char*)x.begin) / 0x27e0);
-        if ((unsigned)(((char*)cap - (char*)begin) / 0x27e0) < n) {
-            void* p = sub_dff590(n, x.begin, x.end);
-            sub_dfdf70(begin, end);
-            if (begin != 0 && *(int*)((char*)begin - 4) != 0)
-                sub_f47380(begin);
-            begin = p;
-            end = (char*)p + n * 0x27e0;
-            cap = (char*)p + n * 0x27e0;
-            return *this;
-        }
-        unsigned cur = (unsigned)(((char*)end - (char*)begin) / 0x27e0);
-        if (cur < n) {
-            FUN_00dff2b0(x.begin, (char*)x.begin + cur * 0x27e0, begin);
-            void* slot = x.end;
-            FUN_00dff4a0(&slot, (char*)x.begin + cur * 0x27e0, x.end, end, x.end);
-            end = (char*)begin + n * 0x27e0;
-        } else {
-            void* dstEnd = FUN_00dff2b0(x.begin, x.end, begin);
-            sub_dfdf70(dstEnd, end);
-            end = (char*)begin + n * 0x27e0;
-        }
-    }
+    *(GGDVec*)this = *(const GGDVec*)&x;
     return *this;
 }
 
