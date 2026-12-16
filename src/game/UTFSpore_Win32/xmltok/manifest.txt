@@ -90,3 +90,14 @@
 ../src/game/UTFSpore_Win32/xmltok.cpp  ?XmlInitEncodingNS_x@@YAHHPBUencoding@@PBD1PAPBD222PAPBU1@PAH@Z  00917080  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmltok.cpp  ?XmlInitEncodingNS_x2@@YAHHPBUencoding@@PBD1PAPBD222PAPBU1@PAH@Z  00917240  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmltok.cpp  ?normal_cdataSectionTok@@YAHPBUencoding@@PBD1PAPBD@Z  0090d100  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/xmltok.cpp  ?normal_scanPi@@YAHPBUencoding@@PBD1PAPBD@Z  0090cdd0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/xmltok.cpp  ?normal_scanEndTag@@YAHPBUencoding@@PBD1PAPBD@Z  0090d320  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/xmltok.cpp  ?normal_scanHexCharRef@@YAHPBUencoding@@PBD1PAPBD@Z  0090d580  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/xmltok.cpp  ?normal_scanCharRef@@YAHPBUencoding@@PBD1PAPBD@Z  0090d5d0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/xmltok.cpp  ?normal_scanRef@@YAHPBUencoding@@PBD1PAPBD@Z  0090d630  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/xmltok.cpp  ?normal_scanAtts@@YAHPBUencoding@@PBD1PAPBD@Z  0090d830  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/xmltok.cpp  ?normal_scanLt@@YAHPBUencoding@@PBD1PAPBD@Z  0090dd30  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/xmltok.cpp  ?normal_contentTok@@YAHPBUencoding@@PBD1PAPBD@Z  0090e1f0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/xmltok.cpp  ?normal_scanPercent@@YAHPBUencoding@@PBD1PAPBD@Z  0090e490  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/xmltok.cpp  ?normal_scanPoundName@@YAHPBUencoding@@PBD1PAPBD@Z  0090e6a0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/xmltok.cpp  ?normal_scanLit@@YAHHPBUencoding@@PBD1PAPBD@Z  0090e890  /O2 /MD /Gy /TP /Isrc/game/include
