@@ -2042,39 +2042,78 @@ void Vec4::InsertN(uint32_t* pos, int n, uint32_t* value)
     (void)pos; (void)value;
 }
 
+// AutoRef element with its EASTL copy/assign (AddRef/Release through the RC vtable), used to
+// express vector<AutoRef>::DoInsertValue.
+struct ARERef {
+    RC* mp;
+    ARERef(const ARERef& o) : mp(o.mp) { if (mp) mp->AddRef(); }
+    ARERef& operator=(const ARERef& o)
+    {
+        RC* const pNew = o.mp;
+        RC* const pOld = mp;
+        if (pNew != pOld) {
+            if (pNew) pNew->AddRef();
+            mp = pNew;
+            if (pOld) pOld->Release();
+        }
+        return *this;
+    }
+};
+struct AREElem {
+    uint32_t m0;
+    uint32_t m4;
+    ARERef mRC;
+    uint32_t mPad;
+    AREElem(const AREElem& o) : m0(o.m0), m4(o.m4), mRC(o.mRC) {}
+    AREElem& operator=(const AREElem& o)
+    {
+        m0 = o.m0;
+        m4 = o.m4;
+        mRC = o.mRC;
+        return *this;
+    }
+};
+struct AREVec { AREElem* mpBegin; AREElem* mpEnd; AREElem* mpCapacity; };
+AREElem* AREUninitMove(AREElem* first, AREElem* last, AREElem* dest);    // 0x007cd9d0
+void AREDestroyMoved(AREElem* first, AREElem* last, AREElem* dest);          // 0x007cddf0
+void ARECopyBackward(AREElem* first, AREElem* last, AREElem* dest);          // 0x007cde80
+template <class V, class T>
+static __forceinline void AREDoInsertValue(V* self, T* position, const T& value)
+{
+    if (self->mpEnd != self->mpCapacity) {
+        const T* pValue = &value;
+        if (pValue >= position && pValue < self->mpEnd)
+            ++pValue;
+        ::new ((void*)self->mpEnd) T(*(self->mpEnd - 1));
+        ARECopyBackward(position, self->mpEnd - 1, self->mpEnd);
+        *position = *pValue;
+        ++self->mpEnd;
+    } else {
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), "App", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        T* const pBegin = self->mpBegin;
+        T* pNewEnd = AREUninitMove(pBegin, position, pNewData);
+        AREDestroyMoved(pBegin, position, pNewData);
+        T* const pMid = pNewEnd;
+        ::new ((void*)pMid) T(value);
+        pNewEnd = pMid + 1;
+        T* const pEnd = self->mpEnd;
+        T* const pEnd2 = AREUninitMove(position, pEnd, pNewEnd);
+        AREDestroyMoved(position, pEnd, pNewEnd);
+        if (self->mpBegin)
+            operator delete[](self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pEnd2;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x007c9dc0
 void AutoRefVecView::InsertOne(AutoRef* pos, AutoRef* value)
 {
-    AutoRef* end = mpEnd;
-    if (end != mpCap) {
-        if (pos <= value && value < end)
-            value++;
-        if (end) {
-            end->m0 = end[-1].m0;
-            end->m4 = end[-1].m4;
-            end->mRC = end[-1].mRC;
-            if (end->mRC)
-                end->mRC->AddRef();
-        }
-        VecCopyRange(pos, end - 1, end);
-        pos->m0 = value->m0;
-        pos->m4 = value->m4;
-        RC* s = value->mRC;
-        RC* d = pos->mRC;
-        if (s != d) {
-            if (s) s->AddRef();
-            pos->mRC = s;
-            if (d) d->Release();
-        }
-        mpEnd = end + 1;
-        return;
-    }
-    int count = (int)(end - mpBegin);
-    unsigned cap = count ? (unsigned)count * 2 : 1;
-    AutoRef* buf = cap ? (AutoRef*)operator new[](cap * 0x10, "App", 0, 0, 0, 0xd1) : 0;
-    (void)VecDoInsertValue();
-    (void)value;
-    mpBegin = buf;
+    AREDoInsertValue((AREVec*)this, (AREElem*)pos, *(const AREElem*)value);
 }
 
 
