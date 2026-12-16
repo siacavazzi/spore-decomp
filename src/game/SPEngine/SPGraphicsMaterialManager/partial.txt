@@ -9,3 +9,4 @@
 00710790 cMaterialManager::GetExternalReferences: hashtable scan + arena export walk abbreviated (inner 16-byte record block omitted)
 00710a50 cTextureManager::GetAllTextures: only the entry guard reconstructed; the 1.4 KB serialization body is omitted
 007129e0 eastl::hash_map<uint32_t,SP::cMaterialInternal>::operator[]: reconstruction lives in s00711de0_map.cpp (separate TU); find/insert helper roles guessed
+0070fb00  999   vector<AutoRefCount>::insert (b); in-place path omitted
