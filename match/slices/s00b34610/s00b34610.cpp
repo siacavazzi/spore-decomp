@@ -209,17 +209,19 @@ Float3* __stdcall FUN_00b34610(Float3* out, int flag)
     return out;
 }
 
+static inline const float& MinRef790(const float& a, const float& b) { return (b < a) ? b : a; }
+
 // @ 0x00b34790
-void __stdcall FUN_00b34790(Float3* out, int flag, float dx, float dy, float dz)
+Float3* __stdcall FUN_00b34790(Float3* out, int flag, Float3 delta)
 {
     void* app = SP_App();
     void* mgr = ((IUnk*)app)->v50();
     cViewer* viewer = (cViewer*)((IUnk*)mgr)->v1C();
     Float3 pos, dir;
     if (viewer->GetCameraRay(&pos, &dir)) {
-        pos.x = pos.x + dx;
-        pos.y = pos.y + dy;
-        pos.z = pos.z + dz;
+        pos.x = pos.x + delta.x;
+        pos.y = delta.y + pos.y;
+        pos.z = delta.z + pos.z;
         cPlanetModel* pm = (cPlanetModel*)SP_PlanetModel();
         Float3 tmp;
         pm->FUN_00b82060(&tmp, &pos, &dir);
@@ -229,19 +231,22 @@ void __stdcall FUN_00b34790(Float3* out, int flag, float dx, float dy, float dz)
             float dist = (float)sqrt(d2) * 0.99f;
             float w = ((cPlanetModel*)SP_PlanetModel())->FUN_00b7e4d0() * 0.8f;
             const float& m = (dist < w) ? dist : w;
+            float mv = m;
             Float3 hit;
-            tmp = *SegmentPhysics(&hit, &g_kvec, m, &pos, &dir);
+            tmp = *SegmentPhysics(&hit, &g_kvec, mv, &pos, &dir);
             if (tmp.x != g_kvec.x || tmp.y != g_kvec.y || tmp.z != g_kvec.z) {
                 tmp = *pm->SnapB(&hit, &tmp, 0);
             }
         }
-        *out = tmp;
-        return;
+        out->x = tmp.x;
+        out->y = tmp.y;
+        out->z = tmp.z;
+        return out;
     } else {
         out->x = g_kvec.x;
         out->y = g_kvec.y;
         out->z = g_kvec.z;
-        return;
+        return out;
     }
 }
 

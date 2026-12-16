@@ -3810,41 +3810,43 @@ void CStub::FUN_00c9f750(char on)
     *((char*)this + 0x6c) = on;
 }
 
+// the vehicle's stimuli list, re-read through +0xaf0 at every use
+static inline Stimuli* StimuliOf_c9f7c0(void* self) { return (Stimuli*)((char*)*(void**)((char*)self + 0xaf0) + 8); }
+
+static inline void SetC_c9f7c0(Stimulus* r, int v) { if (r != 0) *(int*)((char*)r + 0xc) = v; }
+
+struct Slot_c9f7c0 { char pad[0x10]; int kind; int Kind() const { return kind; } };
+
 // @ 0x00c9f7c0
 void CStub::FUN_00c9f7c0()
 {
-    int p = *(int*)((char*)this + 0xb68);
-    if (p == *(int*)((char*)this + 0xb6c))
+    Slot_c9f7c0* p = *(Slot_c9f7c0**)((char*)this + 0xb68);
+    if (p == *(Slot_c9f7c0**)((char*)this + 0xb6c))
         return;
-    int kind = *(int*)(p + 0x10);
-    Stimuli* eff = (Stimuli*)((char*)*(void**)((char*)this + 0xaf0) + 8);
-    eff->Add(1, 0, kStimulusMaxDuration, 0);
+    int kind = p->Kind();
+    StimuliOf_c9f7c0(this)->Add(1, 0, kStimulusMaxDuration, 0);
     switch (kind) {
-    case 1: eff->Add(2, 0, kStimulusMaxDuration, 0); return;
-    case 2: eff->Add(4, 0, kStimulusMaxDuration, 0); return;
-    case 3: eff->Add(0x10, 0, kStimulusMaxDuration, 0); return;
-    case 4: eff->Add(0x20, 0, kStimulusMaxDuration, 0); return;
-    case 5: eff->Add(0x40, 0, kStimulusMaxDuration, 0); return;
-    case 6: eff->Add(0x80, 0, kStimulusMaxDuration, 0); return;
-    case 7: eff->Add(0x100, 0, kStimulusMaxDuration, 0); return;
-    case 8: eff->Add(0x200, 0, kStimulusMaxDuration, 0); return;
-    case 9: eff->Add(0x400, 0, kStimulusMaxDuration, 0); return;
+    case 1: StimuliOf_c9f7c0(this)->Add(2, 0, kStimulusMaxDuration, 0); return;
+    case 2: StimuliOf_c9f7c0(this)->Add(4, 0, kStimulusMaxDuration, 0); return;
+    case 3: StimuliOf_c9f7c0(this)->Add(0x10, 0, kStimulusMaxDuration, 0); return;
+    case 4: StimuliOf_c9f7c0(this)->Add(0x20, 0, kStimulusMaxDuration, 0); return;
+    case 5: StimuliOf_c9f7c0(this)->Add(0x40, 0, kStimulusMaxDuration, 0); return;
+    case 7: StimuliOf_c9f7c0(this)->Add(0x100, 0, kStimulusMaxDuration, 0); return;
+    case 6: StimuliOf_c9f7c0(this)->Add(0x80, 0, kStimulusMaxDuration, 0); return;
+    case 8: StimuliOf_c9f7c0(this)->Add(0x200, 0, kStimulusMaxDuration, 0); return;
+    case 9: StimuliOf_c9f7c0(this)->Add(0x400, 0, kStimulusMaxDuration, 0); return;
     case 10: {
-        eff->Add(0x800, 0, kStimulusMaxDuration, 0);
-        Stimulus* r = eff->Add(0x800, 0, kStimulusMaxDuration, 0);
-        if (r != 0)
-            r->pad0c[0] = 0;
+        StimuliOf_c9f7c0(this)->Add(0x800, 0, kStimulusMaxDuration, 0);
+        SetC_c9f7c0(StimuliOf_c9f7c0(this)->Add(0x800, 0, kStimulusMaxDuration, 0), 0);
         return;
     }
     case 11: {
-        eff->Add(0x800, 0, kStimulusMaxDuration, 0);
-        Stimulus* r = eff->Add(0x800, 0, kStimulusMaxDuration, 0);
-        if (r != 0)
-            r->pad0c[0] = 1;
+        StimuliOf_c9f7c0(this)->Add(0x800, 0, kStimulusMaxDuration, 0);
+        SetC_c9f7c0(StimuliOf_c9f7c0(this)->Add(0x800, 0, kStimulusMaxDuration, 0), 1);
         return;
     }
     case 12:
-        eff->Add(0x4000, 0, kStimulusMaxDuration, 0);
+        StimuliOf_c9f7c0(this)->Add(0x4000, 0, kStimulusMaxDuration, 0);
         return;
     }
 }
