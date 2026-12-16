@@ -445,6 +445,43 @@ unsigned int ColorRGBAToU32(const float* c)
     return ((unsigned int)r << 0x10) | ((unsigned int)g << 8) | (unsigned int)b | ((unsigned int)a << 0x18);
 }
 
+// The empire colour is three floats returned through a hidden buffer; 0x01021300 (SP::GetPlayerEmpire)
+// takes no arguments, the buffer pushed before it belongs to GetColor.
+struct Color3f_s01042 { float r, g, b; };
+struct Empire_s01042 {
+    Color3f_s01042 GetColor();
+};
+Empire_s01042* GetPlayerEmpire_s01042();   // 0x01021300 SP::GetPlayerEmpire()
+// 0x00b3d2a0 SP::StarManager() takes no arguments; the civilization id pushed before it is GetEmpire's argument.
+struct StarManager_s01042 {
+    Empire_s01042* GetEmpire(int id);
+};
+StarManager_s01042* StarManager_s01042f();   // 0x00b3d2a0 SP::StarManager()
+struct Civilization_s01042 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48();
+    virtual int GetCivilizationID();   // slot 0x4c
+};
+struct Spatial_s01042 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const Vector3* GetPosition();   // slot 0x2c
+};
+struct RefObj_s01042 {
+    virtual int AddRef();    // slot 0
+    virtual int Release();   // slot 1
+};
+static __forceinline void SetRGB_s01042(Color4f& dst, const Color3f_s01042& src)
+{
+    dst.r = src.r;
+    dst.g = src.g;
+    dst.b = src.b;
+}
+
 // @ 0x01042080
 extern "C" void __cdecl CreateMinimapIcon(MinimapSource* src, MinimapWin* win) throw(...)
 {
@@ -462,23 +499,29 @@ extern "C" void __cdecl CreateMinimapIcon(MinimapSource* src, MinimapWin* win) t
     data.mField20 = 0;
     data.mType = 0x10;
 
-    data.mPos = *GetSpatialPosition(&src->mSpatial34);
+    data.mPos = *((Spatial_s01042*)&src->mSpatial34)->GetPosition();
 
-    Empire* empire = ((StarMgr*)StarManagerArg(GetCivilizationID((Civilization*)src)))->GetEmpireByID();
+    Empire_s01042* empire = StarManager_s01042f()->GetEmpire(((Civilization_s01042*)src)->GetCivilizationID());
     if (empire != 0) {
         Color4f color;
-        color = empire->GetColor();
+        SetRGB_s01042(color, empire->GetColor());
         color.a = DAT_01485720;
         data.mColor = ColorRGBAToU32(&color);
     } else {
         data.mColor = 0xffcecece;
     }
 
-    AssignIconRef(data, src);
+    // eastl intrusive_ptr<RefObj>::operator=(src)
+    if (src != data.mpRef) {
+        RefObj_s01042* const pTemp = (RefObj_s01042*)data.mpRef;
+        if (src) ((RefObj_s01042*)src)->AddRef();
+        data.mpRef = src;
+        if (pTemp) pTemp->Release();
+    }
     win->RemoveIcon(src, 1, 0);
     win->AddIcon(src, &data, 0, 0);
     if (data.mpRef != 0)
-        RefRelease(data.mpRef);
+        ((RefObj_s01042*)data.mpRef)->Release();
 }
 
 // @ 0x010421c0
@@ -498,20 +541,23 @@ void __cdecl FUN_010421c0(MinimapSource* src, MinimapWin* win)
     data.mField20 = 0;
     data.mType = 0x40000;
 
-    data.mPos = *GetSpatialPosition(&src->mSpatial34);
+    data.mPos = *((Spatial_s01042*)&src->mSpatial34)->GetPosition();
 
-    Color4f buffer;
-    Empire* empire = (Empire*)FUN_01021300(&buffer);
     Color4f color;
-    color = empire->GetColor();
+    SetRGB_s01042(color, GetPlayerEmpire_s01042()->GetColor());
     color.a = DAT_01485720;
     data.mColor = ColorRGBAToU32(&color);
-
-    AssignIconRef(data, src);
+    // eastl intrusive_ptr<RefObj>::operator=(src)
+    if (src != data.mpRef) {
+        RefObj_s01042* const pTemp = (RefObj_s01042*)data.mpRef;
+        if (src) ((RefObj_s01042*)src)->AddRef();
+        data.mpRef = src;
+        if (pTemp) pTemp->Release();
+    }
     win->RemoveIcon(src, 1, 0);
     win->AddIcon(src, &data, 0, 0);
     if (data.mpRef != 0)
-        RefRelease(data.mpRef);
+        ((RefObj_s01042*)data.mpRef)->Release();
 }
 
 // @ 0x010423d0
