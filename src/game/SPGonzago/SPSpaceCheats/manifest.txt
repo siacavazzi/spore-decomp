@@ -7,3 +7,4 @@
 ../src/game/SPGonzago/SPSpaceCheats.cpp  ?FUN_01024920@nSpaceCheats@SP@@YAXPAPAH0HP6AHHH@Z@Z  01024920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCheats.cpp  ?SortPlanetArray@@YAXPAVcAutoRef@@0P6AHPAX1@Z@Z  01022cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCheats.cpp  ?TravelToStar@@YAXH@Z  010229d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCheats.cpp  ?Sort_1024df0@@YAXPAUElem_1024df0@@0P6A_NABU1@1@Z@Z  01024df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

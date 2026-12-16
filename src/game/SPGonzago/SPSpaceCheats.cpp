@@ -2093,6 +2093,34 @@ void cCommandCheat::Badge(EA::ArgScript::cArguments_s0102_3fc0* args)
 }
 }}  // namespace SP::nSpaceCheats
 
+struct Elem_1024df0 { char mData[4]; };
+typedef bool (*Cmp_1024df0)(const Elem_1024df0&, const Elem_1024df0&);
+void FUN_01024920(Elem_1024df0* first, Elem_1024df0* last, int kRecursionCount, Cmp_1024df0 compare); // 0x01024920 eastl::quick_sort_impl
+void FUN_01022cb0(Elem_1024df0* first, Elem_1024df0* last, Cmp_1024df0 compare);   // 0x01022cb0 eastl::insertion_sort
+void FUN_01022d80(Elem_1024df0* first, Elem_1024df0* last, Cmp_1024df0 compare);   // 0x01022d80 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_1024df0(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x01024df0
+void Sort_1024df0(Elem_1024df0* first, Elem_1024df0* last, Cmp_1024df0 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_01024920(first, last, 2 * Log2_1024df0(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_01022cb0(first, first + 28, compare);
+            FUN_01022d80(first + 28, last, compare);
+        }
+        else
+            FUN_01022cb0(first, last, compare);
+    }
+}
+
 // @ 0x01024e90
 namespace SP { namespace nSpaceCheats {
 void LayoutNodeVec::reserve(unsigned n)
