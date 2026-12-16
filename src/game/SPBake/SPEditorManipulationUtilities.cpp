@@ -2800,12 +2800,23 @@ struct Block_s0048_e590 {
 extern "C" double __cdecl acos(double);
 static const float kFloatMax = 3.4028234663852886e+38f;                            // 0x13ef4c0
 #pragma intrinsic(fabs, acos)
-inline float Abs_s0048_ef30(float x) { return (float)fabs(x); }
+inline float AbsF_s0048_ef30(float x) { float r = (float)fabs(x); return r; }
+inline float Abs_s0048_ef30(float x) { return AbsF_s0048_ef30(x); }
+struct Vector3T_s0048_ef30 {
+    float x, y, z;
+    Vector3T_s0048_ef30() {}
+};
 struct Vector3_s0048_ef30 {
     float x, y, z;
     Vector3_s0048_ef30() {}
     Vector3_s0048_ef30(const Vector3_s0048_ef30& v);                           // 0x4098a0 (out of line)
+    Vector3_s0048_ef30(const Vector3T_s0048_ef30& v) { x = v.x; y = v.y; z = v.z; }
+    void operator=(const Vector3T_s0048_ef30& v) { x = v.x; y = v.y; z = v.z; }
     float& operator[](int i) { return (&x)[i]; }
+};
+struct Vector3In_s0048_ef30 {
+    float x, y, z;
+    Vector3In_s0048_ef30(const Vector3_s0048_ef30& v) { x = v.x; y = v.y; z = v.z; }
 };
 struct Matrix3_s0048_ef30 {
     Vector3_s0048_ef30 xAxis, yAxis, zAxis;
@@ -2816,10 +2827,10 @@ struct Matrix3_s0048_ef30 {
 };
 struct Mat3Id_s0048_ef30 : Matrix3_s0048_ef30 {
     Mat3Id_s0048_ef30();                                            // 0x402ab0 (identity)
-    Mat3Id_s0048_ef30& operator=(const Matrix3_s0048_ef30& m) { Matrix3_s0048_ef30::operator=(m); return *this; }
 };
-Vector3_s0048_ef30 operator-(const Vector3_s0048_ef30& a, const Vector3_s0048_ef30& b);   // 0x41db10
-Vector3_s0048_ef30 operator*(const Vector3_s0048_ef30& v, const Matrix3_s0048_ef30& m);   // 0x41daf0
+Vector3T_s0048_ef30 operator-(const Vector3_s0048_ef30& a, const Vector3_s0048_ef30& b);   // 0x41db10
+Vector3T_s0048_ef30 operator*(const Vector3_s0048_ef30& v, const Matrix3_s0048_ef30& m);   // 0x41daf0
+Vector3T_s0048_ef30 operator*(const Vector3T_s0048_ef30& v, const Matrix3_s0048_ef30& m);  // 0x41daf0
 Vector3_s0048_ef30& operator+=(Vector3_s0048_ef30& a, const Vector3_s0048_ef30& b);       // 0x41ddb0
 Matrix3_s0048_ef30 Inverse(const Matrix3_s0048_ef30& m);                       // 0x41ded0
 Vector3_s0048_ef30 Normalize(const Vector3_s0048_ef30& v);                     // 0x436ce0
@@ -2835,10 +2846,11 @@ struct Transform {                                       // cSPTransform, 0x38 b
     float mScale;
     Mat3Id_s0048_ef30 mRot;
     Transform();                                         // 0x409930
-    void SetRotation(const Matrix3_s0048_ef30& m) { mRot = m; mFlags |= 2; mVersion++; }
+    void SetRotation(const Matrix3_s0048_ef30& m) { (Matrix3_s0048_ef30&)mRot = m; mFlags |= 2; mVersion++; }
     void PreRotate(const Vector3_s0048_ef30& axis, float angle);    // 0x6baba0
+    const Matrix3_s0048_ef30& GetRotation() const { return mRot; }
 };
-Matrix3_s0048_ef30 AlignBasis(Matrix3_s0048_ef30 m, Vector3_s0048_ef30 a, Vector3_s0048_ef30 b);     // 0x4906e0 (cdecl, hidden out ptr)
+Matrix3_s0048_ef30 AlignBasis(Matrix3_s0048_ef30 m, Vector3In_s0048_ef30 a, Vector3In_s0048_ef30 b);     // 0x4906e0 (cdecl, hidden out ptr)
 struct PosRot { Mat3Id_s0048_ef30 mRot; Vector3_s0048_ef30 mPos; };            // 0x30
 struct Candidate_s0048_ef30 { PosRot pr; float score; };            // 0x34 (OrientedPoint)
 template <class T> struct AutoRefCount_s0048_ef30 {
@@ -2894,17 +2906,21 @@ struct ChildList {
     int size() const { return mpEnd - mpBegin; }
     AutoRefCount_s0048_ef30<cSPEditorBlock_s0048_ef30>& operator[](int i) { return mpBegin[i]; }
 };
+struct BlockPtr_s0048_ef30 {
+    cSPEditorBlock_s0048_ef30* mp;
+    cSPEditorBlock_s0048_ef30* operator->() const { return mp; }
+};
 struct BlockList_s0048_ef30 {
-    cSPEditorBlock_s0048_ef30** mpBegin; cSPEditorBlock_s0048_ef30** mpEnd;
+    BlockPtr_s0048_ef30* mpBegin; BlockPtr_s0048_ef30* mpEnd;
     int size() const { return (int)(mpEnd - mpBegin); }
     bool empty() const;                                          // 0x526430
-    cSPEditorBlock_s0048_ef30*& operator[](int i) { return mpBegin[i]; }
+    BlockPtr_s0048_ef30& operator[](int i) { return mpBegin[i]; }
 };
 struct CandVec_s0048_ef30 {
     Candidate_s0048_ef30* mpBegin; Candidate_s0048_ef30* mpEnd; Candidate_s0048_ef30* mpCap; uint32_t mAlloc[2];
     CandVec_s0048_ef30(const EditorAllocTag&);                                    // 0x540470
     void push_back(const Candidate_s0048_ef30& c);                          // 0x4a9f30
-    ~CandVec_s0048_ef30() { for (Candidate_s0048_ef30* p = mpBegin; p < mpEnd; ++p) {} Free(); }
+    ~CandVec_s0048_ef30() { for (Candidate_s0048_ef30* p = mpBegin; p < mpEnd; ++p) {} Free(); }   // out of line at 0x4a9ef0
     void Free();                                                 // 0x547c90
     int size() const { return (int)(mpEnd - mpBegin); }
     Candidate_s0048_ef30& operator[](int i) { return mpBegin[i]; }
@@ -2945,7 +2961,13 @@ struct cSPEditorBlock_s0048_ef30 : RefObj {
     void LinkChild(cSPEditorBlock_s0048_ef30* b);                  // 0x00438700
     BoundingBox_s0048_ef30 GetBBox(int a, int b, int c);           // 0x0044ae00
 };
-inline bool IsNaN(float f) { uint32_t bits = *(uint32_t*)&f; return 0x7f800000 < (bits & 0x7fffffff); }
+inline bool IsNaN(float f) { return 0x7f800000 < (*(uint32_t*)&f & 0x7fffffff); }
+inline float Dot_s0048_ef30(const Vector3_s0048_ef30& a, const Vector3_s0048_ef30& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline void PadSlots1_s0048_ef30() { int a; }
+inline void PadSlots2_s0048_ef30() { int a, b; }
+inline void PadSlots5_s0048_ef30() { int a, b, c, d, e; }
+inline void PadSlots7_s0048_ef30() { int a, b, c, d, e, f, g; }
+inline void PadSlots9_s0048_ef30() { int a, b, c, d, e, f, g, h, i; }
 // ---- items of slice s0048ef30 end
 
 // forward declarations: helpers defined later in VA order (rewrite.py forward_protos)
@@ -7076,28 +7098,30 @@ float GetLateralAlignmentPosition(cSPEditorBlock_s0048_ef30* self, BlockList_s00
     lat = Normalize(lat);
     CandVec_s0048_ef30 cands((EditorAllocTag()));
     for (int i = 0, n = list->size(); i < n; ++i) {
-        cSPEditorBlock_s0048_ef30* other = (*list)[i];
         Vector3_s0048_ef30 center2;
-        other->GetBBox(0, 0, 0).GetCenter(center2);
+        (*list)[i]->GetBBox(0, 0, 0).GetCenter(center2);
+        PadSlots7_s0048_ef30();
         center2[1] = (*list)[i]->mPosition[1];
         Matrix3_s0048_ef30 m((*list)[i]->mOrientation);
         Vector3_s0048_ef30 rel = (center - center2) * Inverse(m);
         float off = rel[0];
+        PadSlots5_s0048_ef30();
         Vector3_s0048_ef30 axis2(m[1]);
         axis2[2] = 0.0f;
         axis2 = Normalize(axis2);
-        float dot = lat.x * axis2.x + lat.y * axis2.y + lat.z * axis2.z;
+        float dot = Dot_s0048_ef30(lat, axis2);
         Vector3_s0048_ef30 d2(center2);
-        d2[0] = d2[0] - off;
+        d2[0] -= off;
         if (0.95 < dot) {
             if (0.2f * k > Abs_s0048_ef30(off)) {
                 Candidate_s0048_ef30 cand;
                 cand.score = 0.0f;
                 PosRot b;
-                Vector3_s0048_ef30 v3 = center2 - center;
-                cand.score = VectorLength(v3) * Abs_s0048_ef30(off) * dot;
+                float score = VectorLength(center2 - center) * Abs_s0048_ef30(off) * dot;
+                cand.score = score;
+                PadSlots1_s0048_ef30();
                 Vector3_s0048_ef30 v4(rel);
-                v4[0] = v4[0] - off;
+                v4[0] -= off;
                 v4 = v4 * m;
                 v4 += center2;
                 Transform xf;
@@ -7108,28 +7132,29 @@ float GetLateralAlignmentPosition(cSPEditorBlock_s0048_ef30* self, BlockList_s00
                     if (!IsNaN(ang))
                         xf.PreRotate(g_UpAxis, ang);
                 }
-                b.mRot = xf.mRot;
+                (Matrix3_s0048_ef30&)b.mRot = xf.GetRotation();
                 cand.pr = b;
                 cands.push_back(cand);
             }
         }
     }
-    if (cands.empty()) {
-        return -1.0f;
-    } else {
+    if (!cands.empty()) {
         float best = kFloatMax;
         PosRot bestPr;
         bestPr.mPos = pos;
-        bestPr.mRot = self->mOrientation;
+        (Matrix3_s0048_ef30&)bestPr.mRot = self->mOrientation;
         for (int i = 0, n = cands.size(); i < n; ++i) {
             if (best > cands[i].score) {
                 best = cands[i].score;
                 bestPr = cands[i].pr;
             }
         }
-        *outBasis = AlignBasis(Matrix3_s0048_ef30(self->mOrientation), bestPr.mRot[1], bestPr.mRot[2]);
+        PadSlots2_s0048_ef30();
+        *outBasis = AlignBasis(Matrix3_s0048_ef30(self->mOrientation), bestPr.mRot[1], (PadSlots9_s0048_ef30(), bestPr.mRot[2]));
         *outPos = bestPr.mPos;
         return best;
+    } else {
+        return -1.0f;
     }
 }
 
