@@ -610,42 +610,39 @@ void __cdecl FUN_00bbd180(int* first, int param_2, int param_3, int hole, int pa
     FUN_00d52cb0(first, param_2, hole, param_5, (void*)cmp);
 }
 
+// heap elements are intrusive pointers (AddRef/Release at vtable +0x0/+0x4) that convert to the
+// compare function's argument type, so the elements convert at the call
+struct HeapObj_00bbd1f0 { virtual int AddRef(); virtual int Release(); };
+struct HeapRef_00bbd1f0 {
+    HeapObj_00bbd1f0* mpObject;
+    HeapRef_00bbd1f0(const HeapRef_00bbd1f0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~HeapRef_00bbd1f0() { if (mpObject) mpObject->Release(); }
+    operator void*() const { return (void*)mpObject; }
+    HeapRef_00bbd1f0& operator=(const HeapRef_00bbd1f0& x) { return operator=(x.mpObject); }
+    HeapRef_00bbd1f0& operator=(HeapObj_00bbd1f0* pObject) {
+        if (pObject != mpObject) {
+            HeapObj_00bbd1f0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+};
+typedef bool (*HeapCmp_00bbd1f0)(void*, void*);
 // @ 0x00bbd1f0
-void __cdecl FUN_00bbd1f0(int* arr, int param_2, int param_3, void* param_4, CmpFn cmp)
+void __cdecl FUN_00bbd1f0(HeapRef_00bbd1f0* first, int topPosition, int position, HeapRef_00bbd1f0 value, HeapCmp_00bbd1f0 compare)
 {
-    int iVar3;
-    while ((iVar3 = param_3, param_2 < iVar3)) {
-        param_3 = (iVar3 - 1) >> 1;
-        if (!((bool(__cdecl*)(int, void*))cmp)(arr[param_3], param_4)) {
-            break;
-        }
-        int* piVar1 = (int*)arr[iVar3];
-        int* piVar2 = (int*)arr[param_3];
-        if (piVar2 != piVar1) {
-            if (piVar2 != 0) {
-                ((void(__thiscall*)(void*))VF(piVar2, 0))(piVar2);
-            }
-            arr[iVar3] = (int)piVar2;
-            if (piVar1 != 0) {
-                ((void(__thiscall*)(void*))VF(piVar1, 4))(piVar1);
-            }
-        }
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(*(first + parentPosition), value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
     }
-    int* piVar1b = (int*)arr[iVar3];
-    void* p4 = param_4;
-    if (p4 != piVar1b) {
-        if (p4 != 0) {
-            ((void(__thiscall*)(void*))VF(p4, 0))(p4);
-        }
-        arr[iVar3] = (int)p4;
-        if (piVar1b != 0) {
-            ((void(__thiscall*)(void*))VF(piVar1b, 4))(piVar1b);
-        }
-    }
-    if (p4 != 0) {
-        ((void(__thiscall*)(void*))VF(p4, 4))(p4);
-    }
+    *(first + position) = value;
 }
+
 
 // @ 0x00bbd6c0
 void __stdcall FUN_00bbd6c0(int* param_1)
