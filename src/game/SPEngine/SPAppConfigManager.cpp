@@ -713,6 +713,27 @@ typedef EastlVector<PropPair, EastlAllocator> PropVec;
 typedef EastlVectorMap<uint64_t, RefPtr<PropList>, eastl::less<uint64_t>, EastlAllocator, PropVec> PropMap;
 typedef EastlFixedVector<RefPtr<PropList>, 4, true> PropFixVec;
 typedef EastlFixedVector<PropMap, 4, true> MapFixVec;
+// eastl::uninitialized_copy_ptr for PropMap: the out-of-line uninitialized_copy_impl over generic_iterators.
+struct PropMapIter {
+    PropMap* mIterator;
+    PropMapIter() {}
+    explicit PropMapIter(PropMap* p) : mIterator(p) {}
+    PropMap* base() const { return mIterator; }
+};
+struct PropMapNotTrivialTag { PropMapNotTrivialTag() {} };
+PropMapIter PropMapUninitCopyImpl(PropMapIter first, PropMapIter last, PropMapIter dest,
+                                  PropMapNotTrivialTag);   // 0x007c97a0 eastl::uninitialized_copy_impl (shared by 0x18-byte elements)
+template <>
+inline PropMap* EastlUninitCopyPtr<PropMap>(const PropMap* first, const PropMap* last, PropMap* result)
+{
+    const PropMapIter i(PropMapUninitCopyImpl(PropMapIter((PropMap*)first), PropMapIter((PropMap*)last),
+                                              PropMapIter(result), PropMapNotTrivialTag()));
+    return i.base();
+}
+
+// MapFixVec frees through its fixed allocator (skip the inline pool), as retail does at 0x007cc000.
+template <>
+inline void MapFixVec::base_type::DoFree(PropMap* p, size_type n) { this->mAllocator.deallocate(p, n); }
 
 // Retail cConfigScriptState view (SP/cConfigScriptState.h has exact +0x04..+0x88 offsets, but EA::ArgScript::cState lacks vptr)
 struct ConfigStateView {
