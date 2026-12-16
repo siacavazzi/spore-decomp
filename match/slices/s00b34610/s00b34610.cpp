@@ -343,29 +343,31 @@ void __fastcall FUN_00b34d80(CCmd* ecx_this, void* edx, void* args)
     if ((int)args != 1) return;
     {
         const char* s = argv[0];
-        if (strcmp(s, "off") == 0) {
-            if (((ICfg*)SP_ConfigManager())->v30(0x461709f) == 3) {
-                u32 v = ((ICfg*)SP_ConfigManager())->v34(0x461709f);
-                ((ICfg*)SP_ConfigManager())->v2C(0x461709f, v);
+        if (strcmp(s, "off") != 0) {
+            if (strcmp(s, "low") == 0) {
+                level = 1;
+            } else if (strcmp(s, "medium") == 0) {
+                level = 2;
+            } else if (strcmp(s, "high") == 0) {
+                level = 3;
+            } else {
+                ArgOutput(ecx_this->mStream,
+                          "Unsupported high resolution texture level: %s\n", s);
+                return;
             }
-            level = 0;
-        } else if (strcmp(s, "low") == 0) {
-            level = 1;
-        } else if (strcmp(s, "medium") == 0) {
-            level = 2;
-        } else if (strcmp(s, "high") == 0) {
-            level = 3;
-        } else {
-            ArgOutput(ecx_this->mStream,
-                      "Unsupported high resolution texture level: %s\n", s);
-            return;
-        }
-        if (level != 0) {
             if (((ICfg*)SP_ConfigManager())->v30(0x461709f) < 3) {
                 ((ICfg*)SP_ConfigManager())->v2C(0x461709f, 3);
             }
             ((ICfg*)SP_ConfigManager())->v2C(0x8488f95, level);
             ((ICfg*)SP_ConfigManager())->v3C();
+        } else {
+            if (((ICfg*)SP_ConfigManager())->v30(0x461709f) == 3) {
+                u32 v = ((ICfg*)SP_ConfigManager())->v34(0x461709f);
+                ((ICfg*)SP_ConfigManager())->v2C(0x461709f, v);
+            }
+            ArgOutput(ecx_this->mStream,
+                      "Current high resolution texture level: %s\n", g_levelNames[0]);
+            return;
         }
     }
     ArgOutput(ecx_this->mStream,
