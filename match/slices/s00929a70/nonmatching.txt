@@ -1,5 +1,4 @@
 00929bf0  68  regalloc: CallbackProcessor::Remove. Retail's shape is `for (i < size) if (b[i].cb == cb) { b[i].cb = 0; Unlock; return true; }` with the unlock duplicated (that source gives the same blocks, 101 bytes). Left: retail keeps the mutex in edi, loads mEntries.b only after the n>0 test (into esi, this dead) and saves ebx inside that branch; cl loads b into edi before the subtraction and keeps the mutex in ebx. Tried size() in the condition, an n>0 block with a local b, an AutoMutex RAII lock, flags /GS-, /EHsc, no /arch. Also note: the source's `// 0x929bf0` comment is not a `// @` marker, so task.py lists it as "no source yet".
-00929e70  98   Callback::Callback(7 args): complete; store schedule and register allocation differ; difftest PASS (after marking the definition "// @ 0x00929e70")
 0092a220  -    CallbackProcessor::Run: complete; register assignment (this in edi) and loop layout differ
 0092a4c0  103  CallbackProcessor::~CallbackProcessor: complete; register allocation and vector-erase loop shape differ
 0092a5d0  -    CallbackProcessor::Add: complete; register/spill schedule and loop shape differ
