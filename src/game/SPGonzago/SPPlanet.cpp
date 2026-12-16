@@ -2645,6 +2645,10 @@ struct Group
 {
     void Add(uint32_t* out, Triple* t, bool b);                // 0xb04f70 (ret 0xc)
     void AddRange(uint32_t* out, RBNode* first, RBNode* last); // 0xb04ed0 (ret 0xc)
+    struct Tag  { bool v; };
+    struct Iter { RBNode* n; Iter(RBNode* p) : n(p) {} Iter(const Iter& o) : n(o.n) {} };
+    void Add(uint32_t* out, Triple* t, Tag b);                 // 0xb04f70 (ret 0xc), tag by value
+    void AddRange(uint32_t* out, Iter first, Iter last);       // 0xb04ed0 (ret 0xc), iterators by value
 };
 struct EffectRec_s00b0_7980                                     // 0x20-byte record queued at manager +0x160e8
 {
@@ -2780,7 +2784,7 @@ struct Mgr_s00b0_7980
     Bucket_s00b0_7980*  GetBucket(void* key, uint32_t kind);                                                    // 0xb04ba0 (ret 8)
     Plant*   NewPlant();                                                                             // 0xb02060
     void     InitBook();                                                                             // 0xb02120
-    bool     SetupPlant(Plant* p, Species* s, Xform* elem, int isEmpty, int notFlag, int* idx, VfxRef* vfx); // 0xb07560 (ret 0x1c)
+    bool     SetupPlant(Plant* p, Species* s, Xform* elem, bool isEmpty, bool notFlag, int* idx, IVisualEffect* vfx); // 0xb07560 (ret 0x1c)
     bool     FUN_00b07980(Req* req, bool flag, Group* g4, Group* p5, Group* p6);
     bool     FUN_00b07fa0(SimEvent* ev, bool flag, PlantRange* range, Group* group);
     bool     FUN_00b08260(uint32_t eventId, SimEvent* ev);
@@ -7279,35 +7283,38 @@ bool Mgr_s00b0_7980::FUN_00b07980(Req* req, bool flag, Group* g4, Group* p5, Gro
 {
     bool result = false;
     uint32_t mode = At_s00b0_7980<uint32_t>(this, 0x1ba18c);
-    if ((mode & 1) == 0) return false;
-    if (((mode >> 1) & 1) == 0) return false;
+    uint8_t on = (uint8_t)mode & 1;
+    if (on) {
+    uint8_t ready = (uint8_t)(mode >> 1) & 1;
+    if (ready) {
 
     uint8_t* elems = req->elems;
     void*    key   = req->key;
     uint32_t count = req->count;
 
     uint32_t id = GetIdLookup()->Lookup(req);
-    if (!id) return false;
+    if (id) {
     Species* species = GetSpeciesMgr()->GetSpeciesFromID(id);
-    if (!species) return false;
-    if (species->GetKind() == 0x3a8be428) return false;
+    if (species && species->GetKind() != 0x3a8be428) {
     result = true;
 
     uint32_t kind = species->GetKind();
-    Triple pair = { key, kind, 0 };
+    uint64_t pk = ((uint64_t)kind << 32) | (uint32_t)key;
+    struct { void* key; uint32_t kind; } pair;
+    *(uint64_t*)&pair = pk;
     Model* model = species->GetModelWorld();
 
     VfxRef vfx;
     vfx.p = 0;
-    if (flag && model && model->GetCount() != 0 && count != 0) {
+    if (flag && model && model->GetCount() > 0 && count > 0) {
         EffectsManager* em = GetEffectsManager();
         if (em->CreateEffect(gPlanetBeamEffectKey.instanceId, gPlanetBeamEffectKey.groupId, vfx.AsPPTypeParam())) {
             EffectRec_s00b0_7980 rec;
             rec.z14 = 0; rec.z18 = 0;
             rec.vfx.p = 0;
             rec.total = model->GetCount() * count;
-            rec.key = key;
-            rec.kind = kind;
+            rec.key = pair.key;
+            rec.kind = pair.kind;
             rec.vfx.assign(&vfx);
             vfx.p->Slot2(0);
             ((EffectVec_s00b0_7980*)((char*)this + 0x160e8))->push_back(&rec);
@@ -7316,11 +7323,11 @@ bool Mgr_s00b0_7980::FUN_00b07980(Req* req, bool flag, Group* g4, Group* p5, Gro
     }
 
     Range range = { 0, 0 };
+    bool found = FindExisting(&range, pair.key, pair.kind, count, p5);
     Group* last = p5;
-    bool found = FindExisting(&range, key, kind, count, p5);
     if (!found) {
         if (p6) {
-            found = FindExisting(&range, key, kind, count, p6);
+            found = FindExisting(&range, pair.key, pair.kind, count, p6);
             last = p6;
         }
     }
@@ -7331,8 +7338,8 @@ bool Mgr_s00b0_7980::FUN_00b07980(Req* req, bool flag, Group* g4, Group* p5, Gro
         int idx = -1;
         uint32_t i = 0;
         RBNode* it = range.begin;
-        uint8_t* cursor = elems + 0xc;
         if (it != range.end) {
+            uint8_t* cursor = elems + 0xc;
             do {
                 if (i >= count) break;
                 Item* item = FUN_00afff30(bucket, i);
@@ -7350,14 +7357,13 @@ bool Mgr_s00b0_7980::FUN_00b07980(Req* req, bool flag, Group* g4, Group* p5, Gro
                 xf->pos = *r;
                 xf->flags |= 4;
                 xf->counter++;
-                XformListener* lst = At_s00b0_7980<XformListener*>(o, 0x1d0);
-                if (lst) {
+                if (At_s00b0_7980<XformListener*>(o, 0x1d0)) {
                     XformMsg m;
-                    lst->Slot8(&m);
+                    At_s00b0_7980<XformListener*>(o, 0x1d0)->Slot8(&m);
                     m.flags |= 4;
                     m.counter++;
                     m.pos = v;
-                    lst->Slot6(&m);
+                    At_s00b0_7980<XformListener*>(o, 0x1d0)->Slot6(&m);
                 }
                 GetPlanetModel()->FUN_00b88420();
                 uint32_t rad = GetPlanetModel()->GetAverageRadius(&v);
@@ -7365,11 +7371,13 @@ bool Mgr_s00b0_7980::FUN_00b07980(Req* req, bool flag, Group* g4, Group* p5, Gro
                     At_s00b0_7980<uint32_t>(item, 0x48) = 0;
                     At_s00b0_7980<uint32_t>(item, 0x4c) = 0;
                 }
-                if (item && flag)
+                bool nf = !flag;
+                if (item && !nf)
                     At_s00b0_7980<Xform>(item, 0xc) = *xf;
                 At_s00b0_7980<VfxRef>(o, 0x1c4).assign(&vfx);
+                uint32_t j = 0;
                 uint32_t n = model->GetCount();
-                for (uint32_t j = 0; j < n; ++j) {
+                for (; j < n; ++j) {
                     ++idx;
                     At_s00b0_7980<int*>(o, 0x19c)[j] = idx;
                 }
@@ -7388,7 +7396,8 @@ bool Mgr_s00b0_7980::FUN_00b07980(Req* req, bool flag, Group* g4, Group* p5, Gro
                     o->AddRef();
                     Triple t = { pair.key, pair.kind, o };
                     o->AddRef();
-                    g4->Add(outTmp, &t, false);
+                    Group::Tag tag = { false };
+                    g4->Add(outTmp, &t, tag);
                     o->Release();
                     o->Release();
                 }
@@ -7398,28 +7407,27 @@ bool Mgr_s00b0_7980::FUN_00b07980(Req* req, bool flag, Group* g4, Group* p5, Gro
             } while (it != range.end);
         }
         if (last != p6)
-            last->AddRange(outTmp, range.begin, range.end);
+            last->AddRange(outTmp, Group::Iter(range.begin), Group::Iter(range.end));
     } else {
         int idx = -1;
         Bucket_s00b0_7980* bucket = GetBucket(key, species->GetKind());
         bool isEmpty = (bucket == 0) || (bucket->first == bucket->second);
-        if (count > 0) {
+        uint32_t i = 0;
+        if (i < count) {
             bool notFlag = !flag;
             Xform* cursor = (Xform*)elems;
-            uint32_t i = 0;
             do {
                 Plant* o = NewPlant();
                 if (o) o->AddRef();
                 At_s00b0_7980<void*>(o, 0x4c) = key;
                 At_s00b0_7980<uint32_t>(o, 0x54) = i;
                 const Vector3* sp = species->GetPosition();
-                At_s00b0_7980<float>(o, 0x94) = sp->x;
-                At_s00b0_7980<float>(o, 0x98) = sp->y;
-                At_s00b0_7980<float>(o, 0x9c) = sp->z;
-                if (SetupPlant(o, species, cursor, isEmpty, notFlag, &idx, &vfx)) {
-                    o->AddRef();
+                At_s00b0_7980<Vector3>(o, 0x94) = *sp;
+                if (SetupPlant(o, species, cursor, isEmpty, notFlag, &idx, vfx.p)) {
                     Triple t = { pair.key, pair.kind, o };
-                    g4->Add(outTmp, &t, false);
+                    o->AddRef();
+                    Group::Tag tag = { false };
+                    g4->Add(outTmp, &t, tag);
                     o->Release();
                 } else {
                     GetNounManager()->RemoveNoun(o);
@@ -7431,7 +7439,12 @@ bool Mgr_s00b0_7980::FUN_00b07980(Req* req, bool flag, Group* g4, Group* p5, Gro
         }
     }
     if (vfx.p) vfx.p->Release();
+    }
+    }
     return result;
+    }
+    }
+    return false;
 }
 
 // @ 0x00b07fa0
