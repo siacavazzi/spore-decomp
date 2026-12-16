@@ -13,3 +13,5 @@
 # equivalence verdicts (tools/difftest/equiv.py s011fe2c0 ..., one run, default inputs):
 #   011fe2c0 PASS   011fe550 PASS   011fe650 PASS   011fe680 PASS
 #   011fe3f0 WEAK   011fe730 UNSUPPORTED (_sinf)   011fed20 UNSUPPORTED (_sinf, _sqrtf)
+011fe2c0  59  regalloc: W4 12-16: whole-function register assignment under vc71, 92 diff lines. Retail: this=edi, n=esi, ebp=ctrl; xmm4=cur, xmm3=len; prologue pushes ebp/esi/edi, and ebx only in the key-search path. Mine: this=ebx, n=edi, cur/len swapped. Declaring c/len before cur gives 84; reordering n or making it int does nothing
+011fe550  169  Interpolator::GetResourceDescriptor: complete - alignment (4 or 16 from the low byte of the format dword), per-key stride `(hi*4 + lo + mid)*4+4` rounded up, the data block `size*4+0xc`, the 0x38 header, `size*8` key table, `stride*size+stride` and the eight {size,alignment} descriptor words. cl schedules the stride/extra/total chain and the descriptor stores differently (136 vs 174 bytes). equiv PASS (100% coverage).
