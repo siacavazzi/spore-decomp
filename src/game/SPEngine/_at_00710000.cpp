@@ -213,12 +213,25 @@ static inline void* ea_new(unsigned size)
     return ea_alloc("Graphics", size, 0, 0, "EASTL/allocator.h", 0xd1);
 }
 struct Elem40 { void* p0; void* pad0[4]; void* p14; void* pad1[4]; };
-void* __cdecl alloc20(int count, const void* first, const void* last);
-void* __cdecl copy20(const void* first, const void* last, void* dst);
-void  __cdecl uninit20(void* out, const void* first, const void* last, void* end, void* tmp);
+struct Elem20_715120 { int d[5]; };
+Elem20_715120* __cdecl copy20(const Elem20_715120* first, const Elem20_715120* last, Elem20_715120* dst);   // 0x00951bf0
+struct Tag20_715120 { Tag20_715120() {} };
+template <class P> struct GenIt20_715120 {
+    P mIterator;
+    explicit GenIt20_715120(P p) : mIterator(p) {}
+};
+GenIt20_715120<Elem20_715120*> __cdecl uninit20(GenIt20_715120<const Elem20_715120*> first, GenIt20_715120<const Elem20_715120*> last,
+                                                GenIt20_715120<Elem20_715120*> dest, Tag20_715120);   // 0x008f05f0
+inline Elem20_715120* UCP20_715120(const Elem20_715120* first, const Elem20_715120* last, Elem20_715120* result)
+{
+    const GenIt20_715120<Elem20_715120*> i(uninit20(GenIt20_715120<const Elem20_715120*>(first), GenIt20_715120<const Elem20_715120*>(last),
+                                                    GenIt20_715120<Elem20_715120*>(result), Tag20_715120()));
+    return i.mIterator;
+}
 struct Vec20 {
-    char* mpBegin; char* mpEnd; char* mpCapacity;
+    Elem20_715120* mpBegin; Elem20_715120* mpEnd; Elem20_715120* mpCapacity;
     Vec20& assign(const Vec20& x);
+    Elem20_715120* DoRealloc(unsigned n, const Elem20_715120* first, const Elem20_715120* last);   // 0x00774980
 };
 void* __cdecl alloc4(int count, const void* first, const void* last);
 void* __cdecl copy4(const void* first, const void* last, void* dst);
@@ -1474,33 +1487,21 @@ void __cdecl f7150d0(int* first, int* last, Cmp4 cmp)
 // @ 0x00715120
 Vec20& Vec20::assign(const Vec20& x)
 {
-    if (&x == this)
-        return *this;
-
-    char* srcBegin = x.mpBegin;
-    int count = (int)(x.mpEnd - x.mpBegin) / 0x14;
-    int have = (int)(mpCapacity - mpBegin) / 0x14;
-    if (have < count) {
-        // Not enough room: allocate a fresh block and re-seat all three pointers.
-        char* buf = (char*)alloc20(count, x.mpBegin, x.mpEnd);
-        ea_del(mpBegin);
-        mpCapacity = buf + count * 0x14;
-        mpBegin = buf;
-        mpEnd = buf + count * 0x14;
-        return *this;
+    if (&x != this) {
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        if (n > (unsigned)(mpCapacity - mpBegin)) {
+            Elem20_715120* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
+            ea_del(mpBegin);
+            mpBegin = pNewData;
+            mpCapacity = mpBegin + n;
+        } else if (n > (unsigned)(mpEnd - mpBegin)) {
+            copy20(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            UCP20_715120(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+        } else {
+            copy20(x.mpBegin, x.mpEnd, mpBegin);
+        }
+        mpEnd = mpBegin + n;
     }
-
-    int cur = (int)(mpEnd - mpBegin) / 0x14;
-    if (cur < count) {
-        // Copy the overlap, then fill the new tail with copies of the source elements.
-        copy20(x.mpBegin, x.mpBegin + cur * 0x14, mpBegin);
-        uninit20(mpEnd, x.mpBegin + cur * 0x14, x.mpEnd, mpEnd, 0);
-        mpEnd = mpBegin + count * 0x14;
-        return *this;
-    }
-
-    copy20(x.mpBegin, x.mpEnd, mpBegin);
-    mpEnd = mpBegin + count * 0x14;
     return *this;
 }
 
