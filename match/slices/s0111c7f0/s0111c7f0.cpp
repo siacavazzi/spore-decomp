@@ -387,24 +387,26 @@ void MoppAssembler::addTerminalReoffset(unsigned v)
 
 // @ 0x0111d060
 // Emits a DOUBLE_CUT per axis: types[i] == 1 -> 8-bit form (opcode 0x26+i), == 2 -> 24-bit form (opcode 0x29+i).
+struct MoppCutInfo { int m_a, m_b; uint8_t m_types[3]; };   // +0x38 inside the caller's record
+struct MoppCutRecord { int m_pad[14]; MoppCutInfo m_info; };
 void MoppAssembler::addDoubleCuts(const void* axisTypes, const void* box)
 {
+	const MoppCutInfo& info = ((const MoppCutRecord*)axisTypes)->m_info;
 	for (int i = 0; i < 3; ++i)
 	{
-		uint8_t type = at<uint8_t>(axisTypes, 0x40 + i);
-		if (type == 1)
+		if (info.m_types[i] == 1)
 		{
 			int base = at<int>(box, 0x28 + 4 * i);
 			int shift = at<int>(box, 0x24);
 			int hi = at<int>(box, 0x10 + 8 * i);
 			int lo = at<int>(box, 0x0c + 8 * i);
-			int hiShifted = (hi - base) >> (shift & 31);
-			int loShifted = (lo - base) >> (shift & 31);
+			int hiShifted = (hi - base) >> shift;
+			int loShifted = (lo - base) >> shift;
 			m_buffer->addByte(hiShifted + 1);
 			m_buffer->addByte(loShifted);
 			m_buffer->addByte(0x26 + i);
 		}
-		if (type == 2)
+		if (info.m_types[i] == 2)
 		{
 			int lo = at<int>(box, 0x0c + 8 * i);
 			int hi = at<int>(box, 0x10 + 8 * i);

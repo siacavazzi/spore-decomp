@@ -3,7 +3,6 @@
 0111cc90  0  other: hkInplaceArray<T(8 bytes),128> member ctor: hkArray(storage, 0, 128|DONT_DEALLOCATE) then an inlined setSize(0), i.e. `if (cap < n) _reserve(this, max(2*cap, n), 8)` (0x0107F4A0) then m_size = n. Retail reloads m_capacityAndFlags after storing it and keeps the dead reserve branch. cl /vc71 forwards the store and folds the whole branch (29 vs 78 bytes) with both an hkArray(T*,int,int) base ctor and body stores. (W2b)
 0111cd10 0 havok-equivalent
 0111ce00 0 havok-equivalent
-0111d060 0 havok-equivalent
 0111d140 0 havok-equivalent
 0111d2b0 0 havok-equivalent
 0111d450 0 havok-equivalent
