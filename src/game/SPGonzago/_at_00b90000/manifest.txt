@@ -33,3 +33,4 @@
 ../src/game/SPGonzago/_at_00b90000.cpp  ?AllocNode@cSpawnTable@@QAEPAVNode@@PBUNodeSource@@@Z  00b98270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b90000.cpp  ?FUN_00b9ff80@@YAXPAUStarWorld@@@Z  00b9ff80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b90000.cpp  ?HeapMake@@YAXPAUHeapHandle_b95160@@0UHeapCompare_b95160@@@Z  00b95160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b90000.cpp  ?RingSearch@TerrainGrid@@QAE_NIHHHHHHHPAM@Z  00b95630  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
