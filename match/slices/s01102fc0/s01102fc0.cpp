@@ -555,41 +555,41 @@ void __cdecl hkAgent1nMachine_WarpTime(hkAgent1nTrack& track, hkTime oldTime, hk
 {
     int sectorIndex = 1;
     hkAgent1nSector* sector = track.m_sectorsData[0];
-    for (;;) {
-        uint8_t* end = (uint8_t*)sector + sector->m_bytesAllocated + 0x10;
+    for (;;)
+    {
         uint8_t* p = sector->m_data;
-        do {
-            uint8_t* entryBase = p;
-            uint8_t type = *p;
-            if (type <= 6) {
-                void* agentData = 0;
-                bool call = false;
-                switch (type) {
-                case 0:
-                    p += p[3];
-                    break;
-                case 1:
-                    return;
-                case 2: case 3: case 6:
-                    agentData = p + 0x10;
-                    call = true;
-                    break;
-                case 4: case 5:
-                    agentData = p + 0x20;
-                    // fucompp + test ah,0x44 / jp: equal -> keep chain with newTime, anything else (incl. NaN) -> invalid
-                    if (*(float*)(p + 0xc) == oldTime) {
-                        *(float*)(p + 0xc) = newTime;          // copied as raw bits in the binary
-                    } else {
-                        *(float*)(p + 0xc) = -1.0f;
-                    }
-                    call = true;
-                    break;
+        uint8_t* end = sector->m_data + sector->m_bytesAllocated;
+        do
+        {
+            uint8_t* entry = p;
+            void* agentData;
+            switch (*p)
+            {
+            case 2: case 3: case 6:
+                agentData = p + 0x10;
+                p += p[3];
+                {
+                    hkAgent3WarpTimeFunc f = input.m_dispatcher->m_agent3Func[entry[1]].m_warpTimeFunc;
+                    if (f) f((hkAgent1nMachineEntry*)entry, agentData, oldTime, newTime, &input);
                 }
-                if (call) {
-                    p += p[3];
-                    hkAgent3WarpTimeFunc f = input.m_dispatcher->m_agent3Func[entryBase[1]].m_warpTimeFunc;
-                    if (f) f((hkAgent1nMachineEntry*)entryBase, agentData, oldTime, newTime, &input);
+                break;
+            case 4: case 5:
+                agentData = p + 0x20;
+                if (*(float*)(p + 0xc) == oldTime)
+                    *(float*)(p + 0xc) = newTime;
+                else
+                    *(float*)(p + 0xc) = -1.0f;
+                p += p[3];
+                {
+                    hkAgent3WarpTimeFunc f = input.m_dispatcher->m_agent3Func[entry[1]].m_warpTimeFunc;
+                    if (f) f((hkAgent1nMachineEntry*)entry, agentData, oldTime, newTime, &input);
                 }
+                break;
+            case 0:
+                p += p[3];
+                break;
+            case 1:
+                return;
             }
         } while (p < end);
         sector = track.m_sectorsData[sectorIndex++];

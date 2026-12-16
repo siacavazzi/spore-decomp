@@ -4,7 +4,7 @@
 01103470 214 min/max are set before the n<=0 early-out and the container is loaded only inside the loop (fixes the negative-n fault) [equiv: WEAK 288 valid inputs, 25.0% coverage]
 01103670 271 havok-equivalent
 01103850 171 havok-equivalent
-01103930 180 havok-equivalent
+01103930 180 layout: W2d: rewritten as a real switch (entry kept before the switch, cases 2/3/6 then 4/5 then 0, 1); left: the outer sector loop gets a 1-byte alignment nop that retail lacks, and the end/sectorIndex stack slots are swapped (for-loop counter and hoisted end tried) | was: havok-equivalent
 01103a10 117 havok-equivalent
 01103aa0 67 havok-equivalent
 01103b50 88 havok-equivalent
