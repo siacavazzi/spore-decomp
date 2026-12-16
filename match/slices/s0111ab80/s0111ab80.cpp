@@ -47,6 +47,16 @@ public:
 };
 
 // ---- hkVector4 / hkGeomEdge / hkGeomHull ------------------------------------
+// Havok's hkBool: a one-byte class, so it is returned through a hidden pointer and passed by value in a slot.
+class hkBool
+{
+public:
+	char m_bool;
+	hkBool() {}
+	hkBool(bool b) { m_bool = (char)b; }
+	operator bool() const { return m_bool != 0; }
+};
+
 struct __declspec(align(16)) hkVector4 { float x, y, z, w; };
 
 struct hkGeomEdge
@@ -121,7 +131,7 @@ char sortByY(const WeightedNeighbour& a, const WeightedNeighbour& b);
 void quickSortRecursive_WeightedNeighbour(WeightedNeighbour* data, int lo, int hi, NeighbourLess less);
 
 // 0x0111AB80: the wrapping-band validity check.
-void FUN_0111ab80(char* pOut, hkGeomHull* hull, const void* unused, char flag,
+hkBool FUN_0111ab80(hkGeomHull* hull, const void* unused, hkBool flagb,
 	hkArray<WrappingLine>* wrapping);
 
 // @ 0x0111aef0
@@ -170,9 +180,8 @@ void hkGeomConvexHullBuilder::findWrapping(hkGeomHull& hullA, hkGeomHull& hullB,
 	{
 		do
 		{
-			const WeightedLine* line = &lines.m_data[i];
-
 			wrapping.m_size = 0;
+			const WeightedLine* line = &lines.m_data[i];
 			WrappingLine& first = wrapping.pushBack();
 			first.m_edgeA = line->m_edgeA;
 			first.m_edgeB = line->m_edgeB;
@@ -182,10 +191,9 @@ void hkGeomConvexHullBuilder::findWrapping(hkGeomHull& hullA, hkGeomHull& hullB,
 				if (p->m_edgeA == line->m_edgeA && p->m_edgeB == line->m_edgeB &&
 					p->m_lastVertex == line->m_lastVertex)
 				{
-					char okA, okB;
-					FUN_0111ab80(&okA, &hullA, hullB.m_edges.m_data, 1, &wrapping);
-					FUN_0111ab80(&okB, &hullB, hullA.m_edges.m_data, 0, &wrapping);
-					if (okA != 0 && okB != 0)
+					hkBool okA = FUN_0111ab80(&hullA, hullB.m_edges.m_data, true, &wrapping);
+					hkBool okB = FUN_0111ab80(&hullB, hullA.m_edges.m_data, false, &wrapping);
+					if (okA && okB)
 						return;
 				}
 
@@ -202,9 +210,10 @@ void hkGeomConvexHullBuilder::findWrapping(hkGeomHull& hullA, hkGeomHull& hullB,
 }
 
 // @ 0x0111ab80
-void FUN_0111ab80(char* pOut, hkGeomHull* hull, const void* /*unused*/, char flag,
+hkBool FUN_0111ab80(hkGeomHull* hull, const void* /*unused*/, hkBool flagb,
 	hkArray<WrappingLine>* wrapping)
 {
+	char flag = flagb.m_bool;
 	hkGeomEdge* edges = hull->m_edges.m_data;
 	int changed = 0;
 
@@ -232,8 +241,7 @@ void FUN_0111ab80(char* pOut, hkGeomHull* hull, const void* /*unused*/, char fla
 					cur = &edges[v->m_twin];
 				if (cur->m_marked == 3)
 				{
-					*pOut = 0;
-					return;
+					return hkBool(false);
 				}
 				((hkGeomEdge*)cur)->m_marked = 3;
 				cur = v;
@@ -264,8 +272,7 @@ void FUN_0111ab80(char* pOut, hkGeomHull* hull, const void* /*unused*/, char fla
 						}
 						else if (s == 1)
 						{
-							*pOut = 0;
-							return;
+							return hkBool(false);
 						}
 						else if (s == 3)
 						{
@@ -390,10 +397,9 @@ void FUN_0111ab80(char* pOut, hkGeomHull* hull, const void* /*unused*/, char fla
 				else
 					local_14 = 1;
 			}
-			*pOut = local_14;
-			return;
+			return hkBool(local_14 != 0);
 		}
 	}
 
-	*pOut = 1;
+	return hkBool(true);
 }
