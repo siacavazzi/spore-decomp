@@ -1710,15 +1710,14 @@ void RetailWindowMgr::SetCaptureTarget(int idx, IWindowIface* winIface)
             SendMsgFull(0, prevCapture, &ev, false, false);
         }
         if (ctx->mpCaptureTarget == 0) {
-            if (win == 0) {
-                SetFocusSlot(idx, ctx->mpHiddenFocus);
-            } else {
+            if (win != 0) {
                 SetFocusSlot(idx, win);
                 if (ctx->mpCaptureTarget == 0 && ctx->mpFocus == win) {
                     ctx->mpCaptureTarget = win;
                     SendMsgFull(0, win, &ev, false, false);
-                    return;
                 }
+            } else {
+                SetFocusSlot(idx, ctx->mpHiddenFocus);
             }
         }
     }
