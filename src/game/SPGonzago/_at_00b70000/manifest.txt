@@ -83,3 +83,4 @@
 ../src/game/SPGonzago/_at_00b70000.cpp  ??$uninitialized_copy_ptr@USwarmRecord@@@eastl@@YAPAUSwarmRecord@@PAU1@00@Z  00bd29d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?SortObstacleHeap@@YAXPAPAX0UVec3_s00b7_5f70@@@Z  00b757b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?RemoveFeedback@cOwner@@QAEXPAUIStream@@@Z  00b71af0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00b70000.cpp  ?Advance@C764e0@@QAE?AUIt8@@U2@0@Z  00b764e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
