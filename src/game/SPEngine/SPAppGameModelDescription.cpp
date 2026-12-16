@@ -1389,28 +1389,45 @@ void cGameModelEffectCommand::OnEndBlock(char b)
     }
 }
 
-// @ 0x007d2f90
-template <> ModelVec<AnimCurve>& ModelVec<AnimCurve>::AssignCopy(const ModelVec<AnimCurve>& src)
+// 0x007d11b0 as eastl declares it: uninitialized_copy_impl(generic_iterator first, last, result, tag), returning
+// a generic_iterator through a hidden slot; the empty tag struct goes by value.
+struct CurveTag_7d2f90 {};
+struct CurveVecOps_7d2f90 {
+    AnimCurve* DoRealloc(unsigned n, const AnimCurve* first, const AnimCurve* last);   // 0x007d2610
+    void DoDestroyValues(AnimCurve* first, AnimCurve* last);                         // 0x007d08e0
+};
+// eastl::generic_iterator: user constructors (so it is returned through a hidden slot) but the implicit copy ctor.
+template <typename It> struct GenIter_7d2f90 {
+    It mIterator;
+    GenIter_7d2f90() : mIterator(It()) {}
+    explicit GenIter_7d2f90(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+GenIter_7d2f90<AnimCurve*> __cdecl CurveUninitCopyIt_7d2f90(GenIter_7d2f90<const AnimCurve*> first, GenIter_7d2f90<const AnimCurve*> last, GenIter_7d2f90<AnimCurve*> dest, CurveTag_7d2f90 tag);
+static __forceinline AnimCurve* CurveUninitCopyNoTag_7d2f90(const AnimCurve* first, const AnimCurve* last, AnimCurve* result)
 {
-    if (&src == this)
-        return *this;
-    unsigned n = (unsigned)src.size();
-    if (n > (unsigned)(mpCapacity - mpBegin)) {
-        AnimCurve* newData = FUN_007d2610(this, 0, n, src.mpBegin, src.mpEnd);
-        FUN_007d08e0(this, 0, mpBegin, mpEnd);
-        FreeVecBlock(mpBegin);
-        mpBegin = newData;
-        mpEnd = newData + n;
-        mpCapacity = newData + n;
-    } else if (n <= (unsigned)size()) {
-        AnimCurve* p = (AnimCurve*)CopyRange12C0((S2C*)src.mpBegin, (S2C*)src.mpEnd, (S2C*)mpBegin);
-        FUN_007d08e0(this, 0, p, mpEnd);
-        mpEnd = mpBegin + n;
-    } else {
-        unsigned have = (unsigned)size();
-        CopyRange12C0((S2C*)src.mpBegin, (S2C*)(src.mpBegin + have), (S2C*)mpBegin);
-        AnimCurve* cursor;
-        FUN_007d11b0(&cursor, src.mpBegin + have, src.mpEnd, mpEnd, src.mpEnd);
+    CurveTag_7d2f90 tag;
+    const GenIter_7d2f90<AnimCurve*> i(CurveUninitCopyIt_7d2f90(GenIter_7d2f90<const AnimCurve*>(first), GenIter_7d2f90<const AnimCurve*>(last), GenIter_7d2f90<AnimCurve*>(result), tag));
+    return i.base();
+}
+// @ 0x007d2f90 ?AssignCopy@?$ModelVec@UAnimCurve@@@@QAEAAU1@ABU1@@Z
+template <> ModelVec<AnimCurve>& ModelVec<AnimCurve>::AssignCopy(const ModelVec<AnimCurve>& x)
+{
+    if (&x != this) {
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        if (n > (unsigned)(mpCapacity - mpBegin)) {
+            AnimCurve* const pNewData = ((CurveVecOps_7d2f90*)this)->DoRealloc(n, x.mpBegin, x.mpEnd);
+            ((CurveVecOps_7d2f90*)this)->DoDestroyValues(mpBegin, mpEnd);
+            FreeVecBlock(mpBegin);
+            mpBegin = pNewData;
+            mpCapacity = mpBegin + n;
+        } else if (n > (unsigned)(mpEnd - mpBegin)) {
+            CopyRange12C0((S2C*)x.mpBegin, (S2C*)(x.mpBegin + (mpEnd - mpBegin)), (S2C*)mpBegin);
+            CurveUninitCopyNoTag_7d2f90(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+        } else {
+            AnimCurve* const position = (AnimCurve*)CopyRange12C0((S2C*)x.mpBegin, (S2C*)x.mpEnd, (S2C*)mpBegin);
+            ((CurveVecOps_7d2f90*)this)->DoDestroyValues(position, mpEnd);
+        }
         mpEnd = mpBegin + n;
     }
     return *this;
