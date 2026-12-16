@@ -659,7 +659,9 @@ void hkDiscreteSimulation::processAgentCollideDiscrete(void* entry, const void* 
     _hkAgentNnMachine_processAgent(entry, input, output);
 
     hkMemory* memory = hkMemory::s_instance;
-    if (memory->m_o08 <= memory->m_o28 + memory->m_o14)
+    int used = memory->m_o28 + memory->m_o14;
+    int avail = (memory->m_o08 > used) ? memory->m_o08 - used : 0;
+    if (avail == 0)
         memory->m_o04 = 1;
 
     if (hkMemory::s_instance->m_o04 != 1 && collisionOutput->m_contactMgr != collisionOutput->m_scratch) {
