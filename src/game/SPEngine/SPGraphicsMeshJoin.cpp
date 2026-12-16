@@ -299,6 +299,11 @@ struct ChartIterF {
     explicit ChartIterF(FChartNode** b) : mpNode(*b), mpBucket(b) {}
 };
 struct ChartIntHash { uint32_t operator()(const int* v) const { return (uint32_t)(v[0] ^ v[1] ^ v[2]); } };
+struct ChartIterI {
+    IChartNode* mpNode; IChartNode** mpBucket;
+    ChartIterI(IChartNode* n, IChartNode** b) : mpNode(n), mpBucket(b) {}
+    explicit ChartIterI(IChartNode** b) : mpNode(*b), mpBucket(b) {}
+};
 struct ChartInsertResultI {
     IChartNode* node; IChartNode** slot; bool inserted;
     ChartInsertResultI(IChartNode* n, IChartNode** s, bool b) : node(n), slot(s), inserted(b) {}
@@ -313,7 +318,7 @@ struct ChartHash {
     ChartInsertResult InsertF(const float* key, ChartTrueTag);
     void GrowF(uint32_t newSize);
     ChartIterF FindF(const float* key);
-    void FindI(int* out, int* key);
+    ChartIterI FindI(const int* key);
     ChartInsertResultI InsertI(const int* key, ChartTrueTag);
     void GrowI(uint32_t newSize);   // 0x00720b60
 };
@@ -1687,25 +1692,17 @@ ChartInsertResult ChartHash::InsertF(const float* key, ChartTrueTag)
 }
 
 // @ 0x00721bb0
-void ChartHash::FindI(int* out, int* key)
+ChartIterI ChartHash::FindI(const int* key)
 {
-    uint32_t h = (uint32_t)(key[0] ^ key[1] ^ key[2]) % mCapacity;
-    IChartNode** slot = (IChartNode**)&mBuckets[h];
-    IChartNode* n = *slot;
-    while (n != 0) {
-        if (n->k0 == key[0] && n->k1 == key[1] && n->k2 == key[2])
+    const uint32_t nBuckets = mCapacity;
+    const uint32_t c = (*(const ChartIntHash*)((const char*)this + 2))(key);
+    const uint32_t n = c % nBuckets;
+    IChartNode* pNode = (IChartNode*)mBuckets[n];
+    for (; pNode; pNode = pNode->next) {
+        if (key[0] == pNode->k0 && key[1] == pNode->k1 && key[2] == pNode->k2)
             break;
-        n = n->next;
     }
-    if (n == 0) {
-        slot = (IChartNode**)&mBuckets[mCapacity];
-        n = *slot;
-    }
-    HashFind r;
-    r.pNode = n;
-    r.pSlot = slot;
-    void* volatile keep = memcpy(out, &r, sizeof(r));   // pair copy; keeps memcpy's destination (out) in eax
-    (void)keep;
+    return pNode ? ChartIterI(pNode, (IChartNode**)mBuckets + n) : ChartIterI((IChartNode**)mBuckets + nBuckets);
 }
 
 // @ 0x00721c30

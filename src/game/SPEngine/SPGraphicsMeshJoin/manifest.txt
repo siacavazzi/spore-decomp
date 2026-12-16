@@ -31,3 +31,4 @@
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?InsertF@ChartHash@@QAE?AUChartInsertResult@@PBMUChartTrueTag@@@Z  00721a80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?InsertI@ChartHash@@QAE?AUChartInsertResultI@@PBHUChartTrueTag@@@Z  00721c30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FindF@ChartHash@@QAE?AUChartIterF@@PBM@Z  007219f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FindI@ChartHash@@QAE?AUChartIterI@@PBH@Z  00721bb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
