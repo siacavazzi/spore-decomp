@@ -1248,46 +1248,45 @@ void** __cdecl FUN_00cf1280(void** pFirst, void** pSecond, void** pThird,
     return pSecond;
 }
 
-// @ 0x00cf1380
-void __cdecl FUN_00cf1380(void** pHeap, i32 top, i32 position, void* pValue,
-                          CityElemCompare compare)
-{
-    i32 hole = position;
-    i32 iParent = (hole - 1) >> 1;
-    if (hole > top)
-    {
-        do
-        {
-        u8 less = compare(ElemKey(pHeap[iParent]),
-                          ElemKey(pValue));
-        if (!less)
-            break;
-        void* a = pHeap[iParent];
-        void* b = pHeap[hole];
-        if (a != b)
-        {
-            if (a)
-                (**(void (__thiscall***)(void*))a)(a);
-            pHeap[hole] = a;
-            if (b)
-                Release(b);
+void __cdecl FUN_00cf1380(void** pHeap, i32 top, i32 position, void* pValue, CityElemCompare compare); // the old view, for the caller below
+// heap elements are intrusive pointers (AddRef/Release at vtable +0x0/+0x4); the comparator is the
+// distance functor around a Vector3 whose copy ctor is memberwise
+struct HeapObj_00cf1380 { virtual int AddRef(); virtual int Release(); };
+struct HeapRef_00cf1380 {
+    HeapObj_00cf1380* mpObject;
+    HeapRef_00cf1380(const HeapRef_00cf1380& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~HeapRef_00cf1380() { if (mpObject) mpObject->Release(); }
+    HeapRef_00cf1380& operator=(const HeapRef_00cf1380& x) { return operator=(x.mpObject); }
+    HeapRef_00cf1380& operator=(HeapObj_00cf1380* pObject) {
+        if (pObject != mpObject) {
+            HeapObj_00cf1380* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
         }
-        hole = iParent;
-        iParent = (hole - 1) >> 1;
-        } while (hole > top);
+        return *this;
     }
-    void* b = pHeap[hole];
-    if (pValue != b)
-    {
-        if (pValue)
-            (**(void (__thiscall***)(void*))pValue)(pValue);
-        pHeap[hole] = pValue;
-        if (b)
-            Release(b);
+};
+struct HeapPos_00cf1380 { float x, y, z; HeapPos_00cf1380(const HeapPos_00cf1380& v) : x(v.x), y(v.y), z(v.z) {} };
+struct HeapCmp_00cf1380 {
+    HeapPos_00cf1380 mPos;
+    bool operator()(const HeapRef_00cf1380& a, const HeapRef_00cf1380& b) {
+        return ((const CityElemCompare*)this)->FUN_00ac0730(a.mpObject ? (CityElemKey*)((char*)a.mpObject + 0x34) : 0, b.mpObject ? (CityElemKey*)((char*)b.mpObject + 0x34) : 0);
     }
-    if (pValue)
-        Release(pValue);
+};
+// @ 0x00cf1380
+void __cdecl FUN_00cf1380(HeapRef_00cf1380* first, int topPosition, int position, HeapRef_00cf1380 value, HeapCmp_00cf1380 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(*(first + parentPosition), value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
 }
+
 
 
 
