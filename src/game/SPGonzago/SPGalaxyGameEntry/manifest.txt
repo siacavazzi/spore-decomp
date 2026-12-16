@@ -217,3 +217,4 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?UninitCopyD_5@@YAPAXPAXUItD@@10H@Z  00dfb8e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  _UninitCopy238  00dfeaa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  _UninitCopy27e8  00dff4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?DestroyRange27e8@@YGXPAUElem27e8@@0@Z  00dfe910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
