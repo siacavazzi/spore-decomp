@@ -1996,16 +1996,16 @@ bool FUN_00d92560(Creature_s00d9_22f0* c)
     pos.y = tgt->y;
     pos.z = tgt->z;
 
-    Vector3 d;
-    d.y = c->mpOwner->mV138.y - pos.y;
-    d.z = c->mpOwner->mV138.z - pos.z;
-    d.x = c->mpOwner->mV138.x - pos.x;
-    float inv = 1.0f / sqrtf(d.y * d.y + d.z * d.z + d.x * d.x + 1e-8f);
-
+    float d[3];
+    const float* a = &c->mpOwner->mV138.x;
+    d[0] = a[0] - pos.x;
+    d[1] = a[1] - pos.y;
+    d[2] = a[2] - pos.z;
+    float inv = 1.0f / sqrtf(d[1] * d[1] + d[2] * d[2] + d[0] * d[0] + 1e-8f);
     Vector3 dir;
-    dir.x = inv * d.x;
-    dir.y = inv * d.y;
-    dir.z = inv * d.z;
+    dir.x = inv * d[0];
+    dir.y = inv * d[1];
+    dir.z = inv * d[2];
 
     c->InterruptAnimation(0x2481db1, -1, 0);
     c->MoveToPointAndFacingAtSpeed(3, &pos, &dir, 1.0f, 6.0f);
