@@ -6140,27 +6140,51 @@ bool __cdecl FUN_00ca8470(cListArchive* a, int key, UIntDeque* d)
     return flag;
 }
 
-// @ 0x00ca85c0
-extern "C" bool __cdecl FUN_00ca85c0(cListArchive* a, int key, void** v) throw(...)
-{
-    if (v[0] == v[1])
-        return true;
-
-    eWstring name;
-    buildListName(&name, key);
-    const wchar_t* nm = (name.mpBegin == name.mpEnd) ? L"list" : (const wchar_t*)name.mpBegin;
-    a->v00(nm);
-
-    bool ok = true;
-    char* p = (char*)v[0];
-    char* e = (char*)v[1];
-    for (; p != e; p += 0x18) {
-        if (ok)
-            ok = FUN_00ac8050(a, 0, p) != 0;
+class WStr_ca85c0 {
+public:
+    wchar_t* mpBegin;     // +0x00
+    wchar_t* mpEnd;       // +0x04
+    wchar_t* mpCapacity;  // +0x08
+    uint32_t mAllocator;  // +0x0c
+    WStr_ca85c0() : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(0); }
+    __declspec(noinline) WStr_ca85c0(const WStr_ca85c0& o)   // 0x0056e2d0
+        : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInit2(o.mpBegin, o.mpEnd);
     }
+    __declspec(noalias) void RangeInit2(const wchar_t* b, const wchar_t* e);
+    ~WStr_ca85c0()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    void RangeInitialize(const wchar_t* p);         // 0x00579a90
+    bool empty() const { return mpBegin == mpEnd; }
+    const wchar_t* c_str() const { return mpBegin; }
+};
+WStr_ca85c0 __cdecl ConvertToString16_ca85c0(const char* p, int n);   // 0x0093c5a0
+struct Elem18_ca85c0 { uint8_t mData[0x18]; };
+struct Vec18_ca85c0 { Elem18_ca85c0* mpBegin; Elem18_ca85c0* mpEnd; Elem18_ca85c0* mpCapacity; };
 
-    a->v04(nm);
-    freeName(&name);
+// @ 0x00ca85c0
+extern "C" bool __cdecl FUN_00ca85c0(cListArchive* a, const char* key, Vec18_ca85c0* v) throw(...)
+{
+    bool ok = true;
+    if (v->mpBegin != v->mpEnd) {
+        WStr_ca85c0 name(key ? ConvertToString16_ca85c0(key, -1) : WStr_ca85c0());
+        if (!name.empty())
+            a->v00(name.c_str());
+        else
+            a->v00(L"list");
+
+        for (Elem18_ca85c0 *p = v->mpBegin, *e = v->mpEnd; p != e; ++p)
+            ok = ok && FUN_00ac8050(a, 0, p);
+
+        if (!name.empty())
+            a->v04(name.c_str());
+        else
+            a->v04(L"list");
+    }
     return ok;
 }
 
