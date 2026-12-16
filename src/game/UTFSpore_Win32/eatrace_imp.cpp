@@ -567,33 +567,38 @@ TraceHelper_s0092_45b0::TraceHelper_s0092_45b0(unsigned type, const char* name, 
 }
 }}  // namespace EA::Trace
 
+struct PoolLink_925370 { PoolLink_925370* mpNext; };
+struct Pool_925370 {
+    PoolLink_925370* mpHead;
+    __forceinline void deallocate(void* p)
+    {
+        ((PoolLink_925370*)p)->mpNext = mpHead;
+        mpHead = (PoolLink_925370*)p;
+    }
+};
 // @ 0x00925370
 namespace EA { namespace Trace {
 void TraceHashtable::DoRehash(unsigned nNewBucketCount)
 {
-    HNode** pNewBucketArray = DoAllocateBuckets(nNewBucketCount);
+    HNode** const pNewBucketArray = DoAllocateBuckets(nNewBucketCount);
     for (unsigned i = 0; i < mnBucketCount; ++i) {
         HNode* pNode;
         while ((pNode = mpBucketArray[i]) != 0) {
-            int k2 = pNode->pObj ? *pNode->pObj : 0;
-            unsigned nNewBucketIndex = (unsigned)(pNode->key + k2) % nNewBucketCount;
+            const unsigned nNewBucketIndex = (unsigned)(pNode->key + (pNode->pObj ? *pNode->pObj : 0)) % nNewBucketCount;
             mpBucketArray[i] = pNode->mpNext;
             pNode->mpNext = pNewBucketArray[nNewBucketIndex];
             pNewBucketArray[nNewBucketIndex] = pNode;
         }
     }
-    if (mnBucketCount > 1 && (HNode**)mpBucketArray != mpInlineBuckets) {
-        if ((char*)mpBucketArray >= mpPoolBegin && (char*)mpBucketArray < mpPoolEnd) {
-            *(HNode**)mpBucketArray = mpFreeList;
-            mpFreeList = (HNode*)mpBucketArray;
-            mpBucketArray = pNewBucketArray;
-            mnBucketCount = nNewBucketCount;
-            return;
-        }
-        operator delete[](mpBucketArray);
+    HNode** const pOld = (HNode**)mpBucketArray;
+    if (mnBucketCount > 1 && pOld != mpInlineBuckets) {
+        if ((char*)pOld >= mpPoolBegin && (char*)pOld < mpPoolEnd)
+            reinterpret_cast<Pool_925370*>(&mpFreeList)->deallocate(pOld);
+        else
+            operator delete[](pOld);
     }
-    mpBucketArray = pNewBucketArray;
     mnBucketCount = nNewBucketCount;
+    mpBucketArray = pNewBucketArray;
 }
 }}  // namespace EA::Trace
 
