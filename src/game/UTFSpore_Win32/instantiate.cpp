@@ -1974,24 +1974,58 @@ void SkinnerMesh::AppendMesh(const SkinnerMesh& other)
     mUserDataT.insert(mUserDataT.end(), other.mUserDataT.begin(), other.mUserDataT.end());
 }
 
+// eastl::vector<float> operator= helpers, as retail's /Od body inlines them
+namespace fv_50d4e0 {
+template <int N> inline void ScratchSlots() { unsigned int s[N]; }
+inline void copy(const uint32_t* first, const uint32_t* last, uint32_t* result)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = true;
+    memcpy(result, first, (uint)((const char*)last - (const char*)first));
+}
+inline uint32_t* copy_ret(const uint32_t* first, const uint32_t* last, uint32_t* result)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = true;
+    return (uint32_t*)memcpy(result, first, (uint)((const char*)last - (const char*)first)) + (last - first);
+}
+inline void destruct(uint32_t* first, uint32_t* last)
+{
+    for (; first < last; ++first) {
+    }
+}
+inline void FreeBlock(void* p, uint32_t)
+{
+    void* pBlock = p;
+    operator delete[](pBlock);
+}
+inline void DoFree(uint32_t* p, uint32_t n)
+{
+    if (p && p[-1])
+        FreeBlock(p, n * sizeof(uint32_t));
+}
+}  // namespace fv_50d4e0
 // @ 0x0050d4e0 ??4FloatVec@@QAEAAU0@ABU0@@Z
 FloatVec& FloatVec::operator=(const FloatVec& x)
 {
     if (&x != this) {
-        uint32_t n = static_cast<uint32_t>(x.mpEnd - x.mpBegin);
-        if (n > static_cast<uint32_t>(mpCapacity - mpBegin)) {
-            uint32_t* pNew = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
-            for (uint32_t* p = mpBegin; p < mpEnd; ++p) {}
-            if (mpBegin != 0 && mpBegin[-1] != 0)
-                operator delete[](mpBegin);
-            mpBegin = pNew;
+        const uint32_t n = (uint32_t)(x.mpEnd - x.mpBegin);
+        if (n > (uint32_t)(mpCapacity - mpBegin)) {
+            uint32_t* const pNewData = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
+            fv_50d4e0::ScratchSlots<13>();
+            fv_50d4e0::destruct(mpBegin, mpEnd);
+            fv_50d4e0::DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
+            mpBegin = pNewData;
             mpCapacity = mpBegin + n;
-        } else if (n > static_cast<uint32_t>(mpEnd - mpBegin)) {
-            uint32_t* pMiddle = x.mpBegin + (mpEnd - mpBegin);
-            CopyFloats(x.mpBegin, pMiddle, mpBegin);
-            CopyFloats(pMiddle, x.mpEnd, mpEnd);
+        } else if (n > (uint32_t)(mpEnd - mpBegin)) {
+            fv_50d4e0::copy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            CopyFloats(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            fv_50d4e0::ScratchSlots<17>();
         } else {
-            CopyFloats(x.mpBegin, x.mpEnd, mpBegin);
+            uint32_t* const pNewEnd = fv_50d4e0::copy_ret(x.mpBegin, x.mpEnd, mpBegin);
+            fv_50d4e0::destruct(pNewEnd, mpEnd);
         }
         mpEnd = mpBegin + n;
     }

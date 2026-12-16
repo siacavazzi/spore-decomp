@@ -20,3 +20,4 @@
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?SortCmp@@YAXPAH0E@Z  0050ebe0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?DoInsertValue@?$AlignedPairVector2@UU8Pair@@$01@@QAEXPAUU8Pair@@ABU2@@Z  00476440  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?Update@EditorHandles@@QAEXPAUHandleState@@@Z  00477930  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/instantiate.cpp  ??4FloatVec@@QAEAAU0@ABU0@@Z  0050d4e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
