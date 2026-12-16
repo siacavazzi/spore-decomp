@@ -11,3 +11,4 @@
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ??0cSPUIGlobalUICiv@@QAE@XZ  00e057a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?Shutdown@cStarManager@@QAEXXZ  00bad8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?GetCounter@CivCounterMap@@QAEAAIABQAVcCivilization@@@Z  00badea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00baa730@@YAXPAURef_baa730@@0HUKeyLess_baa730@@@Z  00baa730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
