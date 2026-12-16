@@ -1921,6 +1921,12 @@ namespace SP {
 struct SortCompare {
   float mFields[7];                  // +0x00 .. +0x18
   bool Less(const SortRef& a, const SortRef& b);   // 0x00d2f3c0
+  SortCompare() {}
+  SortCompare(const SortCompare& o) {
+    mFields[0] = o.mFields[0]; mFields[1] = o.mFields[1]; mFields[2] = o.mFields[2];
+    mFields[3] = o.mFields[3]; mFields[4] = o.mFields[4]; mFields[5] = o.mFields[5];
+    mFields[6] = o.mFields[6];
+  }
 };
 }
 namespace SP {
@@ -1980,35 +1986,6 @@ static void AdjustHeap(SortRef* first, int hole, int len, void* value, SortCompa
     }
   }
   AssignSortRef(first[hole], value);
-}
-}
-namespace SP {
-static SortRef* MedianOfThree(SortRef* a, SortRef* b, SortRef* c, SortCompare& comp) {
-  if (comp.Less(*b, *a)) {
-    if (comp.Less(*c, *b))
-      return b;
-    return comp.Less(*c, *a) ? c : a;
-  }
-  if (comp.Less(*c, *a))
-    return a;
-  return comp.Less(*c, *b) ? c : b;
-}
-}
-namespace SP {
-static SortRef* Partition(SortRef* first, SortRef* last, SortCompare& comp) {
-  SortRef* mid = first + (last - first) / 2;
-  SortRef* pivot = MedianOfThree(first, mid, last - 1, comp);
-  SwapSortRefs(*pivot, *(last - 1));
-  SortRef* p = last - 1;
-  SortRef* i = first;
-  for (SortRef* j = first; j < p; ++j) {
-    if (comp.Less(*j, *p)) {
-      SwapSortRefs(*i, *j);
-      ++i;
-    }
-  }
-  SwapSortRefs(*i, *p);
-  return i;
 }
 }
 // ---- items of slice s00d32fd0 end
@@ -3405,20 +3382,30 @@ void cCreatureModeInputStrategy_s00d3_2fd0::RegisterCommandHandlers()
 }
 }  // namespace SP
 
+namespace SP {
+// by-value pivot: the copy AddRefs (vslot 0xbc); the callee releases it
+struct SortPivot_d33ce0 {
+  void* mpObject;
+  SortPivot_d33ce0(const SortRef& r) : mpObject(r.mpObject) {
+    if (mpObject)
+      ((void (__thiscall*)(void*))(*(void***)mpObject)[0xbc / 4])(mpObject);
+  }
+};
+}
+extern "C" SP::SortRef* __cdecl FUN_00d2f800(SP::SortRef* a, SP::SortRef* b, SP::SortRef* c, SP::SortCompare comp);   // median of three
+extern "C" SP::SortRef* __cdecl FUN_00d338a0(SP::SortRef* first, SP::SortRef* last, SP::SortPivot_d33ce0 pivot, SP::SortCompare comp);   // partition
 // @ 0x00d33ce0
 namespace SP {
 void __cdecl IntrosortLoop(SortRef* first, SortRef* last, int depth, SortCompare comp)
 {
-  while (last - first > 28) {
-    if (depth == 0) {
-      PartialSort(first, last, last, comp);
-      return;
-    }
+  while (last - first > 28 && depth > 0) {
+    SortRef* cut = FUN_00d338a0(first, last, *FUN_00d2f800(first, first + (last - first) / 2, last - 1, comp), comp);
     --depth;
-    SortRef* pivot = Partition(first, last, comp);
-    IntrosortLoop(pivot + 1, last, depth, comp);
-    last = pivot;
+    IntrosortLoop(cut, last, depth, comp);
+    last = cut;
   }
+  if (depth == 0)
+    PartialSort(first, last, last, comp);
 }
 }  // namespace SP
 
