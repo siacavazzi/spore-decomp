@@ -331,6 +331,7 @@ public:
 	static void replaceInstance(hkThreadMemory* t);      // 0x0107DBD0
 	hkThreadMemory(hkMemory* m, int n);                  // 0x0107D7E0
 	void removeReference();                              // 0x0107D790
+	virtual ~hkThreadMemory();                           // slot 0
 	virtual void releaseCachedMemory();                  // slot 1 (0x0107D740)
 };
 
