@@ -481,6 +481,30 @@ extern "C" void __cdecl CreateMinimapIcon(MinimapSource* src, MinimapWin* win) t
         RefRelease(data.mpRef);
 }
 
+// The empire colour is three floats returned through a hidden buffer; 0x01021300 (SP::GetPlayerEmpire)
+// takes no arguments, the buffer pushed before it belongs to GetColor.
+struct Color3f_10421c0 { float r, g, b; };
+struct Empire_10421c0 {
+    Color3f_10421c0 GetColor();
+};
+Empire_10421c0* GetPlayerEmpire_10421c0();   // 0x01021300 SP::GetPlayerEmpire()
+struct Spatial_10421c0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const Vector3* GetPosition();   // slot 0x2c
+};
+struct RefObj_10421c0 {
+    virtual int AddRef();    // slot 0
+    virtual int Release();   // slot 1
+};
+static __forceinline void SetRGB_10421c0(Color4f& dst, const Color3f_10421c0& src)
+{
+    dst.r = src.r;
+    dst.g = src.g;
+    dst.b = src.b;
+}
+
 // @ 0x010421c0
 void __cdecl FUN_010421c0(MinimapSource* src, MinimapWin* win)
 {
@@ -498,20 +522,23 @@ void __cdecl FUN_010421c0(MinimapSource* src, MinimapWin* win)
     data.mField20 = 0;
     data.mType = 0x40000;
 
-    data.mPos = *GetSpatialPosition(&src->mSpatial34);
+    data.mPos = *((Spatial_10421c0*)&src->mSpatial34)->GetPosition();
 
-    Color4f buffer;
-    Empire* empire = (Empire*)FUN_01021300(&buffer);
     Color4f color;
-    color = empire->GetColor();
+    SetRGB_10421c0(color, GetPlayerEmpire_10421c0()->GetColor());
     color.a = DAT_01485720;
     data.mColor = ColorRGBAToU32(&color);
-
-    AssignIconRef(data, src);
+    // eastl intrusive_ptr<RefObj>::operator=(src)
+    if (src != data.mpRef) {
+        RefObj_10421c0* const pTemp = (RefObj_10421c0*)data.mpRef;
+        if (src) ((RefObj_10421c0*)src)->AddRef();
+        data.mpRef = src;
+        if (pTemp) pTemp->Release();
+    }
     win->RemoveIcon(src, 1, 0);
     win->AddIcon(src, &data, 0, 0);
     if (data.mpRef != 0)
-        RefRelease(data.mpRef);
+        ((RefObj_10421c0*)data.mpRef)->Release();
 }
 
 // @ 0x010423d0
