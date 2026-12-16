@@ -217,7 +217,7 @@ struct Arena
     static unsigned int UnfixNext(ArenaIterator* pIterator);        // 0x011e34d0
     static unsigned int RefixStart(ArenaIterator* pIterator);       // 0x011e3780
     static unsigned int RefixNext(ArenaIterator* pIterator);        // 0x011e3940
-    static bool FixupNext(ArenaIterator* pIterator);                // 0x011e39e0
+    static unsigned int FixupNext(ArenaIterator* pIterator);                // 0x011e39e0
     static void GetResourceDescriptor(SizeAndAlignment* pOut, unsigned int nCount,
                                       unsigned int nFlags, void* pUnused,
                                       ArenaSectionList* pManifest,
@@ -763,19 +763,17 @@ unsigned int Arena::RefixNext(ArenaIterator* pIterator)
 
 // --------------------------------------------------------------- Arena::FixupNext
 // @ 0x011e39e0  rw::core::arena::Arena::FixupNext
-bool Arena::FixupNext(ArenaIterator* pIterator)
+unsigned int Arena::FixupNext(ArenaIterator* pIterator)
 {
     Arena* pArena = pIterator->mpArena;
     ArenaDictEntry* pEntry;
-    for (;;)
+    do
     {
         if (pArena->mnNumUsed <= pIterator->mnDictEntry)
             return false;
         pEntry = &pArena->mpDict[pIterator->mnDictEntry];
         ++pIterator->mnDictEntry;
-        if (pEntry->mnTypeId != 0)
-            break;
-    }
+    } while (pEntry->mnTypeId == 0);
 
     ArenaTypeRecord* pType =
         pArena->mpSections->Types()->mpTypes[pEntry->mnTypeIndex];
