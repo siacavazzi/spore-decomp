@@ -1,6 +1,6 @@
 010a32c0 0 havok-equivalent; equiv UNSUPPORTED (unresolved refs: hkMemoryWatchdog_getMaxAllowedMemory/getUsedMemory annotation-implausible, hkWorld_integrateIslandsAtPsi)
 010a3810 0 havok-equivalent; equiv FAIL 5/14: eax
-010a38c0 0 havok-equivalent; equiv PASS 283 valid inputs 100% coverage (chk 85/94 bytes = regalloc / x87 spill only)
+010a38c0 0 regalloc: W2d: real signature (island, oldTime, newTime, hkProcessCollisionInput*) as the s010a22b0 caller has it; with --flags "/vc71 /O2 /MD /Gy /TP /GS-" the floats pass as dword pushes like retail and only island/i swap ebx<->ebp (24 lines; cl15 flags 41) | was: havok-equivalent; equiv PASS 283 valid inputs 100% coverage (chk 85/94 bytes = regalloc / x87 spill only)
 010a3920 0 havok-equivalent; equiv UNSUPPORTED: 0/400 valid inputs (register-ABI __forceinline hkAgentNnMachine helper)
 010a39f0 0 havok-equivalent; equiv UNSUPPORTED: 0/400 valid inputs (register-ABI __forceinline hkAgentNnMachine helper)
 010a3a90 0 havok-equivalent; equiv FAIL: 5/43, atan2fApproximation arg ULP (x87 vs folded constant)
