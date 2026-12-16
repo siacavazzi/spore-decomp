@@ -211,3 +211,4 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de4c80@@YAXPAVcIObjectDatabaseOStream@SP@@PAVtRBTree@@@Z  00de4c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de4d90@@YAXPAVcIObjectDatabaseOStream@SP@@PAVtRBTree@@@Z  00de4d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Tick@cUIHintTrigger@@QAEXM@Z  00de3130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  @FUN_00de1710@4  00de1710  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

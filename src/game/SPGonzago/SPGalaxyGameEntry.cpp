@@ -4527,7 +4527,7 @@ struct SG {
     void  FUN_00de5330(int);                                // 0x00de5330
     void  ShowSaveDialog();                                   // 0x00de5260
     void  FUN_00de5300();                                   // 0x00de5300
-    void  FUN_00dda090();                                   // 0x00dda090
+    void  FUN_00dda090(int a, int b);                                 // 0x00dda090
     void  FUN_00de1a90(int);
     bool  FUN_00de1ae0(int, void*);
     void  FUN_00de1e50(float, float, int);
@@ -9261,6 +9261,15 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de0bc0(uint32_t nModeKey, uint32_t n
     FUN_00de5d00(nModeKey, kGUI_PanelIDs, 0, nContext, nUserData, pCVS4, pEd2);
 }
 
+struct Stopwatch_s00de_1710 {   // EA::StdC::Stopwatch at +8 of the entry
+    unsigned mStartLo;    // +0x00
+    int      mStartHi;    // +0x04
+    int      mElapsedLo;  // +0x08
+    int      mElapsedHi;  // +0x0c
+    int      mMode;       // +0x10 (1 = cpu cycles)
+    void SetUnits(int units);   // 0x0093a1a0 (thiscall)
+};
+
 // @ 0x00de1710
 extern "C" void __fastcall FUN_00de1710(int param_1)
 {
@@ -9288,25 +9297,26 @@ extern "C" void __fastcall FUN_00de1710(int param_1)
     }
     ((GlobalUI*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x184))->SetVisibility(1);
     *(int*)(param_1 + 0x38) = 0;
-    EA_Stopwatch_SetUnits((void*)(param_1 + 8), 4);
+    Stopwatch_s00de_1710* sw = (Stopwatch_s00de_1710*)(param_1 + 8);
+    sw->SetUnits(4);
     unsigned uLow;
-    if (*(int*)(param_1 + 0x18) == 1) {
+    if (sw->mMode == 1) {
         unsigned long long uVar2 = __rdtsc();
-        *(int*)(param_1 + 0xc) = (int)(uVar2 >> 0x20);
+        sw->mStartHi = (int)(uVar2 >> 0x20);
         uLow = (unsigned)uVar2;
     } else {
         QueryPerformanceCounter(&LStack_8);
-        *(int*)(param_1 + 0xc) = LStack_8.HighPart;
         uLow = LStack_8.LowPart;
+        sw->mStartHi = LStack_8.HighPart;
     }
-    *(unsigned*)(param_1 + 8) = uLow;
-    *(int*)(param_1 + 0x10) = 0;
-    *(int*)(param_1 + 0x14) = 0;
+    sw->mStartLo = uLow;
+    sw->mElapsedLo = 0;
+    sw->mElapsedHi = 0;
     piVar4 = EA_Audio_GetSystemAT();
-    if (piVar4 == 0) {
-        uVar5 = 0;
-    } else {
+    if (piVar4 != 0) {
         uVar5 = ((unsigned(__thiscall*)(void*))((void**)(*(int**)piVar4))[0x20 / 4])(piVar4);
+    } else {
+        uVar5 = 0;
     }
     piVar4 = EA_Audio_GetSystemAT();
     if (piVar4 != 0) {
@@ -9349,31 +9359,19 @@ extern "C" void __fastcall FUN_00de1710(int param_1)
     if (cVar3 != 0) {
         piVar4 = ((GlobalUI_s00de_1710*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x184))->FindWindowByID(0x7a7ec60);
         if (piVar4 != 0) {
-            if (*(int*)((char*)kGUI_PanelIDs_s00de_1710 + 0x1f8) == 0) {
-                piVar6 = SP_AppSystem();
-                uVar5 = ((unsigned(__thiscall*)(void*))((void**)(*(int**)piVar6))[0x54 / 4])(piVar6);
-                if ((char)uVar5 != 0) uVar5 = 1;
-            } else {
-                uVar5 = 1;
-            }
-            ((void(__thiscall*)(void*, int, int))((void**)(*(int**)piVar4))[0x7c / 4])(piVar4, 2,
-                                                                                        (int)uVar5);
+            ((void(__thiscall*)(void*, int, bool))((void**)(*(int**)piVar4))[0x7c / 4])(piVar4, 2,
+                *(unsigned*)((char*)kGUI_PanelIDs_s00de_1710 + 0x1f8) > 0
+                || ((bool(__thiscall*)(void*))((void**)(*(int**)(piVar6 = SP_AppSystem())))[0x54 / 4])(piVar6));
         }
         piVar4 = ((GlobalUI_s00de_1710*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x184))->FindWindowByID(0x7291fb7);
         if (piVar4 != 0) {
-            if (*(int*)((char*)kGUI_PanelIDs_s00de_1710 + 0x1f8) == 0) {
-                piVar6 = SP_AppSystem();
-                uVar5 = ((unsigned(__thiscall*)(void*))((void**)(*(int**)piVar6))[0x54 / 4])(piVar6);
-                if ((char)uVar5 != 0) uVar5 = 1;
-            } else {
-                uVar5 = 1;
-            }
-            ((void(__thiscall*)(void*, int, int))((void**)(*(int**)piVar4))[0x7c / 4])(piVar4, 2, (int)uVar5);
+            ((void(__thiscall*)(void*, int, bool))((void**)(*(int**)piVar4))[0x7c / 4])(piVar4, 2,
+                *(unsigned*)((char*)kGUI_PanelIDs_s00de_1710 + 0x1f8) > 0
+                || ((bool(__thiscall*)(void*))((void**)(*(int**)(piVar6 = SP_AppSystem())))[0x54 / 4])(piVar6));
         }
     }
     ((SG*)param_1)->FUN_00de11a0();
-    int* pTmp = FUN_00dd9190(2, 0);
-    ((SG*)pTmp)->FUN_00dda090();
+    ((SG*)FUN_00dd9190_0())->FUN_00dda090(2, 0);
 }
 
 // @ 0x00de1a90
