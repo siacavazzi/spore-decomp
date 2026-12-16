@@ -40,7 +40,7 @@ struct MeshCacheEntry { void Dispatch(int* param_2, int param_3); };
 struct WeightObj { int Weight(); };
 
 // --- original callees (relocations masked by the checker) --------------------
-extern "C" void* __cdecl FUN_00f473a0(unsigned size, const char* name, int, int, const char* file, int line);
+void* __cdecl FUN_00f473a0(unsigned size, const char* name, int, int, const char* file, int line);
 extern "C" void  __cdecl FUN_00f47380(void* p);
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);
 
@@ -171,15 +171,21 @@ void Elem14Vec::InsertN(void* posv, unsigned n, void* valv) {
 }
 
 // ---------------------------------------------------------------------------
+// The zeroed value handed to InsertN: retail registers it for unwinding (EH state 0) but its destructor leaves
+// no code, so the destructor only clears a field through a reference (a dead store cl drops after the EH
+// states are laid out; an empty or loop-only destructor drops the frame altogether).
+static inline void Clear_7597d0(int*& p) { p = 0; }
+struct Elem14Value {
+    int* begin; int* end; int* cap; int a, b;
+    Elem14Value() : begin(0), end(0), cap(0) {}
+    ~Elem14Value() { Clear_7597d0(begin); }
+};
 // @ 0x007597d0
-// ---------------------------------------------------------------------------
 void Elem14Vec::ResizeN(unsigned n) {
-    unsigned have = (unsigned)((int32_t)((char*)mEnd - (char*)mBegin) / 0x14);
-    if (have > n) {
-        EraseN((char*)mBegin + n * 0x14, mEnd);
+    if (n > (unsigned)(mEnd - mBegin)) {
+        InsertN(mEnd, n - (unsigned)(mEnd - mBegin), &Elem14Value());
     } else {
-        Elem14 value = {};
-        InsertN(mEnd, n - have, &value);
+        EraseN(mBegin + n, mEnd);
     }
 }
 
