@@ -19,3 +19,4 @@
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?Destroy@QuadMgr@@QAEXXZ  00f6b840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?ResetEditor@cTerrainEditor@TE@@QAEXXZ  00f6bc10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ??0TexVector@@QAE@ABU0@@Z  00f6b4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?Destroy@cTerrainEditor_s00f6_9a30@@QAEXXZ  00f6a5d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

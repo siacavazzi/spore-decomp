@@ -2700,11 +2700,15 @@ void cTerrainEditor_s00f6_9a30::Construct()
     mBatch3 = 0;
 }
 
+extern char cTerrainEditor_vtbl_f6a5d0;          // 0x0148f704
+extern char cTerrainEditor_handlerVtbl_f6a5d0;   // 0x0148f6f4
+extern char cTerrainEditorBase_vtbl_f6a5d0;      // 0x013eb394
+extern char cTerrainEditorBase_handlerVtbl_f6a5d0; // 0x013eb938
 // @ 0x00f6a5d0
 void cTerrainEditor_s00f6_9a30::Destroy()
 {
-    mpVtbl = (void*)0x0148f704;
-    mpVtblHandler = (void*)0x0148f6f4;
+    mpVtbl = &cTerrainEditor_vtbl_f6a5d0;
+    mpVtblHandler = &cTerrainEditor_handlerVtbl_f6a5d0;
     _ReadWriteBarrier();
     if (mpSphere) {
         void** vt = *(void***)mpSphere;
@@ -2713,12 +2717,7 @@ void cTerrainEditor_s00f6_9a30::Destroy()
     ((cTerrainEditor_s00f6_9a30*)mPairB)->PairClear();
     ((cTerrainEditor_s00f6_9a30*)mTileVec)->PairClear();
     if (mTempExtractTexture) {
-        volatile long* c = (volatile long*)&mTempExtractTexture->mRefCount;
-        _InterlockedExchangeAdd(c, -1);
-        if (_InterlockedExchangeAdd(c, 0) < 1)
-            _InterlockedExchangeAdd(c, 1);
-        else
-            _InterlockedExchangeAdd(c, 0);
+        RefRelease(&mTempExtractTexture->mRefCount);
     }
     if (mUploadHeightMapTexture && *(int*)((char*)mUploadHeightMapTexture - 4) != 0)
         operator delete[](mUploadHeightMapTexture);
@@ -2735,8 +2734,8 @@ void cTerrainEditor_s00f6_9a30::Destroy()
         mpServer = 0;
         RemoveHandler(h, (u32)d, (u32)e, f, g);
     }
-    mpVtbl = (void*)0x013eb394;
-    mpVtblHandler = (void*)0x013eb938;
+    *(void* volatile*)&mpVtbl = &cTerrainEditorBase_vtbl_f6a5d0;
+    *(void* volatile*)&mpVtblHandler = &cTerrainEditorBase_handlerVtbl_f6a5d0;
 }
 
 // @ 0x00f6a710
