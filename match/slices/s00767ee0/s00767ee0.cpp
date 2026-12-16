@@ -341,7 +341,7 @@ struct CellRecordVec {
     uint32_t mAlloc;
     char* mpFixed;
     char pad14[0xc];
-    char mBuf[0x1400];
+    __declspec(align(16)) char mBuf[0x1400];
     CellRecordVec() { mpFixed = mBuf; mpEnd = mBuf; mpBegin = mBuf; mpCap = mBuf + 0x1400; }
     ~CellRecordVec() { if (mpBegin != 0 && mpBegin != mpFixed) Dealloc(mpBegin); }
     void FUN_00767290(uint32_t n);          // 0x00767290 Resize
@@ -349,6 +349,10 @@ struct CellRecordVec {
 struct RecordOwner {
     char pad[0x108];
     RecVec mRecords;                        // +0x108
+};
+struct ResMgr768 {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual char GetResource(int* key, void* out, int a, int b, int c, int d);
 };
 typedef char (__thiscall *FnGetResource)(void*, int*, void*, int, int, int, int);
 
@@ -378,8 +382,8 @@ bool __stdcall LoadRecords(void* stream, RecordOwner* obj, int unused) {
             }
         } else {
             HolderRef holder;
-            void* mgr = FUN_0067dcd0();
-            if (((FnGetResource)(*(void***)mgr)[0xc / 4])(mgr, key, holder.FUN_00a16f40(), 0, 0, 0, 0)) {
+            ResMgr768* mgr = (ResMgr768*)FUN_0067dcd0();
+            if (mgr->GetResource(key, holder.FUN_00a16f40(), 0, 0, 0, 0)) {
                 rec->effect.FUN_004535d0(FUN_00576790((void**)&holder));
                 if (rec->effect.p == 0) return false;
                 FUN_006ac040(2, rec->effect.p);
