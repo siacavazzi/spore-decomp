@@ -457,6 +457,15 @@ hkConvexVerticesShape::~hkConvexVerticesShape()
 
 struct hkConvexVerticesShapeAssign { void assign(const void* src_); };
 
+// hkCdBody::getRootCdBody(): follow m_parent (+0xc) to the root.
+static inline hkUint32 hkCdBodyRoot(hkUint32 body)
+{
+    hkUint32 b = body;
+    while (*(hkUint32*)(b + 0xc) != 0)
+        b = *(hkUint32*)(b + 0xc);
+    return b;
+}
+
 // @ 0x010c2230  hkConvexVerticesShape assignment from an hkGeometry-like source
 void hkConvexVerticesShapeAssign::assign(const void* src_)
 {
@@ -472,13 +481,9 @@ void hkConvexVerticesShapeAssign::assign(const void* src_)
         *(hkUint32*)(s + 0x24) = src[5];
         *(hkUint32*)(s + 0x28) = src[6];
         *(hkUint32*)(s + 0x2c) = src[7];
-        hkUint32 v = src[8];
-        for (hkUint32 c = *(hkUint32*)(v + 0xc); c != 0; c = *(hkUint32*)(c + 0xc)) v = c;
-        *(hkUint32*)(s + 0x30) = v;
+        *(hkUint32*)(s + 0x30) = hkCdBodyRoot(src[8]);
         *(hkUint32*)(s + 0x34) = *(hkUint32*)(src[8] + 4);
-        hkUint32 w = src[9];
-        for (hkUint32 c = *(hkUint32*)(w + 0xc); c != 0; c = *(hkUint32*)(c + 0xc)) w = c;
-        *(hkUint32*)(s + 0x38) = w;
+        *(hkUint32*)(s + 0x38) = hkCdBodyRoot(src[9]);
         *(hkUint32*)(s + 0x3c) = *(hkUint32*)(src[9] + 4);
         *(hkUint32*)(s + 4) = src[7];
     }
