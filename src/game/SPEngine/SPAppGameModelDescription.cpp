@@ -1416,28 +1416,45 @@ template <> ModelVec<AnimCurve>& ModelVec<AnimCurve>::AssignCopy(const ModelVec<
     return *this;
 }
 
-// @ 0x007d30d0
-template <> ModelVec<SplitCtrl>& ModelVec<SplitCtrl>::AssignCopy(const ModelVec<SplitCtrl>& src)
+// 0x007d0dd0 as eastl declares it: uninitialized_copy_impl(generic_iterator first, last, result, tag), returning
+// a generic_iterator through a hidden slot; the empty tag struct goes by value.
+struct SplitTag_7d30d0 {};
+// eastl::generic_iterator: user constructors (so it is returned through a hidden slot) but the implicit copy ctor.
+template <typename It> struct GenIter_7d30d0 {
+    It mIterator;
+    GenIter_7d30d0() : mIterator(It()) {}
+    explicit GenIter_7d30d0(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+GenIter_7d30d0<SplitCtrl*> __cdecl SplitUninitCopyIt_7d30d0(GenIter_7d30d0<const SplitCtrl*> first, GenIter_7d30d0<const SplitCtrl*> last, GenIter_7d30d0<SplitCtrl*> dest, SplitTag_7d30d0 tag);
+static __forceinline SplitCtrl* SplitUninitCopyNoTag_7d30d0(const SplitCtrl* first, const SplitCtrl* last, SplitCtrl* result)
 {
-    if (&src == this)
-        return *this;
-    unsigned n = (unsigned)src.size();
-    if (n > (unsigned)(mpCapacity - mpBegin)) {
-        SplitCtrl* newData = FUN_007d2500(this, 0, n, src.mpBegin, src.mpEnd);
-        FUN_007d0b30(this, 0, mpBegin, mpEnd);
-        FreeVecBlock(mpBegin);
-        mpBegin = newData;
-        mpEnd = newData + n;
-        mpCapacity = newData + n;
-    } else if (n <= (unsigned)size()) {
-        SplitCtrl* p = (SplitCtrl*)CopyRange1320((S68*)src.mpBegin, (S68*)src.mpEnd, (S68*)mpBegin);
-        FUN_007d0b30(this, 0, p, mpEnd);
-        mpEnd = mpBegin + n;
-    } else {
-        unsigned have = (unsigned)size();
-        CopyRange1320((S68*)src.mpBegin, (S68*)(src.mpBegin + have), (S68*)mpBegin);
-        SplitCtrl* cursor;
-        FUN_007d0dd0(&cursor, src.mpBegin + have, src.mpEnd, mpEnd, src.mpEnd);
+    SplitTag_7d30d0 tag;
+    const GenIter_7d30d0<SplitCtrl*> i(SplitUninitCopyIt_7d30d0(GenIter_7d30d0<const SplitCtrl*>(first), GenIter_7d30d0<const SplitCtrl*>(last), GenIter_7d30d0<SplitCtrl*>(result), tag));
+    return i.base();
+}
+struct SplitVecOps_7d30d0 {
+    SplitCtrl* DoRealloc(unsigned n, const SplitCtrl* first, const SplitCtrl* last);   // 0x007d2500
+    void DoDestroyValues(SplitCtrl* first, SplitCtrl* last);                         // 0x007d0b30
+};
+// @ 0x007d30d0 ?AssignCopy@?$ModelVec@UcSplitTxf@@@@QAEAAU1@ABU1@@Z
+template <> ModelVec<SplitCtrl>& ModelVec<SplitCtrl>::AssignCopy(const ModelVec<SplitCtrl>& x)
+{
+    if (&x != this) {
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        if (n > (unsigned)(mpCapacity - mpBegin)) {
+            SplitCtrl* const pNewData = ((SplitVecOps_7d30d0*)this)->DoRealloc(n, x.mpBegin, x.mpEnd);
+            ((SplitVecOps_7d30d0*)this)->DoDestroyValues(mpBegin, mpEnd);
+            FreeVecBlock(mpBegin);
+            mpBegin = pNewData;
+            mpCapacity = mpBegin + n;
+        } else if (n > (unsigned)(mpEnd - mpBegin)) {
+            CopyRange1320((S68*)x.mpBegin, (S68*)(x.mpBegin + (mpEnd - mpBegin)), (S68*)mpBegin);
+            SplitUninitCopyNoTag_7d30d0(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+        } else {
+            SplitCtrl* const position = (SplitCtrl*)CopyRange1320((S68*)x.mpBegin, (S68*)x.mpEnd, (S68*)mpBegin);
+            ((SplitVecOps_7d30d0*)this)->DoDestroyValues(position, mpEnd);
+        }
         mpEnd = mpBegin + n;
     }
     return *this;

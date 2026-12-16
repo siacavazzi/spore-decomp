@@ -11,4 +11,3 @@
 007d33e0  -  frame: ModelVec<SplitCtrl>::DoInsert(pos,value), ret 8; same shape as retail, EH frame and register choices differ
 007d3860  -  frame: ModelVec<SplitCtrl>::resize(n), ret 4; same shape, retail keeps the temporary's address in a register and has the EH frame
 007d2f90  -  frame: ModelVec<AnimCurve>::AssignCopy (the operator=), ret 4; same three branches and calls as retail; EH frame and registers differ
-007d30d0  -  frame: ModelVec<SplitCtrl>::AssignCopy (the operator=), ret 4; same three branches and calls as retail; EH frame and registers differ
