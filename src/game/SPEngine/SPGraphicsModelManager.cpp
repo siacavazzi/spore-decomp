@@ -1476,6 +1476,7 @@ struct CookieRef {
     }
   }
   CookieRef& FUN_00609ea0(const CookieRef& o);   // 0x00609ea0 AutoRefCount<cCookie>::operator=
+  CookieRef* AsOut();                            // 0x007454f0 (release, return this)
 };
 struct cB4Obj {
   uint32_t first;
@@ -4563,10 +4564,10 @@ void __fastcall cModelWorld_GetHull(void* self, int, void* handle, HullQuery* ou
 {
     (*(void(__thiscall**)(void*, void*))((char*)(*(void**)self) + 0x58))(self, handle);
     cModelNode* p = handle ? (cModelNode*)((char*)handle - 8) : 0;
-    out->mKey = 0;
     out->mType = 0;
-    out->m0 = 0;
+    out->mKey = 0;
     out->m1 = 0;
+    out->m0 = 0;
     out->m2 = 0;
     out->m3 = 0;
     if (out->mInst) {
@@ -4575,26 +4576,25 @@ void __fastcall cModelWorld_GetHull(void* self, int, void* handle, HullQuery* ou
         (*(void(__thiscall**)(void*))((char*)(*(void**)q) + 4))(q);
     }
     if (p->mCookie2 == 0 && p->mProps != 0) {
-        void* variant[4];
+        void* variant;
         if ((*(bool(__thiscall**)(void*, uint32_t, void*))
-                  ((char*)(**(void***)&p->mProps) + 0x24))(p->mProps, 0xf9efc0, variant)) {
-            uint32_t* key = VariantTypeTraits_Key_GetTPTR_00454b10(variant[0]);
-            uint32_t a = key[0];
-            uint32_t c = key[2];
-            if (c == 0xffffffffu)
-                c = 0;
+                  ((char*)(**(void***)&p->mProps) + 0x24))(p->mProps, 0xf9efc0, &variant)) {
+            VariantKey k = *(VariantKey*)VariantTypeTraits_Key_GetTPTR_00454b10(variant);
+            if (k.c == -1)
+                k.c = 0;
             CookieRef ref;
-            CreateModelInstance(a, c, &ref, 0);
+            CreateModelInstance(k.a, k.c, ref.AsOut(), 0);
             if (ref.p) {
-                uint32_t* anim = (uint32_t*)((char*)p + 0xb4);
-                int i = 0;
-                while (i < 6 && anim[i] != 0)
-                    ++i;
+                AutoRefSlot* anim = (AutoRefSlot*)((char*)p + 0xb4);
+                int i;
+                for (i = 0; i < 6; ++i)
+                    if (anim[i].p == 0)
+                        break;
                 if (i == 6)
                     return;
                 ((CookieRef*)&p->mCookie2)->FUN_00609ea0(ref);
-                FUN_007453d0(((AutoRefSlot*)&anim[i])->Release(), ref.p, p->mCreateFlags);
-                ((CtrlHolder*)ref.p)->SetController((CtrlObj*)anim[i]);
+                FUN_007453d0(anim[i].Release(), ref.p, p->mCreateFlags);
+                ((CtrlHolder*)ref.p)->SetController((CtrlObj*)anim[i].p);
                 *((uint8_t*)p + 0xd0) = (uint8_t)i;
             }
         }
