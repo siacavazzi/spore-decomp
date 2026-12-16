@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPGraphicsLightingManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "sse_helpers.h"
 #include "game/types.h"
 #include "SP/cLightingManager.h"
 #include "SP/cShaderDataLightingInfo.h"
@@ -2026,30 +2027,7 @@ int* W5920::get()
     return p ? *p : 0;
 }
 
-// EA fast-math helpers: the ratio stays in x87 (the original kept its extended
-// intermediates) and the clamp is SSE maxss/minss (a NaN ratio becomes 1.0f).
-__forceinline float Ratio_705970(float hi, float t, float d)
-{
-    float r;
-    __asm {
-        fld   hi
-        fsub  t
-        fdiv  d
-        fstp  r
-    }
-    return r;
-}
-__forceinline float Clamp01_705970(float v)
-{
-    float one = 1.0f;
-    __asm {
-        xorps xmm0, xmm0
-        maxss xmm0, v
-        minss xmm0, one
-        movss v, xmm0
-    }
-    return v;
-}
+// the ratio is computed in double (x87 under /arch:SSE) and clamped with sse_helpers SseClamp01.
 
 // @ 0x00705970
 float W5970::f(int a2, float p3)
@@ -2059,11 +2037,14 @@ float W5970::f(int a2, float p3)
     if (d < 0.0f)
         return 1.0f;
     if (d == 0.0f) {
-        if (p3 < m10[0x4b])
-            return 1.0f;
-        return 0.0f;
+        float r;
+        if (m10[0x4b] > p3)
+            r = 1.0f;
+        else
+            r = 0.0f;
+        return r;
     }
-    return Clamp01_705970(Ratio_705970(m10[0x4c], p3, d));
+    return SseClamp01((float)(((double)m10[0x4c] - p3) / d));
 }
 
 // @ 0x00705a20
