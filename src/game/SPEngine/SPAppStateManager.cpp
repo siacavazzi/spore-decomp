@@ -1385,8 +1385,7 @@ void __fastcall FUN_007e44c0(cAppStateCmd* self, void* dummy, cArguments* args)
     (void)dummy;
     const char* const* av = args->MainArguments(1);
     BehaviorMessage* m = ::new (FUN_00f473a0(sizeof(BehaviorMessage), "App", 0, 0, 0, 0)) BehaviorMessage();
-    m->field30 = 0xcef220dd;
-    m->field30 += args->HasFlag("noStop") ? 1 : 0;
+    m->field30 = args->HasFlag("noStop") ? 0xcef220deu : 0xcef220ddu;
     SetMessageString8(m, 0, av[0]);
     ((cAppStateManagerOps*)self->mpState)->AddActionView(args, (RefObj*)m);
 }
