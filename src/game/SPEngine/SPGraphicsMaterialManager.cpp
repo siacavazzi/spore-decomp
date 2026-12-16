@@ -507,9 +507,22 @@ struct VecIns {
     void* mpBegin; void* mpEnd; void* mpCapacity; uint32_t mAllocator[2];
     void DoInsertValues(void* position, uint32_t n, const void* value);
 };
+struct VecAsnRef { uint32_t mValue; };   // the 4-byte element (a reference handle)
+// eastl::generic_iterator: user constructors (so it is returned through a hidden slot) but the implicit copy ctor.
+template <typename It> struct VecAsnGenIter {
+    It mIterator;
+    VecAsnGenIter() : mIterator(It()) {}
+    explicit VecAsnGenIter(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+struct VecAsnTag {};
+VecAsnRef* __cdecl VecAsnCopy(const VecAsnRef* first, const VecAsnRef* last, VecAsnRef* result);            // 0x006f43e0
+VecAsnGenIter<VecAsnRef*> __cdecl VecAsnUninitCopy(VecAsnGenIter<const VecAsnRef*> first, VecAsnGenIter<const VecAsnRef*> last, VecAsnGenIter<VecAsnRef*> result, VecAsnTag tag);  // 0x0070ea70
 struct VecAsn {
-    void* mpBegin; void* mpEnd; void* mpCapacity; uint32_t mAllocator[2];
-    void assign(const void* first, const void* last, const void* allocator);
+    VecAsnRef* mpBegin; VecAsnRef* mpEnd; VecAsnRef* mpCapacity; uint32_t mAllocator[2];
+    void assign(const VecAsnRef* first, const VecAsnRef* last, const void* allocator);
+    VecAsnRef* DoRealloc(uint32_t n, const VecAsnRef* first, const VecAsnRef* last);   // 0x00710190
+    void DoDestroyValues(VecAsnRef* first, VecAsnRef* last);                          // 0x0070f520
 };
 struct Tex4 { uint32_t mValue; ~Tex4(); };
 struct MapA {
@@ -2159,29 +2172,28 @@ void VecIns::DoInsertValues(void* position, uint32_t n, const void* value)
 }
 
 // @ 0x007106d0
-void VecAsn::assign(const void* first, const void* last, const void* allocator)
+// eastl::vector::DoAssignFromIterator for a forward range.
+void VecAsn::assign(const VecAsnRef* first, const VecAsnRef* last, const void*)
 {
-    (void)allocator;
-    const uint32_t n = (uint32_t)((const char*)last - (const char*)first) >> 2;
-    if ((uint32_t)((char*)mpCapacity - (char*)mpBegin) >> 2 < n) {
-        void* pNewData = ReallocRef(this, 0, n, first, last);
-        DestroyRange0(this, 0, mpBegin, mpEnd);
-        if (mpBegin && ((int32_t*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+    const uint32_t n = (uint32_t)(last - first);
+    if (n > (uint32_t)(mpCapacity - mpBegin)) {
+        VecAsnRef* const pNewData = DoRealloc(n, first, last);
+        DoDestroyValues(mpBegin, mpEnd);
+        if (mpBegin && mpBegin != (VecAsnRef*)mAllocator[1])
+            operator delete[](mpBegin);
         mpBegin = pNewData;
-        mpEnd = (char*)pNewData + n * 4;
+        mpEnd = pNewData + n;
         mpCapacity = mpEnd;
+    } else if (n <= (uint32_t)(mpEnd - mpBegin)) {
+        VecAsnRef* const pNewEnd = VecAsnCopy(first, last, mpBegin);
+        DoDestroyValues(pNewEnd, mpEnd);
+        mpEnd = pNewEnd;
     } else {
-        const uint32_t nSize = (uint32_t)((char*)mpEnd - (char*)mpBegin) >> 2;
-        if (n <= nSize) {
-            void* pNewEnd = AssignCopyRef((void*)first, (void*)last, mpBegin);
-            DestroyRange0(this, 0, pNewEnd, mpEnd);
-            mpEnd = pNewEnd;
-        } else {
-            const void* position = (const char*)first + nSize * 4;
-            AssignCopyRef((void*)first, (void*)position, mpBegin);
-            AssignMoveRef(0, (void*)position, (void*)last, mpEnd, (void*)last);
-            mpEnd = (void*)last;
-        }
+        const VecAsnRef* const position = first + (mpEnd - mpBegin);
+        VecAsnCopy(first, position, mpBegin);
+        VecAsnTag tag;
+        const VecAsnGenIter<VecAsnRef*> i(VecAsnUninitCopy(VecAsnGenIter<const VecAsnRef*>(position), VecAsnGenIter<const VecAsnRef*>(last), VecAsnGenIter<VecAsnRef*>(mpEnd), tag));
+        mpEnd = i.base();
     }
 }
 
