@@ -119,6 +119,9 @@ extern const char CB24Base_vtbl;    // 0x013f1ab0
 extern const char CB24Base_vtbl2;   // 0x013ef094
 #pragma intrinsic(_InterlockedExchangeAdd)
 #pragma intrinsic(_InterlockedExchange)
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+void operator delete[](void* p);  // 0x00f47380
+#pragma intrinsic(_InterlockedDecrement)
 void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void  FUN_007387f0(void* p);
 void  FUN_007389c0(void* p, int a);
@@ -153,13 +156,15 @@ struct PartHolder {
   int mRefCount;                        // +0x04
   char pad_08[0x58 - 8];
   PartHolder(PartHolder const* other);  // 0x0040f070
+  static void operator delete(void* p, const char*, int, unsigned, const char*, int) { ::operator delete[](p); }
 };
 __forceinline void PartAddRef(PartHolder* p) {
-  if (p) _InterlockedExchangeAdd((volatile long*)&p->mRefCount, 1);
+  if (p) { volatile long* c = (volatile long*)&p->mRefCount; _InterlockedExchangeAdd(c, 1); }
 }
 __forceinline void PartRelease(PartHolder* p) {
   if (!p) return;
-  if (_InterlockedExchangeAdd((volatile long*)&p->mRefCount, -1) == 1) {
+  long n = _InterlockedDecrement((volatile long*)&p->mRefCount);
+  if (n == 0) {
     _InterlockedExchange((volatile long*)&p->mRefCount, 1);
     p->vfunc(1);
   }
@@ -537,40 +542,33 @@ bool CModelRegion::FUN_00756b50(cJob* job)
 }
 
 // @ 0x00756fc0
+struct PartPtr {
+  PartHolder* p;
+  __forceinline PartPtr(PartHolder* x) : p(x) { PartAddRef(x); }
+  __forceinline ~PartPtr() { PartRelease(p); }
+};
+__forceinline void PartAssign(PartHolder** slot, PartHolder* n) {
+  PartHolder* old = *slot;
+  if (n != old) {
+    PartAddRef(n);
+    *slot = n;
+    PartRelease(old);
+  }
+}
 void FUN_00756fc0(RefVector* a, RefVector* b) {
   if (a != b) {
-    ((RefVector*)b)->resize((unsigned int)(((int)a->mEnd - (int)a->mBegin) >> 2));
+    b->resize((unsigned int)(((int)a->mEnd - (int)a->mBegin) >> 2));
   }
-  void** base = (void**)a->mBegin;
-  unsigned int i = 0;
-  if ((((int)a->mEnd - (int)a->mBegin) >> 2) != 0) {
-    do {
-      void* e = base[i];
-      if (!FUN_00732360(e)) {
-        void** dst = (void**)b->mBegin;
-        void* old = dst[i];
-        if (e != old) {
-          PartAddRef((PartHolder*)e);
-          dst[i] = e;
-          PartRelease((PartHolder*)old);
-        }
-      } else {
-        PartHolder* ph = new ("Graphics", 0, 0, 0, 0) PartHolder((PartHolder const*)e);
-        PartAddRef(ph);
-        FUN_00733f20(ph);
-        FUN_007345c0(ph);
-        void** dst = (void**)b->mBegin;
-        void* old = dst[i];
-        if (ph != (PartHolder*)old) {
-          PartAddRef(ph);
-          dst[i] = ph;
-          PartRelease((PartHolder*)old);
-        }
-        PartRelease(ph);
-      }
-      base = (void**)a->mBegin;
-      i++;
-    } while (i < (unsigned int)(((int)a->mEnd - (int)a->mBegin) >> 2));
+  for (unsigned int i = 0; i < (unsigned int)(((int)a->mEnd - (int)a->mBegin) >> 2); i++) {
+    PartHolder* e = ((PartHolder**)a->mBegin)[i];
+    if (FUN_00732360(e)) {
+      PartPtr ph(new ("Graphics", 0, 0, 0, 0) PartHolder(e));
+      FUN_00733f20(ph.p);
+      FUN_007345c0(ph.p);
+      PartAssign(&((PartHolder**)b->mBegin)[i], ph.p);
+    } else {
+      PartAssign(&((PartHolder**)b->mBegin)[i], e);
+    }
   }
 }
 
