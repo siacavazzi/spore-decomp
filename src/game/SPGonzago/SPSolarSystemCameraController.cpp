@@ -1756,6 +1756,8 @@ void* cSPSpacePlanetCameraController::FUN_01017b70()
     return ((void* (__thiscall*)(void*))VT(&inv->m34)[0x2c / 4])(&inv->m34);
 }
 
+template <class T> inline const T& Min_01017bb0(const T& a, const T& b) { return (b < a) ? b : a; }
+template <class T> inline const T& Max_01017bb0(const T& a, const T& b) { return (a < b) ? b : a; }
 // @ 0x01017bb0
 f32 cSPSpacePlanetCameraController::FUN_01017bb0()
 {
@@ -1774,21 +1776,13 @@ f32 cSPSpacePlanetCameraController::FUN_01017bb0()
     f32 dist = sqrtf(pos[0] * pos[0] + pos[1] * pos[1] + pos[2] * pos[2]) - l1c;
     f32 gap = ((::cSpaceShip_s00c3_7120*)MOPS(invA))->GetReach() - l1c;
 
-    f32* minPtr = &gap;
-    if (dist <= gap)
-        minPtr = &dist;
-    f32* maxPtr = &gap;
-    if (gap <= dist)
-        maxPtr = &dist;
+    f32 v = Min_01017bb0(dist, gap);
+    const f32& mx = Max_01017bb0(dist, gap);
 
     f32 base = g15b6d88 * l18;
-    f32 v = *minPtr;
-    if (v < base)
-        v = base;
-    if (v > l18)
-        v = l18;
+    v = SseClamp(v, base, l18);
     f32 t = (v - base) / (l18 - base);
-    return (*maxPtr - dist) * (((2.7f - (t + t)) * t) * t) + dist;
+    return (mx - dist) * (((2.7f - (t + t)) * t) * t) + dist;
 }
 
 // @ 0x01017ce0
