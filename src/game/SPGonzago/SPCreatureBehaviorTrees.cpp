@@ -3771,7 +3771,8 @@ void SocialBand::AddCreature(Creature_s00da_1330* e)
 // @ 0x00da1b90
 void SocialBand::AddOther(Creature_s00da_1330* e)
 {
-    PushCreature(mListB, e);
+    const AutoRefCount<Entity> ref((Entity*)e);
+    mListB.push_back(ref);
     e->mFlags |= 0x20;
     ((SP::cGonzagoPhysics*)FUN_00b3d310())->DisableCreatureCollisions((SP::cSpatialObject*)&e->sub);
 }
