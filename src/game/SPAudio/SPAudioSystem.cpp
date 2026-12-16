@@ -336,7 +336,7 @@ struct PrimeRehashPolicy {
     float    mfMaxLoadFactor;
     float    mfGrowthFactor;
     uint32_t mnNextResize;
-    uint32_t GetBucketCount(uint32_t n); // 0x009213c0
+    uint32_t GetBucketCount(uint32_t n) const; // 0x009213c0
 };
 
 // eastl::hash_map with a 4-byte allocator: 0x20 bytes (cAudioSystem ends with one at +0x15bf38, size 0x15bf58)
@@ -395,23 +395,62 @@ struct FixedPoolBase {
     void*    mpOwner;
 };
 
-struct FixedHashtable {
+// eastl::fixed_hashtable_allocator: the node pool over the fixed node buffer, plus the fixed bucket buffer (owner)
+struct FixedHashAllocator : FixedPoolBase {
+    FixedHashAllocator(void* pNodeBuffer, void* pBucketBuffer)
+    {
+        mpHead = 0;
+        ((::FixedPool*)this)->init((unsigned char*)pNodeBuffer, 0x140, 0x10, 4, 0);
+        mpBlock    = pNodeBuffer;
+        mpBlockEnd = (char*)pNodeBuffer + 0x140;
+        mNodeSize  = 0x10;
+        mpOwner    = pBucketBuffer;
+    }
+};
+// eastl hashtable functor stand-ins (empty; passed by reference, so cl homes them in a dead argument slot)
+struct HashtableHash_a44fc0 { HashtableHash_a44fc0() {} };
+struct HashtableEqual_a44fc0 { HashtableEqual_a44fc0() {} };
+struct ModRangeHashing_a44fc0 { ModRangeHashing_a44fc0() {} };
+struct DefaultRangedHash_a44fc0 { DefaultRangedHash_a44fc0() {} };
+struct ExtractKey_a44fc0 { ExtractKey_a44fc0() {} };
+
+// eastl::hashtable base of the fixed hash map (0x34 bytes)
+struct FixedHashtableBase {
     uint32_t mFunctors;
     void*    mpBucketArray;
     int      mBucketCount;
     int      mElementCount;
-    int      mMaxLoadFactorBits;
-    int      mGrowthFactorBits;
-    int      mNextResize;
-    uint8_t  mReserved1c[0x18];
-    int      mPoolOwner;
-    uint8_t  mReserved38[0x54];
-    uint8_t  mPool[0x140];
+    PrimeRehashPolicy mRehashPolicy;   // +0x10
+    FixedPoolBase mAllocator;          // +0x1c
+
+    FixedHashtableBase(int nBucketCount, const HashtableHash_a44fc0& h1, const ModRangeHashing_a44fc0& h2,
+                       const DefaultRangedHash_a44fc0& h, const HashtableEqual_a44fc0& eq, const ExtractKey_a44fc0& ek,
+                       const FixedPoolBase& allocator);   // 0x00a43690
+    ~FixedHashtableBase();
+    void erase(int n);       // 0x00a42e90 (DoRehash)
+    void rehash_policy(const PrimeRehashPolicy& policy)
+    {
+        mRehashPolicy = policy;
+        const uint32_t nBuckets = policy.GetBucketCount((uint32_t)mElementCount);
+        if (nBuckets > (uint32_t)mBucketCount)
+            erase((int)nBuckets);
+    }
+};
+
+// eastl::hash_map layer: forwards the user functors and fills in the fixed ones
+struct FixedHashMapBase : FixedHashtableBase {
+    FixedHashMapBase(int nBucketCount, const HashtableHash_a44fc0& hashFunction, const HashtableEqual_a44fc0& predicate,
+                     const FixedPoolBase& allocator)
+        : FixedHashtableBase(nBucketCount, hashFunction, ModRangeHashing_a44fc0(), DefaultRangedHash_a44fc0(), predicate,
+                             ExtractKey_a44fc0(), allocator) {}
+};
+
+struct FixedHashtable : FixedHashMapBase {
+    uint8_t  mBucketBuffer[0x58];      // +0x34
+    uint8_t  mPool[0x140];             // +0x8c (node buffer)
     char*    mpEnd;
 
-    void* ctor(int a, int b); // 0x00a44fc0
-    void  erase(int n);       // 0x00a42e90
-    void  hashtableCtor(int bucketCount, int a, int* pb1, int* pb2, int b, int* pb3, FixedPoolBase* pool); // 0x00a43690
+    FixedHashtable(const HashtableHash_a44fc0& hashFunction, const HashtableEqual_a44fc0& predicate); // 0x00a44fc0
 };
 
 struct FixedStringBase {
@@ -1958,27 +1997,14 @@ void cAudioSystem::UnregisterCurve(int key)
 }
 
 // @ 0x00a44fc0
-void* FixedHashtable::ctor(int a, int b)
+FixedHashtable::FixedHashtable(const HashtableHash_a44fc0& hashFunction, const HashtableEqual_a44fc0& predicate)
+    : FixedHashMapBase(FUN_00921340(0x15), hashFunction, predicate, FixedHashAllocator(mPool, mBucketBuffer))
 {
-    FixedPoolBase pool;
-    pool.mpHead = 0;
-    ((::FixedPool*)&pool)->init(mPool, 0x140, 0x10, 4, 0);
-    pool.mpBlock    = mPool;
-    pool.mpBlockEnd = (char*)mPool + 0x140;
-    pool.mNodeSize  = 0x10;
-    pool.mpOwner    = &mPoolOwner;
-    int bucketCount = FUN_00921340(0x15);
-    hashtableCtor(bucketCount, a, &b, &b, b, &b, &pool);
-    mMaxLoadFactorBits = 0x461c4000;   // 10000.0f
-    mGrowthFactorBits  = 0x40000000;   // 2.0f
-    mNextResize        = 0;
     PrimeRehashPolicy policy;
     policy.mfMaxLoadFactor = 10000.0f;
     policy.mfGrowthFactor  = 2.0f;
     policy.mnNextResize    = 0;
-    uint32_t n = policy.GetBucketCount((uint32_t)mElementCount);
-    if ((uint32_t)mBucketCount < n) erase((int)n);
-    return this;
+    rehash_policy(policy);
 }
 
 // @ 0x00a450c0
@@ -2278,8 +2304,7 @@ cAudioSystem::cAudioSystem()
     mSystem.mpPreferences = 0;
     mSystem.mpGroupHandle = 0;
     {
-        char tmpA, tmpB;
-        ((FixedHashtable*)mSystem.mModelSoundIds)->ctor((int)&tmpA, (int)&tmpB);
+        ((FixedHashtable*)mSystem.mModelSoundIds)->FixedHashtable::FixedHashtable(HashtableHash_a44fc0(), HashtableEqual_a44fc0());
     }
     mSystem.mn30c = 0;
     mSystem.mAppDir.mpBegin = (wchar_t*)gEmptyString16;

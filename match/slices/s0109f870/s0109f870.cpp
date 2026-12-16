@@ -58,7 +58,6 @@ class hkMotion
 	virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
 	virtual void getMotionStateAndVelocities(hkMotion* motionOut) const;     // 30 (+0x78)
 
-	char m_pad8[0x10 - 8];
 	hkMotionState m_motionState;     // +0x10
 	float getMass() const;           // 0x01088270 (hkRigidMotion::getMass: 0 if inverse mass is 0, else 1/inverseMass)
 	// members behind the motion state (inverse mass at +0xc0, saved motion at +0xf0, ...) are read through the
@@ -166,10 +165,10 @@ class hkSimulationIsland : public hkSimpleConstraintOwner { public:
 	hkUint8 m_actionListCleanupNeeded;                  // +0x26
 	hkUint8 m_splitCheckRequested;                      // +0x27
 	hkUint8 m_activeMark;                               // +0x28 (inferred)
-	hkUint8 m_active;                                   // +0x29 (1 = in the world's active islands array)
+	hkBool m_active;                                    // +0x29 (1 = in the world's active islands array)
 	char m_pad2a[0x34 - 0x2a];
-	int m_pad34;                                        // +0x34 cleared on activation (inferred timers)
-	int m_pad38;                                        // +0x38
+	float m_pad34;                                      // +0x34 cleared on activation (inferred timers)
+	float m_pad38;                                        // +0x38
 	hkEntity** m_entitiesData;                          // +0x3c
 	int m_entitiesSize;                                 // +0x40
 	int m_entitiesCap;                                  // +0x44
@@ -534,8 +533,8 @@ void hkWorldOperationUtil::internalActivateIsland(hkWorld* world, hkSimulationIs
 	inactive.m_size = inactive.m_size - 1;
 	island->m_storageIndex = (hkUint16)(world->m_activeSimulationIslands.m_size - 1);
 	island->m_active = 1;
-	island->m_pad34 = 0;
-	island->m_pad38 = 0;
+	island->m_pad34 = 0.0f;
+	island->m_pad38 = 0.0f;
 	for (int i = 0; i < island->m_entitiesSize; i++)
 		hkSweptTransformUtil::setTimeInformation(0.0f, 0.0f, island->m_entitiesData[i]->m_motion->m_motionState);
 	hkWorldAgentUtil::warpTime(island, HK_ISLAND_TIME(island), world->m_simulationTime, world->m_collisionInput);

@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-005062f0 12 frame: cCreatureAbility ctor; vtables, strings and float constants now name their retail addresses; frame size matches (0x50) but the empty[2] buffer lands at ebp-0x10 instead of ebp-0xe and retail stores its zero through ecx (xor ecx,ecx; mov [ebp-0xe],cl); behaves like retail
+005062f0 12 frame: left: retail zeroes the one-char range through a register (`xor ecx,ecx; mov [ebp-0xe],cl`), which also shifts every later /Od register choice (the slot loop uses ecx for i), and has the char at ebp-0xe where ours is at -0x10. Tried with no gain: char() through a separate `z` local, a 2-byte struct, a single char with dead[0x32], reordering dead/empty, and an extra pad (the last three change the frame size) (W8b 12-16)

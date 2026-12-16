@@ -617,7 +617,11 @@ public:
         struct CmdIter {
             RbNode* mpNode;
             CmdIter(RbNode* p) : mpNode(p) {}
+            CmdIter(const CmdIter& x) : mpNode(x.mpNode) {}
+            bool operator==(const CmdIter& x) const { return mpNode == x.mpNode; }
         };
+        CmdIter find(const uint32& key);   // 0x00e5c780 (RbTreeBase::Find)
+        CmdIter end() { return CmdIter(&mAnchor); }
         struct InsertResult { RbNode* mpNode; bool mbInserted; };
         struct TrueType {};
         void DestroyNodes(RbNode* node);
@@ -1579,14 +1583,13 @@ bool CommandServerImpl::RegisterCommand(uint32 id, const wchar_t* name, void* p3
 // @ 0x0068bec0
 bool CommandServerImpl::UnregisterCommand(uint32 id)
 {
-    RbNode* it = &mCommandInfoMap.mAnchor;
-    mCommandInfoMap.Find(&it, &id);
-    RbNode* end = &mCommandInfoMap.mAnchor;
-    if (it == end)
-        return false;
-    ((ParamWalker*)this)->Walk((char*)&((CmdInfoNode*)it)->mnID, 0, 0);
-    mCommandInfoMap.erase(CmdMap::CmdIter(it));
-    return true;
+    CmdInfoNode* node = (CmdInfoNode*)mCommandInfoMap.find(id).mpNode;
+    if (&node->mBase != &mCommandInfoMap.mAnchor) {
+        ((ParamWalker*)this)->Walk((char*)&node->mnID, 0, 0);
+        mCommandInfoMap.erase(CmdMap::CmdIter(&node->mBase));
+        return true;
+    }
+    return false;
 }
 
 // @ 0x0068bf20

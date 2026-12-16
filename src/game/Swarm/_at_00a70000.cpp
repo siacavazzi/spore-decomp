@@ -1016,25 +1016,23 @@ void cMapInfo_s00a7_5dd0::SampleColorClamp(float* out, const float* p)
 
 // @ 0x00a76110
 namespace EA { namespace Swarm {
+struct Pixel_a76110 { uint8_t r, g, b, a; };
 float cMapInfo_s00a7_5dd0::SampleAlpha(const float* p)
 {
-    int cx, cy;
-    float fx, fy;
+    int cx;
+    float fx;
+    int cy;
+    float fy;
     MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
 
     int stride = (int)m20;
-    const uint8_t* q = (const uint8_t*)mpPixels40;
-    int i0 = stride * cx + cy;
-    int i1 = stride * (cx + 1) + cy;
+    const Pixel_a76110* pix = (const Pixel_a76110*)mpPixels40;
+    const Pixel_a76110* row0 = &pix[stride * cy + cx];
+    const Pixel_a76110* row1 = &pix[stride * (cy + 1) + cx];
 
-    float A = (float)q[i0 * 4 + 3];
-    float B = (float)q[i1 * 4 + 3];
-    float C = (float)q[i0 * 4 + 7];
-    float D = (float)q[i1 * 4 + 7];
-
-    float R = (B - A) * fx + A;
-    float S = (D - C) * fx + C;
-    return ((R - S) * fy + R) * (1.0f / 255.0f);
+    float R = ((float)row1[0].a - (float)row0[0].a) * fx + (float)row0[0].a;
+    float S = ((float)row1[1].a - (float)row0[1].a) * fx + (float)row0[1].a;
+    return ((S - R) * fy + R) * (1.0f / 255.0f);
 }
 }}  // namespace EA::Swarm
 
