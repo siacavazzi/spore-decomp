@@ -3317,21 +3317,34 @@ void cCreatureModeInputStrategy_s00d3_2330::Update(uint32_t dtBits)
 }
 }  // namespace SP
 
-// @ 0x00d33930
 namespace SP {
-void __cdecl MakeHeap(SortRef* first, SortRef* last, SortCompare comp)
-{
-  int count = (int)(last - first);
-  if (count < 2)
-    return;
-  for (int hole = (count - 2) / 2; hole >= 0; --hole) {
-    void* value = first[hole].mpObject;
-    AddRefRaw(value);
-    AdjustHeap(first, hole, count, value, comp);
-    ReleaseRaw(value);
-  }
-}
+void __cdecl MakeHeap(SortRef* first, SortRef* last, SortCompare comp); // 0x00d33930, the old view for the callers
 }  // namespace SP
+// the by-value comparator: seven floats with a memberwise copy ctor
+struct Cmp_d33930 {
+    float mF[7];
+    Cmp_d33930(const Cmp_d33930& c)
+        { mF[0] = c.mF[0]; mF[1] = c.mF[1]; mF[2] = c.mF[2]; mF[3] = c.mF[3]; mF[4] = c.mF[4]; mF[5] = c.mF[5]; mF[6] = c.mF[6]; }
+};
+struct Ref_d33930 {
+    HeapObj* mpObject;
+    Ref_d33930(const Ref_d33930& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_d33930() { if (mpObject) mpObject->Release(); }
+};
+void FUN_00d31840(Ref_d33930* first, int topPosition, int heapSize, int position, Ref_d33930 value, Cmp_d33930 compare); // 0x00d31840 eastl::adjust_heap
+// @ 0x00d33930
+void FUN_00d33930(Ref_d33930* first, Ref_d33930* last, Cmp_d33930 compare)
+{
+    // eastl::make_heap
+    const int heapSize = (int)(last - first);
+    if (heapSize >= 2) {
+        int parentPosition = ((heapSize - 2) >> 1) + 1;
+        do {
+            --parentPosition;
+            FUN_00d31840(first, parentPosition, heapSize, parentPosition, *(first + parentPosition), compare);
+        } while (parentPosition != 0);
+    }
+}
 
 // @ 0x00d339d0
 namespace SP {
