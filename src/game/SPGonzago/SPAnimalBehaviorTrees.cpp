@@ -1311,9 +1311,9 @@ void*    __cdecl FUN_00d99470(void* pInterface);
 }
 namespace SP {
 struct cHoldingState_s00d7_d370 {
-    int FUN_00ba3f90();                                  // 0x00ba3f90
+    int FUN_00ba3f90(void* pBlock, void* pSelf, void* pOther);   // 0x00ba3f90 (thiscall, ret 0xc)
 };
-cHoldingState_s00d7_d370* __stdcall FUN_00b3d4c0(void* pBlock, void* pSelf, void* pOther);   // 0x00b3d4c0
+cHoldingState_s00d7_d370* FUN_00b3d4c0();                // 0x00b3d4c0 (no arguments: mov eax,[g]; ret)
 }
 namespace SP {
 struct cPlanetModel_s00d7_d540 {
@@ -9321,27 +9321,31 @@ float __cdecl FUN_00d7d910(int* pCreature)
 namespace SP {
 float HOLDING_CREATURE_Decide(void * pCreature, double a2, unsigned int a3, nSPBehaviorTree::behavior_memory_block * a4, bool & a5, nSPBehaviorTree::decider * a6, nSPBehaviorTree::decider_state * a7)
 {
-    int* pBlock = (int*)FUN_00d99420((char*)*(int**)((char*)pCreature + 0xb4c) + 0x1d0, 0);
-    void* pInterface = 0;
+    int* pBlock = (int*)FUN_00d99420((char*)*(int**)((char*)pCreature + 0xb4c) + 0x1d0,
+                                     *(uint32_t*)((char*)a7 + 0x2d));
+    void* pInterface;
     if (pBlock && *pBlock)
-        pInterface = *(void**)*pBlock;
+        pInterface = ((cVtV5c*)*pBlock)->v5c(TAG_CREATURE_TARGET);
+    else
+        pInterface = 0;
 
-    cCreatureBase_s00d7_d370* pTarget = (cCreatureBase_s00d7_d370*)FUN_00d99500(pInterface);
-    if (!pTarget)
-        return 0.0f;
-
-    void* pPlayerProfile = FUN_00401090()->GetAvatarProfile();
-    if ((void*)pTarget->mId != pPlayerProfile)
-        return 0.0f;
-    if (!((cCreatureBase_s00d7_d370*)pCreature)->FUN_00c0b770())
-        return 0.0f;
-
-    void* pHolding = (char*)pCreature + 0xb28;
-    int result = FUN_00b3d4c0(pHolding, pCreature, pTarget)->FUN_00ba3f90();
-    if (result != 2 && result != 5)
-        return 0.0f;
-
-    return 1.0f;
+    cGameObj* pTarget = (cGameObj*)FUN_00d99500(pInterface);
+    if (pTarget != 0
+        && pTarget->mIdB20 == (uint32_t)FUN_00401090()->GetAvatarProfile()
+        && ((cCreatureBase_s00d7_d370*)pCreature)->FUN_00c0b770()) {
+        int result = FUN_00b3d4c0()->FUN_00ba3f90((char*)pCreature + 0xb28, pCreature, pTarget);
+        if (result == 2 || result == 5) {
+            cOutRec* out = (cOutRec*)a4;
+            if (out != 0)
+                ((behavior_stimuli*)out)->GetAny();
+            a5 = true;
+            cBody5a8* const& pNew = &pTarget->m5a8;   // via a reference: lea eax,[esi+0x5a8], not add esi
+            out->mpNew = pNew;
+            out->m18 = 1;
+            return 1.0f;
+        }
+    }
+    return 0.0f;
 }
 }  // namespace SP
 
