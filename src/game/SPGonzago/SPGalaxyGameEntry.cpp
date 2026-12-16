@@ -19444,17 +19444,20 @@ V238* V238::Assign(V238* other)
 }
 
 // @ 0x00dff4e0
-extern "C" void** UninitCopy27e8(void** dstp, int* first, int* last, int val) throw(...)
+// first/last are eastl iterators passed by value (struct params stay in their stack homes)
+struct It27e8 { int* p; };
+extern "C" void** UninitCopy27e8(void** dstp, It27e8 first, It27e8 last, int val) throw(...)
 {
     *dstp = (void*)val;
-    while (first != last) {
+    while (first.p != last.p) {
         char* d = (char*)*dstp;
         if (d != 0) {
-            *(int*)d = *first;
-            ((ElemA*)(d + 8))->CopyCtor(first + 2);
+            int* f = first.p;
+            *(int*)d = *f;
+            ((ElemA*)(d + 8))->CopyCtor(f + 2);
         }
         *dstp = (char*)*dstp + 0x27e8;
-        first = (int*)((char*)first + 0x27e8);
+        first.p = (int*)((char*)first.p + 0x27e8);
     }
     return dstp;
 }
