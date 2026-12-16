@@ -263,6 +263,18 @@ float hkMoppCompilerSettingsBlock::costRange(MoppChainLeaf* leaf)
     return r * this->m_f10;
 }
 
+// @ 0x01120660  split cost A: virtual evalCost(leaf) + a penalty term + 011204d0(leaf).
+// X87-PRECISION: the penalty constant multiplies straight into the unrounded evalCost result on the
+// FPU stack; 011204d0's result is spilled and added last.
+float hkMoppCompilerSettingsBlock::costSplitA(MoppChainLeaf* leaf)
+{
+    float rec[9];
+    rec[1] = this->costSpanA(leaf);
+    float v = this->evalCost(leaf);
+    float s = (leaf->m_i2c - leaf->m_i28 < 0x10) ? this->m_f18 * HK_M0_03 : HK_ZERO;
+    return (s + v) + rec[1];
+}
+
 // @ 0x011204d0  span cost A: uses face offset +0x20, guard "x < 0 -> 0".
 float hkMoppCompilerSettingsBlock::costSpanA(MoppChainLeaf* leaf)
 {
@@ -311,17 +323,6 @@ float hkMoppCompilerSettingsBlock::costSpanB(MoppChainLeaf* leaf)
     float x4 = x2 * x2;
     float poly = x2 * HK_2_9 + (x4 * HK_3 + (x4 * x4) * HK_1500);
     return poly * this->m_f14;
-}
-
-// @ 0x01120660  split cost A: virtual evalCost(leaf) + a penalty term + 011204d0(leaf).
-// X87-PRECISION: the penalty constant multiplies straight into the unrounded evalCost result on the
-// FPU stack; 011204d0's result is spilled and added last.
-float hkMoppCompilerSettingsBlock::costSplitA(MoppChainLeaf* leaf)
-{
-    float a = this->costSpanA(leaf);
-    float v = this->evalCost(leaf);
-    float s = (leaf->m_i2c - leaf->m_i28 < 0x10) ? this->m_f18 * HK_M0_03 : HK_ZERO;
-    return (s + v) + a;
 }
 
 // @ 0x011206c0  split cost B (a different evaluator shape). X87 order is preserved.
