@@ -84,10 +84,13 @@ struct RegTable {                           // eastl hashtable at Registry+0xc
     uint32_t bucketCount;                   // +8
     int count;                              // +0xc
     char pad1[0x1c];
-    void* freelist;                         // +0x2c
+    struct Alloc {
+        void* freelist;                     // +0x2c
+        __forceinline void deallocate(void* p) { *(void**)p = freelist; freelist = p; }
+    } mAllocator;
     void find(RegIter* out, const uint32_t* key);                     // 0x00833840
     void insert(RegIter* out, RegPair* pr, bool b);                   // 0x006ac4f0
-    RegIter* erase(RegIter* out, RegIter it);                         // 0x006aca20
+    RegIter erase(RegIter it);                                        // 0x006aca20
 };
 struct RWSpinLock {                         // at Registry+0x48
     long state;                             // +0 (bit0 = writer, +2 per reader)
@@ -490,34 +493,31 @@ int Registry::Enumerate(void* list, IFilter* f)
 }
 
 // @ 0x006aca20
-RegIter* RegTable::erase(RegIter* out, RegIter it)
+RegIter RegTable::erase(RegIter it)
 {
+    RegIter iNext;
+    iNext.bucket = it.bucket;
+    iNext.node = it.node->next;
+    while (!iNext.node)
+        iNext.node = *++iNext.bucket;
     RegNode* node = it.node;
-    RegNode** bucket = it.bucket;
-    // advance to the next element
-    out->bucket = bucket;
-    out->node = node->next;
-    while (!out->node) {
-        out->bucket++;
-        out->node = *out->bucket;
-    }
-    RegNode* cur = *bucket;
+    RegNode* cur = *it.bucket;
     if (cur == node) {
-        *bucket = cur->next;
+        *it.bucket = cur->next;
     } else {
         RegNode* nx = cur->next;
         while (nx != node) {
             cur = nx;
-            nx = nx->next;
+            nx = cur->next;
         }
         cur->next = nx->next;
     }
-    if (node->value)
-        node->value->Release();
-    *(void**)node = freelist;
-    freelist = node;
+    IObj*& value = node->value;
+    if (value)
+        value->Release();
+    mAllocator.deallocate(node);
     count--;
-    return out;
+    return iNext;
 }
 
 // @ 0x006acaa0
@@ -654,8 +654,7 @@ bool Registry::Unregister(void* vkey, void* vobj)
             } else if (!obj || it.node->value == obj) {
                 old = it.node->value;
                 it.node->value = 0;
-                RegIter out;
-                table.erase(&out, it);
+                table.erase(it);
                 r = true;
                 if (old) {
                     cResourceBase* p = (cResourceBase*)old->Cast(0x355d6f5);
