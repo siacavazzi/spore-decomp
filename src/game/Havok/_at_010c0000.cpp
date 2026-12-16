@@ -1583,20 +1583,21 @@ void hkBvTreeStreamAgent::updateShapeCollectionFilter(void* a, void* b, void* c)
     v1c = 0; v18 = 0; v14 = 0; v10 = 0;
     v2c = 0; v28 = 0; v24 = 0; v20 = 0;
 
-    // Caller-provided block handed to the machine by address.  Field order follows the
-    // original's stack stores: arg1, arg2->vtable[3], arg2, arg3, this->+0x08.
+    // Caller-provided block handed to the machine by address (0x18 bytes, the last dword
+    // unused here): arg1, arg2, arg2->vtable[3], arg3, this->+0x08.
     struct Args {
         void* a;             // +0x00  (first argument)
-        void* slot;          // +0x04  (b->vtable[3])
-        void* b;             // +0x08  (second argument)
+        void* b;             // +0x04  (second argument)
+        void* slot;          // +0x08  (b->vtable[3])
         void* c;             // +0x0c  (third argument)
         void* d;             // +0x10  (this->+0x08)
+        void* unused;        // +0x14
     } args;
 
-    args.a    = a;
-    args.slot = *(void**)(*(char**)b + 0xc);
     args.b    = b;
+    args.slot = *(void**)(*(char**)b + 0xc);
     args.c    = c;
+    args.a    = a;
     args.d    = *(void**)((char*)this + 8);
 
     hkAgent1nMachine_UpdateShapeCollectionFilter((char*)this + 0x30, &args);
