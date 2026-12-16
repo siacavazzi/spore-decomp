@@ -6488,54 +6488,86 @@ int EcxStub9a::FUN_00560c30(void* pKey)
 }
 }  // namespace SP
 
-// @ 0x00560d60
 namespace SP {
+namespace otdb_560d60 {
+template <int N> inline void ScratchSlots() { unsigned int s[N]; }
+struct Elem12 {
+    uint32_t d[3];
+    bool Matches(Elem12* other) { return ((EcxStub9a*)this)->FUN_00560d20(other); }
+};
+struct InputTag {};
+struct KeyVec {
+    Elem12* mpBegin;
+    Elem12* mpEnd;
+    Elem12* mpCapacity;
+    KeyVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~KeyVec()
+    {
+        for (Elem12* p = mpBegin; p < mpEnd; ++p) {
+        }
+        ScratchSlots<3>();
+        ((VecBase54*)this)->destroy();
+    }
+    Elem12* end() { return mpEnd; }
+    void DoInsert(Elem12* pos, Elem12* first, Elem12* last, InputTag);     // 0x005688f0
+    void insert(Elem12* pos, Elem12* first, Elem12* last)
+    {
+        bool bA, bB, bC;
+        InputTag t;
+        DoInsert(pos, first, last, t);
+    }
+    Elem12* erase(Elem12* pos);                                           // 0x005643e0
+};
+struct OwnerList {
+    Elem12* mpBegin;
+    Elem12* mpEnd;
+    Elem12* begin() { return mpBegin; }
+    Elem12* end() { return mpEnd; }
+};
+inline Elem12* find(Elem12* first, Elem12* last, Elem12* value)
+{
+    while (first != last && !first->Matches(value))
+        ++first;
+    return first;
+}
+struct Alloc { Alloc() {} };
+struct Guard {
+    int mPad[2];
+    Guard(const Alloc& a);                                                 // 0x00429360
+};
+struct Features {
+    uint32_t d[7];
+    Features();                                                            // 0x00571640
+    ~Features();                                                           // 0x00564470
+};
+}  // namespace otdb_560d60
+// @ 0x00560d60
 bool EcxStub9a::FUN_00560d60(void* job)
 {
-    void* this_ = this;
-    Vec12_54 vec;
-    vec.mpBegin = 0;
-    vec.mpEnd = 0;
-    vec.mpCap = 0;
-    Guard54 guard;
-    char guardArg;
-    guard.ctor(&guardArg);
-    FeatVec54 features;
-    features.ctor();
-    char result = 0;
-
-    ResourceKey54 key = *(ResourceKey54*)((char*)this_ + 0xc);
-    key.mTypeID = 0x2d5c9af;
-    if (FUN_0055cd90(&key, &vec, &features)) {
-        if (*(char*)((char*)this_ + 0x2c) != 0) {
-            char rangeFlag;
-            ((VecRange54*)&vec)->insert_range(vec.mpEnd,
-                                             *(void**)((char*)this_ + 0x18),
-                                             *(void**)((char*)this_ + 0x1c),
-                                             rangeFlag);
+    using namespace otdb_560d60;
+    KeyVec keys;
+    Guard lock = Guard(Alloc());
+    Features features;
+    bool res = false;
+    ResourceKey54 rk = *(ResourceKey54*)((char*)this + 0xc);
+    rk.mTypeID = 0x2d5c9af;
+    if (FUN_0055cd90(&rk, &keys, &features)) {
+        if (*(unsigned char*)((char*)this + 0x2c) != 0) {
+            keys.insert(keys.end(), ((OwnerList*)((char*)this + 0x18))->begin(), ((OwnerList*)((char*)this + 0x18))->end());
         } else {
-            for (char* it = (char*)vec.mpBegin; it != (char*)vec.mpEnd; ) {
-                void* endList = *(void**)((char*)this_ + 0x1c);
-                char* found = *(char**)((char*)this_ + 0x18);
-                while (found != (char*)endList &&
-                       !((EcxStub9a*)found)->FUN_00560d20(it)) {
-                    found += 0xc;
-                }
-                if (found == (char*)endList)
-                    it += 0xc;
+            for (Elem12* it = keys.mpBegin; it != keys.end(); ) {
+                if (find(((OwnerList*)((char*)this + 0x18))->begin(), ((OwnerList*)((char*)this + 0x18))->end(), it) !=
+                    ((OwnerList*)((char*)this + 0x18))->end())
+                    it = keys.erase(it);
                 else
-                    it = (char*)((VecErase54*)&vec)->erase(it);
+                    ++it;
+                ScratchSlots<8>();
             }
         }
-        result = FUN_0055c6f0((char*)this_ + 0xc, &vec, &features);
+        res = FUN_0055c6f0((char*)this + 0xc, &keys, &features);
     }
     ((cJob*)job)->SetResult(0);
-    char res = result;
-    features.dtor();
-    for (char* p = (char*)vec.mpBegin; p < (char*)vec.mpEnd; p += 0xc) {
-    }
-    ((VecBase54*)&vec)->destroy();
-    return res != 0;
+    return res;
 }
 }  // namespace SP
 
