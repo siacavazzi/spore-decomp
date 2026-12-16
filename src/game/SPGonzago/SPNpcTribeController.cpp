@@ -216,7 +216,8 @@ public:
 
     void DoNukeSubtree(cTreeNode* pNode);                  // 0x009a9600
     void NukeSubtree(cTimerNode* pNode);                   // 0x00cc5390
-    void Erase(cTimerNode** ppNext, cTimerNode* pNode);    // 0x00cc5340
+    struct Iter { cTimerNode* mpNode; };
+    Iter Erase(Iter pos);                                   // 0x00cc5340
     void find(cTimerNode** ppOut, cFeedbackEvent** ppKey); // 0x00e5c780
     void InsertNode(cTreeNode** ppOut, int nZero,
                     cEventTimerValue* pValue, int nFlag);  // 0x00cc5c70
@@ -1317,16 +1318,17 @@ void __declspec(noinline) cWorldMapReset()
 }
 
 // @ 0x00cc5340
-void __declspec(noinline) cTimerMap::Erase(cTimerNode** ppNext, cTimerNode* pNode)
+cTimerMap::Iter __declspec(noinline) cTimerMap::Erase(Iter pos)
 {
+    cTimerNode* pNode = pos.mpNode;
     --mnSize;
-    cTreeNode* pNext = (cTreeNode*)RBTreeIncrement((RBNode*)pNode);
+    pos.mpNode = (cTimerNode*)RBTreeIncrement((RBNode*)pNode);
     RBTreeErase(pNode, &mpNodeLeft);
     pNode->mValue.mTimer.Destroy();
     if (pNode->mValue.Event())
         pNode->mValue.Event()->Release();
     operator delete[](pNode);
-    *ppNext = (cTimerNode*)pNext;
+    return pos;
 }
 
 // @ 0x00cc5390
@@ -1390,9 +1392,8 @@ void __declspec(noinline) cNpcTribeController::PurgeTimersAndSerialize(void* pSt
             pNode = (cTimerNode*)RBTreeIncrement((RBNode*)pNode);
             continue;
         }
-        cTimerNode* pNext;
-        pMap->Erase(&pNext, pNode);
-        pNode = pNext;
+        cTimerMap::Iter it = { pNode };
+        pNode = pMap->Erase(it).mpNode;
     }
 
     SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)0x157ea38, 0x1a80d26);
