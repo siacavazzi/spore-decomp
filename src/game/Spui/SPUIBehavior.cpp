@@ -2081,14 +2081,14 @@ bool WinProcHandlerSubobject::OnMessage(int msg, void* arg)
 // @ 0x007fc600
 bool BehaviorWinProcDispatcher::DispatchWinMsg(EA::COM::IRefCount* win, WinEventMsg* winMsg)
 {
-  BehaviorMsg* filled;
+  BehaviorMsg* filledMsg;
   BehaviorMsg msg;
-  bool ok;
-  filled = FillBehaviorMessage(&msg, win, winMsg);
-  mNotifier.Notify(msg.mBasic.mId, filled);
-  ok = false;
+  bool handled;
+  filledMsg = FillBehaviorMessage(&msg, win, winMsg);
+  mNotifier.Notify(msg.mBasic.mId, filledMsg);
+  handled = false;
   msg.Dtor();
-  return ok;
+  return handled;
 }
 
 // 0x007fc690: not byte-exact; the byte-exact version is the lifted one in match/slices/s007fc690/s007fc690.cpp
