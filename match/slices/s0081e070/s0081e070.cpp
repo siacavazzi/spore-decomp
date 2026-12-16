@@ -365,6 +365,9 @@ bool cPropertyUI::Init(const void* a, void* b) {
 // ===========================================================================
 // 0081eb10  cPropertyUI::PopulateGroupsGrid (complete; this/PropMgr swap registers)
 // ===========================================================================
+// the converted name: eastl::basic_string<char16_t> with its allocator word (0x10 bytes on the stack)
+struct WStr16_81eb10 { wchar_t* b; wchar_t* e; wchar_t* cap; uint32_t alloc; };
+
 // @ 0x0081eb10
 void cPropertyUI::PopulateGroupsGrid() {
   PropMgr* pm = GetPropMgr();
@@ -374,9 +377,9 @@ void cPropertyUI::PopulateGroupsGrid() {
     pm->GroupIdAt(i, &id);
     const char* name = pm->GroupName(id);
     if (name) {
-      WStr s;
+      WStr16_81eb10 s;
       Grid* g = (Grid*)mGroupsGrid.p;
-      wchar_t* ws = ConvertToString16(&s, name, -1)->b;
+      wchar_t* ws = ConvertToString16((WStr*)&s, name, -1)->b;
       g->SetCell(0, i, ws, 0, 1, 0);
       if ((s.cap - s.b) > 1 && s.b) Dealloc(s.b);
       ((Grid*)mGroupsGrid.p)->SetCellData(0, i, id);
