@@ -1166,15 +1166,12 @@ bool cGraphicsSystemBakeView::InitFinalBakedTexture()
 {
     int dim = mField170;
     RectID tmp;
-    RectID* rt = mRTTManager->CreateRenderTarget(&tmp, dim, dim, 0x15, 0, 0xffffffff, 0);
-    int pageID = rt->mPageID;
-    int allocID = rt->mAllocID;
-    mRTTManager->SetRenderTargetName(pageID, allocID, "FinalBakedRTT");
-    if (allocID != -1) {
-        void* image = mRTTManager->GetRenderTargetImage(pageID, allocID);
+    RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->CreateRenderTarget(&tmp, dim, dim, 0x15, 0, 0xffffffff, 0);
+    reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->SetRenderTargetName(rect, "FinalBakedRTT");
+    if (rect.mAllocID != -1) {
+        void* image = reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->GetRenderTargetImage(rect);
         mFinalBakedTexture.SetImageResource(image);
-        mFinalBakedRectID.mPageID = pageID;
-        mFinalBakedRectID.mAllocID = allocID;
+        mFinalBakedRectID = rect;
         return true;
     }
     return false;
