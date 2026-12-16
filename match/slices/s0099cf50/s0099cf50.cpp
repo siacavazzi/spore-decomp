@@ -135,58 +135,47 @@ extern "C" int __fastcall FUN_0099d060(uint32_t* self)
     return r;
 }
 
+typedef unsigned __int64 uint64_t;
+struct TagRange_99d0b0 { uint64_t mask; uint8_t pad8[3]; uint8_t b; uint8_t c; uint8_t padd[3]; };
+struct TagKey_99d0b0 { uint32_t c; uint32_t b; };
+struct TagOwner_99d0b0 { uint8_t pad[0x1c]; TagRange_99d0b0* mpBegin; TagRange_99d0b0* mpEnd; };
+extern "C" int __cdecl FUN_0099c600_64(uint64_t);   // 0x99c600
 // @ 0x0099d0b0
-// Set intersection: for each of the `count` 64-bit keys in `keys`, OR together the
-// fields of the ranges whose tag byte matches, then AND the accumulated masks
-// across keys.  Returns the AND-reduced pair through `out`, or a match code.
-extern "C" int __cdecl FUN_0099d0b0(uint32_t* owner, uint32_t* keys, uint32_t count, uint32_t* out)
+// Set intersection: for each of the `count` keys in `keys`, OR together the 64-bit
+// masks of the ranges whose tag bytes match, then AND the accumulated masks
+// across keys.  Returns the AND-reduced mask through `out`, or a match code.
+extern "C" int __cdecl FUN_0099d0b0(TagOwner_99d0b0* owner, TagKey_99d0b0* keys, uint32_t count, uint64_t* out)
 {
     if (owner == 0 || keys == 0 || count == 0)
         return -1;
 
-    uint32_t accLo = 0xffffffff;
-    uint32_t accHi = 0xffffffff;
-    uint32_t anyFlag = 0;
-    uint32_t i = 0;
-
-    while (i < count) {
-        uint32_t keyLo = keys[i * 2];
-        uint32_t keyHi = keys[i * 2 + 1];
-        uint32_t orLo = 0;
-        uint32_t orHi = 0;
-
-        uint32_t n = (F(owner, 0x20) - F(owner, 0x1c)) >> 4;
+    uint64_t acc = 0xffffffffffffffffull;
+    bool any = false;
+    for (uint32_t i = 0; i < count; i++) {
+        uint32_t keyC = keys[i].c;
+        uint32_t keyB = keys[i].b;
+        uint64_t mask = 0;
+        uint32_t n = (uint32_t)(owner->mpEnd - owner->mpBegin);
         if (n != 0) {
-            uint8_t* p = *(uint8_t**)((uint8_t*)owner + 0x1c);
+            TagRange_99d0b0* p = owner->mpBegin;
             do {
-                if (B(p, 0xb) != 0)
-                    anyFlag = 1;
-                if ((uint32_t)B(p, 0xc) == keyLo && (uint32_t)B(p, 0xb) == keyHi) {
-                    orLo |= F(p, 0);
-                    orHi |= F(p, 4);
-                }
-                p += 0x10;
+                uint8_t b = p->b;
+                any |= (b != 0);
+                if (p->c == keyC && b == keyB)
+                    mask |= p->mask;
+                p++;
             } while (--n != 0);
         }
-
-        accLo &= orLo;
-        accHi &= orHi;
-
-        if (accLo == 0 && accHi == 0) {
-            if (out != 0) {
-                out[0] = 0;
-                out[1] = 0;
-            }
-            return (int)anyFlag - 3;
+        acc &= mask;
+        if (acc == 0) {
+            if (out != 0)
+                *out = 0;
+            return (int)any - 3;
         }
-        i++;
     }
-
-    if (out != 0) {
-        out[0] = accLo;
-        out[1] = accHi;
-    }
-    return FUN_0099c600(-accLo & accLo, -(accHi + (accLo != 0)) & accHi);
+    if (out != 0)
+        *out = acc;
+    return FUN_0099c600_64(acc & (0 - acc));
 }
 
 // Recursive walk over the deform graph: for slot `index`, resolve the current
