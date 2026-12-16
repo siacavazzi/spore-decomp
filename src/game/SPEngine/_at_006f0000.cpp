@@ -1033,21 +1033,20 @@ void cGraphicsHash::Resize(unsigned int newSize)
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0xd1);
     memset_thunk(p, 0, bytes);
-    *(int*)((char*)p + bytes) = -1;
+    ((void**)p)[newSize] = (void*)-1;
+    void** const pNewBucketArray = (void**)p;
     for (unsigned int i = 0; i < mCount; i++) {
-        void* node = mBuckets[i];
-        while (node) {
-            unsigned short key = *(unsigned short*)node;
+        void* node;
+        while ((node = mBuckets[i]) != 0) {
+            const unsigned int idx = (unsigned int)*(unsigned short*)node % newSize;
             mBuckets[i] = *(void**)((char*)node + 8);
-            unsigned int idx = key % newSize;
-            *(void**)((char*)node + 8) = *(void**)((char*)p + idx * 4);
-            *(void**)((char*)p + idx * 4) = node;
-            node = mBuckets[i];
+            *(void**)((char*)node + 8) = pNewBucketArray[idx];
+            pNewBucketArray[idx] = node;
         }
     }
     if (mCount > 1) EASTL_allocator_deallocate(mBuckets);
-    mBuckets = (void**)p;
     mCount = newSize;
+    mBuckets = pNewBucketArray;
 }
 
 // @ 0x006f4450
