@@ -1270,22 +1270,27 @@ bool __cdecl SP::UpdateAirRaidSiren(SP::cBehaviorSpaceTurret_s00d5_3b50* pTurret
     return true;
 }
 
+// spstl::slot_vector iterator as the loop sees it: equality is the summed (vector, index) pair
+struct SlotIt_d54c10 {
+    SP::SlotVector* mpVector;
+    uint32_t        mIndex;
+    SlotIt_d54c10(SP::SlotVector* v, uint32_t i) : mpVector(v), mIndex(i) {}
+    bool operator!=(const SlotIt_d54c10& o) const { return (char*)mpVector + mIndex != (char*)o.mpVector + o.mIndex; }
+    void increment();                                       // 0x00abe9b0
+};
+
 // @ 0x00d54c10
 void __cdecl SP::ClearAllTargets(SP::SlotVector* pVec)
 {
     unsigned index = (unsigned)pVec->mCount;
-    if ((unsigned)index >= 0x3fffffffu)
+    if (index >= 0x3fffffffu)
         index = SlotEnd(pVec);
-    SP::SlotIter it;
-    it.mpVector = pVec;
-    it.mIndex = index;
-    while ((char*)pVec + SlotEnd(pVec) != (char*)it.mpVector + it.mIndex) {
-        void* pItem = pVec->mpBuckets[it.mIndex >> 7]->mEntries[it.mIndex & 0x7f].mpItem;
+    for (SlotIt_d54c10 it(pVec, index); SlotIt_d54c10(pVec, SlotEnd(pVec)) != it; it.increment()) {
+        void* pItem = it.mpVector->mpBuckets[it.mIndex >> 7]->mEntries[it.mIndex & 0x7f].mpItem;
         SP::cTurret_s00d5_3b50* pTurret = pItem
             ? (SP::cTurret_s00d5_3b50*)((SP::SPObject*)pItem)->QueryInterface(0x436f315) : 0;
         pTurret->mEffect.Stop(0);
         pTurret->FaceAtTarget(0);
-        it.increment();
     }
 }
 
