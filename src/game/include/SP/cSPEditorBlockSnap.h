@@ -50,9 +50,10 @@ struct SnapModelPtr {
     SnapModelPtr(cMWModel_s004a_3dc0* q) : p(q) { if (p) p->AddRef(); }
     ~SnapModelPtr() { if (p) CountedRelease(p); }
     cMWModel_s004a_3dc0* get() const { return p; }
+    cMWModel_s004a_3dc0* operator->() const { return p; }
 };
 struct cSPEditorBlock_s004a_3dc0;
-struct BlockVec_s004a_3dc0 { cSPEditorBlock_s004a_3dc0** mpBegin; cSPEditorBlock_s004a_3dc0** mpEnd; cSPEditorBlock_s004a_3dc0*& operator[](int i) { cSPEditorBlock_s004a_3dc0** p = mpBegin + i; return *p; } };
+struct BlockVec_s004a_3dc0 { cSPEditorBlock_s004a_3dc0** mpBegin; cSPEditorBlock_s004a_3dc0** mpEnd; cSPEditorBlock_s004a_3dc0** begin() { return mpBegin; } cSPEditorBlock_s004a_3dc0* at(int i) { cSPEditorBlock_s004a_3dc0** p = mpBegin + i; return *p; } cSPEditorBlock_s004a_3dc0** end() { return mpEnd; } cSPEditorBlock_s004a_3dc0*& operator[](int i) { cSPEditorBlock_s004a_3dc0** p = mpBegin + i; return *p; } };
 struct cSPEditorModel_s004a_3dc0 {
     cSPEditorBlock_s004a_3dc0* GetBlock(int i);             // @ 0x4accb0
     int GetBlockCount();                         // @ 0x4accf0
@@ -76,6 +77,7 @@ struct cSPEditorBlock_s004a_3dc0 {
     char pad3f4[0xdc8 - 0x3f4];
     Bits60 mFlags;                               // +0xdc8
     cSPEditorBlock_s004a_3dc0* GetField33c() { return mField33c; }
+    cSPEditorBlock_s004a_3dc0* GetParent() { return mParent; }
     void SetNodeStateChecked(int state, bool b); // @ 0x437a60
     void ClearNodeState();                       // @ 0x437890
 };

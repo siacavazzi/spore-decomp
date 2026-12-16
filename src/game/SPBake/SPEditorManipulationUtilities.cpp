@@ -11016,93 +11016,99 @@ EaVector_s004a_3760 FUN_4a3920(cSPEditorModel_s004a_3760* model, bool symmetric)
 cSPEditorBlock_s004a_3760* FUN_4a3c70(cSPEditorBlock_s004a_3760* block)
 { (void)block; return 0; }
 
+// Slice-local views for 0x004a3dc0 (GetSnapPoint): the rw vector operators return a Vector3Value by
+// value, which a cSPVector3 is then built from; the plane comes from an inline helper.
+struct Vec3V_s004a_3dc0 { float x, y, z; Vec3V_s004a_3dc0() {} };                  // rw::math Vector3Value
+struct Vec3C_s004a_3dc0 : Vec3_s004a_3dc0 {                     // cSPVector3 built from a Vector3Value
+    Vec3C_s004a_3dc0(const Vec3V_s004a_3dc0& o) { x = o.x; y = o.y; z = o.z; }
+};
+Vec3V_s004a_3dc0 operator*(const float& s, const Vec3_s004a_3dc0& v);                     // 0x0041de40
+Vec3V_s004a_3dc0 operator+(const Vec3_s004a_3dc0& a, const Vec3V_s004a_3dc0& b);         // 0x0041dc10
+Vec3V_s004a_3dc0 operator-(const Vec3_s004a_3dc0& a, const Vec3_s004a_3dc0& b);           // 0x0041db10
+struct Vec3L_s004a_3dc0 : Vec3_s004a_3dc0 {                     // VectorLength's argument, built from a Vector3Value
+    Vec3L_s004a_3dc0(const Vec3V_s004a_3dc0& o) { ScratchSlots<1>(); x = o.x; y = o.y; z = o.z; }
+};
+float Length_s004a_3dc0(const Vec3L_s004a_3dc0& v);                                        // 0x0040ae50
+Vec3_s004a_3dc0 Normalize_s004a_3dc0(const Vec3_s004a_3dc0& v);                            // 0x00436ce0
+inline Plane_s004a_3dc0 MakePlane_s004a_3dc0(const Vec3_s004a_3dc0& n, const Vec3_s004a_3dc0& p) {
+    ScratchSlots<5>();
+    return Plane_s004a_3dc0(n[0], n[1], n[2], -Dot3(&p, &n));
+}
+inline bool RayHitsPlane_s004a_3dc0(const Vec3_s004a_3dc0& o, const Vec3_s004a_3dc0& d, const Plane_s004a_3dc0& pl, float& t) {
+    ScratchSlots<2>();
+    return IntersectRayPlane(&o, &d, &pl, &t);
+}
+template<class It, class T> inline It Find_s004a_3dc0(It first, It last, const T& value) {
+    T cur;
+    while (first != last && (cur = *first) != value)
+        ++first;
+    return first;
+}
 // @ 0x004a3dc0
 namespace SP { namespace EditorUtils {
 cSPEditorBlock_s004a_3dc0* GetSnapPoint(cSPEditorBlock_s004a_3dc0* block, BlockVec_s004a_3dc0* exclude, Vec3_s004a_3dc0 origin, Vec3_s004a_3dc0 dir, Vec3_s004a_3dc0* outPos)
 {
-    cSPEditorModel_s004a_3dc0* model = block->mEditorModel;
-    bool unusedFlag = false;
+    Plane_s004a_3dc0 kf;
+    cSPEditorModel_s004a_3dc0* bb = block->mEditorModel;
+    bool rb = false;
     if (block->mFlags.test(0x1f)) {
         if (block->mFlags.test(0xc)) {
             *outPos = block->mPos48;
-            Vec3_s004a_3dc0 nrm;
-            Vec3_s004a_3dc0* n = Vector3_Normalize(&nrm, &dir);
-            Plane_s004a_3dc0 plane;
-            Plane_s004a_3dc0 ptmp(n->operator[](0), n->operator[](1), n->operator[](2), -Dot3(&block->mPos48, n));
-            plane = ptmp;
-            float t;
-            if (!IntersectRayPlane(&origin, &dir, &plane, &t))
+            kf = MakePlane_s004a_3dc0(Normalize_s004a_3dc0(dir), block->mPos48);
+            float nh;
+            if (!RayHitsPlane_s004a_3dc0(origin, dir, kf, nh))
                 return block->GetField33c();
-            Vec3_s004a_3dc0 s1, s2, s3;
-            Vec3_s004a_3dc0 hit = *FUN_0041dc10(&s2, &origin, Vector3_Scale(&s1, &t, &dir));
-            Vec3_s004a_3dc0 diff = *FUN_0041db10(&s3, &hit, &block->mPos48);
-            if (VectorLength(&diff) > model->GetScale() * 0.067f)
+            Vec3C_s004a_3dc0 rf = origin + nh * dir;
+            if (Length_s004a_3dc0(rf - block->mPos48) > bb->GetScale() * 0.067f)
                 return 0;
             else
                 return block->GetField33c();
         } else {
-        cSPEditorBlock_s004a_3dc0* best = 0;
-        float bestDist = 0.0f;
-        int count = model->GetBlockCount();
-        for (int i = 0; i < count; i++) {
-            cSPEditorBlock_s004a_3dc0* other = model->GetBlock(i);
-            SnapModelPtr mdl(other->GetModel());
-            bool ok = true;
-            BlockVec_s004a_3dc0* kids = &other->mChildren;
-            int nKids = (int)(kids->mpEnd - kids->mpBegin);
-            for (int j = 0; j < nKids; j++) {
-                if ((*kids)[j]->mFlags.test(0xb)) {
-                    if (block->mFlags.test(0x2c) || block->mFlags.test(0x2d))
-                        ok = false;
-                }
-            }
-            bool ok2 = true;
-            if (block->mFlags.test(0xa)) {
-                if (!other->mFlags.test(0xa) && !other->mFlags.test(8))
-                    ok2 = false;
-            }
-            if (ok2 && other != block && mdl.p && FUN_0044c030(other) && ok) {
-                cSPEditorBlock_s004a_3dc0** it = exclude->mpBegin;
-                while (it != exclude->mpEnd && *it != other) it++;
-                if (it == exclude->mpEnd) {
-                    cSPEditorBlock_s004a_3dc0* parent = other->mParent;
-                    bool proceed = false;
-                    if (!model->UsingSymmetry() || !parent) {
-                        proceed = true;
-                    } else {
-                        cSPEditorBlock_s004a_3dc0** it2 = exclude->mpBegin;
-                        while (it2 != exclude->mpEnd && *it2 != parent) it2++;
-                        if (it2 == exclude->mpEnd && parent != block) proceed = true;
+            cSPEditorBlock_s004a_3dc0* sg = 0;
+            float wc = 0.0f;
+            int kh = bb->GetBlockCount();
+            for (int gg = 0; gg < kh; gg++) {
+                cSPEditorBlock_s004a_3dc0* fc = bb->GetBlock(gg);
+                SnapModelPtr ba(fc->GetModel());
+                bool cg = true;
+                BlockVec_s004a_3dc0* vc = &fc->mChildren;
+                for (int qc = 0, qg = (int)(vc->mpEnd - vc->mpBegin); qc < qg; qc++) {
+                    if (vc->at(qc)->mFlags.test(0xb)) {
+                        if (block->mFlags.test(0x2c) || block->mFlags.test(0x2d))
+                            cg = false;
                     }
-                    if (proceed) {
-                        Vec3_s004a_3dc0 nrm;
-                        Vec3_s004a_3dc0* n = Vector3_Normalize(&nrm, &dir);
-                        Plane_s004a_3dc0 plane;
-                        Plane_s004a_3dc0 ptmp(n->operator[](0), n->operator[](1), n->operator[](2), -Dot3(mdl.p->GetPos(), n));
-                        plane = ptmp;
-                        float t;
-                        if (IntersectRayPlane(&origin, &dir, &plane, &t)) {
-                            Vec3_s004a_3dc0 s1, s2, s3, s4;
-                            Vec3_s004a_3dc0 hit = *FUN_0041dc10(&s2, &origin, Vector3_Scale(&s1, &t, &dir));
-                            Vec3_s004a_3dc0 diff = *FUN_0041db10(&s3, &hit, mdl.p->GetPos());
-                            if (VectorLength(&diff) < model->GetScale() * 0.043f) {
-                                Vec3_s004a_3dc0 diff2 = *FUN_0041db10(&s4, &hit, &origin);
-                                float dist = VectorLength(&diff2);
-                                if (!best || dist < bestDist) {
-                                    best = other;
-                                    bestDist = dist;
+                }
+                bool zb = true;
+                if (block->mFlags.test(0xa)) {
+                    if (!fc->mFlags.test(0xa) && !fc->mFlags.test(8))
+                        zb = false;
+                }
+                if (zb && fc != block && ba.p && FUN_0044c030(fc) && cg) {
+                    if (Find_s004a_3dc0(exclude->begin(), exclude->end(), fc) == exclude->end()) {
+                        cSPEditorBlock_s004a_3dc0* hf = fc->GetParent();
+                        if (!(bb->UsingSymmetry() && hf) ||
+                            (hf && Find_s004a_3dc0(exclude->begin(), exclude->end(), hf) == exclude->end() && hf != block)) {
+                            kf = MakePlane_s004a_3dc0(Normalize_s004a_3dc0(dir), ba.get()->mPos);
+                            float ah;
+                            if (RayHitsPlane_s004a_3dc0(origin, dir, kf, ah)) {
+                                Vec3C_s004a_3dc0 kj = origin + ah * dir;
+                                if (Length_s004a_3dc0(kj - ba.get()->mPos) < bb->GetScale() * 0.043f) {
+                                    float za = Length_s004a_3dc0(kj - origin);
+                                    if (!sg || za < wc) {
+                                        sg = fc;
+                                        wc = za;
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
-        }
-        if (best) {
-            SnapModelPtr m(best->GetModel());
-            *outPos = *m.p->GetPos();
-            return best;
-        }
+            if (sg) {
+                SnapModelPtr mf(sg->GetModel());
+                *outPos = *mf->GetPos();
+                return sg;
+            }
         }
     }
     return 0;
