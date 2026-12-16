@@ -617,95 +617,113 @@ VigInfo* __fastcall FUN_00ad6320(VigInfo* p) {
     return p;
 }
 
+struct VigInfoB {   // the 0x54-byte info object as Execute sees it
+    virtual int AddRef(); virtual int Release();
+    int    mF04;      // +0x04
+    int    mRef;      // +0x08
+    int    mHash;     // +0x0c
+    int    mHash2;    // +0x10
+    ResKey mKey;      // +0x14
+    Vec3   mPos;      // +0x20
+    Vec3   mPos2;     // +0x2c
+    int    mI38;      // +0x38
+    int    mI3c;      // +0x3c
+    int    mI40;      // +0x40
+    int    mI44;      // +0x44
+    byte   mB48;      // +0x48
+    int    mMode;     // +0x4c
+    int    mI50;      // +0x50
+};
+struct EditorResB {  // 0x14 bytes (ctor 0xad7c30)
+    virtual int v0(); virtual int v1();
+    void* mSub4;          // +0x04
+    RefBase2 mRefBase;    // +0x08
+    VigInfoB* mPayload;   // +0x0c
+    void* mCallback;      // +0x10
+};
+struct CmdVigView : CmdBase {
+    void* mpAppState;  // +0x0c
+    ArgumentSpec mSpec;// +0x10
+    char* mName;       // +0xd8
+    char* mName2;      // +0xdc
+    Vec3  mPos;        // +0xe0
+    int   mI;          // +0xec
+    char* mStr1;       // +0xf0
+    int   mI2;         // +0xf4
+    char* mStr2;       // +0xf8
+    Vec3  mPos2;       // +0xfc
+    bool Opt(int n) const { return (*(const unsigned*)((const char*)this + 0x80) >> n) & 1; }
+};
+
 // ===========================================================================
 // @ 0x00ad63e0
 // ===========================================================================
 void CmdVig::Execute(void* args) {
-    char* self = (char*)this;
-    *(char**)(self + 0xd8) = 0;
-    *(char**)(self + 0xdc) = 0;
-    *(int*)(self + 0xe0) = g_v4bc;
-    *(int*)(self + 0xe4) = g_v4c0;
-    *(int*)(self + 0xe8) = g_v4c4;
-    *(int*)(self + 0xf0) = 0;
-    *(int*)(self + 0xf4) = 0;
-    *(int*)(self + 0xf8) = 0;
-    *(int*)(self + 0xec) = 1;
-    *(int*)(self + 0xfc) = g_v4bc;
-    *(int*)(self + 0x100) = g_v4c0;
-    *(int*)(self + 0x104) = g_v4c4;
-    mSpec.ParseThrowing(*(int*)&args, mParser);
+    CmdVigView* self = (CmdVigView*)this;
+    self->mName = 0;
+    self->mName2 = 0;
+    self->mPos = *(const Vec3*)&g_v4bc;
+    self->mStr1 = 0;
+    self->mI2 = 0;
+    self->mStr2 = 0;
+    self->mI = 1;
+    self->mPos2 = *(const Vec3*)&g_v4bc;
+    self->mSpec.ParseThrowing(*(int*)&args, self->mParser);
 
-    VigInfo* info;
-    VigInfo* tmp = (VigInfo*)EAAllocate(0x54, "Simulator", 0, 0, 0, 0);
-    if (tmp == 0) {
-        info = 0;
-    } else {
-        info = FUN_00ad6320(tmp);
-        if (info) info->v0();
+    void* mem = EAAllocate(0x54, "Simulator", 0, 0, 0, 0);
+    VigInfoB* info = mem ? (VigInfoB*)FUN_00ad6320((VigInfo*)mem) : 0;
+    if (info)
+        info->AddRef();
+    info->mHash = FNV1_String8(self->mName, 0x811c9dc5, 1);
+    info->mHash2 = FNV1_String8(self->mName2, 0x811c9dc5, 1);
+    SPKeyFromName(&info->mKey, self->mName2, 0, 0);
+    info->mPos = self->mPos;
+    if (self->Opt(0)) {
+        info->mI38 = self->mI;
+        info->mI3c = FNV1_String8(self->mStr1, 0x811c9dc5, 1);
     }
-    unsigned f = *(unsigned*)(self + 0x80);
-    info->mHash = (int)FNV1_String8(*(const char**)(self + 0xd8), 0x811c9dc5, 1);
-    info->mHash2 = (int)FNV1_String8(*(const char**)(self + 0xdc), 0x811c9dc5, 1);
-    SPKeyFromName(&info->mKey, *(const char**)(self + 0xdc), 0, 0);
-    info->mPos.x = *(float*)(self + 0xe0);
-    info->mPos.y = *(float*)(self + 0xe4);
-    info->mPos.z = *(float*)(self + 0xe8);
-    if (f & 1) {
-        info->mI38 = *(int*)(self + 0xec);
-        info->mI3c = (int)FNV1_String8(*(const char**)(self + 0xf0), 0x811c9dc5, 1);
+    if (self->Opt(1)) {
+        info->mI40 = self->mI2;
+        info->mI44 = FNV1_String8(self->mStr2, 0x811c9dc5, 1);
+        info->mPos2 = self->mPos2;
     }
-    if ((f >> 1) & 1) {
-        info->mI40 = *(int*)(self + 0xf4);
-        info->mI44 = (int)FNV1_String8(*(const char**)(self + 0xf8), 0x811c9dc5, 1);
-        info->mPos2.x = *(float*)(self + 0xfc);
-        info->mPos2.y = *(float*)(self + 0x100);
-        info->mPos2.z = *(float*)(self + 0x104);
-    }
-    info->mB48 = (byte)((f >> 2) & 1);
-    {
-        int mode;
-        if (f & 0x10) mode = 0;
-        else if (f & 0x20) mode = 1;
-        else mode = (((byte)~(byte)(f >> 6)) & 1) | 2;
-        info->mMode = mode;
-    }
+    info->mB48 = self->Opt(2);
+    if (self->Opt(4))
+        info->mMode = 0;
+    else if (self->Opt(5))
+        info->mMode = 1;
+    else
+        info->mMode = (((byte)~(byte)(*(unsigned*)((char*)self + 0x80) >> 6)) & 1) | 2;
 
-    BehaviorMessage* msg;
-    BehaviorMessage* mt = (BehaviorMessage*)EAAllocate(0x40, "Simulator", 0, 0, 0, 0);
-    if (mt == 0) {
-        msg = 0;
-    } else {
-        mt->mTag = 0;
-        *(void**)mt = (void*)&vtbl_BehaviorMessage;
-        _InterlockedExchange((long volatile*)((char*)mt + 4), 0);
-        *(void**)mt = (void*)&vtbl_BehaviorMessageB;
-        msg = mt;
-        msg->mKind = 0;
-        msg->v1();
-    }
+    BehaviorMsg2* mt = (BehaviorMsg2*)EAAllocate(0x40, "Simulator", 0, 0, 0, 0);
+    BehaviorMsg2* msg = mt ? NewBehaviorMsg(mt) : 0;
+    if (msg)
+        msg->AddRef();
     msg->mTag = 0x4470a41;
-    EditorRes* res = 0;
-    EditorRes* rt = (EditorRes*)EAAllocate(0x14, "Simulator", 0, 0, 0, 0);
-    if (rt != 0) {
-        res = FUN_00ad7c30(rt);
-        if (res) res->v0();
-    }
-    void* old = res->mPayload;
+
+    void* rm = EAAllocate(0x14, "Simulator", 0, 0, 0, 0);
+    EditorResB* res = rm ? (EditorResB*)FUN_00ad7c30((EditorRes*)rm) : 0;
+    if (res)
+        res->mRefBase.AddRef();
+    VigInfoB* old = res->mPayload;
     if (info != old) {
-        info->v0();
+        info->AddRef();
         res->mPayload = info;
-        if (old) (*(void(__thiscall**)(void*))((char*)*(void**)old + 4))(old);
+        if (old)
+            old->Release();
     }
     res->mCallback = (void*)&FUN_00ad3f70;
-    void* sub = (char*)res + 8;
-    if ((*(byte*)((char*)msg + 0x38) & 1) && msg->mRef) {
-        (*(void(__thiscall**)(void*))((char*)*(void**)msg->mRef + 4))((void*)msg->mRef);
-    }
-    *(int*)((char*)msg + 8) = (int)sub;
-    if (sub) (*(void(__thiscall**)(void*))(*(void**)sub))(sub);
-    *(int*)((char*)msg + 0x38) |= 1;
-    ((cAppState*)mpAppState)->AddMessage(0, 0, 0);
+    RefBase2* sub = &res->mRefBase;
+    if ((msg->mFlags & 1) && msg->mpPayload)
+        msg->mpPayload->Release();
+    msg->mpPayload = sub;
+    if (sub)
+        sub->AddRef();
+    msg->mFlags |= 1;
+    ((cAppState*)self->mpAppState)->AddMessage((cArguments*)args, (RefObj*)msg, 0);
+    sub->Release();
+    msg->Release();
+    info->Release();
 }
 
 // ===========================================================================
