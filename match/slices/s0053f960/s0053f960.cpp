@@ -68,7 +68,7 @@ struct Obj {
     char mPad[0x1f4];
 
     bool         FUN_0053f960(int* out, int a, int b, int c, int d);
-    unsigned int FUN_0053fe30(int entry, unsigned char mask);
+    bool         FUN_0053fe30(int entry, unsigned char mask);
     int          FUN_005400a0(int param_2, int param_3, float param_4);
     void         FUN_00540210();
     void         FUN_005402c0(int* value);
@@ -265,67 +265,99 @@ unsigned int Obj::FUN_00540820(int key)
     return idx;
 }
 
+// One edge-walk step of the marching table: the edge bits it consumes and the
+// next edge index (4-byte table rows at 0x15e2928 / 0x15e25f8 / 0x15e2870).
+struct FeEdgeStep_53fe30 {
+    unsigned short mBits;
+    unsigned char  mNext;
+    unsigned char  mPad;
+};
+struct FeIntVector_53fe30 {
+    void push_back(const int& v);                     // 0x00454860
+};
+struct FeMesh_53fe30 {
+    char mPad[0x58];
+    FeIntVector_53fe30 mTriangles;                    // +0x58
+};
+struct FeView_53fe30 {
+    char mPad[0x94];
+    FeMesh_53fe30* mpMesh;                            // +0x94
+    FeMesh_53fe30* GetMesh() { return mpMesh; }
+};
+extern char* VecAdd(char*, const char*, const char*);   // 0x0053eaa0 (equiv t2)
+// Dead /Od frame slots the retail build leaves after each inlined mesh lookup.
+static inline void PadSlots2_53fe30() { uint32_t unused[2]; }
+static inline void PadSlots4_53fe30() { uint32_t unused[4]; }
+
 // @ 0x0053fe30
-unsigned int Obj::FUN_0053fe30(int entry, unsigned char mask)
+// Marching-table walk: for each set edge bit, follows the edge loop and emits a
+// triangle fan (via FUN_0053f960 vertex lookups) into the mesh's index vector.
+// Local names are chosen for the /Od slot order, not meaning. Roles: bit = first
+// vertex, idx = second vertex, start = probe bit, p = bit index, aqh = start edge,
+// second = current edge, cur = consumed edge bits, cb = next step, vb/ca = corner
+// ids, va/step = corner positions, res = vertex index.
+bool Obj::FUN_0053fe30(int entry, unsigned char mask)
 {
-    unsigned short local_8 = gFe30TableA[mask];
-    do {
-        if (local_8 == 0)
-            return 1;
-        int local_20 = -1;
-        int local_18 = -1;
-        unsigned char local_9 = 0;
-        unsigned short local_1c = 1;
-        for (; local_9 < 0xc && (local_8 & local_1c) == 0; local_1c = local_1c << 1)
-            local_9 = local_9 + 1;
-        unsigned char local_a;
-        if ((mask & gFe30TableB[local_9 * 2]) == 0)
-            local_a = local_9 << 1;
+    unsigned short bits = gFe30TableA[mask];
+    while (bits != 0) {
+        int bit = -1;
+        int idx = -1;
+        unsigned short start = 1;
+        unsigned char p;
+        for (p = 0; p < 0xc; ++p, start <<= 1) {
+            if ((bits & start) != 0)
+                break;
+        }
+        unsigned char aqh;
+        if ((mask & gFe30TableB[p * 2]) != 0)
+            aqh = (unsigned char)(p << 1 | 1);
         else
-            local_a = (unsigned char)(local_9 << 1 | 1);
-        unsigned short local_14 = local_a;
-        unsigned short local_10 = local_1c;
+            aqh = (unsigned char)(p << 1);
+        unsigned short second = aqh;
+        unsigned short cur = start;
         do {
-            unsigned char bVar1 = gFe30TableC[local_14 ^ 1];
-            int local_28, local_2c;
-            char* a = (char*)(gPaintVarModNormal + gFe30TableC[local_14]);
-            char* b = (char*)(gPaintVarModNormal + bVar1);
-            // FUN_0053eaa0(out, x, y)
-            extern char* VecAdd(char*, const char*, const char*);   // 0x0053eaa0 (equiv t2)
-            VecAdd((char*)&local_28, (char*)&entry, a);
-            VecAdd((char*)&local_2c, (char*)&entry, b);
-            int local_24;
-            unsigned int uVar2;
-            if ((local_14 & 1) == 0)
-                uVar2 = ((Obj*)this)->FUN_0053f960(&local_24, local_28, local_2c, local_28, local_2c);
-            else
-                uVar2 = ((Obj*)this)->FUN_0053f960(&local_24, local_2c, local_28, local_28, local_2c);
-            if ((uVar2 & 0xff) == 0)
-                return uVar2 & 0xffffff00;
-            if (local_20 == -1)
-                local_20 = local_24;
-            else if (local_18 == -1)
-                local_18 = local_24;
+            unsigned char vb = gFe30TableC[second];
+            unsigned char ca = gFe30TableC[second ^ 1];
+            int va;
+            int step;
+            VecAdd((char*)&va, (char*)&entry, (char*)&((int*)gPaintVarModNormal)[vb]);
+            VecAdd((char*)&step, (char*)&entry, (char*)&((int*)gPaintVarModNormal)[ca]);
+            int res;
+            if ((second & 1) != 0) {
+                if (!FUN_0053f960(&res, step, va, va, step))
+                    return false;
+            } else {
+                if (!FUN_0053f960(&res, va, step, va, step))
+                    return false;
+            }
+            if (bit == -1)
+                bit = res;
+            else if (idx == -1)
+                idx = res;
             else {
-                if (local_24 != local_18 && local_24 != local_20 && local_18 != local_20) {
-                    extern void PushIntVector(int* v, int value);
-                    PushIntVector(&local_20, local_20);
-                    PushIntVector(&local_18, local_18);
-                    PushIntVector(&local_24, local_24);
+                if (res != idx && res != bit && idx != bit) {
+                    PadSlots4_53fe30();
+                    ((FeView_53fe30*)this)->GetMesh()->mTriangles.push_back(bit);
+                    PadSlots2_53fe30();
+                    ((FeView_53fe30*)this)->GetMesh()->mTriangles.push_back(idx);
+                    PadSlots2_53fe30();
+                    ((FeView_53fe30*)this)->GetMesh()->mTriangles.push_back(res);
+                    PadSlots2_53fe30();
                 }
-                local_18 = local_24;
+                idx = res;
             }
-            unsigned int local_34 = *(unsigned int*)(gFe30TableD + (unsigned int)local_14 * 4);
-            if (((unsigned short)local_34 & local_8) == 0) {
-                local_34 = *(unsigned int*)(gFe30TableE + (unsigned int)local_14 * 4);
-                if (((unsigned short)local_34 & local_8) == 0)
-                    local_34 = *(unsigned int*)(gFe30TableF + (unsigned int)local_14 * 4);
+            FeEdgeStep_53fe30 cb = ((FeEdgeStep_53fe30*)gFe30TableD)[second];
+            if ((cb.mBits & bits) == 0) {
+                cb = ((FeEdgeStep_53fe30*)gFe30TableE)[second];
+                if ((cb.mBits & bits) == 0)
+                    cb = ((FeEdgeStep_53fe30*)gFe30TableF)[second];
             }
-            local_10 = (unsigned short)local_34;
-            local_14 = (unsigned short)(local_34 >> 16);
-            local_8 = local_8 ^ (unsigned short)local_34;
-        } while (local_14 != local_a);
-    } while (true);
+            cur = cb.mBits;
+            second = cb.mNext;
+            bits ^= cur;
+        } while (second != aqh);
+    }
+    return true;
 }
 
 // @ 0x0053f960
