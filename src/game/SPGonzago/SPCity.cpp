@@ -8940,15 +8940,25 @@ InfoRec* CopyInfoRecsBwd(InfoRec* first, InfoRec* last, InfoRec* dst)
     return dst;
 }
 
+// eastl::vector<int> as m1e0/m1e4 hold it; erase is EASTL's memmove-and-shrink
+struct IntVec_be0f20 {
+    int* mpBegin; int* mpEnd; int* mpCapacity;
+    int* erase(int* first, int* last) {
+        memcpy(first, last, (unsigned)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+};
 // @ 0x00be0f20
 void SimData::RemoveOwner()
 {
-    memcpy(m1e0, m1e4, 0);
-    m1e4 += (m1e0 - m1e4);
-    mOwners1f4.erase(mOwners1f4.mpBegin, mOwners1f4.mpEnd);
+    IntVec_be0f20* const v = (IntVec_be0f20*)&m1e0;
+    v->erase(v->mpBegin, v->mpEnd);
+    OwnerVec* const owners = &mOwners1f4;
+    owners->erase(owners->mpBegin, owners->mpEnd);
     ((IObj_s00c3_f2d0*)m208)->DoF3d2(0);
-    cGameNounManager_s00bd_fd30* nm = NounManager_s00bd_fd30();            // 0x00b3d300
-    nm->RemoveNoun(m208);                            // 0x00b225d0
+    OwnerLink* const noun = m208;
+    NounManager_s00bd_fd30()->RemoveNoun(noun);
     if (m208) {
         OwnerLink* old = m208;
         m208 = 0;
