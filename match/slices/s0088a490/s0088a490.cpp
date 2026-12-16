@@ -17,6 +17,8 @@ extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(void*);
 // squish::Compress(const uint8_t* src, void* dst, uint32_t pitch, uint32_t size)
 void Compress(const uint8_t* src, void* dst, uint32_t pitch, uint32_t size);  // 0x0088a76e0
 
+template <class T> inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
+
 // ---- cache records -------------------------------------------------------------------------
 
 // One cached glyph.  The offsets at +0x50 are the per-glyph texture rects; +0x15e is the number
@@ -76,31 +78,17 @@ void GlyphCache::CopyPixels(uint32_t a2, uint32_t a3, uint32_t a4, uint32_t a5, 
             uint8_t* dst = (uint8_t*)(a2 + (a4 >> 2) * a5 + a3 * 4);
             for (uint32_t y = 0; y < a9; y += 4) {
                 uint8_t* rowDst = dst;
-                uint32_t remain = a9 - y;
-                int n = (remain > 4) ? 4 : (int)remain;
-                if (a8 != 0) {
-                    uint32_t size = a9 * a10;
-                    uint32_t rowStep = a10 >> 2;
-                    uint32_t blocks = ((a8 - 1) >> 2) + 1;
-                    uint8_t* s = a7 + rowStep * y * 4;
-                    do {
-                        if (n != 0) {
-                            uint8_t* p = s + 0xc;
-                            uint8_t* o = rowDst;
-                            int k = n;
-                            do {
-                                o[0] = (uint8_t)((p[-5] & 0xf0) |
-                                                 (*(uint32_t*)(p - 0xc) >> 0x1c));
-                                o[1] = (uint8_t)((*(uint32_t*)(p - 4) >> 0x1c) |
-                                                 (p[3] & 0xf0));
-                                p += rowStep * 4;
-                                o += 2;
-                            } while (--k != 0);
-                        }
-                        Compress(s, rowDst, a10, size);
-                        rowDst += 0x10;
-                        s += 0x10;
-                    } while (--blocks != 0);
+                uint32_t n = Min(a9 - y, 4u);
+                for (uint32_t x = 0; x < a8; x += 4) {
+                    uint32_t* s = (uint32_t*)a7 + (a10 >> 2) * y + x;
+                    uint8_t* o = rowDst;
+                    for (uint32_t k = 0; k < n; ++k, o += 2) {
+                        uint32_t* p = s + (a10 >> 2) * k;
+                        o[0] = (uint8_t)((p[0] >> 28) | ((p[1] >> 24) & 0xf0));
+                        o[1] = (uint8_t)((p[2] >> 28) | ((p[3] >> 24) & 0xf0));
+                    }
+                    Compress((uint8_t*)s, rowDst, a10, a9 * a10);
+                    rowDst += 0x10;
                 }
                 dst += a5;
             }
@@ -109,74 +97,69 @@ void GlyphCache::CopyPixels(uint32_t a2, uint32_t a3, uint32_t a4, uint32_t a5, 
         }
 
         // Uncompressed: expand each source group of four texels into one 16-bit palette index.
-        uint32_t end = a4 + a9;
+        int end = (int)(a4 + a9);
+        int groups = (int)(a8 >> 2);
+        int n = (int)(a8 & 3);
         uint8_t* dst = (uint8_t*)(a2 + (a4 >> 2) * a5 + a3 * 4);
-        uint32_t sub = a4 & 3;
-        if ((int)a4 < (int)end) {
-            do {
-                uint16_t* ps = (uint16_t*)(dst + sub * 2);
-                uint32_t mask = 0x80;
-                uint32_t groups = a8 >> 2;
-                uint8_t* p = a7;
-                if (a11 == 1) {
-                    for (uint32_t k = groups; k != 0; --k) {
-                        uint8_t byte = *p;
-                        int v = 0;
-                        if (mask & byte)
-                            v = 0xf;
-                        mask >>= 1;
-                        if (mask & byte)
-                            v += 0xf0;
-                        mask >>= 1;
-                        if (mask & byte)
-                            v += 0xf00;
-                        mask >>= 1;
-                        if (mask & byte)
-                            v += 0xf000;
-                        mask >>= 1;
-                        if (mask == 0) {
-                            ++p;
-                            mask = 0x80;
-                        }
-                        *ps = (uint16_t)v;
-                        ps += 8;
-                    }
-                } else {
-                    for (uint32_t k = groups; k != 0; --k) {
-                        *ps = (uint16_t)(((((p[3] & 0xf0) << 4) + (p[2] & 0xf0)) << 4) +
-                                         (p[1] & 0xf0) + (p[0] >> 4));
-                        ps += 8;
-                        p += 4;
-                    }
-                }
-                uint32_t n = a8 & 3;
-                if (n != 0) {
+        for (int row = (int)a4; row < end;) {
+            uint16_t* ps = (uint16_t*)(dst + (row & 3) * 2);
+            uint8_t* p = a7;
+            uint32_t mask = 0x80;
+            if (a11 == 1) {
+                for (int k = 0; k < groups; ++k) {
+                    int byte = *p;
                     int v = 0;
-                    if (a11 == 1) {
-                        int step = 0xf;
-                        uint8_t byte = *p;
-                        uint32_t k = n;
-                        do {
-                            if (mask & byte)
-                                v += step;
-                            step <<= 4;
-                            mask >>= 1;
-                        } while (--k != 0);
-                    } else {
-                        int i = (int)n - 1;
-                        while (i >= 0) {
-                            v = (v << 4) + (p[i] >> 4);
-                            --i;
-                        }
+                    if (mask & byte)
+                        v = 0xf;
+                    mask >>= 1;
+                    if (mask & byte)
+                        v += 0xf0;
+                    mask >>= 1;
+                    if (mask & byte)
+                        v += 0xf00;
+                    mask >>= 1;
+                    if (mask & byte)
+                        v += 0xf000;
+                    mask >>= 1;
+                    if (mask == 0) {
+                        ++p;
+                        mask = 0x80;
                     }
                     *ps = (uint16_t)v;
+                    ps += 8;
                 }
-                ++a4;
-                sub = a4 & 3;
-                if (sub == 0)
-                    dst += a5;
-                a7 += a10;
-            } while ((int)a4 < (int)end);
+            } else {
+                for (int k = 0; k < groups; ++k) {
+                    int v = 0;
+                    for (int i = 3; i > 0; --i)
+                        v = (v << 4) + (p[i] & 0xf0);
+                    for (int i = 0; i < 1; ++i)
+                        v += p[i] >> 4;
+                    *ps = (uint16_t)v;
+                    p += 4;
+                    ps += 8;
+                }
+            }
+            if (n != 0) {
+                int v = 0;
+                if (a11 == 1) {
+                    int step = 0xf;
+                    for (int k = 0; k < n; ++k) {
+                        if (mask & *p)
+                            v += step;
+                        step <<= 4;
+                        mask >>= 1;
+                    }
+                } else {
+                    for (int i = n - 1; i >= 0; --i)
+                        v = (v << 4) + (p[i] >> 4);
+                }
+                *ps = (uint16_t)v;
+            }
+            ++row;
+            if ((row & 3) == 0)
+                dst += a5;
+            a7 += a10;
         }
         LeaveCriticalSection(cs);
         return;
@@ -201,44 +184,35 @@ void GlyphCache::CopyPixels(uint32_t a2, uint32_t a3, uint32_t a4, uint32_t a5, 
         }
         if (a11 == 1) {
             // 1-bpp -> 32-bpp
-            uint8_t* end = a7 + a9 * a10;
             uint8_t* dst = (uint8_t*)(a2 + (((a4 * a5) >> 2) + a3) * 4);
+            uint8_t* end = a7 + a9 * a10;
             uint8_t* dstRowEnd = dst + a8 * 4;
-            uint8_t* s = a7;
-            if (s < end) {
-                do {
-                    uint32_t mask = 0x80;
-                    uint8_t* p = s;
-                    for (uint8_t* q = dst; q < dstRowEnd; q += 4) {
-                        uint8_t bit = (uint8_t)mask;
-                        mask >>= 1;
-                        *(uint32_t*)q = ((*p & bit) ? 0xff000000u : 0u) + 0xffffff;
-                        if (mask == 0) {
-                            ++p;
-                            mask = 0x80;
-                        }
+            for (uint8_t* s = a7; s < end; s += a10) {
+                uint32_t mask = 0x80;
+                uint8_t* p = s;
+                for (uint8_t* q = dst; q < dstRowEnd; q += 4) {
+                    uint8_t bit = (uint8_t)mask;
+                    mask >>= 1;
+                    *(uint32_t*)q = ((*p & bit) ? 0xff000000u : 0u) + 0xffffff;
+                    if (mask == 0) {
+                        ++p;
+                        mask = 0x80;
                     }
-                    s += a10;
-                    dst += a5;
-                    dstRowEnd += a5;
-                } while (s < end);
+                }
+                dst += a5;
+                dstRowEnd += a5;
             }
             LeaveCriticalSection(cs);
             return;
         }
         if (a11 == 0x20) {
             // 32-bpp straight copy
-            uint8_t* end = a7 + ((a9 * a10) & ~3u);
-            uint8_t* dst = (uint8_t*)(a2 + (((a4 * a5) >> 2) + a3) * 4);
-            if (a7 < end) {
-                uint32_t rowBytes = a8 * 4;
-                uint32_t srcStep = a10 & ~3u;
-                uint32_t dstStep = a5 & ~3u;
-                do {
-                    memcpy(dst, a7, rowBytes);
-                    a7 += srcStep;
-                    dst += dstStep;
-                } while (a7 < end);
+            uint32_t* src = (uint32_t*)a7;
+            uint32_t* end = src + ((a9 * a10) >> 2);
+            uint32_t* dst = (uint32_t*)a2 + ((a4 * a5) >> 2) + a3;
+            for (; src < end; src += a10 >> 2) {
+                memcpy(dst, src, a8 * 4);
+                dst += a5 >> 2;
             }
         }
     }
