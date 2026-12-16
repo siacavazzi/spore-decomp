@@ -475,6 +475,24 @@ template <class T> struct vector_s0103_b3e0 {
     void DoInsertValue(T* pos, const T* value);                              // 0x00cc4160
     void Destroy(T* begin, T* end);                                          // 0x00733030 (FUN_00733030)
     void DestroyAll();                                                       // 0x005c7f10 (vector<AutoRefCount>::~vector)
+    // eastl::vector::erase(first, last), inlined; clear() is erase(begin, end).
+    T* erase(T* first, T* last)
+    {
+        memcpy(first, last, (size_t)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity) {
+            T* const p = mpEnd++;
+            if (p)
+                *p = value;
+        } else {
+            DoInsertValue(mpEnd, &value);
+        }
+    }
 };
 template <class T> struct uvector_s0103_b3e0 {   // size() as size_type
     T* mpBegin;                                                              // +0x00
@@ -3462,32 +3480,21 @@ void FUN_0103c1f0(int* self, vector_s0103_b3e0<ResourceKey>* list)
 }
 
 // @ 0x0103c2c0
-void FUN_0103c2c0(vector_s0103_b3e0<float>* list, int streamObj)
+// Reads a float list: a count, then that many floats (read with the 4-byte int reader).
+void FUN_0103c2c0(ObjV20* stream, vector_s0103_b3e0<float>* list)
 {
-    float* begin = list->mpBegin;
-    float* end = list->mpEnd;
-    memcpy(begin, end, 0);
-    list->mpEnd = list->mpBegin;
-    int count = 0;
-    void* reader = (*(ObjV20**)*(void**)streamObj)->v8();
-    void* base = ((ObjV20*)reader)->v6();
-    ReadInt32(base, &count, 1, 0);
+    list->clear();
+    uint32_t count = 0;
+    void* const pCountStream = ((ObjV20*)stream->v8())->v6();
+    ReadInt32(pCountStream, &count, 1, 0);
     list->reserve(count);
-    for (int i = 0; i < count; ++i) {
-        int value = 0;
-        void* reader2 = (*(ObjV20**)*(void**)streamObj)->v8();
-        void* base2 = ((ObjV20*)reader2)->v6();
-        ReadInt32(base2, &value, 1, 0);
-        float f = (float)value;
-        if (list->mpEnd < list->mpCapacity) {
-            float* slot = list->mpEnd;
-            list->mpEnd = slot + 1;
-            *slot = f;
-        } else {
-            list->DoInsertValue(list->mpEnd, &f);
-        }
+    for (uint32_t i = 0; i < count; ++i) {
+        float value;
+        void* const pValueStream = ((ObjV20*)stream->v8())->v6();
+        ReadInt32(pValueStream, &value, 1, 0);
+        list->push_back(value);
     }
-    (*(ObjV20**)*(void**)streamObj)->v7();
+    stream->v7();
 }
 
 // @ 0x0103c4f0
