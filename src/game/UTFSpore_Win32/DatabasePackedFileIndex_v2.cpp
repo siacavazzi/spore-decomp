@@ -31,12 +31,22 @@ RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 typedef unsigned int  uint32;
 typedef unsigned char  uint8;
 typedef unsigned long long uint64;
+struct HTNode_6be8d0 {
+    uint32 mKey0;                    // +0x00 (hashed with +0x08)
+    uint32 mKey4;                    // +0x04
+    uint32 mKey8;                    // +0x08
+    uint32 pad0c[7];
+    HTNode_6be8d0* mpNext;           // +0x28
+};
 struct HT {
-    char   pad00[0xc];
+    uint32 m00;                      // 0x00
+    HTNode_6be8d0** mpBucketArray;   // 0x04
+    uint32 mnBucketCount;            // 0x08
     uint32 mnElementCount;   // 0x0c
     char   pad10[0xc];
-    void*  mAllocator;       // 0x1c
-    char   pad20[8];
+    void*  mAllocator;       // 0x1c (eastl core allocator adapter: ICoreAllocator*, then flags)
+    unsigned int mAllocFlags;        // 0x20
+    char   pad24[4];
 
     void   DoFreeNodes(uint32* buckets, uint32 count);   // 0x6be640
     uint32* eraseNode(uint32* out, uint32 node, uint32* buckets); // 0x6be820
@@ -245,10 +255,29 @@ uint32* HT::lowerBound(uint32* out, uint32* key)
     return out;
 }
 
+extern "C" void* __cdecl memset_6be8d0(void* p, int c, unsigned n);  // 0x011e073e (memset thunk)
 // @ 0x006be8d0
 void HT::rehash(uint32 newBucketCount)
 {
-    // TODO(partial).
+    // eastl hashtable::DoRehash with a core allocator: DoAllocateBuckets (n + 1 slots, cleared, ~0 end sentinel),
+    // relink every node, DoFreeBuckets(old, count).
+    HTNode_6be8d0** const pNewBucketArray = (HTNode_6be8d0**)((EA::Allocator::ICoreAllocator*)mAllocator)
+        ->Alloc((newBucketCount + 1) * sizeof(void*), 0, mAllocFlags);
+    memset_6be8d0(pNewBucketArray, 0, newBucketCount * sizeof(void*));
+    pNewBucketArray[newBucketCount] = (HTNode_6be8d0*)~0u;
+    for (uint32 i = 0; i < mnBucketCount; ++i) {
+        HTNode_6be8d0* pNode;
+        while ((pNode = mpBucketArray[i]) != 0) {
+            const uint32 nNewBucketIndex = (pNode->mKey8 ^ pNode->mKey0) % newBucketCount;
+            mpBucketArray[i] = pNode->mpNext;
+            pNode->mpNext = pNewBucketArray[nNewBucketIndex];
+            pNewBucketArray[nNewBucketIndex] = pNode;
+        }
+    }
+    if (mnBucketCount > 1)
+        ((EA::Allocator::ICoreAllocator*)mAllocator)->Free(mpBucketArray, (mnBucketCount + 1) * sizeof(void*));
+    mnBucketCount = newBucketCount;
+    mpBucketArray = pNewBucketArray;
 }
 
 // @ 0x006be980
