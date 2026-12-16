@@ -1,4 +1,4 @@
 # va  diff-bytes  reason
 00f4f5a0   71  cTerrainTool::SetMatrix: complete (verified equivalence PASS); cl folds the zero stores and reorders the (x,y,z) column replication
-00f4f7a0  133  cTerrainTool::OnPointer: complete; clamp/branch shape and the fabs gu.rd differ from the original's temp form
+00f4f7a0  133  cTerrainTool::OnPointer: complete; clamp/branch shape and the fabs gu.rd differ from the original's temp form | W11c: schedule: 86 diff lines (was 159). Semantics fixed: retail copies mBrushX348/Y34c BEFORE mCtx31c.Move and uses new minus old (not the x/y args); both clamps are sse_helpers SseClamp (maxss/minss), the second channel adds +mParam29c*dy (no negation), fabs is the x87 intrinsic (not the fabs_f call), and the channel update is an inline cChannel::SetTween (prev, flag, tween order). Left: ours keeps 0 in dl for the byte compares/stores (retail uses immediates), the g_latchB1 store lands before the ucomiss, and the 2nd-channel product sits in xmm4 instead of a stack slot
 00f4fb80  167  cTerrainTool::DragUpdate: complete; the four clamp-and-tween blocks match but cl reassociates `mParam29c*dt*5.0f` and reorders the compares

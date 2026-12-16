@@ -321,6 +321,9 @@ struct TradeRouteMap {
                     const TradeRoutePair* pValue, uint8_t bSide);            // 0x10380f0
     InsertResult* DoInsertValue(InsertResult* pOut, const TradeRoutePair* pValue,
                                 int nUnused);                                // 0x1038180
+    // the same function seen with its third argument as the one-byte tag struct ReadTradeRouteMap passes
+    InsertResult* DoInsertValue(InsertResult* pOut, const TradeRoutePair* pValue,
+                                TrueType unique);                                // 0x1038180
     TradeRouteIter ReadSTLMapT(TradeRouteIter position,
                                const TradeRoutePair& value, TrueType);       // 0x1038f50
     TradeRouteIter Find(const TradeKey& key);                                // 0x9a3760
@@ -660,7 +663,7 @@ void __cdecl ReadTradeRouteMap(cStreamHandle* pStream, TradeRouteMap* pMap)
 
         TradeRoutePair value(key, data);
         InsertResult result;
-        pMap->DoInsertValue(&result, &value, 0);
+        pMap->DoInsertValue(&result, &value, TrueType(false));
         if (!result.inserted)
             result.node->mValue = data;
     }
