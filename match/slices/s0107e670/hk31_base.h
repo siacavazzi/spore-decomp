@@ -345,9 +345,8 @@ class hkArray
 	hkArray() : m_data(0), m_size(0), m_capacityAndFlags(DONT_DEALLOCATE_FLAG) {}
 	~hkArray()
 	{
-		m_size = 0;
-		if (m_capacityAndFlags >= 0)
-			hkThreadMemory::getInstance().deallocateChunk(m_data, m_capacityAndFlags * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
+		if ((m_capacityAndFlags & DONT_DEALLOCATE_FLAG) == 0)
+			hkThreadMemory::getInstance().deallocateChunk(m_data, (m_capacityAndFlags & CAPACITY_MASK) * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
 	}
 	void pushBack(const T& t)
 	{
