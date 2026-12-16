@@ -17383,13 +17383,12 @@ void UI_s00df_a5c0::FUN_a930()
             *(short*)(prop + 0x12) == 1)
             value = *(char*)((Obj_s00df_a5c0*)prop)->M_41e920();
     }
-    bool saved = false;
-    if (g_panels->mMode1f8 == 1 && value != 0) {
-        saved = true;
+    bool saved = g_panels->mMode1f8 == 1 && value != 0;
+    if (saved) {
+        bool b = false;
         VariantX v;
         v.mFlags = 0;
         v.mTypeId = 0;
-        bool b = false;
         v.SetBool(&b);
         ((void(__thiscall*)(void*, int, void*))(*(void***)prefs)[0x14 / 4])(prefs, 0x806dbba, &v);
         if (v.mFlags & 4)
@@ -17398,10 +17397,10 @@ void UI_s00df_a5c0::FUN_a930()
     }
         void* w = mLayout.FindWindowByID(0x806e700, 1);
     if (w != 0)
-        ((void(__thiscall*)(void*, int, int))(*(void***)w)[0x7c / 4])(w, 1, saved);
+        ((void(__thiscall*)(void*, int, bool))(*(void***)w)[0x7c / 4])(w, 1, saved);
     w = mLayout.FindWindowByID(0x806e720, 1);
     if (w != 0)
-        ((void(__thiscall*)(void*, int, int))(*(void***)w)[0x7c / 4])(w, 1, saved);
+        ((void(__thiscall*)(void*, int, bool))(*(void***)w)[0x7c / 4])(w, 1, saved);
 }
 
 // @ 0x00dfaa40
