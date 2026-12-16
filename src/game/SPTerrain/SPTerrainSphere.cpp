@@ -5702,27 +5702,25 @@ void FUN_00f9aee0(float* p, unsigned int n, const float* src)
         ::new ((void*)d) S(*s);
 }
 
+void __cdecl FUN_00f96eb0(SortRec16* first, int topPosition, int position, SortRec16 value, SortLess16 compare); // 0x00f96eb0 eastl::promote_heap
 // @ 0x00f9af30
-void __cdecl FUN_00f9af30(int base, int a, int n, int i, void* p5, void* p6, void* p7, void* p8, void* p9)
+void __cdecl FUN_00f9af30(SortRec16* first, int topPosition, int heapSize, int position, SortRec16 value, SortLess16 compare)
 {
-    SortRec16* recs = (SortRec16*)base;
-    int child;
-    for (;;) {
-        int l = i * 2;
-        child = l + 2;
-        if (n <= child)
-            break;
-        if (recs[child].key < recs[child - 1].key)
-            child = l + 1;
-        recs[i] = recs[child];
-        i = child;
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
     }
-    if (child == n) {
-        recs[i] = recs[child - 1];
-        i = child - 1;
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
     }
-    FUN_00f96eb0(base, a, i, p5, p6, p7, p8, p9);
+    FUN_00f96eb0(first, topPosition, position, value, compare);
 }
+
 
 // @ 0x00f9aff0
 RefPair* FUN_00f9aff0(RefPair* first, RefPair* last, RefPair* dst)
