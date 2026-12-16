@@ -17,21 +17,9 @@ extern "C" double __cdecl sqrt(double);
 
 inline float Abs(float f) { return (float)fabs(f); }
 // x87 square-root helpers (the module computes in SSE but takes roots with inline fsqrt).
-inline float Sqrt(float f) {
-  __asm fld f
-  __asm fsqrt
-  __asm fstp f
-  return f;
-}
+inline float Sqrt(float f) { return (float)sqrt(f); }
 inline float Length2(float a, float b) {
-  float r;
-  __asm fld a
-  __asm fmul st(0), st(0)
-  __asm fld b
-  __asm fmul st(0), st(0)
-  __asm faddp st(1), st(0)
-  __asm fsqrt
-  __asm fstp r
+  float r = (float)sqrt((double)a * a + (double)b * b);
   return r;
 }
 
@@ -39,8 +27,13 @@ struct cSPVector3 {
   float x, y, z;
   cSPVector3() {}
   cSPVector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+  cSPVector3(const cSPVector3& o) : x(o.x), y(o.y), z(o.z) {}
 };
 inline cSPVector3 operator-(const cSPVector3& v) { return cSPVector3(-v.x, -v.y, -v.z); }
+inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline cSPVector3 operator*(float s, const cSPVector3& v) { return cSPVector3(s * v.x, s * v.y, s * v.z); }
+inline cSPVector3 operator*(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+inline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
 inline cSPVector3 Cross(const cSPVector3& a, const cSPVector3& b) {
   return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
 }
@@ -49,7 +42,7 @@ struct cSPMatrix3 {
   cSPVector3 xAxis, yAxis, zAxis;
   cSPMatrix3() {}
   cSPMatrix3(const cSPMatrix3& o);   // @ 0x0041cb40 (out of line)
-  __forceinline cSPMatrix3(const cSPVector3& x, const cSPVector3& y, const cSPVector3& z) : xAxis(x), yAxis(y), zAxis(z) {}
+  __forceinline cSPMatrix3(const cSPVector3& x, const cSPVector3& y, const cSPVector3& z) { xAxis = x; yAxis = y; zAxis = z; }
 };
 // Row vector times matrix.
 inline cSPVector3 operator*(const cSPVector3& v, const cSPMatrix3& m) {
@@ -126,7 +119,7 @@ class cIModelWorld {
 
 struct bitset60 {   // eastl::bitset<60>
   uint32_t mWord[2];
-  bool test(uint32_t i) const { return ((mWord[i >> 5] >> (i & 31)) & 1) != 0; }
+  bool test(uint32_t i) const { bool r = ((mWord[i >> 5] >> (i & 31)) & 1) != 0; return r; }
 };
 
 class cSPEditorBlock {
@@ -288,6 +281,7 @@ class cSPEditorManipulationCellPinning : public cSPEditorManipulationObject, pub
 bool cSPEditorManipulationCellPinning::DoOnMouseMove(float x, float y, int) {
   mX = x;
   mY = y;
+  cSPVector3 d;
 
   cSPVector3 origin, dir;
   App()->GetViewer()->GetWorldRayFromScreenCoords(x, y, origin, dir);
@@ -306,20 +300,22 @@ bool cSPEditorManipulationCellPinning::DoOnMouseMove(float x, float y, int) {
     mBlock->SetBooleanAttribute(51, true);
   }
 
+  bool placed;
+  cSPVector3 planeHit;
+  {
   cSPMatrix3 startOrientation(mBlock->mOrientation);
   cSPVector3 placedPos, placedNormal;
   cSPMatrix3 placedOrient;
-  bool placed = GetPlacement(origin, dir, &placedPos, &placedOrient, &placedNormal);
+  placed = GetPlacement(origin, dir, &placedPos, &placedOrient, &placedNormal);
 
   // Intersect the mouse ray with the z = -0.1 working plane.
-  cSPVector3 planeHit;
   {
     cSPVector3 planePoint(kZero.x, kZero.y, -0.1f);
     cSPVector3 planeNormal(0.0f, 0.0f, 1.0f);
-    float planeD = -planeNormal.x * planePoint.x - planeNormal.y * planePoint.y - planeNormal.z * planePoint.z;
+    cSPVector3 negN(-planeNormal.x, -planeNormal.y, -planeNormal.z); float planeD = negN.x * planePoint.x + negN.y * planePoint.y + negN.z * planePoint.z;
     float denom = dir.x * planeNormal.x + dir.y * planeNormal.y + dir.z * planeNormal.z;
     if (denom != 0.0f) {
-      float t = -((origin.x * planeNormal.x + origin.y * planeNormal.y + origin.z * planeNormal.z) + planeD) / denom;
+      float t = -(planeD + (origin.x * planeNormal.x + origin.y * planeNormal.y + origin.z * planeNormal.z)) / denom;
       if (t >= 0.0f)
         planeHit = cSPVector3(t * dir.x + origin.x, t * dir.y + origin.y, t * dir.z + origin.z);
     }
@@ -349,25 +345,24 @@ bool cSPEditorManipulationCellPinning::DoOnMouseMove(float x, float y, int) {
   }
   if (prevSymmetric && !mBlock->mSymmetricBlock)
     MessageManager()->PostMSG(0x3f1bf59, 0, mBlock, 0);
+  }
 
   if (!mBlock->mSymmetricBlock) {
     // Free part: follow the plane point, clamped to the pinned range, facing away from it.
-    cSPVector3 clamped = ClampToPinnedRange(planeHit, mBlock->mEditorModel);
-    float dx = planeHit.x - clamped.x;
-    float dy = planeHit.y - clamped.y;
-    float len = Sqrt(dx * dx + dy * dy + 1e-08f);
-    float inv = 1.0f / len;
-    cSPVector3 facing(inv * dx, inv * dy, inv * 0.0f);
+    d = planeHit - ClampToPinnedRange(planeHit, mBlock->mEditorModel);
+    d.z = 0.0f;
+    float len = Sqrt(d.x * d.x + d.y * d.y + d.z * d.z + 1e-08f);
+    cSPVector3 facing;
+    facing = (1.0f / len) * d;
     cSPMatrix3 rot = OrientationFromDirection(facing, kUp);
-    cSPVector3 newPos = mMouseOffset * rot;
-    newPos = cSPVector3(newPos.x + planeHit.x, newPos.y + planeHit.y, newPos.z + planeHit.z);
+    cSPVector3 newPos = mMouseOffset * rot + planeHit;
 
     cSPVector3 clamped2 = ClampToPinnedRange(newPos, mBlock->mEditorModel);
-    float dx2 = newPos.x - clamped2.x;
-    float dy2 = newPos.y - clamped2.y;
-    float len2 = Sqrt(dx2 * dx2 + dy2 * dy2);
+    d = newPos - clamped2;
+    d.z = 0.0f;
+    float len2 = Sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
     float inv2 = 1.0f / len2;
-    cSPVector3 facing2(inv2 * dx2, inv2 * dy2, inv2 * 0.0f);
+    cSPVector3 facing2(inv2 * d.x, inv2 * d.y, inv2 * d.z);
     cSPMatrix3 orient = OrientationFromDirection(facing2, kUp);
     EditorUtils::GetRotationAndPositionBasedOnBehavior(mBlock, newPos, orient, mBlock->mPosition, false, false);
     EditorUtils::RepinBlockToTorso(mBlock, newPos, orient, 0);
@@ -390,10 +385,12 @@ bool cSPEditorManipulationCellPinning::DoOnMouseMove(float x, float y, int) {
     if (onPlane) {
       cSPMatrix3 slideOrient(mBlock->mOrientation);
       cSPEditorBlock* block = mBlock;
+      cSPVector3 rayDir;
       cSPVector3 rayPos;
+      rayDir.x = block->mOrientation.yAxis.x;
       rayPos.x = block->mPosition.x;
       rayPos.y = block->mPosition.y;
-      cSPVector3 rayDir(block->mOrientation.yAxis.x, block->mOrientation.yAxis.y, 0.0f);
+      rayDir.y = block->mOrientation.yAxis.y;
       if (Abs(planeHit.x) < 0.07f && planeHit.y > mPinBottom.y + 0.1f && planeHit.y < mPinTop.y - 0.1f) {
         rayPos = planeHit;
         if (planeHit.x > 0.0f) {
@@ -405,24 +402,24 @@ bool cSPEditorManipulationCellPinning::DoOnMouseMove(float x, float y, int) {
         }
       }
       float inv = 1.0f / Length2(rayDir.y, rayDir.x);
-      rayDir = cSPVector3(inv * rayDir.x, rayDir.y * inv, inv * rayDir.z);
+      rayDir = cSPVector3(inv * rayDir.x, rayDir.y * inv, inv * 0.0f);
       if (!IsValidDirection(rayDir)) {
-        cSPVector3 away = planeHit;
-        if (planeHit == kZero)
-          away.x = 1.0f;
+        cSPVector3 away(planeHit == kZero ? 1.0f : planeHit.x, planeHit.y, planeHit.z);
         rayDir = normalized_safe(-away);
       }
 
       if (placed) {
         cSPVector3 hitNormal;
+        cSPVector3 start = cSPVector3(rayPos.x, rayPos.y, -0.1f) - rayDir * 2.0f;
         float dist = 0.0f;
-        cSPVector3 start(rayPos.x - rayDir.x * 2.0f, rayPos.y - rayDir.y * 2.0f, -0.1f - rayDir.z * 2.0f);
         if (mSkin->Raycast(0, start, rayDir, &rayPos, &hitNormal, &dist, true)) {
           rayPos.z = -0.1f;
           hitNormal.z = 0.0f;
           cSPVector3 yAxis = -Normalize(hitNormal);
           cSPVector3 xAxis = Normalize(Cross(yAxis, kUp));
-          orient = cSPMatrix3(xAxis, yAxis, kUp);
+          orient.xAxis = xAxis;
+          orient.yAxis = yAxis;
+          orient.zAxis = kUp;
           pos = rayPos;
           cSPEditorBlock* symmetric = mSkin->GetSymmetricBlockAt(0, rayPos);
           if (mBlock->mSymmetricBlock != symmetric)
@@ -433,25 +430,33 @@ bool cSPEditorManipulationCellPinning::DoOnMouseMove(float x, float y, int) {
         BlockVector ignore;
         ignore.push_back(EA::AutoRefCount<cSPEditorBlock>(block->mSymmetricBlock));
         cSPVector3 hitPos, hitNormal;
-        cSPVector3 start(rayPos.x - rayDir.x * 4.0f, rayPos.y - rayDir.y * 4.0f, -0.1f - rayDir.z * 4.0f);
-        if (EditorUtils::PickBlocks(ignore, start, rayDir, hitPos, hitNormal, &pickIndex, pickHit, 0)) {
+        if (EditorUtils::PickBlocks(ignore, cSPVector3(rayPos.x, rayPos.y, -0.1f) - rayDir * 4.0f, rayDir, hitPos, hitNormal, &pickIndex, pickHit, 0)) {
           hitPos.z = -0.1f;
           hitNormal.z = 0.0f;
           hitNormal = Normalize(hitNormal);
-          slideOrient = OrientationFromDirection(hitNormal, kUp);
+          cSPMatrix3 hitOrient = OrientationFromDirection(hitNormal, kUp);
           pos = hitPos;
-          orient = slideOrient;
+          orient = hitOrient;
         }
       }
     }
 
     EditorUtils::GetRotationAndPositionBasedOnBehavior(mBlock, pos, orient, mBlock->mPosition, false, false);
+    bool flag15;
+    {
     cSPMatrix3 userOrient(mBlock->mUserOrientation);
     cSPEditorBlock* block = mBlock;
-    bool flag15 = block->mFlags.test(15);
-    if (block->mFlags.test(33) || Abs(pos.y - mPinBottom.y) < 0.1f || Abs(pos.y - mPinTop.y) < 0.1f)
+    flag15 = block->mFlags.test(15);
+    bool snap = block->mFlags.test(33);
+    if (!snap) {
+      float dBottom = Abs(pos.y - mPinBottom.y);
+      float dTop = Abs(pos.y - mPinTop.y);
+      snap = dBottom < 0.1f || dTop < 0.1f;
+    }
+    if (snap)
       SnapToAxis(block, &pos, &orient, &userOrient, true, 1.0f, false, 0);
     mBlock->SetUserOrientation(userOrient);
+    }
 
     cSPEditorBlock* target = FindSnapTarget(mBlock, pos);
     bool replaced = false;
@@ -469,14 +474,12 @@ bool cSPEditorManipulationCellPinning::DoOnMouseMove(float x, float y, int) {
     MoveBlockAndPile(mBlock, &mPileList, pos, orient);
 
     if (pickIndex != -1 && !replaced) {
-      cSPEditorBlock* symmetric = mBlock->mSymmetricBlock;
       uint32_t state;
-      symmetric->mModelWorld->SetRegionState(symmetric->mModel, pickIndex, &state, 0);
+      mBlock->mSymmetricBlock->mModelWorld->SetRegionState(mBlock->mSymmetricBlock->mModel, pickIndex, &state, 0);
       mBlock->SetRegion(pickIndex, pickHit);
     }
     if (mBlock->GetAnchor()) {
-      cSPEditorBlock* b = mBlock;
-      b->Reposition(b->GetAnchor(), mBlock->mPosition, mBlock->mOrientation.yAxis, true);
+      mBlock->Reposition(mBlock->GetAnchor(), mBlock->mPosition, mBlock->mOrientation.yAxis, true);
       mBlock->SyncTransform(true);
     }
   } else {
