@@ -1823,18 +1823,19 @@ uint32_t __cdecl EmbeddedStateTextureFixup(EmbeddedStateView* hard, RasterThing*
 
     void* props = g_sAppProperties;
     if (*(uint32_t*)((char*)(*(uint32_t*)((char*)props + 0x3c)) + 0x130) != 0) {
+        int stage = 0;
         uint32_t bit = 1;
-        for (int stage = 0; stage < 4; ++stage, bit = _rotl(bit, 1)) {
+        for (; stage < 4; ++stage, bit = _rotl(bit, 1)) {
             if ((hard->dirtyBits & bit) == 0)
-                return result;
+                break;
             if (stage > 0) {
                 ((UniqVec*)raster)->AddUnique(hard->GetTextureStageState(stage));
-                void* r = 0;
                 if (stage == 1)
-                    r = g_texStageRaster0;
+                    hard->SetRaster(stage, g_texStageRaster0);
                 else if (stage == 2)
-                    r = g_texStageRaster1;
-                hard->SetRaster(stage, r);
+                    hard->SetRaster(stage, g_texStageRaster1);
+                else
+                    hard->SetRaster(stage, 0);
             }
         }
     }
