@@ -4419,29 +4419,35 @@ void* FUN_00c8ec60(void** pBegin, void** pEnd, void** ppObject)
     return pBegin;
 }
 
-// @ 0x00c8ecb0
-void** FUN_00c8ecb0(void** pOut, void** pCurrent, void** pBegin, void** pEnd, void** pBlockIt, void** pStop, void* pA7, void* pA8, void* pUnused9, void** ppValue)
-{
-    if (pCurrent != pStop) {
-        do {
-            if (*pCurrent == *ppValue)
-                break;
+// eastl::DequeIterator<T*, ..., 64>: current, subarray begin/end, pointer into the subarray pointer array
+struct DequeIter_c8ecb0 {
+    void** mpCurrent;
+    void** mpBegin;
+    void** mpEnd;
+    void*** mpCurrentArrayPtr;
 
-            ++pCurrent;
-            if (pCurrent == pEnd) {
-                ++pBlockIt;
-                pCurrent = (void**)*pBlockIt;
-                pEnd = pCurrent + 0x40;
-                pBegin = pCurrent;
-            }
-        } while (pCurrent != pStop);
+    DequeIter_c8ecb0(const DequeIter_c8ecb0& x)
+        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    void* const& operator*() const { return *mpCurrent; }
+    bool operator!=(const DequeIter_c8ecb0& x) const { return mpCurrent != x.mpCurrent; }
+    DequeIter_c8ecb0& operator++()
+    {
+        if (++mpCurrent == mpEnd) {
+            mpBegin = *++mpCurrentArrayPtr;
+            mpEnd = mpBegin + 0x40;
+            mpCurrent = mpBegin;
+        }
+        return *this;
     }
+};
 
-    pOut[2] = pEnd;
-    pOut[3] = pBlockIt;
-    pOut[0] = pCurrent;
-    pOut[1] = pBegin;
-    return pOut;
+// @ 0x00c8ecb0
+// eastl::find(first, last, value) over a deque of pointers
+DequeIter_c8ecb0 FUN_00c8ecb0(DequeIter_c8ecb0 first, DequeIter_c8ecb0 last, void* const& value)
+{
+    while ((first != last) && !(*first == value))
+        ++first;
+    return first;
 }
 
 // @ 0x00c8ed30
