@@ -51,8 +51,8 @@ struct EntryCtor { void* ctor(); };                              // 0xaea250 thi
 struct CUILayout { void classify(); };                          // 0xdd3d30 thiscall
 struct CWriter { virtual void Field(const wchar_t*); virtual void EndField(const wchar_t*); };
 
-CEventLog* SP_EventLog(int id, int a);              // 0xb3d3e0
-CStarMap*  GetStarMapFromId(int id, int b);         // 0x1046fc0
+CEventLog* SP_EventLog();                           // 0xb3d3e0 SP::EventLog (no arguments)
+CStarMap*  SP_StarMap();                            // 0x1046fc0 (no arguments)
 void*      SP_NounManager();                        // 0xb3d300
 void*      SP_MessageServer();                      // 0x67dcc0
 void*      FUN_00aed4d0();                          // 0xaed4d0
@@ -289,9 +289,8 @@ void SpaceTool::RemoveMatching(int p2, int p3, int p4) {
         (p4 == 0 || (int)E(e, 0x40) == p4) &&
         mp20 != e) {
       if (*(u8*)((char*)e + 0x30) != 0) {
-        int ev = EI(e, 0x14);
-        SP_EventLog(ev, 0)->RemoveEvent(EI(e, 0x14), 0);
-        GetStarMapFromId(EI(e, 0x10), 1)->RemoveVisual(EI(e, 0x10), 1);
+        SP_EventLog()->RemoveEvent(EI(*it, 0x14), 0);
+        SP_StarMap()->RemoveVisual(EI(*it, 0x10), 1);
       }
       if (next < mVec.mpEnd)
         eastl_copy_impl(next, mVec.mpEnd, it);
@@ -371,9 +370,8 @@ void SpaceTool::Advance(int param, int a2) {
         next++;
       }
     } else {
-      int ev = EI(e, 0x14);
-      SP_EventLog(ev, 0)->RemoveEvent(EI(e, 0x14), 0);
-      GetStarMapFromId(EI(e, 0x10), 1)->RemoveVisual(EI(e, 0x10), 1);
+      SP_EventLog()->RemoveEvent(EI(*it, 0x14), 0);
+      SP_StarMap()->RemoveVisual(EI(*it, 0x10), 1);
       void* ts = ((CTerrainEditor*)SP_NounManager())->GetCurrentTerrainSphere();
       ((CTerrainSphere*)ts)->FUN_00c77bf0(0x57f6a86);
       if (next < mVec.mpEnd)
@@ -389,22 +387,19 @@ void SpaceTool::Advance(int param, int a2) {
 void SpaceTool::RemoveByPtrAndUpdate(void* p) {
   if (!p)
     return;
-  void** it = mVec.mpBegin;
   void** end = mVec.mpEnd;
-  while (it != end && *it != p)
-    it++;
-  if (it == end)
-    return;
-  void* e = *it;
-  int ev = EI(e, 0x14);
-  SP_EventLog(ev, 0)->RemoveEvent(EI(e, 0x14), 0);
-  GetStarMapFromId(EI(e, 0x10), 1)->RemoveVisual(EI(e, 0x10), 1);
-  if (it + 1 < mVec.mpEnd)
-    eastl_copy_impl(it + 1, mVec.mpEnd, it);
-  mVec.mpEnd--;
-  relref(*mVec.mpEnd);
-  void* ts = ((CTerrainEditor*)SP_NounManager())->GetCurrentTerrainSphere();
-  ((CTerrainSphere*)ts)->FUN_00c77bf0(0x57f6a86);
+  for (void** it = mVec.mpBegin; it != end; ++it) {
+    if (p == *it) {
+      { int id = EI(*it, 0x14); SP_EventLog()->RemoveEvent(id, 0); }
+      { int id = EI(*it, 0x10); SP_StarMap()->RemoveVisual(id, 1); }
+      if (it + 1 < mVec.mpEnd)
+        eastl_copy_impl(it + 1, mVec.mpEnd, it);
+      mVec.mpEnd--;
+      relref(*mVec.mpEnd);
+      ((CTerrainSphere*)((CTerrainEditor*)SP_NounManager())->GetCurrentTerrainSphere())->FUN_00c77bf0(0x57f6a86);
+      return;
+    }
+  }
 }
 
 // 0x00aeaa80: not byte-exact; the byte-exact version is the lifted one in match/slices/s00aeaa80/s00aeaa80.cpp
@@ -424,15 +419,13 @@ void SpaceTool::RemoveMatching2(int p2, int p3, int p4, int p5) {
   }
   {
     void* e = *it;
-    int ev = EI(e, 0x14);
-    SP_EventLog(ev, 0)->RemoveEvent(EI(e, 0x14), 0);
-    GetStarMapFromId(EI(e, 0x10), 1)->RemoveVisual(EI(e, 0x10), 1);
+    SP_EventLog()->RemoveEvent(EI(*it, 0x14), 0);
+    SP_StarMap()->RemoveVisual(EI(*it, 0x10), 1);
     if (it + 1 < mVec.mpEnd)
       eastl_copy_impl(it + 1, mVec.mpEnd, it);
     mVec.mpEnd--;
     relref(*mVec.mpEnd);
-    void* ts = ((CTerrainEditor*)SP_NounManager())->GetCurrentTerrainSphere();
-    ((CTerrainSphere*)ts)->FUN_00c77bf0(0x57f6a86);
+    ((CTerrainSphere*)((CTerrainEditor*)SP_NounManager())->GetCurrentTerrainSphere())->FUN_00c77bf0(0x57f6a86);
   }
 }
 
@@ -445,15 +438,13 @@ void SpaceTool::RemoveByKey(int key) {
   do {
     void* e = *it;
     if (*(u8*)((char*)e + 0x30) != 0 && EI(e, 0x34) == key) {
-      int ev = EI(e, 0x14);
-      SP_EventLog(ev, 0)->RemoveEvent(EI(e, 0x14), 0);
-      GetStarMapFromId(EI(e, 0x10), 1)->RemoveVisual(EI(e, 0x10), 1);
+      SP_EventLog()->RemoveEvent(EI(*it, 0x14), 0);
+      SP_StarMap()->RemoveVisual(EI(*it, 0x10), 1);
       if (next < mVec.mpEnd)
         eastl_copy_impl(next, mVec.mpEnd, it);
       mVec.mpEnd--;
       relref(*mVec.mpEnd);
-      void* ts = ((CTerrainEditor*)SP_NounManager())->GetCurrentTerrainSphere();
-      ((CTerrainSphere*)ts)->FUN_00c77bf0(0x57f6a86);
+      ((CTerrainSphere*)((CTerrainEditor*)SP_NounManager())->GetCurrentTerrainSphere())->FUN_00c77bf0(0x57f6a86);
     } else {
       it++;
       next++;
