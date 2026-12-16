@@ -203,10 +203,8 @@ struct __declspec(novtable) cMapDescription {
     virtual ~cMapDescription();
     int mRefCount;                      // +0x4
 
-    cMapDescription()
+    cMapDescription() : mRefCount(0)
     {
-        mRefCount = 0;
-        _ReadWriteBarrier();
         *(const uint32_t**)this = (const uint32_t*)kMapDescriptionVtable;
     }
 };
