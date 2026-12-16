@@ -313,7 +313,8 @@ struct TSI {
     void       FUN_008d41b0(OwnerNode* node);                           // 0x008d41b0
 };
 void      FUN_008d3750(unsigned* a, unsigned* b);
-void      FUN_008d3820(unsigned* a, unsigned* b);
+struct GlyphKey_8d3820;
+void      FUN_008d3820(GlyphKey_8d3820* first, GlyphKey_8d3820* last);
 unsigned* FUN_008d38d0(unsigned* a, unsigned* b, unsigned* c);
 void*     FUN_008d3a10(int base, int start, int idx, unsigned k0, unsigned k1,
                        unsigned k2, unsigned k3);
@@ -1061,38 +1062,38 @@ void FUN_008d3750(unsigned* param_1, unsigned* param_2)
     }
 }
 
+// a 16-byte glyph key: ordered by mA, then mHi and mLo (larger first), then mB
+struct GlyphKey_8d3820 {
+    uint32_t mA;
+    uint32_t mB;
+    uint16_t mLo;
+    uint16_t mHi;
+    uint32_t mD;
+    bool operator<(const GlyphKey_8d3820& x) const
+    {
+        if (mA != x.mA)
+            return mA < x.mA;
+        if (mHi != x.mHi)
+            return mHi > x.mHi;
+        if (mLo != x.mLo)
+            return mLo > x.mLo;
+        return mB < x.mB;
+    }
+};
 // @ 0x008d3820
-void FUN_008d3820(unsigned* param_1, unsigned* param_2)
+void FUN_008d3820(GlyphKey_8d3820* first, GlyphKey_8d3820* last)
 {
-    unsigned u1, u2, u3, u4;
-    unsigned *p5, *p6, *p7;
-    bool b;
-    unsigned short us;
-    for (; param_1 != param_2; param_1 = param_1 + 4) {
-        u1 = param_1[1]; u2 = param_1[2]; u3 = param_1[3]; u4 = *param_1;
-        us = (unsigned short)(u2 >> 0x10);
-        p7 = param_1;
-        p5 = param_1;
-        while (true) {
-            p6 = p5 - 4;
-            b = u4 < *p6;
-            if (u4 == *p6) {
-                b = *(unsigned short*)((int)p5 - 6) <= us;
-                if (us == *(unsigned short*)((int)p5 - 6)) {
-                    if ((unsigned short)u2 == (unsigned short)p5[-2])
-                        b = u1 < p5[-3];
-                    else
-                        b = (unsigned short)p5[-2] < (unsigned short)u2;
-                }
-            }
-            if (!b) break;
-            *p7 = *p6; p7[1] = p5[-3]; p7[2] = p5[-2]; p7[3] = p5[-1];
-            p7 = p7 - 4;
-            p5 = p6;
-        }
-        *p7 = u4; p7[1] = u1; p7[2] = u2; p7[3] = u3;
+    // eastl::insertion_sort_simple (unguarded)
+    for (GlyphKey_8d3820* current = first; current != last; ++current) {
+        GlyphKey_8d3820* end = current;
+        GlyphKey_8d3820* prev = current;
+        const GlyphKey_8d3820 temp(*current);
+        for (--prev; temp < *prev; --end, --prev)
+            *end = *prev;
+        *end = temp;
     }
 }
+
 
 // @ 0x008d38d0
 unsigned* FUN_008d38d0(unsigned* param_1, unsigned* param_2, unsigned* param_3)
