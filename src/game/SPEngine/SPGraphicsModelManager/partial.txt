@@ -25,3 +25,4 @@
 007523a0  623  render-dispatch built from masked renderer/global-state calls and per-viewer draw lists; not yet byte-exact. Compiling skeleton. match/slices/s007523a0/s007523a0.cpp mentions this address and may hold an earlier draft.
 00746360 220 cModelWorld::GetHull approximated (Variant/asset-key path stubbed)
 00747640  88 deque entry lookup approximated (helper arg list guessed)
+007457a0  58   regalloc (W6f, 187 -> 58 lines): LQDeque::DoReallocPtrArray, EASTL 1.x shape (grow branch first: max(size, n) + size + 2 pointers, copy into the new array at begin - ptrarray (+n for the front side), free, else recentre with copy or copy_backward; then SetSubarray both ends). Left: retail keeps begin.mpCurrentArrayPtr in ecx and the byte span end - begin in edx from the top, ours swaps them
