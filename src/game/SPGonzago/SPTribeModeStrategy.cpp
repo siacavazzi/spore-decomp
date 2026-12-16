@@ -7152,26 +7152,43 @@ void cVec16::FUN_00cdafb0(Rec16* src)
 }
 
 // @ 0x00cdb000
+static inline void PushBack_cdb000(cVec16* v, const Rec16& src)
+{
+    Rec16* end = v->mpEnd;
+    if (end < v->mpCap) {
+        v->mpEnd = end + 1;
+        if (end != 0) {
+            end->mpVtbl = (void*)g_14774c4;
+            end->mU_04 = src.mU_04;
+            end->mpObj = src.mpObj;
+            if (src.mpObj != 0)
+                ((void (__thiscall*)(void*))VT(src.mpObj)[0])(src.mpObj);
+            end->mB_0c = src.mB_0c;
+        }
+    } else {
+        v->FUN_00cd9490(end, (Rec16*)&src);
+    }
+}
 void __cdecl FUN_00cdb000(SP::cIObjectDatabaseIStream* a1, void* a2)
 {
     cVec16* v = (cVec16*)a2;
     v->FUN_00cd9440(v->mpBegin, v->mpEnd);
 
-    int32_t count = 0;
+    uint32_t count = 0;
     EA::ResourceMan::Record* reader = a1->GetRecord();
     EA::IO::IStream* stream = reader->GetStream();
-    EA::IO::ReadInt32(stream, &count, 1, 0);
+    EA::IO::ReadInt32(stream, (int32_t*)&count, 1, 0);
     v->FUN_00cd7c70(count);
 
-    for (s32 i = 0; i < count; i++) {
+    for (uint32_t i = 0; i < count; i++) {
         Rec16 tmp;
-        tmp.mpVtbl = (void*)0x14774c4;
-        tmp.mU_04 = 0;
+        tmp.mpVtbl = (void*)g_14774c4;
         tmp.mpObj = 0;
+        tmp.mU_04 = 0;
         tmp.mB_0c = 0;
-        (*(void (__thiscall**)(void*))0x14774cc)(&tmp);
-        v->FUN_00cdafb0(&tmp);
-        tmp.mpVtbl = (void*)0x14774c4;
+        (*(void (__thiscall**)(void*, SP::cIObjectDatabaseIStream*))(g_14774c4 + 8))(&tmp, a1);
+        PushBack_cdb000(v, tmp);
+        tmp.mpVtbl = (void*)g_14774c4;
         if (tmp.mpObj != 0)
             ((void (__thiscall*)(void*))VT(tmp.mpObj)[1])(tmp.mpObj);
     }
