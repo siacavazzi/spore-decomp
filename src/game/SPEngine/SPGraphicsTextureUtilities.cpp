@@ -746,21 +746,25 @@ void DownsampleAlphaRow(uint8_t* dest, int destStride, uint8_t* src, int srcStri
 // @ 0x007acef0
 void DownsampleRgba2x2(uint32_t* dest, int destStride, uint32_t* src, int srcStride, int width, int height)
 {
-    uint32_t* d = dest;
     uint32_t* s2 = (uint32_t*)((char*)src + srcStride);
+    uint32_t* d = dest;
     int step = (srcStride - width * 4) * 2;
-    int pad = destStride - width * 4;
+    destStride -= width * 4;
     do {
         int n = width;
         do {
-            uint32_t a = (src[1] | src[0]) - (((src[1] ^ src[0]) >> 1) & 0x7f7f7f7f);
-            uint32_t b = (s2[1] | s2[0]) - (((s2[1] ^ s2[0]) >> 1) & 0x7f7f7f7f);
-            *d = (a | b) - (((a ^ b) >> 1) & 0x7f7f7f7f);
+            uint32_t p0 = src[0];
+            uint32_t p1 = src[1];
+            uint32_t q0 = s2[0];
+            uint32_t q1 = s2[1];
+            uint32_t a = (p1 | p0) - (((p1 ^ p0) >> 1) & 0x7f7f7f7f);
+            uint32_t b = (q1 | q0) - (((q1 ^ q0) >> 1) & 0x7f7f7f7f);
+            *d = (b | a) - (((b ^ a) >> 1) & 0x7f7f7f7f);
             d++;
             src += 2;
             s2 += 2;
         } while (--n);
-        d = (uint32_t*)((char*)d + pad);
+        d = (uint32_t*)((char*)d + destStride);
         src = (uint32_t*)((char*)src + step);
         s2 = (uint32_t*)((char*)s2 + step);
     } while (--height);
