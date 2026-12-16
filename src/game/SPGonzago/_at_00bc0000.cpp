@@ -609,8 +609,9 @@ struct C {
     C* __thiscall ctor(void* arg);
     void __thiscall update(float dt);
 };
-struct PM { void __thiscall f00b82970(); };
-void* __stdcall PlanetModel(void* a, V3* b, int c);          // SP::PlanetModel (0x00b3d350)
+struct PM {
+    void* f00b82970(void* out, V3* pos, int c);  // 0x00b82970
+};
 struct LNode {
     LNode* next; uint32_t pad4; int key;
     char pad[0x7d8 - 0xc];
@@ -3169,22 +3170,24 @@ void __thiscall C::update(float dt)
 }
 
 // @ 0x00bc3c20
+static inline V3 Normalized_00bc3c20(const V3& v)
+{
+    float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return V3(v.x * inv, v.y * inv, v.z * inv);
+}
 extern "C" void* __stdcall FUN_00bc3c20(void* out, char* obj, const float* v2, float f) throw(...)
 {
-    float ax = *(float*)(obj + 4), ay = *(float*)(obj + 8), az = *(float*)(obj + 0xc);
-    float bx = *(float*)(obj + 0x10), by = *(float*)(obj + 0x14), bz = *(float*)(obj + 0x18);
-    float ia = 1.0f / sqrtf(az * az + (ax * ax + ay * ay) + 1e-8f);
-    float ib = 1.0f / sqrtf((bx * bx + by * by) + bz * bz + 1e-8f);
-    bx *= ib; by *= ib; bz *= ib;
+    const V3& a = *(V3*)(obj + 4);
+    V3 an = Normalized_00bc3c20(a);
+    V3 bn = Normalized_00bc3c20(*(V3*)(obj + 0x10));
     if (*(char*)(obj + 0x7bd)) f = 1.0f;
     float s = v2[0] * f;
     float t = v2[1] * f;
     V3 r;
-    r.x = (by * (ia * az) - bz * (ay * ia)) * s + ax + bx * t;
-    r.y = (bz * (ia * ax) - (ia * az) * bx) * s + ay + by * t;
-    r.z = (bx * (ay * ia) - by * (ia * ax)) * s + az + bz * t;
-    void* pm = PlanetModel(out, &r, 0);
-    ((PM*)pm)->f00b82970();
+    r.x = (bn.y * an.z - bn.z * an.y) * s + a.x + bn.x * t;
+    r.y = (bn.z * an.x - an.z * bn.x) * s + a.y + bn.y * t;
+    r.z = (bn.x * an.y - bn.y * an.x) * s + a.z + bn.z * t;
+    ((PM*)PlanetModel())->f00b82970(out, &r, 0);
     return out;
 }
 
