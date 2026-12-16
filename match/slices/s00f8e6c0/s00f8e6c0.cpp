@@ -176,6 +176,80 @@ struct Vec4 {
     u32* mpCap;     // +0x08
 };
 
+template <class T> static __forceinline T* VUCopy(T* first, T* last, T* dest)
+{
+    return (T*)eastl_fill(dest, first, (int)((char*)last - (char*)first)) + (last - first);
+}
+template <class T> static __forceinline T* VCopyBack(T* first, T* last, T* resultEnd)
+{
+    T* dest = resultEnd - (last - first);
+    memmove(dest, first, (int)((char*)last - (char*)first));
+    return dest;
+}
+template <class T> static __forceinline void VFill(T* first, T* last, const T& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+template <class T> static __forceinline void VFillN(T* dest, unsigned int n, const T& value)
+{
+    const T temp = value;
+    for (; n > 0; --n, ++dest)
+        *dest = temp;
+}
+// Byte vectors fill through memset (0x11e073e).
+static __forceinline void VFill(u8* first, u8* last, const u8& value)
+{
+    eastl_set(first, (unsigned char)value, (int)(last - first));
+}
+extern "C" void eastl_set_c(void* dst, char value, int nbytes);   // 0x11e073e (memset, value pushed unextended)
+static __forceinline void VFillN(u8* dest, unsigned int n, const u8& value)
+{
+    const u8 temp = value;
+    if (n > 0)
+        eastl_set_c(dest, (char)temp, (int)n);
+}
+
+// eastl::vector<T>::DoInsertValues(position, n, value) for a trivially-copyable T
+// (allocator name "Simulator"; the three instantiations below differ only in T).
+template <class T, class V>
+static __forceinline void VInsertValues(V* self, T* pos, unsigned int n, const T* pvalue)
+{
+    if (n <= (unsigned int)(self->mpCap - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = *pvalue;
+            const unsigned int nExtra = (unsigned int)(self->mpEnd - pos);
+            T* const end = self->mpEnd;
+            if (n < nExtra) {
+                VUCopy(end - n, end, end);
+                self->mpEnd += n;
+                VCopyBack(pos, end - n, end);
+                VFill(pos, pos + n, temp);
+            } else {
+                VFillN(end, n - nExtra, temp);
+                self->mpEnd += n - nExtra;
+                VUCopy(pos, end, self->mpEnd);
+                self->mpEnd += nExtra;
+                VFill(pos, end, temp);
+            }
+        }
+    } else {
+        const unsigned int nPrevSize = (unsigned int)(self->mpEnd - self->mpBegin);
+        const unsigned int nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned int nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)operator_new((int)(nNewSize * sizeof(T)), 0x80, 0, "Simulator", 0, 0,
+                                                        ALLOC_FILE, 0xe5) : 0;
+        T* pNewEnd = VUCopy(self->mpBegin, pos, pNewData);
+        VFillN(pNewEnd, n, *pvalue);
+        pNewEnd = VUCopy(pos, self->mpEnd, n + pNewEnd);
+        if (self->mpBegin)
+            operator_delete__(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCap = pNewData + nNewSize;
+    }
+}
+
 // @ 0x00f8ef50
 extern "C" void __fastcall FUN_00f8ef50(Vec4* self, void*, u32* pos,
                                          unsigned int n, const u32* pvalue)
@@ -212,56 +286,5 @@ struct Vec1 {
 extern "C" void __fastcall FUN_00f8f330(Vec1* self, void*, u8* pos,
                                          unsigned int n, const u8* pvalue)
 {
-    unsigned savedEcx;
-    __asm { mov savedEcx, ecx }
-    if (n > (unsigned int)(self->mpCap - self->mpEnd)) {
-        int size = (int)(self->mpEnd - self->mpBegin);
-        unsigned int newCap = (unsigned int)(size * 2);
-        if (size == 0)
-            newCap = 1;
-        unsigned int need = (unsigned int)size + n;
-        if (newCap <= need)
-            newCap = need;
-        u8* pNew;
-        if (newCap != 0)
-            pNew = (u8*)operator_new((int)newCap, 0x80, 0, "Simulator", 0, 0,
-                                     ALLOC_FILE, 0xe5);
-        else
-            pNew = 0;
-        unsigned int off = (unsigned int)(pos - self->mpBegin);
-        char* base = (char*)eastl_fill(pNew, self->mpBegin, (int)off);
-        u8* dst = (u8*)(base + off);
-        u8 v = *pvalue;
-        for (unsigned int i = 0; i < n; ++i)
-            dst[i] = v;
-        unsigned int tail = (unsigned int)(self->mpEnd - pos);
-        char* newEnd = (char*)eastl_fill(dst + n, pos, (int)tail);
-        if (self->mpBegin != 0)
-            operator_delete__(self->mpBegin);
-        self->mpBegin = pNew;
-        self->mpEnd = (u8*)(newEnd + tail);
-        self->mpCap = (u8*)((char*)pNew + (int)newCap);
-    } else if (n != 0) {
-        u8 v = *pvalue;
-        unsigned int tailCount = (unsigned int)(self->mpEnd - pos);
-        if (n < tailCount) {
-            u8* src = self->mpEnd - n;
-            eastl_fill(self->mpEnd, src, (int)n);
-            self->mpEnd = (u8*)((char*)self->mpEnd + n);
-            memmove(pos + n, pos, (int)((char*)src - (char*)pos));
-            for (u8* q = pos; q != pos + n; ++q)
-                *q = v;
-        } else {
-            u8* oldEnd = self->mpEnd;
-            unsigned int fill = n - tailCount;
-            for (unsigned int i = 0; i < fill; ++i)
-                self->mpEnd[i] = v;
-            self->mpEnd = (u8*)((char*)self->mpEnd + fill);
-            eastl_fill(self->mpEnd, pos, (int)((char*)oldEnd - (char*)pos));
-            self->mpEnd = (u8*)((char*)self->mpEnd + tailCount);
-            for (u8* q = pos; q != oldEnd; ++q)
-                *q = v;
-        }
-    }
-    __asm { mov ecx, savedEcx }
+    VInsertValues(self, pos, n, pvalue);
 }

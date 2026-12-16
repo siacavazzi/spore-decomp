@@ -294,7 +294,7 @@ AnalysisVector& AnalysisVector::assign(const AnalysisVector& src)
                               vecCopy, vecUninitCopy, opdel);
 }
 
-// @ 0x00b37720  eastl vector<GlyphInfo>::insert
+// eastl vector<GlyphInfo>::insert (0x00b37720 below)
 struct GlyphInfo {
     int m0;
     int m4;
@@ -304,61 +304,72 @@ struct GlyphVector {
     GlyphInfo* mpBegin;
     GlyphInfo* mpEnd;
     GlyphInfo* mpCap;
+    int        mAllocator;   // +0x0c
+    GlyphInfo* mpBuffer;     // +0x10 fixed buffer (not freed)
 
     void insert(GlyphInfo* pos, GlyphInfo* first, GlyphInfo* last, int alloc);
 };
 
-void* __cdecl elCopy5(void* result, void* first, void* last, void* dst, void* src); // 0x0076ffd0
 void  __cdecl elCopyBackward(void* first, void* last, void* dst);                   // 0x0073fe50
 void* __cdecl elDoCopy(void* first, void* last, void* dst);                         // 0x00ac4440
 void* __cdecl elUninitCopy(void* first, void* last, void* dst);                     // 0x0099efa0
 
+struct GVIt { GlyphInfo* mpCurrent; GVIt() : mpCurrent(0) {} };
+struct GVNotTrivial {};
+GVIt __cdecl GVUninitCopyImpl(const GlyphInfo* first, const GlyphInfo* last, GlyphInfo* dest, GVNotTrivial);  // 0x0076ffd0
+static __forceinline GlyphInfo* GVUninitCopy(GlyphInfo* first, GlyphInfo* last, GlyphInfo* dest)
+{
+    GVNotTrivial tag;
+    const GVIt i(GVUninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline GlyphInfo* GVUninitCopyPtr(GlyphInfo* first, GlyphInfo* last, GlyphInfo* dest)
+{
+    return (GlyphInfo*)elUninitCopy(first, last, dest);
+}
+template <class V, class T>
+static __forceinline void GVDoInsertFromIterator(V* self, T* position, T* first, T* last)
+{
+    if (first != last) {
+        const unsigned n = (unsigned)(last - first);
+        if (n <= (unsigned)(self->mpCap - self->mpEnd)) {
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                GVUninitCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                elCopyBackward(position, pEnd - n, pEnd);
+                elDoCopy(first, last, position);
+            } else {
+                T* const iTemp = first + nExtra;
+                GVUninitCopy(iTemp, last, pEnd);
+                self->mpEnd += n - nExtra;
+                GVUninitCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                elCopyBackward(first, iTemp, position + nExtra);
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            T* const pNewData = nNewSize ? (T*)EAAllocate(nNewSize * sizeof(T), "Simulator", 0, 0, ALLOC_FILE, 0xd1) : 0;
+            T* pNewEnd = GVUninitCopyPtr(self->mpBegin, position, pNewData);
+            pNewEnd = GVUninitCopy(first, last, pNewEnd);
+            pNewEnd = GVUninitCopyPtr(position, self->mpEnd, pNewEnd);
+            if (self->mpBegin && self->mpBegin != self->mpBuffer)
+                opdel(self->mpBegin);
+            self->mpBegin = pNewData;
+            self->mpEnd = pNewEnd;
+            self->mpCap = pNewData + nNewSize;
+        }
+    }
+}
+
+// @ 0x00b37720  eastl vector<GlyphInfo>::insert
 void __thiscall GlyphVector::insert(GlyphInfo* pos, GlyphInfo* first, GlyphInfo* last, int alloc)
 {
     (void)alloc;
-    if (first == last)
-        return;
-
-    unsigned n = (unsigned)(last - first);
-    if (n > (unsigned)(mpCap - mpEnd)) {
-        unsigned size = (unsigned)(mpEnd - mpBegin);
-        unsigned newCap = size * 2;
-        if (size == 0)
-            newCap = 1;
-        if (newCap <= size + n)
-            newCap = size + n;
-
-        GlyphInfo* nb = newCap
-            ? (GlyphInfo*)EAAllocate(newCap * 8, "Simulator", 0, 0, ALLOC_FILE, 0xd1)
-            : 0;
-
-        GlyphInfo* mid = (GlyphInfo*)elUninitCopy(mpBegin, pos, nb);
-        GlyphInfo* end = (GlyphInfo*)elCopy5(pos, first, last, mid, 0);
-        GlyphInfo* fin = (GlyphInfo*)elUninitCopy(pos, mpEnd, end);
-        if (mpBegin && mpBegin != (GlyphInfo*)0)
-            opdel(mpBegin);
-        mpBegin = nb;
-        mpEnd   = fin;
-        mpCap   = nb + newCap;
-        return;
-    }
-
-    unsigned tail = (unsigned)(mpEnd - pos);
-    if (n < tail) {
-        GlyphInfo* oldEnd = mpEnd;
-        GlyphInfo* cut    = mpEnd - n;
-        elCopy5(pos, cut, oldEnd, oldEnd, first);
-        mpEnd += n;
-        elCopyBackward(pos, cut, oldEnd);
-        elDoCopy(first, last, pos);
-        return;
-    }
-
-    GlyphInfo* newEnd = pos + n;
-    elCopy5(pos, mpEnd, newEnd, newEnd, first);
-    mpEnd += n;
-    elCopy5(pos, first, last, pos, 0);
-    elCopyBackward(first, last, pos);
+    GVDoInsertFromIterator(this, pos, first, last);
 }
 
 // ---------------------------------------------------------------- editor layer

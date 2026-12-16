@@ -202,8 +202,23 @@ struct RefCountedAt8 {
     virtual void Release();            // +0x4
     int mRefCount;                     // +0x8
 };
+struct RefPtr8 {
+    RefCountedAt8* mp;
+    RefPtr8(const RefPtr8& o) : mp(o.mp) { if (mp) mp->AddRef(); }
+    RefPtr8& operator=(const RefPtr8& o)
+    {
+        RefCountedAt8* const pNew = o.mp;
+        RefCountedAt8* const pOld = mp;
+        if (pNew != pOld) {
+            if (pNew) pNew->AddRef();
+            mp = pNew;
+            if (pOld) pOld->Release();
+        }
+        return *this;
+    }
+};
 struct Elem3 {
-    RefCountedAt8* p;                  // +0x0
+    RefPtr8 p;                         // +0x0
     void* a;                           // +0x4
     void* b;                           // +0x8
 };
@@ -224,7 +239,7 @@ struct Vec3 {
     Elem3* mpBegin;                    // +0x0
     Elem3* mpEnd;                      // +0x4
     Elem3* mpCapacity;                 // +0x8
-    Elem3* insert(Elem3* position, const Elem3& value); // 0x760ca0
+    void insert(Elem3* position, const Elem3& value); // 0x760ca0
 };
 
 RefCountedAt8** PtrVec::erase(RefCountedAt8** position)
@@ -244,52 +259,42 @@ RefCountedAt8** PtrVec::erase(RefCountedAt8** position)
     return position;
 }
 
-// @ 0x760ca0
-Elem3* Vec3::insert(Elem3* position, const Elem3& value)
+template <class V, class T>
+static __forceinline void E3DoInsertValue(V* self, T* position, const T& value)
 {
-    if (mpEnd != mpCapacity) {
-        Elem3* end = mpEnd;
-        const Elem3* v = &value;
-        if (v >= position && v < end)
-            v = v + 1;
-        if (end) {
-            end->p = end[-1].p;
-            if (end->p) end->p->AddRef();
-            end->a = end[-1].a;
-            end->b = end[-1].b;
-        }
-        uninit_move(position, end - 1, end);
-        RefCountedAt8* src = v->p;
-        if (src != position->p) {
-            if (src) src->AddRef();
-            RefCountedAt8* old = position->p;
-            position->p = src;
-            if (old) old->Release();
-        }
-        position->a = v->a;
-        position->b = v->b;
-        mpEnd = end + 1;
-        return position;
+    if (self->mpEnd != self->mpCapacity) {
+        const T* pValue = &value;
+        if (pValue >= position && pValue < self->mpEnd)
+            ++pValue;
+        ::new ((void*)self->mpEnd) T(*(self->mpEnd - 1));
+        uninit_move(position, self->mpEnd - 1, self->mpEnd);
+        *position = *pValue;
+        ++self->mpEnd;
+    } else {
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nNewSize = nPrevSize ? 2 * nPrevSize : 1;
+        T* const pNewData = nNewSize ? (T*)operator_new(nNewSize * sizeof(T), "Graphics", 0, 0, "EASTL/allocator.h", 0xd1) : 0;
+        T* const pBegin = self->mpBegin;
+        T* pNewEnd = move_elems2(pBegin, position, pNewData);
+        destroy_range(pBegin, position, pNewData);
+        T* const pMid = pNewEnd;
+        ::new ((void*)pMid) T(value);
+        pNewEnd = pMid + 1;
+        T* const pEnd = self->mpEnd;
+        T* const pEnd2 = move_elems2(position, pEnd, pNewEnd);
+        destroy_range(position, pEnd, pNewEnd);
+        if (self->mpBegin && *(int*)((char*)self->mpBegin - 4) != 0)
+            operator_delete_(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pEnd2;
+        self->mpCapacity = pNewData + nNewSize;
     }
-    int count = (int)(mpEnd - mpBegin);
-    int cap = (count == 0) ? 1 : count * 2;
-    Elem3* newBuf = cap ? (Elem3*)operator_new(cap * 0xc, "Graphics", 0, 0, "EASTL/allocator.h", 0xd1) : 0;
-    Elem3* newPos = move_elems2(mpBegin, position, newBuf);
-    destroy_range(mpBegin, position, newBuf);
-    if (newPos) {
-        RefCountedAt8* src = value.p;
-        newPos->p = src;
-        if (src) src->AddRef();
-        newPos->a = value.a;
-        newPos->b = value.b;
-    }
-    Elem3* newEnd = move_elems2(position, mpEnd, newPos + 1);
-    destroy_range(position, mpEnd, newPos + 1);
-    if (mpBegin && *(int*)((char*)mpBegin - 4) != 0) operator_delete_(mpBegin);
-    mpEnd = newEnd;
-    mpBegin = newBuf;
-    mpCapacity = newBuf + cap;
-    return newPos;
+}
+
+// @ 0x760ca0
+void Vec3::insert(Elem3* position, const Elem3& value)
+{
+    E3DoInsertValue(this, position, value);
 }
 
 // ============================================================== cRenderer methods

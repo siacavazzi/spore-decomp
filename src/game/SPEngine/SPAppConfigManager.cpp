@@ -1933,40 +1933,61 @@ AutoRefElem* __cdecl CopyAutoRefRange(const AutoRefElem* first, const AutoRefEle
     return dest;
 }
 
+// vector<AutoRefCount<T>>::DoInsertValue (fixed vector: buffer at +0x10 is not freed).
+struct ARPtr {
+    RC* mp;
+    ARPtr(const ARPtr& o) : mp(o.mp) { if (mp) mp->AddRef(); }
+    ARPtr& operator=(const ARPtr& o)
+    {
+        RC* const pNew = o.mp;
+        RC* const pOld = mp;
+        if (pNew != pOld) {
+            if (pNew) pNew->AddRef();
+            mp = pNew;
+            if (pOld) pOld->Release();
+        }
+        return *this;
+    }
+};
+struct ARPtrVec { ARPtr* mpBegin; ARPtr* mpEnd; ARPtr* mpCapacity; void* mAllocator; ARPtr* mpBuffer; };
+void ARPtrCopyBackward(ARPtr* first, ARPtr* last, ARPtr* dest);          // 0x0042f5b0
+extern "C" void* __cdecl ARMemCpy(void* dst, const void* src, size_t n);  // 0x011e0744
+template <class T> static __forceinline T* ARPtrMove(T* first, T* last, T* dest)
+{
+    return (T*)ARMemCpy(dest, first, (size_t)((char*)last - (char*)first)) + (last - first);
+}
+template <class V, class T>
+static __forceinline void ARPtrDoInsertValue(V* self, T* position, const T& value)
+{
+    if (self->mpEnd != self->mpCapacity) {
+        const T* pValue = &value;
+        if (pValue >= position && pValue < self->mpEnd)
+            ++pValue;
+        ::new ((void*)self->mpEnd) T(*(self->mpEnd - 1));
+        ARPtrCopyBackward(position, self->mpEnd - 1, self->mpEnd);
+        *position = *pValue;
+        ++self->mpEnd;
+    } else {
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), "App", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        T* pNewEnd = ARPtrMove(self->mpBegin, position, pNewData);
+        T* const pMid = pNewEnd;
+        ::new ((void*)pMid) T(value);
+        pNewEnd = ARPtrMove(position, self->mpEnd, pMid + 1);
+        if (self->mpBegin && self->mpBegin != self->mpBuffer)
+            operator delete[](self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x007c99e0
 void Vec4::InsertOne(uint32_t* pos, uint32_t* value)
 {
-    uint32_t* end = mpEnd;
-    if (end != mpCap) {
-        if (pos <= value && value < end)
-            value++;
-        uint32_t last = 0;
-        if (end)
-            last = *(end - 1);
-        if (end) {
-            *end = last;
-            if (last)
-                ((RC*)last)->AddRef();
-        }
-        VecCopyRange(pos, end - 1, end);
-        uint32_t old = *value;
-        uint32_t cur = *pos;
-        if (old != cur) {
-            if (old)
-                ((RC*)old)->AddRef();
-            *pos = old;
-            if (cur)
-                ((RC*)cur)->Release();
-        }
-        mpEnd = end + 1;
-        return;
-    }
-    int count = (int)(end - mpBegin) >> 2;
-    unsigned cap = count ? (unsigned)count * 2 : 1;
-    uint32_t* buf = cap ? (uint32_t*)operator new[](cap * 4, "App", 0, 0, 0, 0xd1) : 0;
-    (void)VecDoInsertValue();
-    (void)value;
-    mpBegin = buf;
+    ARPtrDoInsertValue((ARPtrVec*)this, (ARPtr*)pos, *(const ARPtr*)value);
 }
 
 // @ 0x007c9bc0

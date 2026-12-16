@@ -455,54 +455,74 @@ void S::FUN_00b2bf90(void* out, void* key, void* b)
 // ===========================================================================
 // 0x00b2bfe0 — vector<0x24-byte>::insert(pos, n, val)
 // ===========================================================================
+// vector<AutoRefCount<Obj>> with a null allocator (allocate yields 0, deallocate is a no-op).
+struct ObjRef {
+    Obj* mp;
+    ObjRef(const ObjRef& o) : mp(o.mp) { if (mp) mp->addref(); }
+    ~ObjRef() { if (mp) mp->release(); }
+};
+struct ObjRefVec { ObjRef* mpBegin; ObjRef* mpEnd; ObjRef* mpCapacity; };
+struct ObjRefIt { ObjRef* mpCurrent; ObjRefIt() : mpCurrent(0) {} };
+struct ObjRefNotTrivial {};
+extern "C" ObjRefIt __cdecl ObjRefUninitCopyImpl(ObjRef* first, ObjRef* last, ObjRef* dest, ObjRefNotTrivial);   // 0x00829110
+extern "C" void __cdecl ObjRefCopyBackward(ObjRef* first, ObjRef* last, ObjRef* resultEnd);                       // 0x00ac97a0
+extern "C" void __cdecl ObjRefFill(ObjRef* first, ObjRef* last, const ObjRef* value);                             // 0x00ea0350
+extern "C" void __cdecl ObjRefUninitFillNImpl(ObjRef* dest, unsigned n, const ObjRef* value, ObjRefNotTrivial);   // 0x00b2ac90
+extern "C" void* __cdecl ObjRefMemcpy(void* dst, const void* src, unsigned n);                                    // 0x011e0744
+static __forceinline ObjRef* ObjRefUninitCopy(ObjRef* first, ObjRef* last, ObjRef* dest)
+{
+    ObjRefNotTrivial tag;
+    const ObjRefIt i(ObjRefUninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void ObjRefUninitFillN(ObjRef* dest, unsigned n, const ObjRef* value)
+{
+    ObjRefNotTrivial tag;
+    ObjRefUninitFillNImpl(dest, n, value, tag);
+}
+static __forceinline ObjRef* ObjRefRelocate(ObjRef* first, ObjRef* last, ObjRef* dest)
+{
+    return (ObjRef*)ObjRefMemcpy(dest, first, (unsigned)((char*)last - (char*)first)) + (last - first);
+}
+template <class V, class T>
+static __forceinline void ObjRefDoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp(value);
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                ObjRefUninitCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                ObjRefCopyBackward(position, pEnd - n, pEnd);
+                ObjRefFill(position, position + n, &temp);
+            } else {
+                ObjRefUninitFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                ObjRefUninitCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                ObjRefFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = 0;
+        T* pNewEnd = ObjRefRelocate(self->mpBegin, position, pNewData);
+        ObjRefUninitFillN(pNewEnd, n, &value);
+        pNewEnd = ObjRefRelocate(position, self->mpEnd, pNewEnd + n);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x00b2bfe0
 void S::FUN_00b2bfe0(void* pos, unsigned n, void* val)
 {
-  char* self = (char*)this;
-  char* begin = *(char**)self;
-  char* end = *(char**)(self + 4);
-  unsigned have = (unsigned)((end - begin) >> 2) / 9;
-  if (n <= have)
-    goto insert_into_capacity;
-  {
-    unsigned total = (unsigned)((end - begin) >> 2) / 9;
-    unsigned cap = total * 2;
-    if (total == 0) cap = 1;
-    unsigned need = total + n;
-    if (cap <= need) cap = need;
-    size_t off = (char*)pos - begin;
-    char* ne = (char*)EastlNewArray(0, (int)(size_t)begin, (int)off);
-    ne = ne + (off & ~3u);
-    FUN_00b2ac90(ne, n, val);
-    char* tail = *(char**)(self + 4);
-    FUN_00b2ac90(ne + n * 4, (unsigned)(tail - (char*)pos) >> 2, pos);
-    *(void**)self = 0;
-    *(char**)(self + 4) = ne + n * 4 + ((unsigned)(tail - (char*)pos) >> 2) * 4;
-    *(char**)(self + 8) = ne + cap * 4;
-    return;
-  }
-insert_into_capacity:
-  if (n == 0)
-    return;
-  Obj* v = *(Obj**)val;
-  if (v) v->addref();
-  char* me = *(char**)(self + 4);
-  unsigned tail = (unsigned)((me - (char*)pos) >> 2) / 9;
-  if (n < tail) {
-    char* split = me - n * 0x24;
-    FUN_00829110(&n, split, me, me);
-    *(char**)(self + 4) = *(char**)(self + 4) + n * 0x24;
-    FUN_00ac97a0(pos, split, me);
-    FUN_00ea0350(pos, (char*)pos + n * 0x24, &v);
-  } else {
-    FUN_00b2ac90(me, n - tail, &v);
-    *(char**)(self + 4) = *(char**)(self + 4) + (n - tail) * 0x24;
-    char* ne = *(char**)(self + 4);
-    FUN_00829110(&pos, pos, me, ne);
-    *(char**)(self + 4) = *(char**)(self + 4) + tail * 0x24;
-    FUN_00ea0350(pos, me, &v);
-  }
-  if (v) v->release();
+    ObjRefDoInsertValues((ObjRefVec*)this, (ObjRef*)pos, n, *(const ObjRef*)val);
 }
 
 // ===========================================================================

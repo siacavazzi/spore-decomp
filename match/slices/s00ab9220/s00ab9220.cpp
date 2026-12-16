@@ -337,51 +337,65 @@ V3* V12::insert_one(V3* pos, const V3& v)
 // ===================================================================================================
 // 0x00ab9550  vector<Vector3>::insert_n(pos, n, value)
 // ===================================================================================================
+struct V3It {
+    V3* mIterator;
+    explicit V3It(V3* x) : mIterator(x) {}
+};
+struct V3CIt {
+    const V3* mIterator;
+    explicit V3CIt(const V3* x) : mIterator(x) {}
+};
+struct V3NotTrivial {};
+V3It __cdecl V3UninitCopyImpl(V3CIt first, V3CIt last, V3It dest, V3NotTrivial);   // 0x00951740
+V3*  __cdecl V3UninitCopyPtr(const V3* first, const V3* last, V3* dest);          // 0x007ec550
+void __cdecl V3CopyBackward(V3* first, V3* last, V3* resultEnd);                   // 0x00abced0
+void __cdecl V3Fill(V3* first, V3* last, const V3& value);                         // 0x00a177f0
+void __cdecl V3UninitFillN(V3* dest, unsigned n, const V3& value);                 // 0x006a4100
+static __forceinline V3* V3UninitCopy(V3* first, V3* last, V3* dest)
+{
+    V3NotTrivial tag;
+    const V3It i(V3UninitCopyImpl(V3CIt(first), V3CIt(last), V3It(dest), tag));
+    return i.mIterator;
+}
+
 // @ 0x00ab9550
 void V12::insert_n(V3* pos, unsigned n, const V3& v)
 {
-    V3* end = mEnd;
-    if ((unsigned)(mCap - end) < n) {
-        unsigned have = (unsigned)(end - mBegin);
-        unsigned newCap = have * 2;
-        if (have == 0)
-            newCap = 1;
-        unsigned want = have + n;
-        if (want < newCap)
-            want = newCap;
-        V3* p = want ? (V3*)ea_allocate(want * 12, "EASTL", 0, 0, 0x013ebb38, 0xd1) : 0;
-        ea_copy(mBegin, pos, p);
-        copy_vec12(p + have, n, &v);
-        V3* newEnd = (V3*)ea_copy(pos, end, p + have + n);
-        if (mBegin != 0 && (void*)mBegin != mInline)
+    if (n <= (unsigned)(mCap - mEnd)) {
+        if (n > 0) {
+            V3 temp;
+            temp.x = v.x;
+            temp.y = v.y;
+            temp.z = v.z;
+            const unsigned nExtra = (unsigned)(mEnd - pos);
+            V3* const end = mEnd;
+            if (n < nExtra) {
+                V3UninitCopy(end - n, end, end);
+                mEnd += n;
+                V3CopyBackward(pos, end - n, end);
+                V3Fill(pos, pos + n, temp);
+            } else {
+                V3UninitFillN(end, n - nExtra, temp);
+                mEnd += n - nExtra;
+                V3UninitCopy(pos, end, mEnd);
+                mEnd += nExtra;
+                V3Fill(pos, end, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mEnd - mBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        V3* const pNewData = nNewSize ? (V3*)ea_allocate(nNewSize * 12, "EASTL", 0, 0, 0x013ebb38, 0xd1) : 0;
+        V3* pNewEnd = V3UninitCopyPtr(mBegin, pos, pNewData);
+        V3UninitFillN(pNewEnd, n, v);
+        pNewEnd = V3UninitCopyPtr(pos, mEnd, pNewEnd + n);
+        if (mBegin && (void*)mBegin != mInline)
             sp_free(mBegin);
-        mBegin = p;
-        mEnd   = newEnd;
-        mCap   = p + want;
-        return;
+        mBegin = pNewData;
+        mEnd = pNewEnd;
+        mCap = pNewData + nNewSize;
     }
-    if (n == 0)
-        return;
-
-    V3 tmp = v;
-    V3* e = mEnd;
-    unsigned tail = (unsigned)(e - pos);
-    if (n < tail) {
-        unsigned nbytes = n * 12;
-        V3* split = e - n;
-        eastl_vec_shift(pos, split, e, e, &tmp);
-        mEnd = mEnd + n;
-        eastl_vec_backward(pos, split, e);
-        eastl_vec_fill(pos, pos + n, &tmp);
-        return;
-    }
-    unsigned extra = n - tail;
-    copy_vec12(e, extra, &tmp);
-    V3* mid = pos;
-    mEnd = mEnd + extra;
-    eastl_vec_shift(pos, pos, e, mEnd, &mid);
-    mEnd = mEnd + tail;
-    eastl_vec_fill(mid, e, &tmp);
 }
 
 // ===================================================================================================

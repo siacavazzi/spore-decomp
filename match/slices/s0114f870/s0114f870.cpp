@@ -340,58 +340,58 @@ void cLightFilter::F100(float param_1, float param_2, float* param_3)
 // ---------------------------------------------------------------------------
 // 0x011501F0
 // ---------------------------------------------------------------------------
+static inline void SwapF(float& a, float& b)
+{
+	float tmp = a;
+	a = b;
+	b = tmp;
+}
+
 // @ 0x011501f0
 void cLightFilter::F1F0(float param_1, float param_2, float param_3, float param_4, float* param_5)
 {
-	float a = (360.0f - param_2) * 0.017453292f;
-	if (3.1415927f < a)
-		a = a - 6.2831855f;
+	param_2 = (360.0f - param_2) * 0.017453292f;
+	if (param_2 > 3.1415927f)
+		param_2 = param_2 - 6.2831855f;
 	unsigned char b1 = 3;
-	int i2 = 4;
-	unsigned int u3 = 3;
-	float ang = -2.3561945f - a;
-	if (-2.3561945f < a)
+	unsigned char i2 = 4;
+	unsigned char u3 = b1;
+	float ang = -2.3561945f - param_2;
+	if (param_2 <= -2.3561945f)
 	{
-		if (a <= -0.7853982f)
-		{
-			ang = -0.7853982f - a;
-			b1 = 4;
-			i2 = 1;
-		}
-		else if (a <= 0.7853982f)
-		{
-			ang = 0.7853982f - a;
-			b1 = 1;
-			i2 = 0;
-		}
-		else if (a <= 2.3561945f)
-		{
-			ang = 2.3561945f - a;
-			b1 = 2;
-			i2 = 3;
-			u3 = 0;
-			goto LAB;
-		}
-		else
-		{
-			b1 = 3;
-			i2 = 4;
-		}
+		b1 = 3;
+		i2 = 4;
+		ang = -2.3561945f - param_2;
+		u3 = b1;
 	}
-	u3 = b1;
-LAB:
-	float f7;
-	float f8;
-	if (param_1 <= 1.0f)
+	else if (param_2 <= -0.7853982f)
 	{
-		f7 = (param_1 + 1.0f) * 0.5f;
-		f8 = (1.0f - param_1) * 0.5f;
+		b1 = i2;
+		ang = -0.7853982f - param_2;
+		i2 = 1;
 	}
-	else
+	else if (param_2 <= 0.7853982f)
 	{
-		f7 = 1.0f;
-		f8 = 0.0f;
+		ang = 0.7853982f - param_2;
+		b1 = 1;
+		i2 = 0;
 	}
+	else if (param_2 <= 2.3561945f)
+	{
+		ang = 2.3561945f - param_2;
+		b1 = 2;
+		i2 = 3;
+		u3 = 0;
+	}
+	else if (param_2 > 2.3561945f)
+	{
+		b1 = 3;
+		i2 = 4;
+		ang = -2.3561945f - param_2;
+		u3 = b1;
+	}
+	float f7 = (param_1 > 1.0f) ? 1.0f : (param_1 + 1.0f) * 0.5f;
+	float f8 = (param_1 > 1.0f) ? 0.0f : (1.0f - param_1) * 0.5f;
 	float p7 = f7 * param_3;
 	float p8 = f8 * param_3;
 	float ca = cosf(ang);
@@ -400,7 +400,7 @@ LAB:
 	param_5[u3] = sa * p7;
 	param_5[4 - i2] = ca * p8;
 	param_5[4 - u3] = sa * p8;
-	if (param_4 <= 1e-10f || b1 != 1)
+	if (param_4 <= 1e-10 || b1 != 1)
 	{
 		param_5[2] = 0.0f;
 	}
@@ -408,14 +408,12 @@ LAB:
 	{
 		float x = param_5[0];
 		float y = param_5[1];
-		float m = (x < y) ? x : y;
+		float m = (y > x) ? x : y;
 		m = m * param_4;
-		float cc = cosf(a);
+		float cc = cosf(param_2);
 		param_5[0] = x - m;
 		param_5[1] = y - m;
 		param_5[2] = (cc * m) * 1.414f;
 	}
-	float tmp = param_5[1];
-	param_5[1] = param_5[2];
-	param_5[2] = tmp;
+	SwapF(param_5[1], param_5[2]);
 }
