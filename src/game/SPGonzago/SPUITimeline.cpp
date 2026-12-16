@@ -4828,13 +4828,52 @@ TrackPointTree_e3b700::iterator TrackPointTree_e3b700::DoInsertValueImpl(TrackPo
     return it;
 }
 
+struct TrackRectValue_e3b790 {
+    uint32_t mKey;
+    float    mLeft;
+    float    mTop;
+    float    mRight;
+    float    mBottom;
+};
+struct TrackRectNode_e3b790 {
+    TrackRectNode_e3b790* mpNodeRight;     // +0x00
+    TrackRectNode_e3b790* mpNodeLeft;      // +0x04
+    TrackRectNode_e3b790* mpNodeParent;    // +0x08
+    char                  mColor;          // +0x0c
+    TrackRectValue_e3b790 mValue;          // +0x10
+};
+struct TrackRectTree_e3b790 {
+    struct iterator { TrackRectNode_e3b790* mpNode; };
+    uint32_t mCompare;                     // +0x00
+    char     mAnchor[0x10];                // +0x04 rbtree_node_base
+    uint32_t mnSize;                       // +0x14
+    iterator DoInsertValueImpl(TrackRectNode_e3b790* pNodeParent, const TrackRectValue_e3b790& value, bool bForceToLeft);
+};
+
 // @ 0x00e3b790
-void InsertTrackRect(void* pResult, void* pParent, const void* pValue, bool bLeft)
+TrackRectTree_e3b790::iterator TrackRectTree_e3b790::DoInsertValueImpl(TrackRectNode_e3b790* pNodeParent,
+                                                                       const TrackRectValue_e3b790& value, bool bForceToLeft)
 {
-    (void)pResult;
-    (void)pParent;
-    (void)pValue;
-    (void)bLeft;
+    int side;
+    if (bForceToLeft || ((void*)pNodeParent == (void*)mAnchor) || (value.mKey < pNodeParent->mValue.mKey))
+        side = 0;
+    else
+        side = 1;
+    TrackRectNode_e3b790* const pNodeNew = (TrackRectNode_e3b790*)operator new(sizeof(TrackRectNode_e3b790),
+        gSimulatorName, 0, 0, kAllocatorFile, 0xd1);
+    TrackRectValue_e3b790* const pValue = &pNodeNew->mValue;
+    if (pValue) {
+        pValue->mKey = value.mKey;
+        pValue->mLeft = value.mLeft;
+        pValue->mTop = value.mTop;
+        pValue->mRight = value.mRight;
+        pValue->mBottom = value.mBottom;
+    }
+    RBTreeInsert_009216a0(pNodeNew, pNodeParent, mAnchor, side);
+    ++mnSize;
+    iterator it;
+    it.mpNode = pNodeNew;
+    return it;
 }
 
 // @ 0x00e3b9e0
