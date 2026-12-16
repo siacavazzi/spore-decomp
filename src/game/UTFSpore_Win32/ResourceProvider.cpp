@@ -306,6 +306,7 @@ struct SMap {
     SNode* DoFindNode(SNode* head, const uint16_t* const* key, uint32_t hash); // 0x008fe7e0
     SIter* find(SIter* out, const uint16_t* const* key);
     SIter* erase(SIter* out, SNode* n, SNode** slot);
+    SIter DoErase(SIter i);   // 0x008ff3c0 (eastl erase(iterator))
 };
 
 struct PIter {
@@ -1228,33 +1229,32 @@ RCObjN** RCVec::erase(RCObjN** pos)
 }
 
 // @ 0x008ff3c0
-SIter* SMap::erase(SIter* out, SNode* n, SNode** slot)
+SIter SMap::DoErase(SIter i)
 {
-    SNode* nx = n->next;
-    out->slot = slot;
-    out->node = nx;
-    while (nx == 0) {
-        out->slot = out->slot + 1;
-        nx = *out->slot;
-        out->node = nx;
-    }
-    SNode* cur = *slot;
-    if (cur == n) {
-        *slot = cur->next;
+    SIter iNext;
+    iNext.slot = i.slot;
+    iNext.node = i.node->next;
+    while (iNext.node == 0)
+        iNext.node = *++iNext.slot;
+
+    SNode* pNode = i.node;
+    SNode* pNodeCurrent = *i.slot;
+    if (pNodeCurrent == pNode) {
+        *i.slot = pNodeCurrent->next;
     } else {
-        SNode* p = cur->next;
-        while (p != n) {
-            cur = p;
-            p = p->next;
+        SNode* pNodeNext = pNodeCurrent->next;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->next;
         }
-        cur->next = p->next;
+        pNodeCurrent->next = pNodeNext->next;
     }
-    void* arr = n->arr;
+    void* const arr = pNode->arr;
     if (arr && ((int*)arr)[-1] != 0)
         operator delete[](arr);
-    operator delete[](n);
-    mCount -= 1;
-    return out;
+    operator delete[](pNode);
+    --mCount;
+    return iNext;
 }
 
 // @ 0x008ff450
