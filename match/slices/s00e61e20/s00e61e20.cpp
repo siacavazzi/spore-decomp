@@ -490,20 +490,17 @@ void sTickSelectedPart(float dt)
             break;
         if (cell->mNoIcon != 0)
             continue;
-        if (((cCellGfxView*)gspCellGfx)->mSelectedPart != cell->mWorld &&
-            ((cCellGfxView*)gspCellGfx)->mCfgFlag24 != 0)
+        cCellGfxView* const gfx = (cCellGfxView*)gspCellGfx;
+        if (gfx->mSelectedPart != cell->mWorld && gfx->mCfgFlag24 != 0)
             continue;
-        if (((cCellGfxView*)gspCellGfx)->mCfgFlag26 != 0)
+        if (gfx->mCfgFlag26 != 0)
             continue;
-        if (FUN_00e505f0(((cCellGfxView*)gspCellGfx)->mPendingIDs,
-                         ((cCellGfxView*)gspCellGfx)->mPendingCount,
-                         (int)cell->mWorld) != 0)
+        if (FUN_00e505f0(gfx->mPendingIDs, gfx->mPendingCount, (int)cell->mWorld) != 0)
             continue;
-        if (sResolvePartName(cell, &((cCellGfxView*)gspCellGfx)->mPartName) == 0)
+        if (sResolvePartName(cell, &gfx->mPartName) == 0)
             continue;
 
-        float scale = (float)cell->mGfxID / 6.0f;
-        cPartUIRecord* rec = (cPartUIRecord*)sFindOrCreateUI((int)cell->mWorld, scale);
+        cPartUIRecord* rec = (cPartUIRecord*)sFindOrCreateUI((int)cell->mWorld, (float)cell->mGfxID / 6.0f);
         rec->mTimer = dt * 4.0f + 1.0f;
         rec->mScale = 0.0f;
         rec->mCurC  = 1.0f;
