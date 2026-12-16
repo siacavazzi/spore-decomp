@@ -241,12 +241,14 @@ extern "C" int   __cdecl FUN_01141150(int a) throw(...);                      //
 int   __cdecl Sub_1156660(int a, int* out);            // 0x1156660
 extern "C" void  __cdecl F_01140890(int a) throw(...);                      // 0x1140890
 struct PktCursor {
-    char pad0[0x0c];
+    char pad0[0x04];
+    unsigned char* mpCur;   // +0x04
+    unsigned short* mpOut;  // +0x08
     int count;      // +0x0c
     char pad10[0x14 - 0x10];
     short chans;    // +0x14
 
-    void Decode3(int srcs, int maxCount);
+    void Decode3(unsigned short** srcs, int maxCount);
 };
 struct PktCursor2 {
     char pad0[0x0c];
@@ -1200,28 +1202,19 @@ extern "C" int F_0113f250(int index, int* desc, short* param3, char* param4) thr
 }
 
 // @ 0x0113fa70
-void PktCursor::Decode3(int srcs, int maxCount)
+void PktCursor::Decode3(unsigned short** srcs, int maxCount)
 {
     if (count == 0) return;
-    if (maxCount >= count) maxCount = count;
-    int i = 0;
-    if (maxCount > 0) {
-        do {
-            short c = 0;
-            if (chans > 0) {
-                do {
-                    unsigned short* d = (unsigned short*)(*(int*)(srcs + c * 4) + i * 2);
-                    *(unsigned short**)((char*)this + 8) = d;
-                    unsigned char* s = *(unsigned char**)((char*)this + 4);
-                    *d = (unsigned short)((s[2] << 8) | s[1]);
-                    *(int*)((char*)this + 4) = (int)s + 3;
-                    c++;
-                } while (c < chans);
-            }
-            i++;
-        } while (i < maxCount);
+    int n = maxCount < count ? maxCount : count;
+    for (int i = 0; i < n; i++) {
+        for (short c = 0; c < chans; c++) {
+            unsigned char* s = mpCur;
+            mpOut = &srcs[c][i];
+            *mpOut = (unsigned short)((unsigned short)s[2] << 8) | s[1];
+            mpCur += 3;
+        }
     }
-    count -= maxCount;
+    count -= n;
 }
 
 // @ 0x0113fb20
