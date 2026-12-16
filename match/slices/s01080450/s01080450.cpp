@@ -46,31 +46,28 @@ void hkMonitorStream::quit()
 // @ 0x01080540
 void hkBufferedStreamReader::prepareBufferForRefill()
 {
-	int markPos = m_markPos;
-	int shift = 0;
-	if (markPos < 0)
+	if (m_markPos < 0)
 	{
 		m_current = 0;
 		m_end = 0;
 		return;
 	}
-	int size = m_current - markPos;
-	if (m_markLimit < size)
+	int size = m_current - m_markPos;
+	if (size > m_markLimit)
 	{
-		// Mark limit exceeded: drop the mark.
 		m_current = 0;
 		m_end = 0;
 		m_markPos = -1;
 		m_markLimit = -1;
 		return;
 	}
-	if (markPos > 0)
+	if (m_markPos > 0)
 	{
-		// Slide the marked bytes to the start, keeping the buffer 512-byte aligned at the end of the data.
+		int shift = 0;
 		int rem = size % 512;
 		if (rem != 0)
 			shift = 512 - rem;
-		memmove(m_buf + shift, m_buf + markPos, size);
+		hkString::memMove(m_buf + shift, m_buf + m_markPos, size);
 		int filled = ((rem != 0 ? 1 : 0) + size / 512) * 512;
 		m_markPos = shift;
 		m_current = filled;
