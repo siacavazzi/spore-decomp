@@ -1022,28 +1022,28 @@ InsertResult* HashTable::DoInsert(InsertResult* out, const Pair* v, Tag1)
         if (StrEqual((const str8*)v, (const str8*)e))
             break;
     }
-    if (e) {
-        out->mpNode = e;
-        out->mpBucket = bucket;
-        out->bInserted = false;
+    if (e == 0) {
+        RehashResult rr;
+        mRehashPolicy.GetRehash(&rr, mnBucketCount, mnElementCount, 1);
+        Node* nn = (Node*)operator new(sizeof(Node), "EASTL", 0, 0, kEastlFile, 0xd1);
+        if (nn)
+            new (nn) Pair(*v);
+        nn->mpNext = 0;
+        if (rr.bNeedRehash) {
+            n = h % rr.nNewBuckets;
+            DoRehash(rr.nNewBuckets);
+        }
+        nn->mpNext = mpBucketArray[n];
+        mpBucketArray[n] = nn;
+        ++mnElementCount;
+        out->mpNode = nn;
+        out->mpBucket = &mpBucketArray[n];
+        out->bInserted = true;
         return out;
     }
-    RehashResult rr;
-    mRehashPolicy.GetRehash(&rr, mnBucketCount, mnElementCount, 1);
-    Node* nn = (Node*)operator new(sizeof(Node), "EASTL", 0, 0, kEastlFile, 0xd1);
-    if (nn)
-        new (nn) Pair(*v);
-    nn->mpNext = 0;
-    if (rr.bNeedRehash) {
-        n = h % rr.nNewBuckets;
-        DoRehash(rr.nNewBuckets);
-    }
-    nn->mpNext = mpBucketArray[n];
-    mpBucketArray[n] = nn;
-    ++mnElementCount;
-    out->mpNode = nn;
-    out->mpBucket = &mpBucketArray[n];
-    out->bInserted = true;
+    out->mpNode = e;
+    out->mpBucket = bucket;
+    out->bInserted = false;
     return out;
 }
 }}  // namespace EA::Internet
