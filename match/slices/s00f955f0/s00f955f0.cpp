@@ -341,48 +341,70 @@ void UnpackColor(unsigned c, float* out)
 }
 
 // @ 0x00f95b70
+struct OvProp_00f95b70 {
+    void* mpData;           // +0x00
+    char pad4[0x10 - 4];
+    unsigned char mFlags;   // +0x10
+    char pad11;
+    unsigned short mType;   // +0x12
+    const float* Color() {
+        if (mType != 0x33 && mType != 0x10)
+            return (const float*)Sub_6bb5f0();
+        if (mFlags & 0x30)
+            return (const float*)mpData;
+        return mType ? (const float*)this : 0;
+    }
+};
+struct OvPropList_00f95b70 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual OvProp_00f95b70* GetProperty(unsigned id);   // +0x28
+};
+struct OvDevice_00f95b70 {
+    void** vt;
+};
+typedef long (__stdcall* OvSetConstF_00f95b70)(void* dev, unsigned reg, const float* data, unsigned count);
+struct OvView_00f95b70 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual char* Get(); };   // +0x10
+OvView_00f95b70* OvView();   // 0x00f48aa0 (no arguments)
+
 void DrawTerrainOverlay(int a)
 {
-    int esi = g_16f6e7c;
+    float* esi = (float*)g_16f6e7c;
     if (!esi)
         return;
-    float quad[4];
+    float lit[4];
+    float tint[4];
+    const float* q;
     if (*(char*)&g_16c9dd4) {
-        void* obj = ((void*(__thiscall*)(void*, unsigned))((void**)*(int*)&g_15fd918)[0x28/4])((void*)&g_15fd918, 0xb8eccb3e);
-        quad[0] = ((float*)obj)[0];
-        quad[1] = ((float*)obj)[1];
-        quad[2] = ((float*)obj)[2];
-        quad[3] = ((float*)obj)[3];
+        const float* c = (*(OvPropList_00f95b70**)&g_15fd918)->GetProperty(0xb8eccb3e)->Color();
+        tint[0] = c[0];
+        tint[1] = c[1];
+        tint[2] = c[2];
+        tint[3] = c[3];
+        q = tint;
     } else {
-        quad[0] = 1.0f;
-        quad[1] = 1.0f;
-        quad[2] = 1.0f;
-        quad[3] = 1.0f;
-        {
-            int* p = Sub_f48aa0(0);
-            if (p) {
-                ((void(__thiscall*)(void*))((void**)*p)[4])(p);
-                int* q = Sub_f48aa0(0);
-                void* r = ((void*(__thiscall*)(void*))((void**)*q)[4])(q);
-                quad[0] = *(float*)((char*)r + 0x59c);
-                quad[1] = *(float*)((char*)r + 0x5a0);
-                quad[2] = *(float*)((char*)r + 0x5a4);
-            }
+        lit[0] = 1.0f;
+        lit[1] = 1.0f;
+        lit[2] = 1.0f;
+        lit[3] = 1.0f;
+        if (OvView_00f95b70* v = OvView()) {
+            v->Get();
+            char* r = OvView()->Get();
+            lit[0] = *(float*)(r + 0x59c);
+            lit[1] = *(float*)(r + 0x5a0);
+            lit[2] = *(float*)(r + 0x5a4);
         }
+        lit[0] *= K_2f;
+        lit[1] *= K_2f;
+        lit[2] *= K_2f;
+        lit[3] = *esi;
+        q = lit;
     }
-    float s = K_2f;
-    quad[2] *= s;
-    quad[1] *= s;
-    quad[0] *= s;
-    quad[3] = *(float*)esi;
-
-    int eax2 = (int)g_16f89d0;
-    void** vt = (void**)*(int*)eax2;
-    if (a == 0) {
-        ((void(__thiscall*)(void*, void*, void*, void*, int))vt[0x1b4/4])((void*)eax2, (void*)eax2, quad, (void*)a, 1);
-    } else {
-        ((void(__thiscall*)(void*, void*, void*, int, void*))vt[0x178/4])((void*)eax2, quad, (void*)a, 1, (void*)a);
-    }
+    OvDevice_00f95b70* dev = (OvDevice_00f95b70*)g_16f89d0;
+    if (a == 0)
+        ((OvSetConstF_00f95b70)dev->vt[0x1b4/4])(dev, a, q, 1);
+    else
+        ((OvSetConstF_00f95b70)dev->vt[0x178/4])(dev, a, q, 1);
 }
 
 // @ 0x00f95cf0
