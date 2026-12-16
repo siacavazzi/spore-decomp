@@ -6500,6 +6500,53 @@ CVec* __fastcall FUN_00d59750(CVec* self, void* edx, void* src)
     return self;
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_d59820Body {
+    virtual void AddRef();
+    virtual void Release();
+    char mBody[0xbc];
+};
+// the positioned interface the comparator reads, at +0xc0
+struct Base_d59820 {
+    virtual void b00();
+};
+struct Obj_d59820 : Obj_d59820Body, Base_d59820 {
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_d59820 {
+    Obj_d59820* mpObject;
+    Ref_d59820(const Ref_d59820& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_d59820() { if (mpObject) mpObject->Release(); }
+    Ref_d59820& operator=(const Ref_d59820& x) { return operator=(x.mpObject); }
+    Ref_d59820& operator=(Obj_d59820* pObject) {
+        if (pObject != mpObject) {
+            Obj_d59820* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_d59820*() const { return mpObject; }
+};
+struct V3_d59820 {
+    float x, y, z;
+    V3_d59820(const V3_d59820& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_d59820 {
+    V3_d59820 mP;
+    bool operator()(Base_d59820* a, Base_d59820* b) const;   // 0x00000000
+};
+void PopHeap_d59820(Ref_d59820* first, Ref_d59820* last, Cmp_d59820 compare);    // 0x00d59470 eastl::pop_heap
+// @ 0x00d59820
+void SortHeap_d59820(Ref_d59820* first, Ref_d59820* last, Cmp_d59820 compare)
+{
+    // eastl::sort_heap
+    for (; (last - first) > 1; --last)
+        PopHeap_d59820(first, last, compare);
+}
+
 // @ 0x00d598d0
 void* FUN_00d598d0(void* begin, void* end, void* out)
 {
