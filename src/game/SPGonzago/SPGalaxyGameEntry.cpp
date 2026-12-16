@@ -6312,7 +6312,7 @@ struct WString_s00df_b5b0 {                    // eastl::basic_string<wchar_t,ea
 struct CString {                    // SP::cString (0x14 bytes)
   uint32_t a0, a4, a8, ac, b0;
   void CStrCtor(const CString* src);   // 0x6b56f0
-  CString* Assign(const CString* src); // 0x6b5430
+  __declspec(noinline) CString* Assign(const CString* src); // 0x6b5430 (out of line in retail)
 };
 struct TypeC {                      // 0x38 bytes
   CString  cs;       // +0x00
@@ -17987,15 +17987,15 @@ TypeD* CopyAssignD(TypeD* first, TypeD* last, TypeD* dest)
     do {
       dest->f0 = first->f0;
       dest->c.cs.Assign(&first->c.cs);
-      if (&dest->c.s1 != &first->c.s1)
+      if (&first->c.s1 != &dest->c.s1)
         ((eastl::basic_string<wchar_t, eastl::allocator>*)&dest->c.s1)->assign((wchar_t const*)((wchar_t const*)((wchar_t const*)first->c.s1.begin)), (wchar_t const*)((wchar_t const*)((wchar_t const*)first->c.s1.end)));
       dest->c.f24 = first->c.f24;
       dest->c.f28 = first->c.f28;
-      if (&dest->c.s2 != &first->c.s2)
+      if (&first->c.s2 != &dest->c.s2)
         ((eastl::basic_string<wchar_t, eastl::allocator>*)&dest->c.s2)->assign((wchar_t const*)((wchar_t const*)((wchar_t const*)first->c.s2.begin)), (wchar_t const*)((wchar_t const*)((wchar_t const*)first->c.s2.end)));
       dest->f40 = first->f40;
-      first = (TypeD*)((char*)first + 0x44);
       dest  = (TypeD*)((char*)dest + 0x44);
+      first = (TypeD*)((char*)first + 0x44);
     } while (first != last);
   }
   return dest;
