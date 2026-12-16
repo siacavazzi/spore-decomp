@@ -6555,6 +6555,34 @@ void __thiscall V4::push_back(P* p)
     else { ((V4Stub*)this)->insert(e, p); }
 }
 
+struct Elem_c07320 { char mData[4]; };
+struct Cmp_c07320 { unsigned int mPad; };
+void FUN_00c06d60(Elem_c07320* first, Elem_c07320* last, int kRecursionCount, Cmp_c07320 compare); // 0x00c06d60 eastl::quick_sort_impl
+void FUN_00c03300(Elem_c07320* first, Elem_c07320* last, Cmp_c07320 compare);   // 0x00c03300 eastl::insertion_sort
+void FUN_00c03350(Elem_c07320* first, Elem_c07320* last, Cmp_c07320 compare);   // 0x00c03350 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_c07320(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x00c07320
+void Sort_c07320(Elem_c07320* first, Elem_c07320* last, Cmp_c07320 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_00c06d60(first, last, 2 * Log2_c07320(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_00c03300(first, first + 28, compare);
+            FUN_00c03350(first + 28, last, compare);
+        }
+        else
+            FUN_00c03300(first, last, compare);
+    }
+}
+
 // @ 0x00c073a0
 void __thiscall CSetId::set(int id)
 {
