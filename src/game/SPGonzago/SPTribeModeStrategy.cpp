@@ -6838,16 +6838,75 @@ void Vec16::InsertOne(Elem16_s00cd_8e70* pos, Elem16_s00cd_8e70* v)
 }
 }  // namespace SP
 
-// @ 0x00cd9660
 namespace SP {
-void __fastcall FUN_00cd9660(int arg1)
+// Views for 0x00cd9660: the strategy keeps a set of member kinds it has announced (a uint32 -> int
+// hash_map at +0xa8), and the tribe hands out its members through slot 0xbc.
+struct SeenMember_cd9660 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54();
+    virtual int GetKind();                                                    // +0x58
+};
+struct SeenMemberList_cd9660 { SeenMember_cd9660** mpBegin; SeenMember_cd9660** mpEnd; };
+struct SeenOwner_cd9660 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60();
+    virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74();
+    virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88();
+    virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0();
+    virtual void vb4(); virtual void vb8();
+    virtual SeenMemberList_cd9660* GetMembers();                              // +0xbc
+};
+struct SeenTribe_cd9660 { unsigned char IsHerbivore(); };                     // 0x00c8e850
+struct SeenNode_cd9660 { uint32_t mKey; int mValue; SeenNode_cd9660* mpNext; };
+struct SeenIter_cd9660 {
+    SeenNode_cd9660* mpNode;
+    SeenNode_cd9660** mpBucket;
+    SeenIter_cd9660(SeenNode_cd9660** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    bool operator==(const SeenIter_cd9660& x) const { return mpNode == x.mpNode; }
+};
+struct SeenMap_cd9660 {
+    void* mpPolicy;
+    SeenNode_cd9660** mpBucketArray;
+    unsigned int mnBucketCount;
+    unsigned int mnElementCount;
+    SeenIter_cd9660 find(const uint32_t& key);                               // 0x00645ed0
+    int& operator_index(const uint32_t& key);                                 // 0x00b54750
+    SeenIter_cd9660 end() { return SeenIter_cd9660(mpBucketArray + mnBucketCount); }
+};
+struct SeenStrategy_cd9660 { char mPad[0xa8]; SeenMap_cd9660 mSeen; };
+struct SeenFeedback_cd9660 { void Post(unsigned int key, int arg); };        // 0x00e19350
+SeenFeedback_cd9660* __cdecl SeenFeedback_cd9660_Get();                     // 0x00b3d3f0
+void FUN_00cd7100(int relationship);
+
+// @ 0x00cd9660
+// Announces each kind of tribe member the first time it is seen (herbivores only once the tribe is
+// herbivorous) and remembers it.
+void FUN_00cd9660(SeenOwner_cd9660* owner)
 {
-    cTribe_s00cd_8e70* tribe = NounManager_s00cd_8e70()->GetPlayerTribe();
-    cTribeModeStrategy_s00cd_8e70* self = gpTribeModeStrategy;
-    TribeSub* sub = &self->mSub;
-    (void)sub;
-    if (arg1 == 0) return;
-    if (!FUN_0064f350(0x01581288, 0x1ccfdbe6, 0)) return;
+    SeenTribe_cd9660* tribe = (SeenTribe_cd9660*)NounManager_s00cd_8e70()->GetPlayerTribe();
+    SeenMap_cd9660& seen = ((SeenStrategy_cd9660*)gpTribeModeStrategy)->mSeen;
+    if (owner && GetTribeProperty(gPropertyList, 0x1ccfdbe6, 0)) {
+        SeenMemberList_cd9660* members = owner->GetMembers();
+        const unsigned int count = members->mpEnd - members->mpBegin;
+        for (unsigned int i = 0; i < count; ++i) {
+            const int kind = members->mpBegin[i]->GetKind();
+            const SeenIter_cd9660 itEnd = seen.end();
+            if (seen.find(kind) == itEnd) {
+                if (kind != 7 || tribe->IsHerbivore()) {
+                    FUN_00cd7100(kind);
+                    SeenFeedback_cd9660_Get()->Post(0x6722bd6, kind);
+                    seen.operator_index(kind) = 1;
+                }
+            }
+        }
+    }
 }
 }  // namespace SP
 
