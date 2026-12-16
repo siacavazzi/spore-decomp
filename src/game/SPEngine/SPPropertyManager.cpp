@@ -1220,9 +1220,10 @@ void cPropertyListCommand::OnEndParse(bool bFailed)
         ++mPropList.mpObject->mModificationCount;
         EA::ResourceMan::Manager* pManager = GetManager();
         EA::AutoRefCount<SP::cPropertyList> existing;
-        if (pManager->GetLoadedResource(mPropList.mpObject->mKey, (EA::ResourceMan::Resource**)&existing.mpObject))
+        SP::cPropertyList* pList = mPropList.mpObject;
+        if (pManager->GetLoadedResource(pList->mKey, (EA::ResourceMan::Resource**)&existing.mpObject))
             FUN_006ad050((int*)existing.mpObject);
-        FUN_006ad010((int*)mPropList.mpObject);
+        FUN_006ad010((int*)mPropList.get());
     }
     mPropList.Reset();
 }

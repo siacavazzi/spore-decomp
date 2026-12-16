@@ -51,3 +51,4 @@
 ../src/game/SPEngine/SPPropertyManager.cpp  ?Init@Vec208@@QAEPAU1@IPBX@Z  006a44d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?HasPropertyList@cPropertyManager@SP@@UAE_NII@Z  006a4240  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?AnyPropertyListInUse@cPropertyManagerOps@@QAE_NHPBVKey@ResourceMan@EA@@@Z  006a42d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?OnEndParse@cPropertyListCommand@@QAEX_N@Z  006a3c30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
