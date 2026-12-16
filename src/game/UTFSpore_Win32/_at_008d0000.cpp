@@ -1092,70 +1092,47 @@ void FUN_008d3820(unsigned* param_1, unsigned* param_2)
     }
 }
 
+unsigned* FUN_008d38d0(unsigned* param_1, unsigned* param_2, unsigned* param_3); // 0x008d38d0, the old view for the callers
+// a 16-byte glyph key: ordered by mA, then mHi and mLo (larger first), then mB; the comparator is 4 bytes
+struct GlyphKey_8d38d0 {
+    uint32_t mA;
+    uint32_t mB;
+    uint16_t mLo;
+    uint16_t mHi;
+    uint32_t mD;
+};
+struct GlyphLess_8d38d0 {
+    uint32_t mPad;
+    bool operator()(const GlyphKey_8d38d0& a, const GlyphKey_8d38d0& b) const
+    {
+        if (a.mA != b.mA)
+            return a.mA < b.mA;
+        if (a.mHi != b.mHi)
+            return a.mHi > b.mHi;
+        if (a.mLo != b.mLo)
+            return a.mLo > b.mLo;
+        return a.mB < b.mB;
+    }
+};
 // @ 0x008d38d0
-unsigned* FUN_008d38d0(unsigned* param_1, unsigned* param_2, unsigned* param_3)
+const GlyphKey_8d38d0& FUN_008d38d0(const GlyphKey_8d38d0& a, const GlyphKey_8d38d0& b, const GlyphKey_8d38d0& c, GlyphLess_8d38d0 compare)
 {
-    unsigned u1, u2, u3;
-    bool b;
-    u1 = *param_1;
-    u2 = *param_2;
-    b = u1 < u2;
-    if (u1 == u2) {
-        b = *(unsigned short*)((int)param_2 + 10) <= *(unsigned short*)((int)param_1 + 10);
-        if (*(unsigned short*)((int)param_1 + 10) == *(unsigned short*)((int)param_2 + 10)) {
-            b = (unsigned short)param_2[2] <= (unsigned short)param_1[2];
-            if ((unsigned short)param_1[2] == (unsigned short)param_2[2])
-                b = param_1[1] < param_2[1];
-        }
+    // eastl::median
+    if (compare(a, b)) {
+        if (compare(b, c))
+            return b;
+        else if (compare(a, c))
+            return c;
+        else
+            return a;
     }
-    u3 = *param_3;
-    if (b) {
-        b = u2 < u3;
-        if (u2 == u3) {
-            b = *(unsigned short*)((int)param_3 + 10) <= *(unsigned short*)((int)param_2 + 10);
-            if (*(unsigned short*)((int)param_2 + 10) == *(unsigned short*)((int)param_3 + 10)) {
-                b = (unsigned short)param_3[2] <= (unsigned short)param_2[2];
-                if ((unsigned short)param_2[2] == (unsigned short)param_3[2])
-                    b = param_2[1] < param_3[1];
-            }
-        }
-        if (!b) {
-            b = u1 < u3;
-            if (u1 == u3) {
-                b = *(unsigned short*)((int)param_3 + 10) <= *(unsigned short*)((int)param_1 + 10);
-                if (*(unsigned short*)((int)param_1 + 10) == *(unsigned short*)((int)param_3 + 10)) {
-                    b = (unsigned short)param_3[2] <= (unsigned short)param_1[2];
-                    if ((unsigned short)param_1[2] == (unsigned short)param_3[2])
-                        b = param_1[1] < param_3[1];
-                }
-            }
-            if (!b) return param_1;
-            return param_3;
-        }
-    } else {
-        b = u1 < u3;
-        if (u1 == u3) {
-            b = *(unsigned short*)((int)param_3 + 10) <= *(unsigned short*)((int)param_1 + 10);
-            if (*(unsigned short*)((int)param_1 + 10) == *(unsigned short*)((int)param_3 + 10)) {
-                b = (unsigned short)param_3[2] <= (unsigned short)param_1[2];
-                if ((unsigned short)param_1[2] == (unsigned short)param_3[2])
-                    b = param_1[1] < param_3[1];
-            }
-        }
-        if (b) return param_1;
-        b = *param_2 < u3;
-        if (*param_2 == u3) {
-            b = *(unsigned short*)((int)param_3 + 10) <= *(unsigned short*)((int)param_2 + 10);
-            if (*(unsigned short*)((int)param_2 + 10) == *(unsigned short*)((int)param_3 + 10)) {
-                b = (unsigned short)param_3[2] <= (unsigned short)param_2[2];
-                if ((unsigned short)param_2[2] == (unsigned short)param_3[2])
-                    b = param_2[1] < param_3[1];
-            }
-        }
-        if (b) return param_3;
-    }
-    return param_2;
+    else if (compare(a, c))
+        return a;
+    else if (compare(b, c))
+        return c;
+    return b;
 }
+
 
 // @ 0x008d3a10
 void* FUN_008d3a10(int base, int start, int idx, unsigned k0, unsigned k1, unsigned k2, unsigned k3)
