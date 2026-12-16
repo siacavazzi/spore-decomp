@@ -31,4 +31,3 @@
 00903bb0  0x40  other: expat reportDefault, complete; parser in esi, encoding in ebx, end in eax in retail (register ABI)
 00903c60  0x40  other: expat defineAttribute, complete; type in esi, isId in dl, parser in ebx in retail (register ABI)
 00903dd0  0x60  inline: expat lookup(), complete; table in edi in retail (register ABI); retail does not inline XmlHash on the first-allocation path
-00904170  0x10  other: expat poolGrow, complete and byte-equal apart from the pool arriving in esi (register ABI) in retail
