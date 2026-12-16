@@ -6180,20 +6180,47 @@ void PoolOwner::release_node_chain(void* node)
     }
 }
 
-// @ 0x00b043b0
-void PoolOwner::erase_tree_node(void** out, void* node)
-{
-    --*(int*)((char*)this + 0x14);
-    void* next = FUN_00921580(node);
-    FUN_00921880(node, (char*)this + 4);
-    if (node >= *(void**)((char*)this + 0x20) && node < *(void**)((char*)this + 0x24)) {
-        *(void**)node = *(void**)((char*)this + 0x18);
-        *(void**)((char*)this + 0x18) = node;
-        *out = next;
-        return;
+// eastl::rbtree::erase(iterator position) for the pooled map: --mnSize, ++position (RBTreeIncrement 0x00921580),
+// RBTreeErase (0x00921880), then DoFreeNode: the value's destructor (0x00b00150) and the node back to the pool's
+// free list when it lies in the pool block, else freed. Returns position by value.
+struct RBIt_b043b0 { void* mpNode; };
+struct RBValue_b043b0 { ~RBValue_b043b0(); };   // 0x00b00150
+struct RBNode_b043b0 {
+    RBNode_b043b0* mpNodeRight;
+    RBNode_b043b0* mpNodeLeft;
+    RBNode_b043b0* mpNodeParent;
+    char mColor[0xc];
+    RBValue_b043b0 mValue;   // +0x18
+};
+extern "C" void __cdecl RBFree_b043b0(void* p);   // 0x00f47380
+struct RBTreePool_b043b0 {
+    uint32 mCompare;          // +0x00
+    char mAnchor[0x10];       // +0x04
+    uint32 mnSize;            // +0x14
+    RBNode_b043b0* mpFreeList;   // +0x18
+    uint32 m1c;
+    RBNode_b043b0* mpPoolBegin;  // +0x20
+    RBNode_b043b0* mpPoolEnd;    // +0x24
+    RBIt_b043b0 erase(RBIt_b043b0 position);
+    void DoFreeNode(RBNode_b043b0* pNode)
+    {
+        pNode->mValue.~RBValue_b043b0();
+        if (pNode >= mpPoolBegin && pNode < mpPoolEnd) {
+            *(RBNode_b043b0**)pNode = mpFreeList;
+            mpFreeList = pNode;
+        } else
+            RBFree_b043b0(pNode);
     }
-    operator delete[](node);
-    *out = next;
+};
+// @ 0x00b043b0 ?erase@RBTreePool_b043b0@@QAE?AURBIt_b043b0@@U2@@Z
+RBIt_b043b0 RBTreePool_b043b0::erase(RBIt_b043b0 position)
+{
+    const RBIt_b043b0 iErase(position);
+    --mnSize;
+    position.mpNode = FUN_00921580(position.mpNode);
+    FUN_00921880(iErase.mpNode, mAnchor);
+    DoFreeNode((RBNode_b043b0*)iErase.mpNode);
+    return position;
 }
 
 // 0x00b04420: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b04420/s00b04420.cpp
