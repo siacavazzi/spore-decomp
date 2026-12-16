@@ -55,7 +55,50 @@ extern "C" void* FUN_0067ddd0(void);          // SP::EffectsManager
 extern "C" void* FUN_0067dd60(void);
 extern "C" void* FUN_00883860(void);          // EA::Messaging::GetServer
 extern "C" void* FUN_00957510(void);
-extern "C" void __fastcall FUN_007c4730(void* camera, int, float x, float y, float* origin, float* dir);   // GetWorldRayFromScreenCoords
+struct Camera7c {
+    void GetWorldRay(float x, float y, float* origin, float* dir);   // 0x007c4730 GetWorldRayFromScreenCoords
+    float GetFarPlane();                                              // 0x007c3c90
+};
+struct Viewer7c {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18();
+    virtual Camera7c* GetCamera();   // +0x1c
+};
+struct Vec2v {
+    float x, y;
+    Vec2v() {}
+    Vec2v(float a, float b) : x(a), y(b) {}
+    Vec2v(const Vec2v& o) : x(o.x), y(o.y) {}
+};
+struct Rect4f {
+    float l, t, r, b;
+    Rect4f(const float* p) : l(p[0]), t(p[1]), r(p[2]), b(p[3]) {}
+};
+struct Win7c {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34();
+    virtual float* GetArea();   // +0x38
+    virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual struct Vec2v* ToGlobal(struct Vec2v* out, struct Vec2v local);   // +0xc0
+};
+struct App7c {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual Viewer7c* GetViewer();   // +0x50
+};
 extern "C" void  FUN_007c3c90(void);
 extern "C" void  FUN_0089d820(void);          // Typesetter ctor
 extern "C" void  FUN_00898bd0(void);          // LineLayout ctor
@@ -210,16 +253,31 @@ extern const char* g_pszImageTarga;  // 0x01547e04  "image/targa"
 
 inline void* operator new(unsigned int, void* p) { return p; }
 
-struct Mat33 { float m[9]; };
-struct Xform {
-    uint16_t w0, w2;
-    uint32_t f4, f8, fc;
-    float    f10;
-    Mat33    mat;
-    void Init();
+struct Mat33 {
+    float m[9];
+    Mat33() {}
+    Mat33(const Mat33& o);   // 0x0041cb40 (out of line copy ctor)
 };
 extern Mat33 g_m33;      // 0x164efc8
 extern uint32_t g_v3[3]; // 0x164ee48
+union XfWord {
+    uint32_t u;
+    float f;
+    XfWord() {}
+    XfWord(float x) : f(x) {}
+};
+struct Xform {
+    uint16_t w0, w2;
+    XfWord   f4, f8, fc;   // offset: copied as floats by the constructor, as words by Init
+    float    f10;
+    Mat33    mat;
+    // the constructor copies the zero offset as floats and the identity through Mat33's copy ctor
+    Xform() : w0(0), w2(0), f4(((const float*)g_v3)[0]), f8(((const float*)g_v3)[1]), fc(((const float*)g_v3)[2]),
+              f10(1.0f), mat(g_m33)
+    {
+    }
+    void Init();
+};
 
 // generic reference-increment used by UI::Image
 static inline void Image_AddRef(void* p) {
@@ -606,9 +664,9 @@ void Xform::Init()
     float one = 1.0f;
     p->mat = g_m33;
     p->f10 = one;
-    p->f4 = g_v3[0];
-    p->f8 = g_v3[1];
-    p->fc = g_v3[2];
+    p->f4.u = g_v3[0];
+    p->f8.u = g_v3[1];
+    p->fc.u = g_v3[2];
     p->w0 = 0;
     p->w2 = 0;
 }
@@ -619,44 +677,37 @@ uint32_t cSPUISwarmEffect::GetEventMask()
     return ((uint32_t (__thiscall*)(void*))FUN_009634c0)(this) | 0x288;
 }
 
+struct V3s {
+    float x, y, z;
+    V3s() {}
+    V3s(float a, float b, float c) : x(a), y(b), z(c) {}
+    V3s operator*(float s) const { return V3s(x * s, y * s, z * s); }
+    V3s& operator+=(const V3s& o) { x += o.x; y += o.y; z += o.z; return *this; }
+};
+
 // @ 0x00832e70
 void cSPUISwarmEffect::PositionSwarm(void* window)
 {
     if (mpVisualEffect == 0)
         return;
-    float* r = ((float* (__thiscall*)(void*))VT(window)[0x38 / 4])(window);
-    float scratch[2];
-    float* q = ((float* (__thiscall*)(void*, float*, float, float))VT(window)[0xc0 / 4])
-        (window, scratch, (r[2] - r[0]) * 0.5f, (r[3] - r[1]) * 0.5f);
-    float f1 = q[0];
-    float f2 = q[1];
-    void* app = FUN_0067dd10();
-    void* viewer = ((VFi)VT(app)[0x50 / 4])(app);
-    float a[3];
-    float b[3];
-    void* camera = ((VFi)VT(viewer)[0x1c / 4])(viewer);
-    FUN_007c4730(camera, 0, f1, f2, a, b);
-    app = FUN_0067dd10();
-    viewer = ((VFi)VT(app)[0x50 / 4])(app);
-    void* r2 = ((VFi)VT(viewer)[0x1c / 4])(viewer);
-    float d = ((float (__thiscall*)(void*))FUN_007c3c90)(r2) + 10.0f;
-    a[0] = b[0] * d + a[0];
-    a[1] = a[1] + b[1] * d;
-    a[2] = a[2] + b[2] * d;
+    Win7c* w = (Win7c*)window;
+    const Rect4f r(w->GetArea());
+    Vec2v scratch;
+    const Vec2v half((r.r - r.l) * 0.5f, (r.b - r.t) * 0.5f);
+    Vec2v pt(*w->ToGlobal(&scratch, half));
+    float f1 = pt.x;
+    float f2 = pt.y;
+    V3s a;
+    V3s b;
+    ((App7c*)FUN_0067dd10())->GetViewer()->GetCamera()->GetWorldRay(f1, f2, &a.x, &b.x);
+    float d = ((App7c*)FUN_0067dd10())->GetViewer()->GetCamera()->GetFarPlane() + 10.0f;
+    a += b * d;
     Xform xf;
-    xf.w0 = 0;
-    xf.w2 = 0;
-    xf.f4 = g_v3[0];
-    xf.f8 = g_v3[1];
-    xf.fc = g_v3[2];
-    xf.f10 = 1.0f;
-    xf.mat = g_m33;
+    xf.Init();
     ((void (__thiscall*)(void*, Xform*))VT(mpVisualEffect)[0x18 / 4])(mpVisualEffect, &xf);
     xf.w0 |= 4;
     xf.w2 += 1;
-    xf.f4 = a[0];
-    xf.f8 = a[1];
-    xf.fc = a[2];
+    *(V3s*)&xf.f4 = a;
     ((void (__thiscall*)(void*, Xform*))VT(mpVisualEffect)[0x14 / 4])(mpVisualEffect, &xf);
 }
 
