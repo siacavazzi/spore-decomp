@@ -11,7 +11,7 @@ typedef uint8_t hkBool;
 
 #define HK_REAL_MAX 3.40282e+38f     // 0x7f7fffee in this build
 
-class hkVector4 { public: float x, y, z, w; };
+class __declspec(align(16)) hkVector4 { public: float x, y, z, w; };   // align(16): retail frames do and esp,-16 for hkTransform locals
 class hkQuaternion { public:
     hkVector4 m_vec;
     void setMul(const hkQuaternion& a, const hkQuaternion& b);               // this = a * b

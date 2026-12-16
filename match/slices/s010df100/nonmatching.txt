@@ -1,10 +1,10 @@
-010df160 166 havok-equivalent
-010df6b0 164 havok-equivalent
-010df7a0 451 havok-equivalent
-010df9e0 151 havok-equivalent
-010dfae0 169 havok-equivalent
-010dfc00 142 havok-equivalent
-010dfd00 167 havok-equivalent
-010dfe10 140 havok-equivalent
-010dff10 167 havok-equivalent
-010e0020 72 havok-equivalent
+010df160 124 havok-equivalent ; W2c: hkVector4 is now __declspec(align(16)) (retail's aligned frames)
+010df6b0 96 havok-equivalent ; W2c: hkVector4 is now __declspec(align(16)) (retail's aligned frames)
+010df7a0 179 havok-equivalent ; W2c: hkVector4 is now __declspec(align(16)) (retail's aligned frames)
+010df9e0 133 havok-equivalent ; W2c: hkVector4 is now __declspec(align(16)) (retail's aligned frames)
+010dfae0 99 havok-equivalent ; W2c: hkVector4 is now __declspec(align(16)) (retail's aligned frames)
+010dfc00 129 havok-equivalent ; W2c: hkVector4 is now __declspec(align(16)) (retail's aligned frames)
+010dfd00 131 havok-equivalent ; W2c: hkVector4 is now __declspec(align(16)) (retail's aligned frames)
+010dfe10 89 havok-equivalent ; W2c: hkVector4 is now __declspec(align(16)) (retail's aligned frames)
+010dff10 131 havok-equivalent ; W2c: hkVector4 is now __declspec(align(16)) (retail's aligned frames)
+010e0020 14 havok-equivalent ; W2c: hkVector4 align(16) gives the aligned frame (72 -> 14); residue is the scheduling of the hkTransformedChildBody stores against the m_childAgent load (all 24 store orders and a hkCdBody(parent, motion) ctor tried, best 12)
