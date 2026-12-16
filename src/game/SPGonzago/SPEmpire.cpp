@@ -2519,37 +2519,62 @@ extern "C" void __cdecl FUN_00c33820(void* stream, ListAnchor* list) throw(...)
     ((EmpStream_c33820*)stream)->Done();
 }
 
-// @ 0x00c338f0
-void** __cdecl FUN_00c338f0(void** first_, void** last_, void* pivotp, float px, float py, float pz)
-{
-    void** first = first_;
-    void** last = last_;
-    for (;;) {
-        for (;;) {
-            float* a = (float*)((MC_s00c3_2980*)*first)->f_005c65e0();
-            float ax = a[0] - px, ay = a[1] - py, az = a[2] - pz;
-            float* b = (float*)((MC_s00c3_2980*)pivotp)->f_005c65e0();
-            float bx = b[0] - px, by = b[1] - py, bz = b[2] - pz;
-            if (bx * bx + by * by + bz * bz <= ax * ax + ay * ay + az * az) break;
-            ++first;
+void** __cdecl FUN_00c338f0(void** first_, void** last_, void* pivotp, float px, float py, float pz); // 0x00c338f0, the old view for the callers
+struct V3_c338f0 {
+    float x, y, z;
+    V3_c338f0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_c338f0(const V3_c338f0& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_c338f0 operator-(const V3_c338f0& v) const { return V3_c338f0(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_c338f0 {
+    virtual void AddRef();
+    virtual void Release();
+    const V3_c338f0& GetPosition() const;   // 0x005c65e0
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_c338f0 {
+    Obj_c338f0* mpObject;
+    Ref_c338f0(const Ref_c338f0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_c338f0() { if (mpObject) mpObject->Release(); }
+    Ref_c338f0& operator=(const Ref_c338f0& x) { return operator=(x.mpObject); }
+    Ref_c338f0& operator=(Obj_c338f0* pObject) {
+        if (pObject != mpObject) {
+            Obj_c338f0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
         }
-        void* p;
-        do {
-            p = *(last - 1);
-            --last;
-            float* c = (float*)((MC_s00c3_2980*)pivotp)->f_005c65e0();
-            float cx = c[0] - px, cy = c[1] - py, cz = c[2] - pz;
-            float* d = (float*)((MC_s00c3_2980*)p)->f_005c65e0();
-            float dx = d[0] - px, dy = d[1] - py, dz = d[2] - pz;
-            if (!(cx * cx + cy * cy + cz * cz < dx * dx + dy * dy + dz * dz)) break;
-        } while (true);
-        if (last <= first) break;
-        FUN_00b2af00(first, last);
-        ++first;
+        return *this;
     }
-    if (pivotp) RELEASE(pivotp);
-    return first;
+    operator Obj_c338f0*() const { return mpObject; }
+};
+// orders objects by their squared distance from a point
+struct Cmp_c338f0 {
+    V3_c338f0 mP;
+    bool operator()(Obj_c338f0* a, Obj_c338f0* b) const
+    {
+        return (a->GetPosition() - mP).SquaredLength() < (b->GetPosition() - mP).SquaredLength();
+    }
+};
+void FUN_00b2af00(int* a, int* b);   // 0x00b2af00 eastl::iter_swap over intrusive pointers
+// @ 0x00c338f0
+Ref_c338f0* GetPartition_c338f0(Ref_c338f0* first, Ref_c338f0* last, Ref_c338f0 pivotValue, Cmp_c338f0 compare)
+{
+    // eastl::get_partition
+    for (; ; ++first) {
+        while (compare(*first, pivotValue))
+            ++first;
+        --last;
+        while (compare(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
+        FUN_00b2af00((int*)first, (int*)last);
+    }
 }
+
 
 // @ 0x00c33ab0
 void eastl_partial_sort_stars(void** first, void** middle, void** last, DistanceToHome home)
