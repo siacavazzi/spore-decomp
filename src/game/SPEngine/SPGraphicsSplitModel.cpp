@@ -1277,19 +1277,24 @@ int Tc::m_0079ff40(void* src)
     return idx;
 }
 
+// The zeroed value handed to m_0079fa70 (its destructor is 0x7a41a0): retail registers it for unwinding (EH
+// state 0) but runs no destructor code on the normal path, so the destructor here only clears a field through a
+// reference (a dead store cl drops after the EH states are laid out; an empty destructor drops the frame).
+static inline void Clear_7a0010(RefElem*& p) { p = 0; }
+struct Elem14Value {
+    RefElem* mpBegin; RefElem* mpEnd; uint32_t m08, m0c, m10;
+    Elem14Value() : mpBegin(0), mpEnd(0), m08(0) {}
+    ~Elem14Value() { Clear_7a0010(mpBegin); }
+};
+
 // @ 0x007a0010
 void Tc::m_007a0010(int n)
 {
     Elem14Vec* v = (Elem14Vec*)this;
-    Elem14* begin = v->mpBegin;
-    Elem14* end = v->mpEnd;
-    int size = end - begin;
-    if ((uint)size < (uint)n) {
-        Elem14 tmp;
-        tmp.mpBegin = 0; tmp.mpEnd = 0; tmp.m08 = 0;
-        m_0079fa70((int)end, n - size, (int)&tmp);
+    if ((uint)n > (uint)(v->mpEnd - v->mpBegin)) {
+        m_0079fa70((int)v->mpEnd, n - (v->mpEnd - v->mpBegin), (int)&Elem14Value());
     } else {
-        m_0079fa20((int)(begin + n), (int)end);
+        m_0079fa20((int)(v->mpBegin + n), (int)v->mpEnd);
     }
 }
 
