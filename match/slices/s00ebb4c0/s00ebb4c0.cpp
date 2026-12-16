@@ -36,7 +36,7 @@ struct cGameNounManager {
     int GetAvatar();                                // 0xb1fdb0
 };
 struct TerraformMgr {
-    int allowed();                                  // 0xbbc670
+    int allowed(int a);                             // 0xbbc670 (thiscall, 1 arg)
 };
 struct PlanetModel {
     int*  offsetDir(void* out);                     // 0xb81720
@@ -103,7 +103,7 @@ void* FUN_00b5b800();
 void* FUN_01002bd0();
 void* FUN_00b3d300();
 void* FUN_00b3d350();
-void* FUN_00b3d430(int a);
+TerraformMgr* FUN_00b3d430();                   // 0x00b3d430 (no arguments)
 void* FUN_00ffbe50();
 void* FUN_010212a0();
 void* FUN_00921580(void* n);
@@ -428,37 +428,30 @@ void FUN_00ebb720(int* p, int a2)
 bool FUN_00ebb8b0()
 {
     int iVar1 = FUN_00b3d4d0();
-    char* p = *(char**)(iVar1 + 0x2c);
-    if (p == (char*)1 || p == (char*)2)
+    int p = *(int*)(iVar1 + 0x2c);
+    if (p == 1 || p == 2)
         return 0;
-    char* mode = (char*)FUN_00b5b800();
-    if (mode != (char*)0x1654c05) {
-        if (mode == (char*)0x1654c10) {
-            char* q = *(char**)(*(char**)&DAT_016c7aa4 + 0x18);
-            if (q != 0 && q[0x18d] != 0) {
-                int* rec = (int*)FUN_010212a0();
-                if (!(*(float*)((char*)rec + 0xb0) <= DAT_015a95ec &&
-                      DAT_015a95e8 <= *(float*)((char*)rec + 0xb0) &&
-                      *(float*)((char*)rec + 0xb4) <= DAT_015a95ec &&
-                      DAT_015a95e8 <= *(float*)((char*)rec + 0xb4)))
-                    return 1;
+    switch ((int)FUN_00b5b800()) {
+    default:
+        return 0;
+    case 0x1654c10: {
+        char* q = *(char**)(*(char**)&DAT_016c7aa4 + 0x18);
+        if (q == 0 || q[0x18d] == 0)
+            return 0;
+        int* rec = (int*)FUN_010212a0();
+        return *(float*)((char*)rec + 0xb0) > DAT_015a95ec || DAT_015a95e8 > *(float*)((char*)rec + 0xb0) ||
+               *(float*)((char*)rec + 0xb4) > DAT_015a95ec || DAT_015a95e8 > *(float*)((char*)rec + 0xb4);
+    }
+    case 0x1654c05: {
+        int av = ((cGameNounManager*)FUN_01002bd0())->GetAvatar();
+        if (av != 0) {
+            if (((Avatar*)av)->isBusy() != 0 || ((Avatar*)av)->isOther() != 0 ||
+                *(char*)((char*)av + 0x158) != 0)
                 return 0;
-            }
         }
-        return 0;
+        return FUN_00b3d430()->allowed(0) == 0;
     }
-    int av = ((cGameNounManager*)FUN_01002bd0())->GetAvatar();
-    if (av != 0) {
-        if (((Avatar*)av)->isBusy() != 0)
-            return 0;
-        if (((Avatar*)av)->isOther() != 0)
-            return 0;
-        if (*(char*)((char*)av + 0x158) == 0)
-            goto terraform;
-        return 0;
     }
-terraform:
-    return ((TerraformMgr*)FUN_00b3d430(0))->allowed() != 0;
 }
 
 // @ 0x00ebb980
