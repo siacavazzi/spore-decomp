@@ -745,9 +745,9 @@ struct RefVec {
     void DestroyRange(RefElem* first, RefElem* last);       // 0x8dede0
 };
 struct PtrFixedVec64 {
-    void** mpBegin; void** mpEnd; void** mpCap; void** fixed;
+    void** mpBegin; void** mpEnd; void** mpCap; int mAllocName; void** fixed; int mPad;
     void* buf[64];
-    PtrFixedVec64() { mpBegin = buf; mpEnd = buf; mpCap = buf + 64; fixed = buf; }
+    PtrFixedVec64() { fixed = buf; mpBegin = mpEnd = buf; mpCap = mpBegin + 64; }
     ~PtrFixedVec64() {
         if (mpBegin && mpBegin != fixed)
             operator_delete__(mpBegin);
@@ -3691,6 +3691,17 @@ void Slicer::Run(Mesh* mesh, Job_s0079_e950* job, UShortVec_s0079_e950* vecAllOu
     }
 }
 
+static inline RefElem* CopyRange(RefElem* first, RefElem* last, RefElem* result)
+{
+    for (; first != last; ++result, ++first)
+        *result = *first;
+    return result;
+}
+static inline void EraseRange(RefVec* v, RefElem* first, RefElem* last)
+{
+    CopyRange(last, v->mpEnd, first);
+    v->mpEnd -= (last - first);
+}
 // @ 0x0079f7b0
 void ReleaseAndClear(RefVec* v)
 {
@@ -3709,15 +3720,7 @@ void ReleaseAndClear(RefVec* v)
         }
     }
     TeardownLightArrays(held.mpEnd - held.mpBegin, held.mpBegin);
-    // inlined vector::erase(begin(), end()): copy [end, end) down, then end -= count
-    RefElem* first = v->mpBegin;
-    RefElem* last = v->mpEnd;
-    RefElem* d = first;
-    for (RefElem* s = last; s != last; ++s, ++d) {
-        d->p = s->p;
-        d->x = s->x;
-    }
-    v->mpEnd -= (last - first);
+    EraseRange(v, v->mpBegin, v->mpEnd);
 }
 
 // globals this file uses, with the values the game starts with
