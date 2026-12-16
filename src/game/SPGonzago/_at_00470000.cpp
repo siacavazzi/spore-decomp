@@ -623,18 +623,46 @@ void Vec8::push_backA(uint* v)
     }
 }
 
+// eastl vector<8-byte>::reserve helpers, as retail's /Od body inlines them
+namespace vb_4756f0 {
+struct E8 { uint a, b; };
+inline E8* UninitCopyImpl(const E8* first, const E8* last, E8* dest)
+{
+    return (E8*)DoInsertValue(dest, (void*)first, (int)((char*)last - (char*)first)) + (last - first);
+}
+inline E8* UninitCopyTrivial(E8* first, E8* last, E8* dest)
+{
+    E8* pcy;
+    const bool fcp = true;
+    bool yg;
+    pcy = UninitCopyImpl(first, last, dest);
+    yg = true;
+    return pcy;
+}
+inline void FreeBlock(void* p, uint)
+{
+    void* pBlock = p;
+    operator delete[](pBlock); // 0x00f47380
+}
+inline void DoFree(E8* p, uint n)
+{
+    if (p && ((int*)p)[-1])
+        FreeBlock(p, n * sizeof(E8));
+}
+}  // namespace vb_4756f0
 // @ 0x004756f0
 void VecBits::reserve(uint n)
 {
-    if ((uint)((mpCapacity - mpBegin) >> 3) < n) {
-        void* pNew = n ? EASTL_Allocate(mAllocator, n << 3, 8, 0) : 0;
-        DoInsertValue(pNew, mpBegin, (int)(mpEnd - mpBegin));
-        if (mpBegin && *(int*)(mpBegin - 4) != 0)
-            operator delete[](mpBegin); // 0x00f47380
-        char* old = mpBegin;
-        mpBegin = (char*)pNew;
-        mpEnd = (char*)pNew + ((mpEnd - old) >> 3) * 8;
-        mpCapacity = mpBegin + n * 8;
+    using namespace vb_4756f0;
+    if (n > (uint)((E8*)mpCapacity - (E8*)mpBegin)) {
+        uint nPrevSize;
+        E8* const pNewData = n ? (E8*)EASTL_Allocate(mAllocator, n * sizeof(E8), 8, 0) : 0;
+        UninitCopyTrivial((E8*)mpBegin, (E8*)mpEnd, pNewData);
+        DoFree((E8*)mpBegin, (uint)((E8*)mpCapacity - (E8*)mpBegin));
+        nPrevSize = (uint)((E8*)mpEnd - (E8*)mpBegin);
+        mpBegin = (char*)pNewData;
+        mpEnd = (char*)(pNewData + nPrevSize);
+        mpCapacity = (char*)((E8*)mpBegin + n);
     }
 }
 
