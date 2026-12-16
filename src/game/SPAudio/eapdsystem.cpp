@@ -1199,33 +1199,38 @@ NOINLINE TaskList::~TaskList()
     }
 }
 
+struct PoolLink_a67f60 { PoolLink_a67f60* mpNext; };
+struct Pool_a67f60 {
+    PoolLink_a67f60* mpHead;
+    __forceinline void deallocate(void* p)
+    {
+        ((PoolLink_a67f60*)p)->mpNext = mpHead;
+        mpHead = (PoolLink_a67f60*)p;
+    }
+};
 // @ 0x00a67f60
 NOINLINE void SymbolHashtable::RehashTo(uint32_t n)
 {
-    HashNode** nb = AllocateBuckets(n);
+    HashNode** const pNewBucketArray = AllocateBuckets(n);
     for (uint32_t i = 0; i < mnBucketCount; ++i) {
-        HashNode* node = mpBucketArray[i];
-        while (node) {
-            uint32_t idx = node->mKey % n;
-            HashNode* next = node->mpNext;
-            mpBucketArray[i] = next;
-            node->mpNext = nb[idx];
-            nb[idx] = node;
-            node = mpBucketArray[i];
+        HashNode* pNode;
+        while ((pNode = mpBucketArray[i]) != 0) {
+            const uint32_t nNewBucketIndex = pNode->mKey % n;
+            mpBucketArray[i] = pNode->mpNext;
+            pNode->mpNext = pNewBucketArray[nNewBucketIndex];
+            pNewBucketArray[nNewBucketIndex] = pNode;
         }
     }
-    HashNode** old = mpBucketArray;
-    if (mnBucketCount > 1 && old != mAlloc.mpBucketBuffer) {
+    HashNode** const pOld = mpBucketArray;
+    if (mnBucketCount > 1 && pOld != mAlloc.mpBucketBuffer) {
         --mAlloc.mnCurrentSize;
-        if (old < mAlloc.mpPoolBegin || old >= mAlloc.mpPoolEnd) {
-            mAlloc.mOverflowAllocator.Free(old);
-        } else {
-            *(void**)old = mAlloc.mpHead;
-            mAlloc.mpHead = old;
-        }
+        if ((void*)pOld >= mAlloc.mpPoolBegin && (void*)pOld < mAlloc.mpPoolEnd)
+            reinterpret_cast<Pool_a67f60*>(&mAlloc.mpHead)->deallocate(pOld);
+        else
+            mAlloc.mOverflowAllocator.Free(pOld);
     }
-    mpBucketArray = nb;
     mnBucketCount = n;
+    mpBucketArray = pNewBucketArray;
 }
 
 // @ 0x00a68010
