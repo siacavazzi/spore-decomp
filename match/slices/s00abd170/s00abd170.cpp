@@ -290,13 +290,13 @@ void Eff::FUN_00abd590(void* p) {
         }
     }
     if (p != 0) {
-        Vector* v = (Vector*)((char*)this + 0xac);
-        if (v->mpBegin != v->mpEnd) {
-            for (unsigned i = 0; i < (unsigned)(v->mpEnd - v->mpBegin); ++i) {
-                if (VCB0((void*)v->mpBegin[i], 0x10))
-                    VCV((void*)v->mpBegin[i], 0xc, p);
+        if (((Vector*)((char*)this + 0xac))->mpBegin != ((Vector*)((char*)this + 0xac))->mpEnd) {
+            Vector& v = *(Vector*)((char*)this + 0xac);
+            for (unsigned i = 0; i < (unsigned)(v.mpEnd - v.mpBegin); ++i) {
+                if (VCB0((void*)v.mpBegin[i], 0x10))
+                    VCV((void*)v.mpBegin[i], 0xc, p);
             }
-            v->Erase((void*)v->mpBegin, (void*)v->mpEnd);
+            v.Erase((void*)v.mpBegin, (void*)v.mpEnd);
         }
     }
     B(this, 0x1c) = 0;
