@@ -4,4 +4,3 @@
 006de710 226  image best-fit packer variant (thiscall); control flow + register allocation differ; equiv PASS
 006deb70 217  make-heap push for 0x34-byte element; saves the old element into a 0x34-byte record before copying the new element; equiv: PASS 537/600 valid, 100% cov
 006dec60 420  mesh position/uv scale by sqrt; thiscall (ECX=mesh, two stack args) with a named mVertexBase field, BakeSqrtSS root and float stores; equiv: WEAK 523 valid, 46.9% cov
-006dede0 280  insertion sort of 0x34-byte records; block copy schedule differs; equiv WEAK (20.9% cov)
