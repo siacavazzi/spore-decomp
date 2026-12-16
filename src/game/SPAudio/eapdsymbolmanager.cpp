@@ -1542,9 +1542,10 @@ HashIter* Hashtable::DoInsertValue(HashIter* sret, const KeyValue* value, const 
 // @ 0x00a67440
 bool Hashtable::Init(uint32_t a, uint32_t b, uint32_t c)
 {
-    bool r = mAlloc.InitTables(a, b, c);
+    FixedHashtableAllocator* const pAlloc = &mAlloc;
+    bool r = pAlloc->InitTables(a, b, c);
     if (r) {
-        Rehash(mAlloc.mnBucketCount - 1);
+        Rehash(pAlloc->mnBucketCount - 1);
         RehashPolicy policy;
         policy.mfMaxLoadFactor = 10000.0f;
         policy.mfGrowthFactor = 2.0f;
