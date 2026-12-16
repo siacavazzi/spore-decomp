@@ -221,7 +221,7 @@ void CSSParser::ParsePadding(PropertyList* pList) {
         SkipWhitespace();
         ++n;
     } while (n < 4);
-    SetEdgePropertiesLength(pList, values, n, &StyleState::SetBorderWidth);
+    SetEdgePropertiesLength(pList, values, n, &StyleState::SetPadding);
 }
 
 // ===========================================================================
@@ -256,23 +256,18 @@ void CSSParser::ParseBorderWidth(PropertyList* pList) {
     int n = 0;
     Length* p = values;
     do {
-        if (mToken == TokenIdent) {
-            const wchar_t* pText = mMatchText.mpBegin;
-            if (wcscmp(L"thin", pText) == 0) {
-                Advance();
-                p->mValue = 1.0f;
-                p->mUnits = Unit_BorderSize;
-            } else if (wcscmp(L"medium", pText) == 0) {
-                Advance();
-                p->mValue = 2.0f;
-                p->mUnits = Unit_BorderSize;
-            } else if (wcscmp(L"thick", pText) == 0) {
-                Advance();
-                p->mValue = 3.0f;
-                p->mUnits = Unit_BorderSize;
-            } else if (!MatchLength(p)) {
-                break;
-            }
+        if (mToken == TokenIdent && wcscmp(L"thin", mMatchText.mpBegin) == 0) {
+            Advance();
+            p->mValue = 1.0f;
+            p->mUnits = Unit_BorderSize;
+        } else if (mToken == TokenIdent && wcscmp(L"medium", mMatchText.mpBegin) == 0) {
+            Advance();
+            p->mValue = 2.0f;
+            p->mUnits = Unit_BorderSize;
+        } else if (mToken == TokenIdent && wcscmp(L"thick", mMatchText.mpBegin) == 0) {
+            Advance();
+            p->mValue = 3.0f;
+            p->mUnits = Unit_BorderSize;
         } else if (!MatchLength(p)) {
             break;
         }
