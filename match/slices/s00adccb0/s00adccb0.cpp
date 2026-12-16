@@ -341,7 +341,10 @@ void SimCommand::ExecAttached(EA::ArgScript::cArguments* args)
     msg->m_flags |= 4;
 
     opt = args->OptionArguments("target", 1);
-    SetMessageString8(msg, 3, opt ? opt[0] : g_13ec47c);
+    if (opt)
+        SetMessageString8(msg, 3, opt[0]);
+    else
+        SetMessageString8(msg, 3, g_13ec47c);
 
     m_appState->AddMessage(args, msg, 0);
     attachment->Release();
