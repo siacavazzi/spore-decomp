@@ -17878,18 +17878,18 @@ TypeB* TypeB::CopyCtorA(const TypeB* o)
 }
 
 // @ 0x00dfb8e0
-void* UninitCopyD_5(void* outP, const void* firstP, const void* lastP, void* dest, int n)
+// first/last are by-value iterator structs (they stay in their stack homes, as in retail)
+struct ItD { const TypeD* p; };
+void* UninitCopyD_5(void* outP, ItD first, ItD last, void* dest, int n)
 {
   (void)n;  // the element count is passed but never read by the original
   TypeD** out = (TypeD**)outP;
-  const TypeD* first = (const TypeD*)firstP;
-  const TypeD* last = (const TypeD*)lastP;
   *out = (TypeD*)dest;
-  while (first != last) {
+  while (first.p != last.p) {
     TypeD* d = *out;
-    if (d) { d->f0 = first->f0; d->c.CopyCtor(&first->c); d->f40 = first->f40; }
+    if (d) { const TypeD* f = first.p; d->f0 = f->f0; d->c.CopyCtor(&f->c); d->f40 = f->f40; }
     *out = (TypeD*)((char*)*out + 0x44);
-    first = (const TypeD*)((const char*)first + 0x44);
+    first.p = (const TypeD*)((const char*)first.p + 0x44);
   }
   return outP;
 }
@@ -18171,7 +18171,8 @@ void* __stdcall AllocCopyD(int n, void* first, void* last)
   // the pool request keeps the element count in eax and derives the byte size from it
   void* buf = n ? AllocSizeD((uint32_t)n) : 0;
   // retail pushes the element count as a fourth (never read) argument slot
-  UninitCopyD_5((void**)&n, first, last, buf, n);
+  ItD f = { (const TypeD*)first }, l = { (const TypeD*)last };
+  UninitCopyD_5((void**)&n, f, l, buf, n);
   return buf;
 }
 
