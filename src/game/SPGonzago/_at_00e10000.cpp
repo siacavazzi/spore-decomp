@@ -1959,24 +1959,41 @@ void __cdecl pairSiftDown(Pair* base, int, int len, int hole, uint32_t key, uint
     pairSiftUp(base, 0, hole, key, flag, obj);
 }
 
+void __cdecl pairPopHeap(Pair* first, Pair* last, int); // 0x00e1e9e0, the old view for the callers
+// heap element: a 32-bit key, a flag byte and an intrusive pointer; ordered by key through a stateless functor
+struct ObjRef_e1e9e0 {
+    RefObj* mpObject;
+    ObjRef_e1e9e0(const ObjRef_e1e9e0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjRef_e1e9e0() { if (mpObject) mpObject->Release(); }
+    ObjRef_e1e9e0& operator=(const ObjRef_e1e9e0& x) { return operator=(x.mpObject); }
+    ObjRef_e1e9e0& operator=(RefObj* pObject) {
+        if (pObject != mpObject) {
+            RefObj* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+};
+struct Elem_e1e9e0 {
+    uint32_t mKey;
+    bool mFlag;
+    ObjRef_e1e9e0 mpObj;
+};
+struct KeyLess_e1e9e0 {
+    bool operator()(const Elem_e1e9e0& a, const Elem_e1e9e0& b) const { return a.mKey < b.mKey; }
+};
+void __cdecl FUN_00e1e8c0(Elem_e1e9e0* first, int topPosition, int heapSize, int position, Elem_e1e9e0 value, KeyLess_e1e9e0 compare); // 0x00e1e8c0 eastl::adjust_heap
 // @ 0x00e1e9e0
-void __cdecl pairPopHeap(Pair* first, Pair* last, int) // 0x00e1e9e0
+void __cdecl FUN_00e1e9e0(Elem_e1e9e0* first, Elem_e1e9e0* last, KeyLess_e1e9e0 compare)
 {
-    uint32_t key = last[-1].mKey;
-    uint8_t flag = last[-1].mFlag;
-    RefObj* obj = last[-1].mpObj;
-    if (obj)
-        obj->AddRef();
-
-    last[-1].mKey = first->mKey;
-    last[-1].mFlag = first->mFlag;
-    assignObj(last[-1].mpObj, first->mpObj);
-
-    int hole = (int)(last - first) - 1;
-    pairSiftUp(first, 0, hole, key, flag, obj);
-    if (obj)
-        obj->Release();
+    // eastl::pop_heap
+    const Elem_e1e9e0 tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    FUN_00e1e8c0(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
 }
+
 
 // @ 0x00e1eab0
 void __fastcall FUN_00e1eab0(PanelBase* self, int, int notifyId, int arg2, int arg3, int arg4)
