@@ -94,6 +94,27 @@ struct Rec84 {                         // 0x84 record stored inside the effect r
     char mData[0x84];
 };
 
+// 0x00a6afa0 (copy) and 0x00a6a9c0 (uninitialized_copy, returning the iterator through a hidden slot and taking
+// an empty tag struct by value) as 0x00a6b9a0 calls them.
+struct Rec84;
+struct Rec84Tag_a6b9a0 {};
+// eastl::generic_iterator: user constructors (so it is returned through a hidden slot) but the implicit copy ctor.
+template <typename It> struct Rec84GenIter_a6b9a0 {
+    It mIterator;
+    Rec84GenIter_a6b9a0() : mIterator(It()) {}
+    explicit Rec84GenIter_a6b9a0(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+Rec84* __cdecl Rec84Copy_a6b9a0(const Rec84* first, const Rec84* last, Rec84* dest);
+Rec84GenIter_a6b9a0<Rec84*> __cdecl Rec84UninitCopy_a6b9a0(Rec84GenIter_a6b9a0<const Rec84*> first, Rec84GenIter_a6b9a0<const Rec84*> last,
+                                                          Rec84GenIter_a6b9a0<Rec84*> dest, Rec84Tag_a6b9a0 tag);
+__forceinline Rec84* Rec84UninitCopyNoTag_a6b9a0(const Rec84* first, const Rec84* last, Rec84* result)
+{
+    Rec84Tag_a6b9a0 tag;
+    const Rec84GenIter_a6b9a0<Rec84*> i(Rec84UninitCopy_a6b9a0(Rec84GenIter_a6b9a0<const Rec84*>(first), Rec84GenIter_a6b9a0<const Rec84*>(last),
+                                                               Rec84GenIter_a6b9a0<Rec84*>(result), tag));
+    return i.base();
+}
 struct Rec84Vec {                      // 0x14 -- the effect record's +0x44 vector
     Rec84* mpBegin; Rec84* mpEnd; Rec84* mpCap; void* mAlloc[2];
     Rec84Vec() : mpBegin(0), mpEnd(0), mpCap(0) {}
@@ -301,31 +322,25 @@ EffectDb::EffectDb()
 }
 
 // @ 0x00a6b9a0
-Rec84Vec& Rec84Vec::operator=(const Rec84Vec& o)
+Rec84Vec& Rec84Vec::operator=(const Rec84Vec& x)
 {
-    if (this != &o) {
-        unsigned n = (unsigned)(o.mpEnd - o.mpBegin);
+    if (&x != this) {
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
         if (n > (unsigned)(mpCap - mpBegin)) {
-            Rec84* buf = AllocCopy84(n, o.mpBegin, o.mpEnd);
+            Rec84* const pNewData = AllocCopy84(n, x.mpBegin, x.mpEnd);
             DestroyRange(mpBegin, mpEnd);
             if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
                 operator_delete__(mpBegin);
-            mpEnd   = buf + n;
-            mpBegin = buf;
-            mpCap   = buf + n;
+            mpBegin = pNewData;
+            mpCap = mpBegin + n;
+        } else if (n > (unsigned)(mpEnd - mpBegin)) {
+            Rec84Copy_a6b9a0(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            Rec84UninitCopyNoTag_a6b9a0(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
         } else {
-            unsigned have = (unsigned)(mpEnd - mpBegin);
-            if (have < n) {
-                void* tmp;
-                Copy84(o.mpBegin, o.mpBegin + have, mpBegin);
-                UninitCopy84(&tmp, o.mpBegin + have, o.mpEnd, mpEnd, o.mpEnd);
-                mpEnd = mpBegin + n;
-            } else {
-                Copy84(o.mpBegin, o.mpEnd, mpBegin);
-                DestroyRange(mpBegin + n, mpEnd);
-                mpEnd = mpBegin + n;
-            }
+            Rec84* const position = Rec84Copy_a6b9a0(x.mpBegin, x.mpEnd, mpBegin);
+            DestroyRange(position, mpEnd);
         }
+        mpEnd = mpBegin + n;
     }
     return *this;
 }
