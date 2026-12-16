@@ -339,7 +339,7 @@ static __declspec(noinline) void scalePoints(const short* src, int* dst, const T
 }
 
 // @ 0x008bf2b0  (register args: eax = glyph count, edi = memory context)
-static DropoutAdaptation* New_dropoutAdaptationClass(int n, tsiMemObject* mem)
+static __declspec(noinline) DropoutAdaptation* New_dropoutAdaptationClass(int n, tsiMemObject* mem)
 {
     DropoutAdaptation* da = static_cast<DropoutAdaptation*>(tsi_AllocMem(mem, sizeof(DropoutAdaptation)));
     unsigned char* buf;
