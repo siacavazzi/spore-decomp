@@ -2349,6 +2349,53 @@ struct RetPtr_aca970 {
 };
 RetPtr_aca970 __cdecl FUN_00829110(void* first, void* last, void* dest, int tag);
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_aca900Body {
+    virtual void AddRef();
+    virtual void Release();
+    char mBody[0x11c];
+};
+// the positioned interface the comparator reads, at +0x120
+struct Base_aca900 {
+    virtual void b00();
+};
+struct Obj_aca900 : Obj_aca900Body, Base_aca900 {
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_aca900 {
+    Obj_aca900* mpObject;
+    Ref_aca900(const Ref_aca900& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_aca900() { if (mpObject) mpObject->Release(); }
+    Ref_aca900& operator=(const Ref_aca900& x) { return operator=(x.mpObject); }
+    Ref_aca900& operator=(Obj_aca900* pObject) {
+        if (pObject != mpObject) {
+            Obj_aca900* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_aca900*() const { return mpObject; }
+};
+struct V3_aca900 {
+    float x, y, z;
+    V3_aca900(const V3_aca900& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_aca900 {
+    V3_aca900 mP;
+    bool operator()(Base_aca900* a, Base_aca900* b) const;   // 0x00000000
+};
+void PopHeap_aca900(Ref_aca900* first, Ref_aca900* last, Cmp_aca900 compare);    // 0x00aca240 eastl::pop_heap
+// @ 0x00aca900
+void SortHeap_aca900(Ref_aca900* first, Ref_aca900* last, Cmp_aca900 compare)
+{
+    // eastl::sort_heap
+    for (; (last - first) > 1; --last)
+        PopHeap_aca900(first, last, compare);
+}
+
 // @ 0x00aca970
 int* VecCopyStub::FUN_00aca970(int* src)
 {
