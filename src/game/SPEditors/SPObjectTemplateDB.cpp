@@ -6119,35 +6119,49 @@ void EcxStub70::FUN_0055f9e0()
 }
 }  // namespace SP
 
-// @ 0x0055fa20
 namespace SP {
+namespace otdb_55fa20 {
+struct InsertResult {
+    void* it;
+    bool second;
+    InsertResult() {}
+};
+struct IndexSet {
+    InsertResult insert(const int& key);            // 0x00554020
+};
+struct Pad24 { uint32_t a[6]; Pad24() {} };
+struct Asset50 { char pad[0x48]; DateVal70 date; };
+struct AssetVec50 {
+    Asset50* mpBegin;
+};
+}  // namespace otdb_55fa20
+// @ 0x0055fa20
 bool EcxStub70::FUN_0055fa20(void* key, char flag)
 {
-    void* this_ = this;
-    int index = ((LookupDB70*)this_)->FindAssetIndex(key);
-    if (index == -1)
-        return 0;
-    if (flag != 0) {
-        char tmp[8];
-        void* p = ((VecSet70*)((char*)this_ + 0x64))->Insert(tmp, &index);
-        if (*(char*)((char*)p + 4) != 0) {
-            ((LookupDB70*)this_)->DecreasePopulation(index);
-            *(unsigned char*)((char*)this_ + 0x1d0) = 1;
+    using namespace otdb_55fa20;
+    int index = ((LookupDB70*)this)->FindAssetIndex(key);
+    if (index != -1) {
+        if ((unsigned char)flag != 0) {
+            bool fresh = ((IndexSet*)((char*)this + 0x64))->insert(index).second;
+            Pad24();
+            if (fresh) {
+                ((LookupDB70*)this)->DecreasePopulation(index);
+                *(unsigned char*)((char*)this + 0x1d0) = 1;
+            }
+            DateVal70 now;
+            now.Set(1);
+            ((AssetVec50*)((char*)this + 0x14))->mpBegin[index].date = DateVal70(now);
+        } else {
+            void* it = ((VecSet70*)((char*)this + 0x64))->Find(&index);
+            if (it != ((VecSet70*)((char*)this + 0x64))->End()) {
+                ((VecSet70*)((char*)this + 0x64))->EraseOne(it);
+                ((LookupDB70*)this)->UpdateGroupMembership(index);
+            }
+            ScratchSlots<3>();
         }
-        DateVal70 now;
-        now.Set(1);
-        char* asset = (char*)(index * 0x50 + *(int*)((char*)this_ + 0x14));
-        *(DateVal70*)(asset + 0x48) = now;
-    } else {
-        void* itpair[2];
-        ((VecSet70*)((char*)this_ + 0x64))->EqualRange(itpair, &index);
-        void* it = (itpair[0] != itpair[1]) ? itpair[0] : *(void**)((char*)this_ + 0x68);
-        if (it != *(void**)((char*)this_ + 0x68)) {
-            ((VecSet70*)((char*)this_ + 0x64))->EraseOne(it);
-            ((LookupDB70*)this_)->UpdateGroupMembership(index);
-        }
+        return 1;
     }
-    return 1;
+    return 0;
 }
 }  // namespace SP
 

@@ -67,3 +67,4 @@
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?HandleMessage@cSPObjectTemplateDB_s0055_beb0@SP@@UAE_NIPAX@Z  0055c3c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?AddRef@cSPObjectTemplateDB@SP@@UAEHXZ  00559500  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_0055d9e0@cSPObjectTemplateDB_s0055_ce80@SP@@QAEDPAXH0D@Z  0055d9e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_0055fa20@EcxStub70@SP@@QAE_NPAXD@Z  0055fa20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
