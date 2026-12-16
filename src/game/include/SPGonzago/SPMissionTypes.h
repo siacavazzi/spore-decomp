@@ -1965,8 +1965,8 @@ void  __cdecl IntVectorResize(void* v, u32 n);           // 0x007eb820
 void* __cdecl GetMissionManager();                       // 0x00feb9f0 (no push: arg in ecx)
 void* __stdcall GetMissionManager(u32 a);                // 0x00feb9f0 (arg on stack)
 struct cMissionManager {
-    void  RemoveMission();                               // 0x00febe00
-    void  Event();                                       // 0x00fecbb0
+    void  RemoveMission(void* mission);                  // 0x00febe00 (ret 4)
+    void  Event(u32 id);                                 // 0x00fecbb0 (ret 4)
     void* GetOtherVec();                                 // 0x00897670
     void* GetVec();                                      // 0x00febaa0
 };
