@@ -3651,19 +3651,16 @@ void FUN_00ba7720(Ref_ba7720* first, Ref_ba7720* last)
 // @ 0x00ba77e0
 void InsertionSortC(ElemC* first, ElemC* last, bool (*compare)(const ElemC*, const ElemC*))
 {
-    if (first == last)
-        return;
-    for (ElemC* iNext = first + 1; iNext != last; ++iNext) {
-        ElemC temp = *iNext;
-        ElemC* p = iNext;
-        while (p != first) {
-            ElemC* prev = p - 1;
-            if (!compare(&temp, prev))
-                break;
-            *p = *prev;
-            p = prev;
+    // eastl::insertion_sort
+    if (first != last) {
+        ElemC *iCurrent, *iNext, *iSorted = first;
+        for (++iSorted; iSorted != last; ++iSorted) {
+            const ElemC temp(*iSorted);
+            iNext = iCurrent = iSorted;
+            for (--iCurrent; (iNext != first) && compare(&temp, iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+            *iNext = temp;
         }
-        *p = temp;
     }
 }
 
