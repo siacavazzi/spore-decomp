@@ -1,2 +1,2 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast)
-007df230  16  SP::cSmoothCameraController::SetPitchAngles; complete, only the mpEnd-before-value load order in the push_back loop differs; difftest WEAK (54% coverage, no mismatch)
+007df230  16  SP::cSmoothCameraController::SetPitchAngles; complete, only the mpEnd-before-value load order in the push_back loop differs; difftest WEAK (54% coverage, no mismatch) | W5 2026-12-15 near-miss pass: schedule: in each push_back retail loads mpEnd before the source float; ours loads the float first. Tried a by-value push_back(float), an end local with mpEnd = e+1 before the store, __restrict on the slot pointer, kDegToRad on the left, and named value locals.

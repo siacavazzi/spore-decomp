@@ -1,5 +1,5 @@
 # va  diff-bytes  reason
-005e5e80 24 SetLayoutID: original loads the id through esi (push/pop esi), mine uses eax; 2 bytes shorter so the rest shifts
+005e5e80 24 SetLayoutID: original loads the id through esi (push/pop esi), mine uses eax; 2 bytes shorter so the rest shifts | W5 2026-12-15 near-miss pass: regalloc: prove.py REFUTED, but only on the returned eax: retail's kill set is empty (it leaves eax alone and moves the id through esi), while ours writes eax. So callers rely on eax surviving: an LTCG/custom kill set, or a hidden return of the caller's eax. Tried: a 3-arg Key temp assigned whole, a Key local copied field by field or assigned whole, a struct box, and __restrict on the key pointer; all use eax. Next idea: an ltcg/005e5e80.cpp build.
 005e6400 48 LayoutTray: icon-slot address recomputed in original; xmm0/xmm1 swapped for left/top in the per-icon loop
 005e8130  -  complete draft carried over from s005e7830 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 804, retail 819
 005e7030 - other: complete; same shape; level to int uses cvttss2si in all three branches (retail uses x87 fistp in the two cString branches)
