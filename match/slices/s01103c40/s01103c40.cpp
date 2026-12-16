@@ -516,10 +516,10 @@ extern "C" void __cdecl hkAgent1nMachine_DestroyWalker(
 
         case 1:
             deallocateSector(sector);
-            if (track->m_sectorsCapacityAndFlags >= 0) {
+            if ((track->m_sectorsCapacityAndFlags & 0x80000000) == 0) {
                 hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
                 mem->deallocateChunk(track->m_sectorsData,
-                                     (track->m_sectorsCapacityAndFlags & 0x3fffffff) << 2, 0x14);
+                                     (track->m_sectorsCapacityAndFlags & 0x3fffffff) * (int)sizeof(void*), 0x14);
             }
             track->m_sectorsData = 0;
             track->m_sectorsSize = 0;
