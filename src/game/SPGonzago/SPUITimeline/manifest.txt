@@ -44,3 +44,4 @@
 ../match/slices/s00f2b3d0/s00f2b3d0.cpp  ??0Container188@@QAE@XZ  00f2bd10  /O2 /MD /Gy /TP
 ../src/game/SPGonzago/SPUITimeline.cpp  ?OnChange@cBigEditorObject@@QAEXIPAUChangeMessage@@@Z  00e3a270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e37d70@cSPUITimeline@SP@@QAENM@Z  00e37d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?DoInsertValueImpl@TrackPointTree_e3b700@@QAE?AUiterator@1@PAUTrackPointNode_e3b700@@ABUTrackPointValue_e3b700@@_N@Z  00e3b700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
