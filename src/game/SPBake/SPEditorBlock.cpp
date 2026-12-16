@@ -116,6 +116,14 @@ struct EntityVec {
 namespace SP {
 struct BitSet60 {
     uint32_t data[2];
+    // eastl::bitset<60>::test
+    bool test(unsigned int i) {
+        if (i < 60) {
+            uint32_t w = data[i >> 5];
+            return (w & (1u << (i % 32))) != 0;
+        }
+        return false;
+    }
     bool Get(int i) {
         if (i < 60) return (data[i >> 5] & (1u << (i % 32))) != 0;
         return false;
@@ -4933,25 +4941,35 @@ bool cContentValidationSummarizer::HasZeroKey(int type)
 }
 }  // namespace SP
 
+namespace SP {
+// link3e0 is an AutoRefCount<cContentValidationSummarizer>
+struct LinkRef_438700 {
+    cContentValidationSummarizer* mpObject;
+    cContentValidationSummarizer* operator->() const { return mpObject; }
+    operator cContentValidationSummarizer*() const { return mpObject; }
+};
+}
+#define LINK(p) (*(LinkRef_438700*)&(p)->link3e0)
 // @ 0x00438700
 namespace SP {
 void cContentValidationSummarizer::RefreshLinks(cContentValidationSummarizer* e)
 {
     Attach(e);
-    if (node != 0 && node->Check() && !e->bits.Get(7)) {
-        if (link3e0 == 0) {
-            if (e->link3e0 != 0 && Sub_4A7E60(this)) {
-                if (!bits.Get(11)) {
-                    Attach(e->link3e0);
-                } else if (GetCount() == 0) {
-                    Attach(e->link3e0);
-                }
+    if (node != 0 && node->Check() && !e->bits.test(7)) {
+        if (LINK(this)) {
+            if (LINK(e))
+                LINK(this)->Attach(LINK(e));
+        } else if (LINK(e) && Sub_4A7E60(this)) {
+            if (bits.test(11)) {
+                if (GetCount() == 0.0)
+                    Attach(LINK(e));
+            } else {
+                Attach(LINK(e));
             }
-        } else if (e->link3e0 != 0) {
-            link3e0->Attach(e->link3e0);
         }
     }
 }
+#undef LINK
 }  // namespace SP
 
 // @ 0x004388b0
