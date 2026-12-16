@@ -7903,6 +7903,34 @@ void __stdcall FUN_00fa2620(DecalArrayElem* first, DecalArrayElem* last)
     }
 }
 
+struct Elem_fa2660 { char mData[16]; };
+struct Cmp_fa2660 { unsigned int mPad; };
+void FUN_00fa1a30(Elem_fa2660* first, Elem_fa2660* last, int kRecursionCount, Cmp_fa2660 compare); // 0x00fa1a30 eastl::quick_sort_impl
+void FUN_00f96d80(Elem_fa2660* first, Elem_fa2660* last, Cmp_fa2660 compare);   // 0x00f96d80 eastl::insertion_sort
+void FUN_00f96df0(Elem_fa2660* first, Elem_fa2660* last, Cmp_fa2660 compare);   // 0x00f96df0 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_fa2660(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x00fa2660
+void Sort_fa2660(Elem_fa2660* first, Elem_fa2660* last, Cmp_fa2660 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_00fa1a30(first, last, 2 * Log2_fa2660(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_00f96d80(first, first + 28, compare);
+            FUN_00f96df0(first + 28, last, compare);
+        }
+        else
+            FUN_00f96d80(first, last, compare);
+    }
+}
+
 // @ 0x00fa26e0
 void Rec20Vector_s00fa_1bc0::assign(const Rec20_s00fa_1bc0* first, const Rec20_s00fa_1bc0* last, const Rec20_s00fa_1bc0& value)
 {
