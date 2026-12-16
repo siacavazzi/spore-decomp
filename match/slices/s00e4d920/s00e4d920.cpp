@@ -340,6 +340,7 @@ void __cdecl FUN_00e4e170(float param_1, int param_2, int param_3, int* param_4,
 
 // ---------------------------------------------------------------- 0x00e4e230
 // PARTIAL: neighbour enumeration over the 20x15 cell grid.
+// @ 0x00e4e230
 int __fastcall SP_sCellIndexGetNeighbors(int cell, int* out)
 {
     (void)cell;

@@ -21,6 +21,7 @@ struct ConeClip {
 };
 
 // ConeClip::Clip @ 0x010180e0
+// @ 0x010180e0
 void ConeClip::Clip(float *out, float px, float py, float pz, float dx, float dy, float dz, float unused)
 {
     float r = mRatio;

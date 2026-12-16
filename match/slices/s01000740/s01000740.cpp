@@ -383,6 +383,7 @@ void FUN_01000dc0(void)
 // ===========================================================================
 // ctor @ 0x01000740
 // ===========================================================================
+// @ 0x01000740
 cSPSimulatorPlayerUFO::cSPSimulatorPlayerUFO()
 {
     ((void(__thiscall*)(void*))0xb5b6c0)(this);        // cGonzagoSimulator::cGonzagoSimulator
@@ -596,6 +597,7 @@ cSPSimulatorPlayerUFO::~cSPSimulatorPlayerUFO()
 // ===========================================================================
 // Shutdown @ 0x01001110
 // ===========================================================================
+// @ 0x01001110
 void cSPSimulatorPlayerUFO::Shutdown()
 {
     if (mAutoHandler_2C) {
@@ -640,6 +642,7 @@ void cSPSimulatorPlayerUFO::Shutdown()
 // ===========================================================================
 // UpdateUFO @ 0x01000eb0
 // ===========================================================================
+// @ 0x01000eb0
 void cSPSimulatorPlayerUFO::UpdateUFO()
 {
     cGameDataUFO* noun = (cGameDataUFO*)g_016dba14->mpPlayerUFO;

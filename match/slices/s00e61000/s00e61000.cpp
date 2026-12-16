@@ -663,6 +663,7 @@ void FUN_00e61b90(int obj, int p2, int flag, int facing)
 }
 
 // ================================================================ 0x00e61d90
+// @ 0x00e61d90
 void FUN_00e61d90(int self, char* arg1, int idx)
 {
     char h1[4], h2[4];

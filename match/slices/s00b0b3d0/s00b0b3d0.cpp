@@ -193,6 +193,7 @@ struct Mgr {
 };
 
 // Mgr::Update @ 0x00b0b3d0  (thiscall, ret 8; the first argument is unused)
+// @ 0x00b0b3d0
 void Mgr::Update(uint32_t a, uint32_t b)
 {
     MgrBase* base = (MgrBase*)((char*)this - 4);

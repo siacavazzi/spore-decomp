@@ -417,6 +417,7 @@ struct cMorphTarget {
 // @ 0x00716110
 cBuilderSection* cBuilderSection::CopyConstruct(const cBuilderSection& x) { return new (this) cBuilderSection(x); }
 // 0x007162b0 cMorphTarget::cMorphTarget
+// @ 0x007162b0
 __declspec(noinline) void* ForceCopyMorph(void* p, const cMorphTarget& x)
 {
     return new (p) cMorphTarget(x);

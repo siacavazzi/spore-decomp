@@ -473,6 +473,7 @@ cNoun*      __cdecl UnwrapNoun(cWrapper* pWrapper);                   // 0x00f20
 // the avatar (0x00f19270) and, on success, hands them back through ppA/ppB.  `*pFlag` reports
 // whether the caller should register the result as a new entry; types 10 and 11 are not commands
 // and report "nothing happened" straight away.
+// @ 0x00f19270
 bool PB::FireType3(PBEl* e, bool* pFlag, void** ppA, void** ppB)
 {
     *pFlag = true;

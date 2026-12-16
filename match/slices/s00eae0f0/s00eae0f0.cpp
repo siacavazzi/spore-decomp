@@ -393,6 +393,7 @@ void cPlayerCityMusic::DeselectAmbience(float value, unsigned* idx, float* out)
 }
 
 // 0x00eae610  SP::Audio::cPlayerCityMusic::RemoveNote
+// @ 0x00eae610
 void cPlayerCityMusic::RemoveNote(unsigned idx)
 {
     this->mDownbeat -= this->mVec1e0B[idx];

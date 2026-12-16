@@ -140,6 +140,7 @@ struct ItemManager
     void Update(uint32_t dt);
 };
 
+// @ 0x00b08670
 void ItemManager::Update(uint32_t dt)   // @ 0x00B08670
 {
     ItemVector sorted;

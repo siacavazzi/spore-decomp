@@ -290,6 +290,7 @@ struct VisMgr {
 };
 
 // VisMgr::UpdateVisible @ 0x00b3c1a0
+// @ 0x00b3c1a0
 void VisMgr::UpdateVisible()
 {
     int n = entries.mpEnd - entries.mpBegin;

@@ -313,6 +313,7 @@ struct BeamMgr2 {
 
 // BeamMgr2::UpdateBeams @ 0x00b0a6f0
 // BeamMgr2::UpdateBeams @ 0x00b0a6f0
+// @ 0x00b0a6f0
 void BeamMgr2::UpdateBeams()
 {
     Viewer* viewer = App()->GetHolder()->GetViewer();

@@ -150,6 +150,7 @@ struct AbductionBeamLoco {
 };
 
 // SP::cAbductionBeamLocomotion::Update @ 0x010317d0
+// @ 0x010317d0
 void AbductionBeamLoco::Update(LocoCtx *ctx)
 {
     if (mFirstUpdate) {

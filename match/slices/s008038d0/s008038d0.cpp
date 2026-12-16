@@ -148,6 +148,7 @@ void DragDropCaptureWin::Sub8038d0(int ev) {
 }
 
 // 0x00803bd0
+// @ 0x00803bd0
 void DragDropCaptureWin::Dispose(bool bArg) {
     if (a.fn != 0) {
         if (bArg) Sub8038d0(0x7be2447);
@@ -196,6 +197,7 @@ void DragDropCaptureWin::Dispose(bool bArg) {
 }
 
 // 0x00803e60
+// @ 0x00803e60
 void DragDropCaptureWin::Sub803e60() {
     Cb lcb;
     lcb.field0 = 0; lcb.ptr = 0; lcb.fn = 0; lcb.ctx = 0; lcb.b10 = true; lcb.b11 = false;
@@ -252,6 +254,7 @@ void DragDropCaptureWin::Sub803e60() {
 }
 
 // 0x008040e0
+// @ 0x008040e0
 bool DragDropCaptureWin::Sub8040e0(Cb* arg1, void* arg2) {
     if (a.fn != 0) return false;
     void* mgr = EA_UTFWin_GetManager();
@@ -303,6 +306,7 @@ bool DragDropCaptureWin::Sub8040e0(Cb* arg1, void* arg2) {
 }
 
 // 0x008042f0 : event handler
+// @ 0x008042f0
 bool DragDropCaptureWin::OnEvent(int arg, void* pe) {
     bool ret = true;      // return value
     bool bVar1 = false;   // used as bl
@@ -508,6 +512,7 @@ void Sec::SetBit2(int b) {
 unsigned Sec::Bit3() { return ((unsigned)mStateFlags >> 3) & 1; }
 
 // 0x00804730
+// @ 0x00804730
 void cSPUIFrameSequencer::SetFrameRange(int p2, int p3, char p4) {
     if (sec.mpVisitor == 0) return;
     void* fs = sec.mpFS;

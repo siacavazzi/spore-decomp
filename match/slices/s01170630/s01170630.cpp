@@ -75,6 +75,7 @@ static __forceinline int16_t DctTap(const __m64* row, const __m64* s)
 // 0x01170630. cdecl, three stack arguments; no return value, no emms.
 // pColumnA receives Y[0..16] at stride -16 s16 (Y[n] at pColumnA[256 - 16n]), pColumnB receives Y[16..31]
 // at stride 16 s16 (Y[n] at pColumnB[16 * (n - 16)]); Y[16] goes to both.
+// @ 0x01170630
 void MmxDct32(int16_t* pColumnA, int16_t* pColumnB, const int16_t* pIn)
 {
     const __m64* const x = (const __m64*)pIn;
