@@ -618,13 +618,18 @@ void __fastcall FUN_00c4bc00(cSPMissionBase_s00c4_bc00* this_, int unused, void*
 }
 }  // namespace SP
 
+namespace SP {
+float __stdcall GetFactor_c44d00(void* pPlanet, const void* pArg);       // 0x00c44d00
+bool  __cdecl   IsPlanetEligible_c4bc00(void* pPlanet);               // 0x00c4bc00 (cdecl, 1 arg)
+}
 // @ 0x00c4bca0
 namespace SP {
-float __fastcall FUN_00c4bca0(cSPMissionBase_s00c4_bc00* this_, int unused, void* pParam)
+float __stdcall GetPlanetFactor_c4bca0(void* pPlanet, const void* pArg)
 {
-    (void)this_;
-    (void)pParam;
-    return 0.0f;
+    const float fFactor = GetFactor_c44d00(pPlanet, pArg);
+    if (0.0f >= fFactor)
+        return fFactor;
+    return IsPlanetEligible_c4bc00(pPlanet) ? 1.0f : -1.0f;
 }
 }  // namespace SP
 
