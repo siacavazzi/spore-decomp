@@ -2226,6 +2226,56 @@ void __cdecl FUN_00c32a60(P* first, int top, int heap, int position, P value, Di
     promote_heap_stars(first, top, position, value, home);
 }
 
+struct V3_c32c20 {
+    float x, y, z;
+    V3_c32c20(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_c32c20(const V3_c32c20& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_c32c20 operator-(const V3_c32c20& v) const { return V3_c32c20(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_c32c20 {
+    virtual void AddRef();
+    virtual void Release();
+    const V3_c32c20& GetPosition() const;   // 0x005c65e0
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_c32c20 {
+    Obj_c32c20* mpObject;
+    Ref_c32c20(const Ref_c32c20& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_c32c20() { if (mpObject) mpObject->Release(); }
+    Ref_c32c20& operator=(const Ref_c32c20& x) { return operator=(x.mpObject); }
+    Ref_c32c20& operator=(Obj_c32c20* pObject) {
+        if (pObject != mpObject) {
+            Obj_c32c20* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_c32c20*() const { return mpObject; }
+};
+// orders objects by their squared distance from a point
+struct Cmp_c32c20 {
+    V3_c32c20 mP;
+    bool operator()(Obj_c32c20* a, Obj_c32c20* b) const
+    {
+        const V3_c32c20 da(a->GetPosition() - mP);
+        const V3_c32c20 db(b->GetPosition() - mP);
+        return da.SquaredLength() < db.SquaredLength();
+    }
+};
+void AdjustHeap_c32c20(Ref_c32c20* first, int topPosition, int heapSize, int position, Ref_c32c20 value, Cmp_c32c20 compare); // 0x00c32a60 eastl::adjust_heap
+// @ 0x00c32c20
+void PopHeap_c32c20(Ref_c32c20* first, Ref_c32c20* last, Cmp_c32c20 compare)
+{
+    // eastl::pop_heap
+    const Ref_c32c20 tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    AdjustHeap_c32c20(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
+}
+
 // @ 0x00c32cd0
 cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
 {
