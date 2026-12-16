@@ -198,7 +198,7 @@ bool FUN_00e50a10(float* a, float* b, float c, float d, float e) {
     float bv = *b;
     if (bv * e <= diff) {
       float step = (sign * d) * e;
-      if (diff < ((bv < 0 ? -bv : bv) / d * bv) * sign) {
+      if (diff < fabsf(bv) / d * bv * sign) {
         bv = bv - step;
         *b = bv;
         *p = bv * e + *p;
