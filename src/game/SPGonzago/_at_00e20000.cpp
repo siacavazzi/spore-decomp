@@ -1447,7 +1447,9 @@ struct ModelWorld_e20f10 {
   virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4();
   virtual ModelEntry_e20f10* FindModel(void* model, int flags);   // +0xa8
 };
-struct GonzagoApp_e20f10 { ModelWorld_e20f10* GetModelWorld(); };   // 0x006c10e0
+struct GonzagoApp_e20f10 {
+  ModelWorld_e20f10* GetModelWorld();   // 0x006c10e0
+};
 struct LookTransform_e20f10 : cSPTransform_s00e2_0860 {
   LookTransform_e20f10() {
     mFlags = 0;
