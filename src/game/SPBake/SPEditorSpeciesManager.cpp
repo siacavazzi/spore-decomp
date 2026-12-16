@@ -1973,6 +1973,7 @@ struct VecU8 {
     int    mAlloc;              // +0x0c
     unsigned char* mpInline;    // +0x10
     void DoInsertValueU8(unsigned char* position, unsigned char const& value);
+    void DoFree(unsigned char* p, unsigned int n);
 };
 struct VecE8 {
     Elem8* mpBegin;     // +0x00
@@ -2702,6 +2703,45 @@ void VecF32::DoInsertValueF32(float* position, float const& value)
     mpCapacity = pNewData + nNewSize;
 }
 
+// eastl memmove/memcpy paths for 1-byte elements (same inline shape as vector<float> above)
+namespace vecu8_4ce550 {
+__declspec(dllimport) void* __cdecl ImportedMemmove(void* dst, const void* src, unsigned int n);   // the CRT import
+template <typename T>
+inline void CopyBackwardTrivial(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = true;
+    ImportedMemmove(dest - (last - first), first, (size_t)((char*)last - (char*)first));
+}
+template <typename T>
+inline T* UninitCopyImpl(const T* first, const T* last, T* dest)
+{
+    return (T*)memcpy(dest, first, (size_t)((char*)last - (char*)first)) + (last - first);
+}
+template <typename T>
+inline T* UninitCopyTrivial(T* first, T* last, T* dest)
+{
+    T* pcy;
+    const bool fcp = true;
+    bool yg;
+    pcy = UninitCopyImpl(first, last, dest);
+    yg = true;
+    return pcy;
+}
+inline void FreeBuffer(void* p, unsigned int)
+{
+    void* pBlock = p;
+    operator delete[](pBlock);
+}
+
+}  // namespace vecu8_4ce550
+inline void VecU8::DoFree(unsigned char* p, unsigned int n)
+{
+    if (p && p != mpInline)
+        vecu8_4ce550::FreeBuffer(p, n * sizeof(unsigned char));
+}
+
 // @ 0x004ce550
 void VecU8::DoInsertValueU8(unsigned char* position, unsigned char const& value)
 {
@@ -2709,38 +2749,23 @@ void VecU8::DoInsertValueU8(unsigned char* position, unsigned char const& value)
         const unsigned char* pValue = &value;
         if ((pValue >= position) && (pValue < mpEnd))
             ++pValue;
-        *(unsigned char*)mpEnd = *(unsigned char*)(mpEnd - 1);
-        memmove((void*)(mpEnd - (((char*)(mpEnd - 1) - (char*)position))),
-                position, (unsigned int)((char*)(mpEnd - 1) - (char*)position));
+        ::new ((void*)mpEnd) unsigned char(*(mpEnd - 1));
+        vecu8_4ce550::CopyBackwardTrivial(position, mpEnd - 1, mpEnd);
         *position = *pValue;
         ++mpEnd;
-        return;
+    } else {
+        const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        unsigned char* const pNewData = nNewSize ? (unsigned char*)EASTL_Allocate(&mAlloc, nNewSize * sizeof(unsigned char), 1, 0) : 0;
+        unsigned char* pNewEnd = vecu8_4ce550::UninitCopyTrivial(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) unsigned char(value);
+        ++pNewEnd;
+        pNewEnd = vecu8_4ce550::UninitCopyTrivial(position, mpEnd, pNewEnd);
+        DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-
-    unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
-    unsigned int nNewSize = (nPrevSize == 0) ? 1u : (nPrevSize << 1);
-    unsigned char* pNewData;
-    if (nNewSize == 0)
-        pNewData = 0;
-    else
-        pNewData = (unsigned char*)EASTL_Allocate(&mAlloc, nNewSize, 1, 0);
-
-    unsigned char* begin = mpBegin;
-    void* p = memcpy(pNewData, begin, (unsigned int)((char*)position - (char*)begin));
-    unsigned char* pNewEnd = (unsigned char*)((char*)p + ((char*)position - (char*)begin));
-    if (pNewEnd != 0)
-        *pNewEnd = value;
-
-    unsigned char* end = mpEnd;
-    void* r = memcpy(pNewEnd + 1, position, (unsigned int)((char*)end - (char*)position));
-    unsigned char* pNewEnd2 = (unsigned char*)((char*)r + ((char*)end - (char*)position));
-
-    if (mpBegin != 0 && mpBegin != mpInline)
-        operator delete[](mpBegin);
-
-    mpBegin = pNewData;
-    mpEnd = pNewEnd2;
-    mpCapacity = pNewData + nNewSize;
 }
 
 // @ 0x004ce770
