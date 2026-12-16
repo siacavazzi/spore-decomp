@@ -2529,9 +2529,44 @@ void FUN_00600ab0()
 void FUN_00600c00()
 {}
 
+// The settings tab built at 0x00600da0 (vtable 0x013fa400, base cSettingsTab 0x013fa364). The base
+// constructor is inline: its vtable, then the layout; the tab id and window proc are set later by Init.
+struct SettingsTabBase_600da0 {
+  virtual void Init(const EA::ResourceMan::Key& key, EA::UTFWin::IWinProc* pWinProc, unsigned int tabID);
+  virtual void Shutdown();
+  virtual bool DoMessageTab(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& msg);
+  virtual void RestoreSettingsFromEntry();
+  virtual ~SettingsTabBase_600da0() {}
+  EA::UTFWin::IWinProc* mWinProc;    // +0x04
+  cSPUILayout mLayout;               // +0x08
+  unsigned int mTabID;               // +0x20
+  SettingsTabBase_600da0() {}
+};
+struct SettingsTab_600da0 : SettingsTabBase_600da0 {
+  virtual void Init(const EA::ResourceMan::Key& key, EA::UTFWin::IWinProc* pWinProc, unsigned int tabID);
+  virtual void Shutdown();
+  virtual bool DoMessageTab(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& msg);
+  virtual ~SettingsTab_600da0();
+  struct Entries { void* mpBegin; void* mpEnd; void* mpCapacity; Entries() : mpBegin(0), mpEnd(0), mpCapacity(0) {} };
+  struct WindowRef { EA::UTFWin::IWindow* mpObject; WindowRef() : mpObject(0) {} };
+  Entries mEntries;                  // +0x24  vector
+  uint32_t mPad30[5];                // +0x30
+  WindowRef mWinScroll;              // +0x44
+  WindowRef mWinList;                // +0x48
+  WindowRef mWinSlider;              // +0x4c
+  WindowRef mTextQuality;            // +0x50
+  uint32_t mPad54[3];                // +0x54
+  EA::Stopwatch mWatchA;             // +0x60  milliseconds
+  uint32_t mPad78[2];                // +0x78
+  EA::Stopwatch mWatchB;             // +0x80  seconds
+  SettingsTab_600da0();
+};
+
 // @ 0x00600da0
-void FUN_00600da0()
-{}
+SettingsTab_600da0::SettingsTab_600da0()
+  : mWatchA(EA::Stopwatch::kUnitsMilliseconds, false), mWatchB(EA::Stopwatch::kUnitsSeconds, false)
+{
+}
 
 // @ 0x00600df0
 void FUN_00600df0()
