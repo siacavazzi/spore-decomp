@@ -2049,29 +2049,44 @@ void AutoRefVecView::DoAssignFromIterator(AutoRef* first, AutoRef* last)
     mpEnd = mpBegin + n;
 }
 
+// 0x007c7d70 as eastl declares it: uninitialized_copy_impl(generic_iterator first, last, result, tag), returning
+// a generic_iterator through a hidden slot; the empty tag struct goes by value.
+struct PairTag_7ca060 {};
+template <typename It> struct PairGenIter_7ca060 {
+    It mIterator;
+    PairGenIter_7ca060() : mIterator(It()) {}
+    explicit PairGenIter_7ca060(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+PairGenIter_7ca060<Pair16*> __cdecl PairUninitCopy_7ca060(PairGenIter_7ca060<const Pair16*> first, PairGenIter_7ca060<const Pair16*> last,
+                                                         PairGenIter_7ca060<Pair16*> result, PairTag_7ca060 tag);
+static __forceinline Pair16* PairUninitCopyNoTag_7ca060(const Pair16* first, const Pair16* last, Pair16* result)
+{
+    PairTag_7ca060 tag;
+    const PairGenIter_7ca060<Pair16*> i(PairUninitCopy_7ca060(PairGenIter_7ca060<const Pair16*>(first), PairGenIter_7ca060<const Pair16*>(last),
+                                                             PairGenIter_7ca060<Pair16*>(result), tag));
+    return i.base();
+}
 // @ 0x007ca060
+// eastl::vector<Pair16>::operator=.
 PairVec& PairVec::operator=(const PairVec& x)
 {
     if (&x != this) {
-        unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
         if (n > (unsigned)(mpCap - mpBegin)) {
-            Pair16* nb = (Pair16*)Reserve(n, x.mpBegin, x.mpEnd);
+            Pair16* const pNewData = (Pair16*)Reserve(n, x.mpBegin, x.mpEnd);
             DestroyRange(mpBegin, mpEnd);
-            if (mpBegin) operator delete[](mpBegin);
-            mpBegin = nb;
-            mpEnd = nb + n;
-            mpCap = nb + n;
-            return *this;
+            if (mpBegin)
+                operator delete[](mpBegin);
+            mpBegin = pNewData;
+            mpCap = mpBegin + n;
+        } else if (n > (unsigned)(mpEnd - mpBegin)) {
+            VecCopyRange(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            PairUninitCopyNoTag_7ca060(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+        } else {
+            Pair16* const position = (Pair16*)VecCopyRange(x.mpBegin, x.mpEnd, mpBegin);
+            DestroyRange(position, mpEnd);
         }
-        if (n <= (unsigned)(mpEnd - mpBegin)) {
-            Pair16* e = (Pair16*)VecCopyRange(x.mpBegin, x.mpEnd, mpBegin);
-            DestroyRange(e, mpEnd);
-            mpEnd = mpBegin + n;
-            return *this;
-        }
-        Pair16* it = mpEnd;
-        VecCopyRange(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
-        VecUninitCopy(&it, x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd, (void*)&x);
         mpEnd = mpBegin + n;
     }
     return *this;
