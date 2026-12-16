@@ -144,9 +144,12 @@ struct Elem20 {
     void*    m1c;                             // +0x1c
     Elem20() {
         m00 = 0; m04 = 0; m08 = 0; m0c = 0xe; m10 = 0; m14 = 0; m18 = 0; m1a = 0; m1c = 0;
+        // dead after the stores, but it keeps the ctor potentially-throwing for the front end, so
+        // placement new gets retail's EH state 0 (unwind = the empty placement delete)
+        if (m1c != 0) ((void(__thiscall*)(void*))(*(void***)m1c)[0])(m1c);
     }
     ~Elem20() {
-        if (m1c != 0) (*(void(__thiscall*)(void*, int))*(void**)m1c)(m1c, 1);
+        if (m1c != 0) ((void(__thiscall*)(void*))(*(void***)m1c)[1])(m1c);
     }
 };
 
@@ -1223,17 +1226,7 @@ void __fastcall FUN_0079fe20(void* self)
     Elem20* end = (Elem20*)v->mpEnd;
     if (end < (Elem20*)v->mpCapacity) {
         v->mpEnd = end + 1;
-        if (end != 0) {
-            end->m00 = 0;
-            end->m04 = 0;
-            end->m08 = 0;
-            end->m0c = 0xe;
-            end->m10 = 0;
-            end->m14 = 0;
-            end->m18 = 0;
-            end->m1a = 0;
-            end->m1c = 0;
-        }
+        new ((void*)end) Elem20();
     } else {
         Elem20 tmp;
         ((Tc*)self)->m_00424cf0((int)v->mpEnd, (int)&tmp);
