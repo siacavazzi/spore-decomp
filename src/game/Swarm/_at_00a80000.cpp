@@ -1103,8 +1103,9 @@ void __thiscall Sim::SetCfg(void* c, void* d, void* e)
 extern "C" int FUN_00a85090(int a1, void* a2, int* out, int count)
 {
     int r = 0;
-    uint32_t lo = *(uint32_t*)((char*)a2 + 0xa0);
-    uint32_t hi = *(uint32_t*)((char*)a2 + 0xa4);
+    uint64_t id = *(uint64_t*)((char*)a2 + 0xa0);
+    uint32_t lo = (uint32_t)id;
+    uint32_t hi = (uint32_t)(id >> 32);
     if ((lo & hi) != 0xffffffffu) {
         r = 1;
         if (count > 0) {
