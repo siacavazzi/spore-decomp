@@ -40,7 +40,6 @@ typedef signed   int   i32;
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned long long u64;
-void* __stdcall SP_NounManager(int p);                  // 0x00b3d300 (ret 4)
 void* __cdecl   FUN_00b3d3c0();                         // 0x00b3d3c0
 void* __cdecl   FUN_00b3d230(int id);                   // 0x00b3d230 (ret 4)
 void* __cdecl   SP_NounManager();                       // 0x00b3d300 (no args)
@@ -53,7 +52,8 @@ void*  __cdecl  FUN_00c0ee60_dummy();
 extern "C" void*  __cdecl  SpaceGameGet(int a) throw(...);                 // 0x01002bd0 (ret 4)
 extern "C" void   __cdecl  FUN_00b76d20(void* a, float f, int b, int c, int d) throw(...); // 0x00b76d20 (ret 0x14)
 void   __cdecl   FUN_00aea5d0(void* end, void* val);    // 0x00aea5d0 (ret 8)
-void   __cdecl   FUN_00b22930(void* noun);              // 0x00b22930 (ret 4)
+struct WalkNouns_b3d300 { void FUN_00b22930(void* noun); };   // 0x00b22930 (thiscall on NounManager, ret 4)
+struct WalkGame_b3d3c0 { void EnterMode(uint32_t mode); };   // 0x00b72640 (thiscall, 1 arg)
 void*  __cdecl   FUN_00c04590();                        // 0x00c04590
 struct Mat3 {
 };
@@ -239,24 +239,21 @@ u8 cSPSimulatorWalkAround::ClearOldestPlant()
 {
     if (mHighLODPlantsBegin != mHighLODPlantsEnd &&
         mHighLODObstaclesBegin != mHighLODObstaclesEnd) {
-        void* plant = *mHighLODPlantsBegin;
-        ((SP::cGameNounManager*)SP_NounManager((int)plant))->RemoveNoun((SP::cGameData*)plant);
-        void** p5 = mHighLODPlantsBegin;
-        void** p6 = mHighLODPlantsEnd;
-        if ((char*)p5 + 4 < (char*)p6)
-            copy_impl((char*)p5 + 4, p6, p5);
-        mHighLODPlantsEnd = (void**)((char*)mHighLODPlantsEnd - 4);
-        void* q = *(void**)mHighLODPlantsEnd;
-        if (q != 0)
-            (**(void(__thiscall**)(void*))(*(void***)q + 1))(q);
-        void** r5 = mHighLODObstaclesBegin;
-        void** r6 = mHighLODObstaclesEnd;
-        if ((char*)r5 + 4 < (char*)r6)
-            copy_impl((char*)r5 + 4, r6, r5);
-        mHighLODObstaclesEnd = (void**)((char*)mHighLODObstaclesEnd - 4);
-        void* t = *(void**)mHighLODObstaclesEnd;
-        if (t != 0)
-            (**(void(__thiscall**)(void*))(*(void***)t + 1))(t);
+        ((SP::cGameNounManager*)SP_NounManager())->RemoveNoun((SP::cGameData*)*mHighLODPlantsBegin);
+        void** p = mHighLODPlantsBegin;
+        void** next = p + 1;
+        if (next < mHighLODPlantsEnd)
+            copy_impl(next, mHighLODPlantsEnd, p);
+        --mHighLODPlantsEnd;
+        if (WalkRef_01016540* q = *(WalkRef_01016540**)mHighLODPlantsEnd)
+            q->Release();
+        void** o = mHighLODObstaclesBegin;
+        void** onext = o + 1;
+        if (onext < mHighLODObstaclesEnd)
+            copy_impl(onext, mHighLODObstaclesEnd, o);
+        --mHighLODObstaclesEnd;
+        if (WalkRef_01016540* q = *(WalkRef_01016540**)mHighLODObstaclesEnd)
+            q->Release();
         return 1;
     }
     return 0;
@@ -363,10 +360,8 @@ void cSPSimulatorWalkAround::FUN_01016950()
     if (p0 != 0)
         PostSoundMessage(p0, 1);
     if (mpAvatar != 0) {
-        if (FUN_00b3d3c0() != 0) {
-            void* a = ((void*(__stdcall*)(int))FUN_00b3d3c0)(0x1654c05);
-            (**(void(__thiscall**)(void*))(*(void***)a + 0))(a);
-        }
+        if (FUN_00b3d3c0() != 0)
+            ((WalkGame_b3d3c0*)FUN_00b3d3c0())->EnterMode(0x1654c05);
     }
     if (mpAvatar != 0) {
         if (FUN_00c0ee60_dummy() != 0) {
@@ -468,13 +463,9 @@ void cSPSimulatorWalkAround::FUN_01016ad0()
                         ((AvatarHandle*)m)->mFloat_80 = (float)((2.0 - (double)e2 * 0.001) * 0.5);
                     } else {
                         (**(void(__thiscall**)(void*, int))(*(void***)o + 0x27))(o, 0);
-                        if (FUN_00b3d3c0() != 0) {
-                            void* a = ((void*(__stdcall*)(int))FUN_00b3d3c0)(0x1654c05);
-                            (**(void(__thiscall**)(void*))(*(void***)a + 0))(a);
-                        }
-                        void* u = FUN_00c04590();
-                        void* u2 = SP_NounManager((int)u);
-                        FUN_00b22930(u2);
+                        if (FUN_00b3d3c0() != 0)
+                            ((WalkGame_b3d3c0*)FUN_00b3d3c0())->EnterMode(0x1654c05);
+                        ((WalkNouns_b3d300*)SP_NounManager())->FUN_00b22930(FUN_00c04590());
                         void* pi = mpAvatar;
                         if (pi != 0) {
                             mpAvatar = 0;
