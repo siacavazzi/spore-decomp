@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-010383a0  76  cSpaceTradeRouteManager::RemoveAllTradeRoutesFromSystem: same walk as RemoveTradeRoute without the player id (systemA/systemB match, same erase/delete/counter steps, bool result), but the anchor stays hoisted in ebp and the star id is spilled, so the loop head recomputes end() from the frame instead of with a fresh lea (110 vs 112 bytes). flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-, equiv WEAK (334 valid inputs of 400, 40.0% coverage)
