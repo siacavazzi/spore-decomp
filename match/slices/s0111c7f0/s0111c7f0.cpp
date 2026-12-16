@@ -443,11 +443,13 @@ int MoppAssembler::addTerminal(const void* a1, const void* a2, const void* a3)
 		m_buffer->addOp24(0x52, (int)u);             // HK_MOPP_TERM24
 	else
 		m_buffer->addOp32(0x53, (int)u);             // HK_MOPP_TERM32
-	for (int i = 0; i < at<int>(a1, 0x2c); ++i)
+	struct P { char pad[0x2c]; int n; int prop[1]; };
+	struct N { char pad[0x44]; int used[1]; };
+	const P* pr = (const P*)a1; const N* nd = (const N*)a2;
+	for (int i = 0; i < pr->n; ++i)
 	{
-		int v = at<int>(a1, 0x30 + 4 * i);
-		if (v != 0 && at<int>(a2, 0x44 + 4 * i) != 0)
-			addProperty(i, v);
+		if (pr->prop[i] && nd->used[i])
+			addProperty(i, pr->prop[i]);
 	}
 	return m_buffer->m_count - before;
 }
