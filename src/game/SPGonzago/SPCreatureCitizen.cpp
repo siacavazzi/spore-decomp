@@ -1739,6 +1739,19 @@ public:
     i32_s00c2_78e0  mnToolEffectIndex;                     // +0x102c
     cRefCounted* mpNoun;                        // +0x1030
 };
+void* __cdecl memcpy_c279a0(void* pDst, const void* pSrc, unsigned int nBytes);   // 0x011e0744 (the memcpy thunk)
+// The eastl::vector<uint32_t> at +0xe98, as far as clear() needs it (capacity and allocator live in the pad after it).
+struct UintVecE98_c279a0 {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* erase(uint32_t* first, uint32_t* last)
+    {
+        memcpy_c279a0(first, last, (unsigned int)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
 class cCreatureCitizen_s00c2_78e0 {
 public:
     void SetSpecializedTool(i32_s00c2_78e0 nTool);         // 0x00c279a0
@@ -1749,13 +1762,23 @@ public:
     i32_s00c2_78e0  mnE8c;                                 // +0x0e8c
     i32_s00c2_78e0  mnE90;                                 // +0x0e90
     f32  mfE94;                                 // +0x0e94
-    void* mpE98;                                // +0x0e98
-    void* mpE9c;                                // +0x0e9c
+    UintVecE98_c279a0 mE98;                     // +0x0e98 (begin, end, ...)
     u8   mPadEA0[0x170];                        // +0x0ea0
     cRefCounted* mpOwnerCity;                   // +0x1010
     cRefCounted* mpOwnerTribe;                  // +0x1014
     u8   mPad1018[0x14];                        // +0x1018
     i32_s00c2_78e0  mnToolEffectIndex;                     // +0x102c
+
+    // cSPCreatureCitizen::IsLeader (0x00c232d0), inlined.
+    bool IsLeader()
+    {
+        cCommunity* pCommunity = (cCommunity*)mpOwnerCity;
+        if (pCommunity == nullptr)
+            pCommunity = (cCommunity*)mpOwnerTribe;
+        if (pCommunity != nullptr)
+            return pCommunity->GetLeader() == this;
+        return false;
+    }
 };
 class cEditorList {
 public:
@@ -4196,34 +4219,22 @@ void cCreatureCitizen_s00c2_78e0::SetSpecializedTool(i32_s00c2_78e0 nTool)
     i32_s00c2_78e0 nOld = mnToolEffectIndex;
     mnToolEffectIndex = nTool;
 
-    if (nTool == 0) {
-        cCommunity* pOwner = (cCommunity*)mpOwnerCity;
-        if (pOwner == nullptr)
-            pOwner = (cCommunity*)mpOwnerTribe;
-        if (pOwner != nullptr) {
-            if (pOwner->GetLeader() == this)
-                mnToolEffectIndex = 0xb;
-        }
-    }
+    if (nTool == 0 && IsLeader())
+        mnToolEffectIndex = 0xb;
 
     if (nOld != mnToolEffectIndex) {
         mnE8c = -1;
         mnE90 = -1;
         mfE94 = 0.0f;
 
-        u8* pBegin = (u8*)mpE98;
-        u8* pEnd   = (u8*)mpE9c;
-        memcpy(pBegin, pEnd, 0);
-        mpE9c = (u8*)mpE9c + (((i32_s00c2_78e0)(pEnd - pBegin) >> 2) * -4);
+        mE98.clear();
     }
 
     ((cDispatchObject_s00c2_78e0*)this)->CallVoidArg(0xac, 1);
 
     void* pStrategy = TribeModeStrategy();
     if (((cDispatchObject_s00c2_78e0*)pStrategy)->CallInt(0x6c) != 0) {
-        void* pStrategy2 = TribeModeStrategy();
-        void* pObj = ((cDispatchObject_s00c2_78e0*)pStrategy2)->Call(0x6c);
-        ((cTribeDisplayStrategy*)pObj)->FUN_00cca880(this, nOld);
+        ((cTribeDisplayStrategy*)((cDispatchObject_s00c2_78e0*)TribeModeStrategy())->Call(0x6c))->FUN_00cca880(this, nOld);
     }
 }
 
