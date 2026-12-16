@@ -462,13 +462,20 @@ void hkWorldOperationUtil::removeAttachedActionsFromFixedIsland(hkWorld* world, 
 	}
 }
 
-// @ 0x0109fd50
-void hkWorldOperationUtil::removeIsland(hkWorld* world, hkSimulationIsland* island)
+static inline void RemoveIslandFrom_109fd50(hkArray<hkSimulationIsland*>& arr, hkSimulationIsland* island)
 {
-	hkArray<hkSimulationIsland*>& arr = island->m_active ? world->m_activeSimulationIslands : world->m_inactiveSimulationIslands;
 	arr.m_data[island->m_storageIndex] = arr.m_data[arr.m_size - 1];
 	arr.m_data[island->m_storageIndex]->m_storageIndex = island->m_storageIndex;
 	arr.m_size = arr.m_size - 1;
+}
+
+// @ 0x0109fd50
+void hkWorldOperationUtil::removeIsland(hkWorld* world, hkSimulationIsland* island)
+{
+	if (!island->m_active)
+		RemoveIslandFrom_109fd50(world->m_inactiveSimulationIslands, island);
+	else
+		RemoveIslandFrom_109fd50(world->m_activeSimulationIslands, island);
 	if (island->m_dirtyListIndex != 0xffff)
 	{
 		world->m_dirtySimulationIslands.m_data[island->m_dirtyListIndex] = 0;
