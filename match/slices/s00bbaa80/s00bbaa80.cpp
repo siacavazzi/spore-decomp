@@ -34,7 +34,7 @@ void  __cdecl operator_delete(void* p);                // 0xf47380
 int   __cdecl FUN_00472fe0(void*, const char*, ...);   // 0x472fe0 eastl::basic_string<char>::sprintf
 void* __cdecl FUN_0093c570(void* out, void* wstr16); // 0x93c570 EA::ConvertToString8
 void* __cdecl FUN_00618890(void* out, void* lhs, void* rhs);  // 0x618890 eastl::operator+
-int   __cdecl qsort(void*, unsigned, unsigned, int(__cdecl*)(const void*, const void*));
+extern "C" __declspec(dllimport) void __cdecl qsort(void*, unsigned, unsigned, int(__cdecl*)(const void*, const void*));
 
 SP::cStarManager* GetStarManager(); // 0x00b3d2a0
 struct StarRecordState {
@@ -238,86 +238,73 @@ void StarGridRow3(uint32_t* self)
 // ===========================================================================
 // @ 0x00bbada0  merge two sorted star/planet key lists into an output array
 // ===========================================================================
+struct StarRec { short key; short idx; float val; };
+struct StarNode { int pad[2]; short a[2]; short b[2]; };
+
 int StarGridMerge(void* self, int* src, int srcCount, int* sorted, int sortedCount,
                   int slot)
 {
     qsort(sorted, sortedCount, 8, StarSortCmp);
-
-    struct Rec { short word_0; short idx; float measure; };
-    uint32_t* write = (uint32_t*)((char*)self + 0x5c);
-    uint32_t* listEnd = (uint32_t*)((char*)self + 0x88);
-    int* listCur = (int*)((char*)self + 0x60);
-
-    Rec* a = (Rec*)src;
-    Rec* b = (Rec*)sorted;
-    int si = 0, ti = 0;
-    int na = 0, nb = 0;
-    int count = 0;
-    int oi = 0;
-
+    StarRec tmp[0x1000];
+    StarRec* a = (StarRec*)src;
+    StarRec* out = (StarRec*)src;
+    StarRec* b = (StarRec*)sorted;
+    StarRec* tw = tmp;
+    StarRec* tr = tmp;
+    int ob = 0, ia = 0, ib = 0, ntr = 0, ntw = 0;
     for (;;) {
-        while (na != nb) {
-            if (si == srcCount)
-                break;
-            if (a->word_0 == (short)-2) { ++si; ++a; continue; }
-            if (si == srcCount) break;
-            if (a->word_0 == (short)-2) { ++si; ++a; continue; }
-            if (b->measure > a->measure) break;
-            goto ADJUST_A;
-        }
-
-        if (si == srcCount) {
-            if (ti == sortedCount) return count;
-            if (b->word_0 == (short)-2) {
-                ++ti;
-                ++b;
-                continue;
+        bool fromTmp;
+        if (ntr == ntw) {
+            if (ia == srcCount) {
+                if (ib == sortedCount)
+                    return ob;
+                if (b->key == -2) { ++ib; ++b; continue; }
+                fromTmp = false;
+            } else {
+                if (a->key == -2) { ++ia; ++a; continue; }
+                if (ib != sortedCount) {
+                    if (b->key == -2) { ++ib; ++b; continue; }
+                }
+                if (ib == sortedCount || !(a->val > b->val)) {
+                    if (ob == ia) {
+                        ++ob; ++out; ++ia; ++a;
+                        continue;
+                    }
+                    *out = *a;
+                    ++ob; ++out; ++ia; ++a;
+                    StarNode* n = (StarNode*)(*(int*)((char*)self + 0x14)) + out[-1].idx;
+                    if (out[-1].key == 0) n->a[slot] = (short)(ob - 1);
+                    else n->b[slot] = (short)(ob - 1);
+                    continue;
+                }
+                fromTmp = false;
             }
         } else {
-            if (a->word_0 == (short)-2) { ++si; ++a; continue; }
-            if (ti != sortedCount) {
-                if (b->word_0 == (short)-2) { ++ti; ++b; continue; }
-                if (b->measure <= a->measure) goto ADJUST_A;
+            if (ib == sortedCount) {
+                fromTmp = true;
+            } else {
+                if (b->key == -2) { ++ib; ++b; continue; }
+                fromTmp = b->val > tr->val;
             }
-            if (oi == count) {
-                ++oi; ++ti; ++si; ++b; ++a;
-                continue;
-            }
-            *write = *(uint32_t*)a;
-            write[1] = ((uint32_t*)a)[1];
-            ++oi; write += 2; ++ti; ++a;
-            goto TAIL;
         }
-
-    ADJUST_A:
-        if (oi == count && oi < srcCount) {
-            ++oi;
-            if (a->word_0 != (short)-2) {
-                ++nb;
-                *listCur = *(int*)a;
-                listCur[1] = ((int*)a)[1];
-                listCur += 2;
+        if (ob == ia && ob < srcCount) {
+            ++ia;
+            if (a->key != -2) {
+                ++ntw;
+                *tw++ = *a;
             }
             ++a;
         }
-        ++na;
-        *write = *(uint32_t*)b;
-        write[1] = ((uint32_t*)b)[1];
-        ++ti; write += 2; ++b;
-        goto TAIL;
-
-    TAIL:
-        {
-            Rec* last = (Rec*)(write - 2);
-            int base = *((int*)((char*)self + 0x14));
-            base += last->idx * 16;
-            int idx = oi - 1;
-            if (last->word_0 == 0)
-                *(short*)(base + 8 + slot * 2) = (short)idx;
-            else
-                *(short*)(base + 0xc + slot * 2) = (short)idx;
-            ++count;
+        if (fromTmp) {
+            *out = *tr;
+            ++ntr; ++ob; ++out; ++tr;
+        } else {
+            *out = *b;
+            ++ib; ++ob; ++out; ++b;
         }
+        StarNode* n = (StarNode*)(*(int*)((char*)self + 0x14)) + out[-1].idx;
+        if (out[-1].key == 0) n->a[slot] = (short)(ob - 1);
+        else n->b[slot] = (short)(ob - 1);
     }
 }
 
