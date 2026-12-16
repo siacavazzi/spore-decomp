@@ -2956,13 +2956,36 @@ void FUN_0103b1b0(AutoRef* a, int top, int n, int start, AutoRef value, int (*fn
     FUN_0103a280(a, top, hole, value, fn);
 }
 
+void FUN_0103b290(AutoRef* a, AutoRef* b, int (*fn)(int,int)); // 0x0103b290, the old view for the callers
+// heap elements are intrusive pointers (AddRef/Release in vtable slots 1/2) that convert to the
+// compare function's argument type
+struct HeapObj_0103b290 { virtual void s00(); virtual void AddRef(); virtual void Release(); };
+struct HeapRef_0103b290 {
+    HeapObj_0103b290* mpObject;
+    HeapRef_0103b290(const HeapRef_0103b290& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~HeapRef_0103b290() { if (mpObject) mpObject->Release(); }
+    operator int() const { return (int)mpObject; }
+    HeapRef_0103b290& operator=(const HeapRef_0103b290& x) { return operator=(x.mpObject); }
+    HeapRef_0103b290& operator=(HeapObj_0103b290* pObject) {
+        if (pObject != mpObject) {
+            HeapObj_0103b290* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+};
+void FUN_0103b1b0(HeapRef_0103b290* first, int topPosition, int heapSize, int position, HeapRef_0103b290 value, int (*compare)(int, int)); // 0x0103b1b0 eastl::adjust_heap
 // @ 0x0103b290
-void FUN_0103b290(AutoRef* a, AutoRef* b, int (*fn)(int,int))
+void FUN_0103b290(HeapRef_0103b290* first, HeapRef_0103b290* last, int (*compare)(int, int))
 {
-    AutoRef value = b[-1];
-    a[0] = b[-1];
-    FUN_0103b1b0(a, 0, (int)(b - a) - 1, 0, value, fn);
+    // eastl::pop_heap
+    const HeapRef_0103b290 tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    FUN_0103b1b0(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
 }
+
 
 struct A630_0103b320 {
     bool f_0103a630(void* item, Vec3i k);
