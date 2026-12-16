@@ -154,6 +154,7 @@ struct TuningObj*           GetSpaceRelationshipTuning(); // 0x010407c0
 bool                        world(int mode);              // 0x00685520
 void*                       Audio_GetSystemAT();          // 0x00a206f0
 void                        KillSetiEffects(void* system, int id); // 0x00435ed0
+void                        RecordEvent2(u32 id, u32 value);       // 0x00435ed0
 void*                       FUN_00b3d400();               // 0x00b3d400
 void*                       FUN_00b3d490();               // 0x00b3d490
 void                        FUN_00c35240(void* p, int a); // 0x00c35240
@@ -190,7 +191,11 @@ struct String64 {
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
+    void* mpAlloc;
     void FUN_00454cb0(char* first, char* last);   // 0x00454cb0
+    const char* c_str() const { return mpBegin; }
+    bool empty() const { return mpBegin == mpEnd; }
+    void clear() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } }
 };
 struct HashTable {
     u32    mBucketCount;   // +0x00
@@ -729,6 +734,35 @@ struct MsgBasic5 {
     u32     mFlags;     // +0x38
 };
 
+extern "C" char vtbl_UI_BehaviorMessage[];  // 0x013eb90c
+extern "C" char vtbl_SlotMessage[];         // 0x013eb844
+extern "C" long _InterlockedExchange(volatile long*, long);
+#pragma intrinsic(_InterlockedExchange)
+struct SlotMsg_ae9f50 {
+    void* volatile mVtbl;  // +0x00
+    volatile long  mRef;   // +0x04
+    MsgData mData[5];      // +0x08 .. +0x2f
+    u32     mId;           // +0x30
+    u32     mPad34;        // +0x34
+    u32     mFlags;        // +0x38
+    u32     mPad3c;        // +0x3c
+    SlotMsg_ae9f50(u32 id) : mId(id)
+    {
+        mVtbl = vtbl_UI_BehaviorMessage;
+        _InterlockedExchange(&mRef, 0);
+        mVtbl = vtbl_SlotMessage;
+        mFlags = 0;
+    }
+};
+static inline u32 CityCount_ae9f50(void* p)
+{
+    SP_NounManager()->FUN_00b20750(EI(p, 0x18));
+    int c = EI(p, 0x28);
+    if (c == 0)
+        c = ((City*)E(p, 0x20))->FUN_00bd9bf0();
+    return (u32)c;
+}
+
 // @ 0x00ae9f50
 void SpaceTool::OnShutdown0()
 {
@@ -737,42 +771,23 @@ void SpaceTool::OnShutdown0()
         return;
 
     u8 isZeroType = EI(mp20, 0x0c) == 0;
-    void* empire = 0;
-    if (isZeroType)
-        empire = SP_StarManager()->FUN_00ba9370(EI(mp20, 0x18));
+    void* empire = isZeroType ? SP_StarManager()->FUN_00ba9370(EI(mp20, 0x18)) : 0;
 
-    MsgBasic5 msg;
-    msg.mVtbl = (void*)0x13eb844;
-    msg.mRef = 0;
-    msg.mData[0].lo = (u32)EI(mp20, 0x0c);
-    if (isZeroType)
-        msg.mData[1].lo = (u32)empire;
-    else
-    {
-        SP_NounManager()->FUN_00b20750(EI(mp20, 0x18));
-        int c = EI(mp20, 0x28);
-        if (c == 0)
-            c = ((City*)E(mp20, 0x20))->FUN_00bd9bf0();
-        msg.mData[1].lo = (u32)c;
-    }
-    if (isZeroType)
-        msg.mData[2].lo = (u32)mp20;
-    else
-        msg.mData[2].lo = (u32)E(mp20, 0x20);
+    SlotMsg_ae9f50 msg(0x3ac86b5);
+    void* p = mp20;
+    msg.mData[0].lo = (u32)EI(p, 0x0c);
+    msg.mData[1].lo = isZeroType ? (u32)empire : CityCount_ae9f50(p);
+    msg.mData[2].lo = isZeroType ? (u32)mp20 : (u32)E(mp20, 0x20);
     msg.mData[3].lo = isZeroType ? 0 : (u32)EI(mp20, 0x24);
-    msg.mId = 0x3ac86b5;
-    msg.mFlags = 0;
-    vt3(SP_MessageServer(), 0x14 / 4, msg.mId, (int)&msg, 0);
+    void* ms = SP_MessageServer();
+    vt3(ms, 0x14 / 4, msg.mId, (int)&msg, 0);
 
     if (*(u8*)((char*)mp20 + 0x30) == 0 && empire != SP_GetPlayerEmpire())
     {
-        MsgBasic5 msg2;
-        msg2.mVtbl = (void*)0x13eb844;
-        msg2.mRef = 0;
+        SlotMsg_ae9f50 msg2(0x43f2590);
         msg2.mData[0].lo = (u32)empire;
-        msg2.mId = 0x43f2590;
-        msg2.mFlags = 0;
-        vt3(SP_MessageServer(), 0x14 / 4, msg2.mId, (int)&msg2, 0);
+        void* ms2 = SP_MessageServer();
+        vt3(ms2, 0x14 / 4, msg2.mId, (int)&msg2, 0);
         ((MsgDestruct*)&msg2)->FUN_00421cf0();
     }
 
@@ -785,7 +800,7 @@ void SpaceTool::OnShutdown0()
         audio = vt0(audio, 0x20 / 4);
     else
         audio = 0;
-    KillSetiEffects(audio, 0x1e5e7302);
+    RecordEvent2(0x1e5e7302, (u32)audio);
 
     if (FUN_00b3d490())
         ((B3D490Obj*)FUN_00b3d490())->FUN_00ae8ea0();
@@ -799,14 +814,10 @@ void SpaceTool::OnShutdown0()
         m74 = -1;
     }
 
-    if (mStr.mpBegin != mStr.mpEnd)
+    if (!mStr.empty())
     {
-        SP_GetTriggerMgr()->FUN_00ae0930((int)mStr.mpBegin, 1, 0, 0, 0, 0);
-        if (mStr.mpBegin != mStr.mpEnd)
-        {
-            *mStr.mpBegin = 0;
-            mStr.mpEnd = mStr.mpBegin;
-        }
+        SP_GetTriggerMgr()->FUN_00ae0930((int)mStr.c_str(), 1, 0, 0, 0, 0);
+        mStr.clear();
     }
     ((MsgDestruct*)&msg)->FUN_00421cf0();
 }
