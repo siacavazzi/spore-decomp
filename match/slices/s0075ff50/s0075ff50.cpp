@@ -206,6 +206,20 @@ struct Elem3 {
     RefCountedAt8* p;                  // +0x0
     void* a;                           // +0x4
     void* b;                           // +0x8
+    Elem3(const Elem3& o) : p(o.p) { if (p) p->AddRef(); a = o.a; b = o.b; }
+    Elem3& operator=(const Elem3& o)
+    {
+        RefCountedAt8* src = o.p;
+        RefCountedAt8* old = p;
+        if (src != old) {
+            if (src) src->AddRef();
+            p = src;
+            if (old) old->Release();
+        }
+        a = o.a;
+        b = o.b;
+        return *this;
+    }
 };
 void __cdecl move_elems(Elem3* dest, Elem3* last, Elem3* src);    // @ 0x6f43e0
 Elem3* __cdecl move_elems2(Elem3* first, Elem3* last, Elem3* dest); // @ 0x77fb10
@@ -224,7 +238,16 @@ struct Vec3 {
     Elem3* mpBegin;                    // +0x0
     Elem3* mpEnd;                      // +0x4
     Elem3* mpCapacity;                 // +0x8
-    Elem3* insert(Elem3* position, const Elem3& value); // 0x760ca0
+    void insert(Elem3* position, const Elem3& value); // 0x760ca0
+    unsigned GetNewCapacity(unsigned n) { return (n > 0) ? (2 * n) : 1; }
+    Elem3* DoAllocate(unsigned n)
+    {
+        return n ? (Elem3*)operator_new(n * sizeof(Elem3), "Graphics", 0, 0, "EASTL/allocator.h", 0xd1) : 0;
+    }
+    void DoFree(Elem3* p)
+    {
+        if (p && *(int*)((char*)p - 4) != 0) operator_delete_(p);
+    }
 };
 
 RefCountedAt8** PtrVec::erase(RefCountedAt8** position)
@@ -244,52 +267,37 @@ RefCountedAt8** PtrVec::erase(RefCountedAt8** position)
     return position;
 }
 
+// EASTL uninitialized_move_ptr: move-construct (0x77fb10), then commit/destroy the sources (0x760b10)
+inline Elem3* uninitialized_move_ptr(Elem3* first, Elem3* last, Elem3* dest)
+{
+    Elem3* result = move_elems2(first, last, dest);
+    destroy_range(first, last, dest);
+    return result;
+}
+
 // @ 0x760ca0
-Elem3* Vec3::insert(Elem3* position, const Elem3& value)
+void Vec3::insert(Elem3* position, const Elem3& value)
 {
     if (mpEnd != mpCapacity) {
-        Elem3* end = mpEnd;
-        const Elem3* v = &value;
-        if (v >= position && v < end)
-            v = v + 1;
-        if (end) {
-            end->p = end[-1].p;
-            if (end->p) end->p->AddRef();
-            end->a = end[-1].a;
-            end->b = end[-1].b;
-        }
-        uninit_move(position, end - 1, end);
-        RefCountedAt8* src = v->p;
-        if (src != position->p) {
-            if (src) src->AddRef();
-            RefCountedAt8* old = position->p;
-            position->p = src;
-            if (old) old->Release();
-        }
-        position->a = v->a;
-        position->b = v->b;
-        mpEnd = end + 1;
-        return position;
+        const Elem3* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new (mpEnd) Elem3(*(mpEnd - 1));
+        uninit_move(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = GetNewCapacity(nPrevSize);
+        Elem3* const pNewData = DoAllocate(nNewSize);
+        Elem3* pNewEnd = uninitialized_move_ptr(mpBegin, position, pNewData);
+        ::new (pNewEnd) Elem3(value);
+        pNewEnd = uninitialized_move_ptr(position, mpEnd, ++pNewEnd);
+        DoFree(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-    int count = (int)(mpEnd - mpBegin);
-    int cap = (count == 0) ? 1 : count * 2;
-    Elem3* newBuf = cap ? (Elem3*)operator_new(cap * 0xc, "Graphics", 0, 0, "EASTL/allocator.h", 0xd1) : 0;
-    Elem3* newPos = move_elems2(mpBegin, position, newBuf);
-    destroy_range(mpBegin, position, newBuf);
-    if (newPos) {
-        RefCountedAt8* src = value.p;
-        newPos->p = src;
-        if (src) src->AddRef();
-        newPos->a = value.a;
-        newPos->b = value.b;
-    }
-    Elem3* newEnd = move_elems2(position, mpEnd, newPos + 1);
-    destroy_range(position, mpEnd, newPos + 1);
-    if (mpBegin && *(int*)((char*)mpBegin - 4) != 0) operator_delete_(mpBegin);
-    mpEnd = newEnd;
-    mpBegin = newBuf;
-    mpCapacity = newBuf + cap;
-    return newPos;
 }
 
 // ============================================================== cRenderer methods

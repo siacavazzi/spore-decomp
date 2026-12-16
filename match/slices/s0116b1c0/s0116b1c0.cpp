@@ -39,16 +39,18 @@ struct Obj1175ca0  { Obj1175ca0*  Init(); };             // 0x1175ca0
 // The bus/channel object a reader pulls through (+0x1c, +0x28 or +0x34 of the reader).
 // Every method is a __thiscall on the object; only the argument shapes differ.
 // ---------------------------------------------------------------------------
+struct BusVec2 { float x, y; BusVec2() {} };
+struct BusVec4 { BusVec2 xy; float z, w; BusVec4() {} };
 struct Bus {
     int   ReadA(int* out, int n);                        // 0x1175da0  ret 8
-    int   ReadB(int* out, int n);                        // 0x1175f80  ret 8
+    int   ReadB(int** ppOut, int n);                     // 0x1175f80  ret 8
     void  Write(int pos, int bytes, int samples);        // 0x1175f50  ret 0xc
     void* Get3(void* out);                               // 0x1175d50  copies 3 dwords, ret 4
     void  Put(void* in, int a);                          // 0x1175d70  ret 8
     int   Num(int a);                                    // 0x1175d90  ret 4
     void  Set(int a, int b, int c);                      // 0x1175ce0  ret 0xc
     void  PutF(void* in);                                // 0x11761f0  ret 4
-    void* GetF(void* out);                               // 0x11761d0  ret 4
+    BusVec4 GetF();                                      // 0x11761d0  ret 4 (hidden result pointer)
 };
 
 // ---------------------------------------------------------------------------
@@ -101,7 +103,7 @@ void Reader_Close_116b7a0(Reader* r);
 int  Reader_Pull_116b880(Reader* r, int n, int* buf);
 int  Reader_Pull_116b9d0(Reader* r, int n, int* buf);
 void Reader_Close_116bb00(Reader* r);
-int  Reader_Pull_116bba0(Reader* r, int n, int* buf);
+int  Reader_Pull_116bba0(Reader* r, int n, int unused, int* buf);   // reads a 4th argument
 int  Reader_Pull_116be60(Reader* r, int n, int* buf);
 int  Reader_Pull_116bf40(Reader* r, int n, int* buf);
 int  Reader_Pull_116c060(Reader* r, int n, int* buf);
@@ -402,7 +404,7 @@ int Reader_Pull_116b9d0(Reader* r, int n, int* buf)
         return total;
     for (;;) {
         int scratch[4];
-        int got = ((Bus*)r->f1c)->ReadB(scratch, n);
+        int got = ((Bus*)r->f1c)->ReadB((int**)scratch, n);
         r->f28 += got;
         r->f34 += got;
         buf   += got;
@@ -472,72 +474,64 @@ void Reader_Init_116bb20(Reader* r, Patch* p)
 // 0x0116bba0  reader pull (mid/side stereo pair variant)
 // ===========================================================================
 // @ 0x0116bba0
-int Reader_Pull_116bba0(Reader* r, int n, int* buf)
+int Reader_Pull_116bba0(Reader* r, int count, int unused, int* buf)
 {
+    int n = count;
     int total = 0;
-    Bus* bus = (Bus*)r->f1c;
+    int* cursor = buf;
     if (r->f30 <= 1) {
         if (r->f40 == 0) {
-            int f = r->f44 / 0x1c;
-            bus->Write(r->f34, f * 0x70, f * 0x1c);
+            int cnt = (r->f44 / 0x1c) * 0x1c;
+            ((Bus*)r->f1c)->Write(r->f34, cnt * 4, cnt);
             r->f40 = 1;
         }
-        for (;;) {
-            int scratch[4];
-            int got = bus->ReadB(scratch, n);
+        while (n != 0) {
+            int got = ((Bus*)r->f1c)->ReadB(&cursor, n);
             r->f20 += got;
             total  += got;
-            buf    += got;
-            if (got >= n) {
+            cursor += got;
+            if (got < n) {
+                int cur = r->f44;
                 n -= got;
-                if (n == 0)
-                    return total;
-                continue;
+                int tail = cur % 0x1c;
+                int cnt  = (r->f48 - cur) + tail + 1;
+                cur -= tail;
+                r->f20 = cur;
+                ((Bus*)r->f1c)->Write((cur / 0x1c) * 0xf + r->f34, cnt * 4, cnt);
+                BusVec2 v;
+                if (r->f3c == 0) {
+                    v = ((Bus*)r->f1c)->GetF().xy;
+                    r->f4c = v.x;
+                    r->f50 = v.y;
+                    got = ((Bus*)r->f1c)->ReadB(&cursor, n);
+                    cursor += got;
+                    total  += got;
+                    r->f20 += got;
+                    r->f3c = 1;
+                } else {
+                    v.x = r->f4c;
+                    v.y = r->f50;
+                    ((Bus*)r->f1c)->PutF(&v);
+                    int skip[0x1c];
+                    int* p = skip;
+                    r->f20 += ((Bus*)r->f1c)->ReadB(&p, tail);
+                    continue;
+                }
             }
-            int cur = r->f44;
             n -= got;
-            int tail = cur % 0x1c;
-            int cnt  = (r->f48 - cur) + 1 + tail;
-            r->f20 = cur - tail;
-            bus->Write(((cur - tail) / 0x1c) * 0xf + r->f34, cnt * 4, cnt);
-            if (r->f3c == 0) {
-                r->pfnClose(r);
-                float f[2];
-                bus->GetF(f);
-                r->f4c = f[0];
-                r->f50 = f[1];
-                got = bus->ReadB(scratch, n);
-                buf   += got;
-                total += got;
-                r->f20 += got;
-                r->f3c = 1;
-                n -= got;
-                if (n == 0)
-                    return total;
-                continue;
-            }
-            float f[2];
-            f[0] = r->f4c;
-            f[1] = r->f50;
-            r->pfnClose(r);
-            bus->PutF(f);
-            r->f20 += 4;
-            n -= 0;
-            if (n == 0)
-                return total;
         }
     } else {
         while (n > 0) {
-            int scratch[4];
-            int got = bus->ReadB(scratch, n);
+            int got = ((Bus*)r->f1c)->ReadB(&cursor, n);
             r->f20 += got;
             n      -= got;
             total  += got;
-            buf    += got;
+            cursor += got;
             if (got < n) {
-                int cnt = r->f28 - r->f24;
-                r->f20 = r->f24;
-                bus->Write(r->f2c, cnt * 4 + 4, cnt + 1);
+                int b = r->f24;
+                int cnt = r->f28 - b;
+                r->f20 = b;
+                ((Bus*)r->f1c)->Write(r->f2c, cnt * 4 + 4, cnt + 1);
             }
         }
     }
@@ -550,7 +544,7 @@ int Reader_Pull_116bba0(Reader* r, int n, int* buf)
 // @ 0x0116bdb0
 void Reader_Init_116bdb0(Reader* r, Patch* p)
 {
-    r->pfnRead  = &Reader_Pull_116bba0;
+    r->pfnRead  = (int (*)(Reader*, int, int*))&Reader_Pull_116bba0;
     r->pfnClose = &Reader_Close_116bb00;
     r->f2c      = p->f04;
     r->f20      = 0;
@@ -581,7 +575,7 @@ int Reader_Pull_116be60(Reader* r, int n, int* buf)
     if (r->f28 >= r->f24)
         return -1;
     int scratch[4];
-    int got = ((Bus*)r->f1c)->ReadB(scratch, n);
+    int got = ((Bus*)r->f1c)->ReadB((int**)scratch, n);
     r->f28 += got;
     buf += got;
     if (got < n) {
