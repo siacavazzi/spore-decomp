@@ -683,3 +683,74 @@ cAbilityRecord* AssignRange(cAbilityRecord* pSrcBegin, cAbilityRecord* pSrcEnd,
 
 // @ 0x00b2afb0 SP::cTerrainDistributeInfo::~cTerrainDistributeInfo
 // Compiler-generated SP::cTerrainDistributeInfo destructor.
+struct V3_b2c470 {
+    float x, y, z;
+    V3_b2c470(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_b2c470(const V3_b2c470& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_b2c470 operator-(const V3_b2c470& v) const { return V3_b2c470(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_b2c470 {
+    virtual void AddRef();
+    virtual void Release();
+    char mPadL[0x30];
+    struct Loc_b2c470 {
+        virtual void l00();
+        virtual void l04();
+        virtual void l08();
+        virtual void l0c();
+        virtual void l10();
+        virtual void l14();
+        virtual void l18();
+        virtual void l1c();
+        virtual void l20();
+        virtual void l24();
+        virtual void l28();
+        virtual const V3_b2c470& GetPosition() const;
+    } mLoc;   // +0x34
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_b2c470 {
+    Obj_b2c470* mpObject;
+    Ref_b2c470(const Ref_b2c470& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_b2c470() { if (mpObject) mpObject->Release(); }
+    Ref_b2c470& operator=(const Ref_b2c470& x) { return operator=(x.mpObject); }
+    Ref_b2c470& operator=(Obj_b2c470* pObject) {
+        if (pObject != mpObject) {
+            Obj_b2c470* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_b2c470*() const { return mpObject; }
+};
+// orders objects by their squared distance from a point
+struct Cmp_b2c470 {
+    V3_b2c470 mP;
+    bool operator()(Obj_b2c470* a, Obj_b2c470* b) const
+    {
+        const V3_b2c470 da(mP - a->mLoc.GetPosition());
+        const V3_b2c470 db(mP - b->mLoc.GetPosition());
+        return da.SquaredLength() < db.SquaredLength();
+    }
+};
+void FUN_00b2af00(int* a, int* b);   // 0x00b2af00 eastl::iter_swap over intrusive pointers
+// @ 0x00b2c470
+Ref_b2c470* GetPartition_b2c470(Ref_b2c470* first, Ref_b2c470* last, Ref_b2c470 pivotValue, Cmp_b2c470 compare)
+{
+    // eastl::get_partition
+    for (; ; ++first) {
+        while (compare(*first, pivotValue))
+            ++first;
+        --last;
+        while (compare(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
+        FUN_00b2af00((int*)first, (int*)last);
+    }
+}
+
