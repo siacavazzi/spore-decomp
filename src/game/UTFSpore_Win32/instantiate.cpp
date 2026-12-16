@@ -394,12 +394,26 @@ struct SpAlloc {
     SpAlloc(const Alloc& a);                                                  // 0x00429360
 };
 
+extern "C" long _InterlockedIncrement(volatile long*);
+#pragma intrinsic(_InterlockedIncrement)
+template <int N> inline void ScratchSlots_00477930() { unsigned int slots[N]; }
+
+struct ThreadedObject {
+    int  vptr;
+    long mnRefCount;
+    void AddRef() { _InterlockedIncrement(&mnRefCount); }
+    void Release();                                                           // 0x00404f90
+};
 struct RefObj {
     int vptr;
     int mnRefCount;
 };
-struct ThreadedObject {
-    void Release();                                                           // 0x00404f90
+template<class T>
+struct HAutoRef {
+    T* mp;
+    HAutoRef(T* p) : mp(p) { if (mp) mp->AddRef(); }
+    ~HAutoRef() { if (mp) mp->Release(); }
+    operator T*() const { return mp; }
 };
 struct VirtualRefPtr {
     RefObj* mp;
@@ -407,27 +421,25 @@ struct VirtualRefPtr {
     VirtualRefPtr(RefObj* p);                                                 // 0x0041cc20
     ~VirtualRefPtr();                                                         // 0x004a9b10
 };
-struct TargetPtr {
-    RefObj* mp;
-    TargetPtr() : mp(0) {}
-    TargetPtr(RefObj* p) : mp(0) { Init(p); }
-    ~TargetPtr() { if (mp) ((EA::RefCountTemplate<int>*)mp)->Release(); }
-    TargetPtr& Init(RefObj* p);                                               // 0x0041ccc0
+struct TargetObj {
+    void Release();                                                           // 0x00453540
 };
-struct PartTransform {
-    cSPTransform a, b;
-    PartTransform() {}
-    PartTransform(const cSPTransform& src) : b(src) {}
-    void Invert();                                                            // 0x0040efa0
+struct TargetPtr {
+    TargetObj* mp;
+    TargetPtr() : mp(0) {}
+    TargetPtr(RefObj* p);                                                     // 0x0041ccc0
+    ~TargetPtr() { if (mp) mp->Release(); }
 };
 struct Elem7c {
-    PartTransform t;
+    cSPTransform  a, b;
     int           mnIndex;
     VirtualRefPtr mRef;
     TargetPtr     mTarget;
-    __forceinline Elem7c() : mnIndex(0), mRef(), mTarget() {}
-    __forceinline Elem7c(const cSPTransform& src, RefObj* ref, RefObj* target)
-        : t(src), mnIndex(-1), mRef(ref), mTarget(target) {}
+    Elem7c(int index) : mnIndex(index), mRef(), mTarget() {}
+    Elem7c(const cSPTransform& src, RefObj* ref, RefObj* target)
+        : b(src), mnIndex(-1), mRef(ref), mTarget(target) {}
+    ~Elem7c() { ScratchSlots_00477930<2>(); }
+    void Invert();                                                            // 0x0040efa0
 };
 struct Elem7cVec {
     Elem7c* mpBegin;
@@ -443,13 +455,17 @@ struct UIntVec {
     SpAlloc   mAlloc;
     void push_back(const unsigned& v);                                        // 0x00454860
 };
-struct DropRange { int count; int start; };
+struct DropRange {
+    int count; int start;
+    DropRange(int c, int s) : count(c), start(s) {}
+};
 struct RangeSink {
-    void Add(const DropRange* r);                                             // 0x005402c0
+    void Add(const DropRange& r);                                             // 0x005402c0
 };
 struct FixedTransformVec {
     cSPTransform* mpBegin;
     cSPTransform* mpEnd;
+    bool empty() const;                                                       // 0x00526430
 };
 template<class T>
 struct HandleVec {
@@ -457,16 +473,26 @@ struct HandleVec {
     T*      mpEnd;
     T*      mpCap;
     SpAlloc mAlloc;
+    int size() const { return mpEnd - mpBegin; }
+    T& operator[](int i) { return mpBegin[i]; }
 };
 struct Rect4f { float x0, y0, x1, y1; };
+struct Vec2i {
+    float x, y;
+    float& operator[](int i) { return (&x)[i]; }
+};
+struct Vec4c {
+    float v[4];
+    Vec4c(float a, float b, float c, float d) { v[0] = a; v[1] = b; v[2] = c; v[3] = d; }
+};
 struct HandleArrays {
-    HandleVec<ThreadedObject*> present;   // +0x00
+    HandleVec<HAutoRef<ThreadedObject> > present;   // +0x00
     HandleVec<Rect4f>          rects;     // +0x14
     HandleVec<cSPTransform>    xfA;       // +0x28
     HandleVec<cSPTransform>    xfB;       // +0x3c
-    HandleVec<ThreadedObject*> res;       // +0x50
-    HandleVec<RefObj*>         refs;      // +0x64
-    HandleVec<RefObj*>         targets;   // +0x78
+    HandleVec<HAutoRef<ThreadedObject> > res;       // +0x50
+    HandleVec<HAutoRef<RefObj> > refs;      // +0x64
+    HandleVec<HAutoRef<RefObj> > targets;   // +0x78
 };
 struct ShortIdx4 { short v[4]; };
 struct Obj70 {
@@ -475,26 +501,17 @@ struct Obj70 {
 };
 struct Obj84 {
     uint32_t mData[5];
-    void Set(int index, const float* v);                                      // 0x00474450
+    void Set(int index, const Vec4c& v);                                      // 0x00474450
 };
 struct ModelTri12 { uint32_t v[3]; };
 struct ModelObj {
     uint32_t    mHeader[3];       // +0x00
-    unsigned*   idxBegin;         // +0x0c
-    unsigned*   idxEnd;           // +0x10
-    uint32_t    mIdxTail[3];      // +0x14
-    ModelTri12* triBegin;         // +0x20
-    ModelTri12* triEnd;           // +0x24
-    uint32_t    mMidData[13];     // +0x28
-    Vec2f*      uvBegin;          // +0x5c
-    Vec2f*      uvEnd;            // +0x60
-    uint32_t    mUvTail[3];       // +0x64
+    HandleVec<unsigned>   idx;    // +0x0c
+    HandleVec<ModelTri12> tris;   // +0x20
+    uint32_t    mMidData[10];     // +0x34
+    HandleVec<Vec2i>      uvs;    // +0x5c
     Obj70       obj70;            // +0x70
     Obj84       obj84;            // +0x84
-
-    int      indexCount() const { return static_cast<int>(idxEnd - idxBegin); }
-    int      triCount()   const { return static_cast<int>(triEnd - triBegin); }
-    unsigned uvCount()    const { return static_cast<unsigned>(uvEnd - uvBegin); }
 };
 struct PartRecord {
     short mRectIndex;       // +0x00
@@ -502,30 +519,37 @@ struct PartRecord {
     short mParentIndex;     // +0x04
     short mReserved06;      // +0x06
     short mReserved08;      // +0x08
-    char  mbFallback;       // +0x0a
-    char  mbInheritParent;  // +0x0b
+    unsigned char mbFallback;       // +0x0a
+    unsigned char mbInheritParent;  // +0x0b
     char  mExtra[0x80];     // +0x0c .. +0x8b (sizeof = 0x8c)
 };
 struct ModelData {
     uint32_t    mHeader[0x26];    // +0x00 .. +0x97
-    PartRecord* begin;            // +0x98
-    PartRecord* end;              // +0x9c
+    HandleVec<PartRecord> mParts; // +0x98
+    PartRecord* Parts() { return mParts.mpBegin; }
+    int Count() { return mParts.size(); }
+};
+template<class T>
+struct HPtr {
+    T* mp;
+    T* operator->() const { return mp; }
 };
 struct EditorHandles;
 struct HandleState {
     uint32_t mStateHeader[6];     // +0x00 .. +0x17
     int      mbDone;              // +0x18
     int      mnNext;              // +0x1c
+    int  Next() const { return mnNext; }
     void Finish(EditorHandles* h);                                            // 0x00478260
 };
-int  CountTarget(void* res, int key);                                         // 0x0071dd80
-void InstantiateModel(void* res, ModelObj* m, Obj84* obj84, int baseIdx);     // 0x004600f0
-void ApplyResource(void* res, ModelObj* m, cSPTransform* xf);                 // 0x0045f5e0
+int  CountTarget(ThreadedObject* res, int key);                               // 0x0071dd80
+void InstantiateModel(ThreadedObject* res, Obj70* o70, Obj84* o84, int baseIdx); // 0x004600f0
+void ApplyResource(ThreadedObject* res, ModelObj* m, cSPTransform* xf);       // 0x0045f5e0
 
 struct EditorHandles {
     uint32_t          mHeader[3];       // +0x00
     ModelObj*         mpModel;          // +0x0c
-    ModelData*        mpData;           // +0x10
+    HPtr<ModelData>   mpData;           // +0x10
     HandleArrays      arrays;           // +0x14 .. +0x9f
     FixedTransformVec fixedRef;         // +0xa0 .. +0xa7
     uint32_t          mFixedRest[15];   // +0xa8 .. +0xe3
@@ -539,6 +563,7 @@ struct EditorHandles {
     char              mSinkRest[0x57];  // +0x15d .. +0x1b3
     Elem7cVec         elems;            // +0x1b4
 
+    void SetLastTransform(const cSPTransform& x) { elems.mpEnd[-1].a = x; elems.mpEnd[-1].Invert(); }
     void Update(HandleState* st);
 };
 
@@ -1319,118 +1344,86 @@ extern "C" E8* UninitCopy8Destruct(E8* first, E8* last, E8* dest) throw(...)
 // @ 0x00477930
 void EditorHandles::Update(HandleState* st)
 {
-    bool bTemp = false;
     ModelObj* model = mpModel;
     HandleArrays* a = &arrays;
-    PartRecord* recs = mpData->begin;
-    int nCount = static_cast<int>(mpData->end - mpData->begin);
-    int nDone = 0;
-    int idx = st->mnNext;
-    ShortIdx4 sv;
-    float one4[4];
-    while (nDone < 4 && idx < nCount * 2) {
+    PartRecord* nDone = mpData->Parts();
+    int nCount = mpData->Count();
+    int recs = 0;
+    for (int idx = st->mnNext; recs < 4 && idx < nCount * 2; ++idx, st->mnNext = idx) {
         int bBack = 0;
-        int slot = idx;
-        if (slot >= nCount) {
+        int rec = idx;
+        if (rec >= nCount) {
             bBack = 1;
-            slot = slot - nCount;
+            rec = rec - nCount;
         }
-        if (a->present.mpBegin[slot] != 0) {
-            PartRecord* rec = &recs[slot];
-            bool hasRef = a->res.mpBegin[slot] != 0;
-            if (bBack == 1) {
-                if (hasRef) {
-                    int n = CountTarget(a->res.mpBegin[slot], 5);
-                    if (n + mnBase > 0x40) {
-                        DropRange r;
-                        int b0 = mnBase;
-                        r.count = mnEnd - mnBase;
-                        r.start = b0;
-                        sink.Add(&r);
-                        mnBase = 0;
-                        unsigned c1 = static_cast<unsigned>(model->indexCount());
-                        indexCounts.push_back(c1);
-                        unsigned c2 = static_cast<unsigned>(model->triCount());
-                        triCounts.push_back(c2);
-                    }
-                    InstantiateModel(a->res.mpBegin[slot], model, &model->obj84, mnBase);
-                    RefObj* tg = a->targets.mpBegin[slot];
-                    RefObj* rf = a->refs.mpBegin[slot];
-                    cSPTransform* xa = &a->xfA.mpBegin[slot];
-                    {
-                        Elem7c e(*xa, rf, tg);
-                        elems.push_back(e);
-                    }
-                    elems.mpEnd[-1].t.a = a->xfB.mpBegin[slot];
-                    elems.mpEnd[-1].t.Invert();
-                    mnBase = mnBase + n;
-                    mnEnd = mnEnd + n;
-                } else if (rec->mbFallback != 0) {
-                    Elem7c e;
-                    elems.push_back(e);
+        if (a->present[rec] == 0)
+            continue;
+        PartRecord* slot = &nDone[rec];
+        bool hasRef = a->res[rec] != 0;
+        if (bBack == 1) {
+            if (hasRef) {
+                int n = CountTarget(a->res[rec], 5);
+                if (n + mnBase > 0x40) {
+                    sink.Add(DropRange(mnEnd - mnBase, mnBase));
+                    ScratchSlots_00477930<2>();
+                    mnBase = 0;
+                    indexCounts.push_back(model->idx.size());
+                    ScratchSlots_00477930<2>();
+                    triCounts.push_back(model->tris.size());
+                    ScratchSlots_00477930<2>();
                 }
-            }
-            ThreadedObject* res;
-            if (bBack == 0) {
-                res = hasRef ? 0 : a->present.mpBegin[slot];
-            } else {
-                ThreadedObject* tmp = 0;
-                ThreadedObject** pp;
-                if (!hasRef) {
-                    bTemp = true;
-                    pp = &tmp;
-                } else {
-                    pp = &a->res.mpBegin[slot];
-                }
-                res = *pp;
-                if (bTemp) {
-                    bTemp = false;
-                    if (tmp)
-                        tmp->Release();
-                }
-            }
-            if (res) {
-                int tri0 = model->triCount();
-                unsigned uv0 = model->uvCount();
-                if (bBack == 0 && ((VectorU32*)&fixedRef)->empty())
-                    ApplyResource(res, model, 0);
-                else if (bBack == 0)
-                    ApplyResource(res, model, &fixedRef.mpBegin[slot]);
-                else
-                    ApplyResource(res, model, &a->xfB.mpBegin[slot]);
-                int tri1 = model->triCount();
-                unsigned uv1 = model->uvCount();
-                const Rect4f& rc = a->rects.mpBegin[rec->mRectIndex];
-                for (unsigned j = uv0; j < uv1; ++j) {
-                    Vec2f& uv = model->uvBegin[j];
-                    uv.x = (rc.x1 - rc.x0) * uv.x;
-                    uv.y = (rc.y1 - rc.y0) * uv.y;
-                    uv.x = uv.x + rc.x0;
-                    uv.y = uv.y + rc.y0;
-                }
-                unsigned r = static_cast<unsigned>(rec->mRectIndex);
-                while (recs[r].mbInheritParent == 1)
-                    r = static_cast<unsigned>(recs[r].mParentIndex);
-                while (r >= 0x40 && recs[r].mParentIndex != -1)
-                    r = static_cast<unsigned>(recs[r].mParentIndex);
-                sv.v[0] = static_cast<short>(r * 3);
-                sv.v[1] = 0;
-                sv.v[2] = 0;
-                sv.v[3] = 0;
-                model->obj70.Set(tri1, &sv);
-                one4[0] = 1.0f;
-                one4[1] = 0.0f;
-                one4[2] = 0.0f;
-                one4[3] = 0.0f;
-                model->obj84.Set(tri1, one4);
-                nDone = nDone + 1;
-                (void)tri0;
+                InstantiateModel(a->res[rec], &model->obj70, &model->obj84, mnBase);
+                elems.push_back(Elem7c(a->xfA[rec], a->refs[rec], a->targets[rec]));
+                SetLastTransform(a->xfB[rec]);
+                mnBase = mnBase + n;
+                mnEnd = mnEnd + n;
+                ScratchSlots_00477930<12>();
+            } else if (slot->mbFallback) {
+                elems.push_back(Elem7c(0));
             }
         }
-        idx = idx + 1;
-        st->mnNext = idx;
+        ThreadedObject* res;
+        if (bBack == 0)
+            res = hasRef ? 0 : (ThreadedObject*)a->present[rec];
+        else
+            res = hasRef ? a->res[rec] : HAutoRef<ThreadedObject>(0);
+        if (res) {
+            int uv1 = model->tris.size();
+            unsigned r = model->uvs.size();
+            if (bBack == 0 && fixedRef.empty())
+                ApplyResource(res, model, 0);
+            else if (bBack == 0)
+                ApplyResource(res, model, &fixedRef.mpBegin[rec]);
+            else
+                ApplyResource(res, model, &a->xfB.mpBegin[rec]);
+            int tri1 = model->tris.size();
+            unsigned tri0 = model->uvs.size();
+            Rect4f* rc = &a->rects.mpBegin[slot->mRectIndex];
+            for (unsigned j = r; j < tri0; ++j) {
+                Vec2i* uv = &model->uvs.mpBegin[j];
+                (*uv)[0] *= rc->x1 - rc->x0;
+                (*uv)[1] *= rc->y1 - rc->y0;
+                (*uv)[0] += rc->x0;
+                (*uv)[1] += rc->y0;
+            }
+            int kMax = slot->mRectIndex;
+            while (nDone[kMax].mbInheritParent == 1)
+                kMax = nDone[kMax].mParentIndex;
+            const unsigned sv = 0x40;
+            while ((unsigned)kMax >= sv && nDone[kMax].mParentIndex != -1)
+                kMax = nDone[kMax].mParentIndex;
+            ShortIdx4 uv0;
+            uv0.v[0] = kMax * 3;
+            uv0.v[1] = 0;
+            uv0.v[2] = 0;
+            uv0.v[3] = 0;
+            model->obj70.Set(tri1, &uv0);
+            model->obj84.Set(tri1, Vec4c(1.0f, 0.0f, 0.0f, 0.0f));
+            ScratchSlots_00477930<12>();
+            recs++;
+        }
     }
-    if (st->mnNext < nCount * 2) {
+    if (st->Next() < nCount * 2) {
         ((::CallbackRegistry_00475580*)st)->RegisterX((unsigned int)(this));
     } else {
         st->mbDone = 1;
