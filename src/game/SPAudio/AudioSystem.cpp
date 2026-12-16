@@ -6962,21 +6962,36 @@ uint AudioSystem_s00a2_5c40::Lookup_26360(uint key)
     return *(uint*)((uchar*)(size_t)it[0] + 4);
 }
 
+struct HIt_263a0 { void* mpNode; void** mpBucket; };
+static inline HIt_263a0 End_263a0(const HTable& t) { HIt_263a0 e; e.mpBucket = t.mpBucketArray + t.mnBucketCount; e.mpNode = *e.mpBucket; return e; }
+// The factory's object held for the copy into *out: the holder AddRefs a non-null object and its destructor
+// releases without a test (retail's normal path calls Release unconditionally).
+struct FactoryRef_263a0 {
+    RefObj* mpObject;
+    FactoryRef_263a0(RefObj* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~FactoryRef_263a0() { mpObject->Release(); }
+};
+
+static inline RefObj* AddRefGet_263a0(const FactoryRef_263a0& r)
+{
+    r.mpObject->AddRef();
+    return r.mpObject;
+}
+
+static inline HIt_263a0 Find_263a0(HTable& t, const uint& key)
+{
+    HIt_263a0 it;
+    t.find(&it, &key);
+    return it;
+}
+
 // @ 0x00a263a0
 bool AudioSystem_s00a2_5c40::Map_263a0(uint key, void** out)
 {
-    uint it[2];
-    mMap_118a78.find(it, &key);
-    void* node = (void*)(size_t)it[0];
-    if (mMap_118a78.End() == node) return false;
-    void* fp = *(void**)((uchar*)node + 4);
-    RefObj* obj = (RefObj*)((void* (__fastcall*)(void*))fp)(fp);
-    if (obj != 0) {
-        obj->AddRef();
-        obj->AddRef();
-        *out = obj;
-        obj->Release();
-    }
+    HIt_263a0 it = Find_263a0(mMap_118a78, key);
+    if (it.mpNode == End_263a0(mMap_118a78).mpNode) return false;
+    void* fp = *(void**)((uchar*)it.mpNode + 4);
+    *out = AddRefGet_263a0(FactoryRef_263a0((RefObj*)((void* (__fastcall*)(void*))fp)(fp)));
     return true;
 }
 
