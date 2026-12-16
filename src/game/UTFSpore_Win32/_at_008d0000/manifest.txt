@@ -28,3 +28,4 @@
 ../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?FUN_008d3750@@YAXPAUGlyphKey_8d3750@@0@Z  008d3750  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?FUN_008d38d0@@YAABUGlyphKey_8d38d0@@ABU1@00UGlyphLess_8d38d0@@@Z  008d38d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?FUN_008d3b70@@YAXPAUGlyphKey_8d3b70@@HHHU1@UGlyphLess_8d3b70@@@Z  008d3b70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?FUN_008d4110@@YAXPAUGlyphKey_8d4110@@0UGlyphLess_8d4110@@@Z  008d4110  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

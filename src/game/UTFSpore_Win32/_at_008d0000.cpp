@@ -1475,25 +1475,43 @@ void FUN_008d40b0(int param_1, int param_2, int param_3)
     } while (parent != 0);
 }
 
-// @ 0x008d4110
-void FUN_008d4110(unsigned* param_1, int param_2, int param_3)
-{
-    unsigned u1, u2, u3, u4;
-    int i5;
-    unsigned* p6;
-    i5 = param_2 - (int)param_1 >> 4;
-    if (1 < i5) {
-        p6 = (unsigned*)(param_2 - 0x10);
-        do {
-            u1 = p6[3]; u2 = p6[0]; u3 = p6[1]; u4 = p6[2];
-            p6[0] = param_1[0]; p6[1] = param_1[1]; p6[2] = param_1[2]; p6[3] = param_1[3];
-            HeapKey16 v = { u2, u3, u4, u1 };
-            FUN_008d3b70((int)param_1, 0, i5 - 1, 0, v, param_3);
-            p6 = p6 - 4;
-            i5 = (0x10 - (int)param_1) + (int)p6 >> 4;
-        } while (1 < i5);
+// a 16-byte glyph key: ordered by mA, then mHi and mLo (larger first), then mB; the comparator is 4 bytes
+struct GlyphKey_8d4110 {
+    uint32_t mA;
+    uint32_t mB;
+    uint16_t mLo;
+    uint16_t mHi;
+    uint32_t mD;
+};
+struct GlyphLess_8d4110 {
+    uint32_t mPad;
+    bool operator()(const GlyphKey_8d4110& a, const GlyphKey_8d4110& b) const
+    {
+        if (a.mA != b.mA)
+            return a.mA < b.mA;
+        if (a.mHi != b.mHi)
+            return a.mHi > b.mHi;
+        if (a.mLo != b.mLo)
+            return a.mLo > b.mLo;
+        return a.mB < b.mB;
     }
+};
+void FUN_008d3b70(GlyphKey_8d4110* first, int topPosition, int heapSize, int position, GlyphKey_8d4110 value, GlyphLess_8d4110 compare); // 0x008d3b70 eastl::adjust_heap
+inline void PopHeap_8d4110(GlyphKey_8d4110* first, GlyphKey_8d4110* last, GlyphLess_8d4110 compare)
+{
+    // eastl::pop_heap
+    const GlyphKey_8d4110 tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    FUN_008d3b70(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
 }
+// @ 0x008d4110
+void FUN_008d4110(GlyphKey_8d4110* first, GlyphKey_8d4110* last, GlyphLess_8d4110 compare)
+{
+    // eastl::sort_heap
+    for (; (last - first) > 1; --last)
+        PopHeap_8d4110(first, last, compare);
+}
+
 
 // @ 0x008d41b0
 void TSI::FUN_008d41b0(OwnerNode* node)
