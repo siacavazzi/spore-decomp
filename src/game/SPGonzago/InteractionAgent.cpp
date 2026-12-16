@@ -887,38 +887,133 @@ void Str8::resize(uint n)
     }
 }
 
-// @ 0x00478990
-void IntVec::IntVectorInsert(int* position, uint n, const int& value)
+// eastl's DoInsertValues helpers for a vector of counted pointers, as retail's /Od body inlines them
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
+namespace cp_478990 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct CountedRef {   // the counted object as the element's copy ctor bumps it
+    char pad[0x40];
+    int mRefCount;
+    void AddRef() { ++mRefCount; }
+    void Release();   // 0x0040f360
+};
+struct CPtr {   // the element: a counted pointer
+    CountedRef* p;
+    CPtr(const CPtr& o) : p(o.p) { if (p) p->AddRef(); }
+    ~CPtr() { if (p) p->Release(); }
+    CPtr& operator=(CountedRef* x);   // 0x00478db0
+};
+struct CPtrB {   // the element as copy_backward assigns it: operator= forwards to operator=(CountedRef*)
+    CountedRef* p;
+    CPtrB& operator=(const CPtrB& o) { *(CPtr*)this = o.p; return *this; }
+};
+struct false_type_ { false_type_() {} };
+struct has_trivial_relocate_ : false_type_ { has_trivial_relocate_() {} };
+struct GenericIterator {   // eastl::generic_iterator<CPtr*>
+    CPtr* mIterator;
+    explicit GenericIterator(CPtr* const& x) : mIterator(x) {}
+};
+GenericIterator __cdecl UninitCopyImpl(GenericIterator first, GenericIterator last, GenericIterator result, false_type_);  // 0x0047c660
+void __cdecl UninitFillNImpl(GenericIterator first, unsigned n, const CPtr& value, false_type_);                         // 0x0047c700
+CPtr* __cdecl CopyOut(CPtr* first, CPtr* last, CPtr* dest);                                                             // 0x0047c010
+void __cdecl FillRange(CPtr* first, CPtr* last, const CPtr& value);                                                     // 0x0047c0d0
+inline void uninitialized_copy(CPtr* first, CPtr* last, CPtr* result)
 {
-    if ((uint)(mpCapacity - mpEnd) < n) {
-        uint oldSize = (uint)(mpEnd - mpBegin);
-        uint grow = oldSize ? oldSize * 2 : 1;
-        uint newSize = (oldSize + n < grow) ? grow : oldSize + n;
-        int* pNew = newSize ? (int*)EASTL_Allocate(mpCapacity, newSize * 4, 4, 0) : 0;
-        int* p = CopyIntRange(mpBegin, position, pNew);
-        FillInts(p, n, value);
-        int* pNewEnd = CopyIntRange(position, mpEnd, p + n);
-        if (mpBegin) operator delete[](mpBegin);
-        mpBegin = pNew;
-        mpEnd = pNewEnd;
-        mpCapacity = pNew + newSize;
-    } else if (n != 0) {
-        int v = value;
-        uint tail = (uint)(mpEnd - position);
-        if (n < tail) {
-            int* newEnd = MoveIntsBack(position, mpEnd, mpEnd + n);
-            DestroyInts(position, position + n);
-            FillInts(position, n, v);
-            (void)newEnd;
-        } else {
-            FillInts(mpEnd, n - tail, v);
-            mpEnd += n - tail;
-            CopyIntRange(position, mpEnd - n, mpEnd);
-            mpEnd += tail;
-            FillInts(position, tail, v);
+    const GenericIterator i(UninitCopyImpl(GenericIterator(first), GenericIterator(last), GenericIterator(result), has_trivial_relocate_()));
+}
+inline void uninitialized_fill_n_ptr(CPtr* first, unsigned n, const CPtr& value)
+{
+    UninitFillNImpl(GenericIterator(first), n, value, has_trivial_relocate_());
+}
+struct copy_backward_impl {
+    static CPtrB* do_copy(CPtrB* first, CPtrB* last, CPtrB* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+inline void CopyBackward(CPtr* first, CPtr* last, CPtr* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy((CPtrB*)first, (CPtrB*)last, (CPtrB*)dest);
+}
+inline CPtr* UninitCopyImpl(const CPtr* first, const CPtr* last, CPtr* dest)
+{
+    return (CPtr*)memcpy(dest, first, (unsigned)((char*)last - (char*)first)) + (last - first);
+}
+inline CPtr* UninitCopyTrivial(CPtr* first, CPtr* last, CPtr* dest)
+{
+    CPtr* pcy;
+    const bool fcp = true;
+    bool yg;
+    pcy = UninitCopyImpl(first, last, dest);
+    yg = true;
+    return pcy;
+}
+inline void FreeBlock(void* p, unsigned)
+{
+    void* pBlock = p;
+    operator delete[](pBlock);
+}
+inline void DoFree(CPtr* p, unsigned n)
+{
+    if (p && ((unsigned*)p)[-1])
+        FreeBlock(p, n * sizeof(CPtr));
+}
+struct VecCPtr { CPtr* mpBegin; CPtr* mpEnd; CPtr* mpCapacity; int mAllocator; };
+}  // namespace cp_478990
+
+// @ 0x00478990
+// eastl vector<counted pointer>::DoInsertValues(position, n, value)
+#define position ((cp_478990::CPtr*)position_)
+#define mpBegin ((cp_478990::VecCPtr*)this)->mpBegin
+#define mpEnd ((cp_478990::VecCPtr*)this)->mpEnd
+#define mpCapacity ((cp_478990::VecCPtr*)this)->mpCapacity
+void IntVec::IntVectorInsert(int* position_, uint n, const int& value_)
+{
+    using cp_478990::CPtr;
+    if (n <= (uint)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const CPtr temp = (const CPtr&)value_;
+            const uint nExtra = (uint)(mpEnd - position);
+            CPtr* const pEnd = mpEnd;
+            if (n < nExtra) {
+                cp_478990::uninitialized_copy(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                cp_478990::CopyBackward(position, pEnd - n, pEnd);
+                cp_478990::ScratchSlots<3>();
+                cp_478990::FillRange(position, position + n, temp);
+            } else {
+                cp_478990::uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                cp_478990::CopyOut(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                cp_478990::ScratchSlots<15>();
+                cp_478990::FillRange(position, pEnd, temp);
+            }
         }
+    } else {
+        const uint nPrevSize = (uint)(mpEnd - mpBegin);
+        const uint nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        const uint nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+        CPtr* const pNewData = nNewSize ? (CPtr*)EASTL_Allocate(&((cp_478990::VecCPtr*)this)->mAllocator, nNewSize * sizeof(CPtr), 4, 0) : 0;
+        cp_478990::ScratchSlots<2>();
+        CPtr* pNewEnd = cp_478990::UninitCopyTrivial(mpBegin, position, pNewData);
+        cp_478990::uninitialized_fill_n_ptr(pNewEnd, n, (const CPtr&)value_);
+        pNewEnd = cp_478990::UninitCopyTrivial(position, mpEnd, pNewEnd + n);
+        cp_478990::DoFree(mpBegin, (uint)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
+#undef position
+#undef mpBegin
+#undef mpEnd
+#undef mpCapacity
 
 // @ 0x00478db0
 RefPtr& RefPtr::operator=(Counted_s0047_8930* p)
