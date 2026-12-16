@@ -1704,22 +1704,14 @@ void insertion_sort(Elem12* first, Elem12* last, KeyIntern intern, AllocNode* cl
 // @ 0x00bbfb10
 void insertion_sort_simple(Elem12* first, Elem12* last, KeyIntern intern, AllocNode* cleanup)
 {
-    for (; first != last; ++first) {
-        Elem12 value = *first;
-        Elem12* prev = first - 1;
-        Elem12* at   = first;
-        int* kp = ((int*)((::RBTree*)&intern)->FUN_0103de50((unsigned int*)prev));
-        int* kv = ((int*)((::RBTree*)&intern)->FUN_0103de50((unsigned int*)&value));
-        if (*kv > *kp) {
-            do {
-                *at = *prev;
-                --prev;
-                --at;
-                kp = ((int*)((::RBTree*)&intern)->FUN_0103de50((unsigned int*)prev));
-                kv = ((int*)((::RBTree*)&intern)->FUN_0103de50((unsigned int*)&value));
-            } while (*kv > *kp);
-        }
-        *at = value;
+    // eastl::insertion_sort_simple (unguarded)
+    for (Elem12* current = first; current != last; ++current) {
+        Elem12* prev = current;
+        Elem12* end = current;
+        const Elem12 temp(*current);
+        for (--prev; *(int*)((::RBTree*)&intern)->FUN_0103de50((unsigned int*)&temp) > *(int*)((::RBTree*)&intern)->FUN_0103de50((unsigned int*)prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
     }
 
     while (cleanup) {
