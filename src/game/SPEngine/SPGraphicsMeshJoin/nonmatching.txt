@@ -18,3 +18,8 @@
 007280b0  -  complete draft carried over from s00728020 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 171, retail 267 flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00728400  -  complete draft carried over from s00728020 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 281, retail 410
 007285a0  -  complete draft carried over from s00728020 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 497, retail 1010 flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
+00720c90 89 UninitCopyFace28: complete; original skips mArea in the copy, register allocation differs
+007219f0 110 ChartHash::FindF: complete; float-key compare sequence differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
+00721a80 173 ChartHash::InsertF: complete; grow/alloc sequence differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
+00721bb0 73 ChartHash::FindI: complete; register allocation differs
+00721c30 208 InsertI: complete; schedule:/other: retail keeps the hash and the bucket index across the allocator call in stack slots (`mov [esp+0x20],edx`) and re-divides `edi` by the (possibly grown) capacity afterwards, which ours recomputes instead; body ~208 vs 278 bytes with the same calls.

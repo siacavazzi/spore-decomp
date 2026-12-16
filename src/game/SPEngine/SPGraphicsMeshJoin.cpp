@@ -1215,31 +1215,24 @@ void Element68::Dtor()
 // @ 0x00720b60
 void HashTable::Grow(uint32_t newSize)
 {
-    uint32_t size = newSize * 4;
-    if (size == -4 && 0) {}
-    char* dst = (char*)EASTL_allocator_allocate(size + 4, "Graphics", 0, 0,
+    // eastl hashtable::DoRehash: DoAllocateBuckets (n + 1 slots, cleared, ~0 end sentinel), relink, free the old array.
+    void** const pNewBucketArray = (void**)EASTL_allocator_allocate((newSize + 1) * sizeof(void*), "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    op_new_array(dst, 0, size);
-    *(int*)(size + (int)dst) = -1;
-    uint32_t i = 0;
-    if (mCount != 0) {
-        do {
-            void* p = mBuckets[i];
-            while (p != 0) {
-                int* node = (int*)p;
-                uint32_t h = (node[2] ^ node[1] ^ node[0]) % newSize;
-                mBuckets[i] = (void*)node[4];
-                node[4] = *(int*)(dst + h * 4);
-                *(int**)(dst + h * 4) = node;
-                p = mBuckets[i];
-            }
-            i++;
-        } while (i < mCount);
+    op_new_array(pNewBucketArray, 0, newSize * sizeof(void*));
+    pNewBucketArray[newSize] = (void*)~0u;
+    for (uint32_t i = 0; i < mCount; ++i) {
+        int* node;
+        while ((node = (int*)mBuckets[i]) != 0) {
+            const uint32_t h = (uint32_t)(node[2] ^ node[1] ^ node[0]) % newSize;
+            mBuckets[i] = (void*)node[4];
+            node[4] = (int)pNewBucketArray[h];
+            pNewBucketArray[h] = node;
+        }
     }
     if (mCount > 1)
         EASTL_allocator_deallocate(mBuckets);
-    mBuckets = (void**)dst;
     mCount = newSize;
+    mBuckets = pNewBucketArray;
 }
 
 // @ 0x00720c20

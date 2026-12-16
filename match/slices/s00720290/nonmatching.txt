@@ -5,3 +5,4 @@
 00720620  97   cHeap::HeapifyDown: complete; pointer-count subtraction and comiss branch direction differ. difftest PASS
 00720920  553  MinMaxIndices: complete; original is 4x unrolled with min+max fused, ours is a simple loop
 00720b60  109  HashTable::Grow: complete; allocation/placement-new sequence and loop shape differ
+00720c90  115  UninitCopyFace28: complete; original skips mArea in the copy, register allocation differs
