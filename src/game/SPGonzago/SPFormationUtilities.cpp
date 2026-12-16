@@ -824,23 +824,90 @@ SP::cActionCircle_s00af_9aa0::tSlot* SP::cActionCircle_s00af_9aa0::tSlot::Assign
   return this;
 }
 
-// @ 0x00afa290
-void FUN_00afa290(EA::AutoRefCount_s00af_9aa0<SP::cInteractionAgent_s00af_9aa0>* first, EA::AutoRefCount_s00af_9aa0<SP::cInteractionAgent_s00af_9aa0>* last, eastl::AgentDistanceCompare cmp)
-{
-  for (; first != last; ++first) {
-    SP::cInteractionAgent_s00af_9aa0* cur = first->mpObject;
-    if (cur) cur->AddRef();
-    EA::AutoRefCount_s00af_9aa0<SP::cInteractionAgent_s00af_9aa0>* hole = first;
-    while (cmp(cur, (hole - 1)->mpObject)) {
-      EA::AutoRefCount_s00af_9aa0<SP::cInteractionAgent_s00af_9aa0>* prev = hole - 1;
-      hole->mpObject = prev->mpObject;
-      prev->mpObject = 0;
-      hole = prev;
+void FUN_00afa290(EA::AutoRefCount_s00af_9aa0<SP::cInteractionAgent_s00af_9aa0>* first, EA::AutoRefCount_s00af_9aa0<SP::cInteractionAgent_s00af_9aa0>* last, eastl::AgentDistanceCompare cmp); // 0x00afa290, the old view for the callers
+// the agent's reference counting lives in vtable slots 0xbc/0xc0
+struct AgentObj_afa290 {
+    virtual void v00();
+    virtual void v01();
+    virtual void v02();
+    virtual void v03();
+    virtual void v04();
+    virtual void v05();
+    virtual void v06();
+    virtual void v07();
+    virtual void v08();
+    virtual void v09();
+    virtual void v0a();
+    virtual void v0b();
+    virtual void v0c();
+    virtual void v0d();
+    virtual void v0e();
+    virtual void v0f();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void v1a();
+    virtual void v1b();
+    virtual void v1c();
+    virtual void v1d();
+    virtual void v1e();
+    virtual void v1f();
+    virtual void v20();
+    virtual void v21();
+    virtual void v22();
+    virtual void v23();
+    virtual void v24();
+    virtual void v25();
+    virtual void v26();
+    virtual void v27();
+    virtual void v28();
+    virtual void v29();
+    virtual void v2a();
+    virtual void v2b();
+    virtual void v2c();
+    virtual void v2d();
+    virtual void v2e();
+    virtual void AddRef();                                  // +0xbc
+    virtual void Release();                                 // +0xc0
+};
+// an intrusive pointer to an interaction agent (eastl-style assignment through the pTemp form)
+struct AgentRef_afa290 {
+    AgentObj_afa290* mpObject;
+    AgentRef_afa290(const AgentRef_afa290& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~AgentRef_afa290() { if (mpObject) mpObject->Release(); }
+    AgentRef_afa290& operator=(const AgentRef_afa290& x) { return operator=(x.mpObject); }
+    AgentRef_afa290& operator=(AgentObj_afa290* pObject) {
+        if (pObject != mpObject) {
+            AgentObj_afa290* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
     }
-    hole->mpObject = cur;
-    if (cur) cur->Release();
-  }
+    operator SP::cInteractionAgent_s00af_9aa0*() const { return (SP::cInteractionAgent_s00af_9aa0*)mpObject; }
+};
+// @ 0x00afa290
+void FUN_00afa290(AgentRef_afa290* first, AgentRef_afa290* last, eastl::AgentDistanceCompare compare)
+{
+    // eastl::insertion_sort_simple (unguarded)
+    for (AgentRef_afa290* current = first; current != last; ++current) {
+        AgentRef_afa290* end = current;
+        AgentRef_afa290* prev = current;
+        const AgentRef_afa290 temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
+    }
 }
+
 
 // @ 0x00afa380
 SP::cActionCircle_s00af_9aa0::tSlot* FUN_00afa380(SP::cActionCircle_s00af_9aa0::tSlot* first, SP::cActionCircle_s00af_9aa0::tSlot* last, SP::cActionCircle_s00af_9aa0::tSlot* dst)
