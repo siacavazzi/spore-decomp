@@ -73,6 +73,8 @@ class hkArray
 	int m_size;
 	int m_capacityAndFlags;
 
+	T* begin() { return m_data; }
+	T* end() { return m_data + m_size; }
 	int getCapacity() const { return m_capacityAndFlags & HK_ARRAY_CAPACITY_MASK; }
 	void pushBack(const T& t)
 	{
