@@ -884,64 +884,98 @@ void cSPMissionEradicate_s00c4_ef00::FUN_00c4fa40()
   }
 }
 
+struct WStr_00c4fc00 {
+  wchar_t* mpBegin;
+  wchar_t* mpEnd;
+  wchar_t* mpCap;
+  void*    mAlloc;
+};
+struct EvLog_00c4fc00 {
+    int  ShowEvent(uint a, uint b, void* c, void* d, int e, int f);  // 0x00dd8640
+    bool ModifyEventText(int id, const wchar_t* text);              // 0x00dd6df0
+};
+EvLog_00c4fc00* EventLog_00c4fc00();                                // 0x00b3d3e0  mov eax,[0x167eb24]; ret
+struct Sim_00c4fc00 {
+    void* GetPlayerInventory();                                      // 0x00a1ad60
+};
+struct Dir_00c4fc00 { float x, y, z; };
+Dir_00c4fc00* RandomDir_00c4fc00(Dir_00c4fc00* out);               // 0x00b7e560
+struct Plume_00c4fc00 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5();
+    virtual void SetValue(float v);                                  // +0x18
+    virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10();
+    virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18();
+    virtual void v19(); virtual void v20(); virtual void v21();
+    virtual float Compute(int a, int b, const Dir_00c4fc00& dir, void* base);  // +0x58
+};
+struct PlumeSet_00c4fc00 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5();
+    virtual void SetValue(float v);                                  // +0x18
+};
+struct Creature_00c4fc00 {
+    void* GetSpeciesProfile();                                       // 0x00c0bbd0
+    uint  GetPoliticalID();                                          // 0x00c03180
+};
 // @ 0x00c4fc00
 void cSPMissionEradicate_s00c4_ef00::OnAbduction(void* arg)
 {
-  if (((SP::cSPMission*)this)->GetTargetPlanet() != FUN_01021260())
+  void* target = ((SP::cSPMission*)this)->GetTargetPlanet();
+  if (FUN_01021260() != target)
     return;
-  if (mMissionType == 0x1e8763) {
+  switch (mMissionType) {
+  case 0x389683f8: {
     if (arg == 0)
       return;
-    void* c = ((void*(__thiscall*)(void*, uint))VT(arg, 0xc))(arg, 0x4f176642);
+    char* c = (char*)((void*(__thiscall*)(void*, uint))VT(arg, 0xc))(arg, 0xd0036e08);
     if (c == 0)
       return;
-    WStringN s;
+    if (((Creature_00c4fc00*)c)->GetSpeciesProfile() != mp16c)
+      return;
+    uint pid = mPoliticalID;
+    if (((Creature_00c4fc00*)c)->GetPoliticalID() != pid)
+      return;
+    WStr_00c4fc00 s;
     s.mpBegin = &gEmpty16;
     s.mpEnd = &gEmpty16;
     s.mpCap = &g_1667bae;
-    uint h = (*(char*)((char*)c + 0xb62) != 0) ? 0x0325959a : 0x2e555b9b;
-    ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(h), (int)(&s));
-    int fb = ((EventLog*)SP::EventLog())->AddEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
-    ((EventLog*)SP::EventLog())->ModifyEventText(fb, s.mpBegin);
-    ((::O_00c48e50*)this)->push((unsigned int)((void*)fb));
-    void* inv = GetPlayerInventory(FUN_00ffbe50());
+    ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(*(unsigned char*)(c + 0xb62) != 0 ? 0x0325959a : 0x2e555b9b), (int)(&s));
+    int fb = EventLog_00c4fc00()->ShowEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
+    EventLog_00c4fc00()->ModifyEventText(fb, s.mpBegin);
+    ((::O_00c48e50*)this)->push((unsigned int)fb);
+    void* inv = ((Sim_00c4fc00*)FUN_00ffbe50())->GetPlayerInventory();
     void* pbase = (inv == 0) ? 0 : (void*)((char*)inv + 0x508);
-    void* pl = (void*)((char*)c + 0x5a8);
-    float dir[3];
-    RandomDirection3(dir, pbase);
-    int r = ((int(__thiscall*)(void*, int, int, void*))VT(pl, 0x58))(pl, -1, 0, dir);
-    ((void(__thiscall*)(void*, float))VT(pl, 0x18))(pl, (float)r);
+    Plume_00c4fc00* pl = (Plume_00c4fc00*)(c + 0x5a8);
+    Dir_00c4fc00 dir;
+    ((PlumeSet_00c4fc00*)pl)->SetValue(pl->Compute(-1, 0, *RandomDir_00c4fc00(&dir), pbase));
     DeallocateSelf(&s);
     return;
   }
-  if (mMissionType != 0x389683f8)
+  case 0x1e8763: {
+    if (arg == 0)
+      return;
+    char* c = (char*)((void*(__thiscall*)(void*, uint))VT(arg, 0xc))(arg, 0x4f176642);
+    if (c == 0)
+      return;
+    WStr_00c4fc00 s;
+    s.mpBegin = &gEmpty16;
+    s.mpEnd = &gEmpty16;
+    s.mpCap = &g_1667bae;
+    ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(*(unsigned char*)(c + 0xb62) != 0 ? 0x0325959a : 0x2e555b9b), (int)(&s));
+    int fb = EventLog_00c4fc00()->ShowEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
+    EventLog_00c4fc00()->ModifyEventText(fb, s.mpBegin);
+    ((::O_00c48e50*)this)->push((unsigned int)fb);
+    void* inv = ((Sim_00c4fc00*)FUN_00ffbe50())->GetPlayerInventory();
+    void* pbase = (inv == 0) ? 0 : (void*)((char*)inv + 0x508);
+    Plume_00c4fc00* pl = (Plume_00c4fc00*)(c + 0x5a8);
+    Dir_00c4fc00 dir;
+    ((PlumeSet_00c4fc00*)pl)->SetValue(pl->Compute(-1, 0, *RandomDir_00c4fc00(&dir), pbase));
+    DeallocateSelf(&s);
     return;
-  if (arg == 0)
-    return;
-  void* c = ((void*(__thiscall*)(void*, uint))VT(arg, 0xc))(arg, 0xd0036e08);
-  if (c == 0)
-    return;
-  if (GetSpeciesProfile2(c) != mp16c)
-    return;
-  if (FUN_00c03180b(c) != mPoliticalID)
-    return;
-  WStringN s;
-  s.mpBegin = &gEmpty16;
-  s.mpEnd = &gEmpty16;
-  s.mpCap = &g_1667bae;
-  uint h = (*(char*)((char*)c + 0xb62) != 0) ? 0x0325959a : 0x2e555b9b;
-  ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(h), (int)(&s));
-  int fb = ((EventLog*)SP::EventLog())->AddEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
-  ((EventLog*)SP::EventLog())->ModifyEventText(fb, s.mpBegin);
-  ((::O_00c48e50*)this)->push((unsigned int)((void*)fb));
-  void* inv = GetPlayerInventory(FUN_00ffbe50());
-  void* pbase = (inv == 0) ? 0 : (void*)((char*)inv + 0x508);
-  void* pl = (void*)((char*)c + 0x5a8);
-  float dir[3];
-  RandomDirection3(dir, pbase);
-  int r = ((int(__thiscall*)(void*, int, int, void*))VT(pl, 0x58))(pl, -1, 0, dir);
-  ((void(__thiscall*)(void*, float))VT(pl, 0x18))(pl, (float)r);
-  DeallocateSelf(&s);
+  }
+  }
 }
 
 // @ 0x00c4fe60
