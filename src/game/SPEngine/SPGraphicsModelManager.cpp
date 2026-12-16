@@ -348,7 +348,6 @@ struct IModelWorld_s0074_4ad0 {
     virtual void  GetRegionList(Model_s0074_4ad0*, void*);
     virtual void  StallUntilLoaded(Model_s0074_4ad0*);
 };
-void __fastcall DequeInsert(int* self, int, unsigned count, int flag);  // 0x007457a0 (defined below; used by a stub's inline body)
 struct cModelWorld_s0074_4ad0 : IModelWorld_s0074_4ad0 {
     int   Getb20(Model_s0074_4ad0*);
     int   GetNumAnimations(Model_s0074_4ad0*);  // 0x00744790 (cModelWorld::GetNumAnimations)
@@ -4187,41 +4186,6 @@ int* DequeIter::Advance(int n)
     return self;
 }
 
-// @ 0x007457a0
-void __fastcall DequeInsert(int* self, int, unsigned count, int flag)
-{
-    int* begin = (int*)self[5];
-    int n = (self[9] - (int)begin) >> 2;
-    int i6 = n + 1;
-    unsigned total = i6 + count;
-    unsigned cap = self[1];
-    if (total * 2 < cap) {
-        int* dst = (int*)(self[0] + ((cap - total >> 1) + (flag ? count : 0)) * 4);
-        if (dst < begin)
-            VecDoInsertValue();
-        else
-            MemMove(dst + (i6 - (((int)(n * 4 + 4)) >> 2)), begin, n * 4 + 4);
-    } else {
-        int newcap = i6 + 2 + cap;
-        int* p = (int*)EA_New(newcap * 4, "Graphics", 0, 0,
-                              "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-        int* dst = (int*)((char*)p + (((int)begin - self[0]) / 4 + (flag ? count : 0)) * 4);
-        if (self[0])
-            VecDoInsertValue();
-        if (self[0])
-            EA_Free((void*)self[0]);
-        self[0] = (int)p;
-        self[1] = newcap;
-        self[5] = (int)dst;
-        int v = *dst;
-        self[3] = v;
-        self[4] = v + 0xe0;
-        self[9] = (int)(dst + n);
-        v = dst[n];
-        self[7] = v;
-        self[8] = v + 0xe0;
-    }
-}
 
 // @ 0x007458d0
 void DequeInit(int* self, unsigned count)
@@ -5328,6 +5292,49 @@ struct LQDeque {
     void DoFreeSubarray(LQEntry* p);
     void DoPushBack(const LQEntry& value);
 };
+
+extern "C" __declspec(dllimport) void* __cdecl memmove(void* dst, const void* src, unsigned int n);   // 0x013cc480
+template <class T> static __forceinline T** LQCopyPtrs(T** first, T** last, T** dest)
+{
+    FUN_011e0744(dest, first, (unsigned)((char*)last - (char*)first));
+    return dest + (last - first);
+}
+template <class T> static __forceinline T** LQCopyPtrsBackward(T** first, T** last, T** resultEnd)
+{
+    const unsigned n = (unsigned)((char*)last - (char*)first);
+    memmove(resultEnd - (n >> 2), first, n);
+    return resultEnd - (n >> 2);
+}
+template <class T> static __forceinline const T& LQMax(const T& a, const T& b) { return a < b ? b : a; }
+
+// @ 0x007457a0 ?DoReallocPtrArray@LQDeque@@QAEXIH@Z
+void LQDeque::DoReallocPtrArray(unsigned nAdditionalCapacity, int allocationSide)
+{
+    const unsigned nOldNodeCount = (unsigned)(mItEnd.mpCurrentArrayPtr - mItBegin.mpCurrentArrayPtr) + 1;
+    const unsigned nNewNodeCount = nOldNodeCount + nAdditionalCapacity;
+    LQEntry** pNewStart;
+
+    if (mnPtrArraySize <= 2 * nNewNodeCount) {
+        const unsigned nNewPtrArraySize = LQMax(mnPtrArraySize, nAdditionalCapacity) + mnPtrArraySize + 2;
+        LQEntry** const pNewPtrArray = (LQEntry**)EA_New(nNewPtrArraySize * sizeof(LQEntry*), "Graphics", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        pNewStart = pNewPtrArray + (mItBegin.mpCurrentArrayPtr - mpPtrArray) + (allocationSide == 0 ? nAdditionalCapacity : 0);
+        if (mpPtrArray)
+            LQCopyPtrs(mItBegin.mpCurrentArrayPtr, mItEnd.mpCurrentArrayPtr + 1, pNewStart);
+        if (mpPtrArray)
+            EA_Free(mpPtrArray);
+        mpPtrArray = pNewPtrArray;
+        mnPtrArraySize = nNewPtrArraySize;
+    } else {
+        pNewStart = mpPtrArray + (mnPtrArraySize - nNewNodeCount) / 2 + (allocationSide == 0 ? nAdditionalCapacity : 0);
+        if (pNewStart < mItBegin.mpCurrentArrayPtr)
+            LQCopyPtrs(mItBegin.mpCurrentArrayPtr, mItEnd.mpCurrentArrayPtr + 1, pNewStart);
+        else
+            LQCopyPtrsBackward(mItBegin.mpCurrentArrayPtr, mItEnd.mpCurrentArrayPtr + 1, pNewStart + nOldNodeCount);
+    }
+    mItBegin.SetSubarray(pNewStart);
+    mItEnd.SetSubarray(pNewStart + nOldNodeCount - 1);
+}
 
 // @ 0x00747980 ?DoPushBack@LQDeque@@QAEXABULQEntry@@@Z
 void LQDeque::DoPushBack(const LQEntry& value)

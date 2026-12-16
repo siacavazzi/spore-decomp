@@ -1,6 +1,6 @@
 # va  diff-bytes  reason
 007453d0  249 model-instance factory: allocation/ctor/property lookup paths approximated via stubs
-007457a0  -   deque insert/grow: DoInsertValue dispatch + reallocation path approximated
+007457a0  58   regalloc (W6f, 187 -> 58 lines): LQDeque::DoReallocPtrArray, EASTL 1.x shape (grow branch first: max(size, n) + size + 2 pointers, copy into the new array at begin - ptrarray (+n for the front side), free, else recentre with copy or copy_backward; then SetSubarray both ends). Left: retail keeps begin.mpCurrentArrayPtr in ecx and the byte span end - begin in edx from the top, ours swaps them
 00746360 220 cModelWorld::GetHull approximated (Variant/asset-key path stubbed)
 00746610  77 cModelWorld::GetRuntimeModel approximated (matrix/arg passing)
 007466e0  52 hull-bounds refresh helper approximated (bounding-sphere math)
