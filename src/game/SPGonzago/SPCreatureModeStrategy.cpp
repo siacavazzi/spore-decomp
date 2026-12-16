@@ -4594,26 +4594,27 @@ void FUN_00d38bb0(CPair8* begin, CPair8* end)
   }
 }
 
+void FUN_00d38c00(int* begin, int* end); // 0x00d38c00, the old view for the callers
+// {key, value} pairs ordered by value, largest first
+struct Pair_d38c00 {
+    int first;
+    int second;
+    bool operator<(const Pair_d38c00& x) const { return second > x.second; }
+};
 // @ 0x00d38c00
-void FUN_00d38c00(int* begin, int* end)
+void FUN_00d38c00(Pair_d38c00* first, Pair_d38c00* last)
 {
-  for (; begin != end; begin += 2) {
-    int  k1   = begin[1];
-    int  k0   = begin[0];
-    int* j    = begin - 1;
-    int* hole = begin;
-    if (begin[-1] < k1) {
-      do {
-        hole[0] = hole[-2];
-        hole[1] = hole[-1];
-        j    -= 2;
-        hole -= 2;
-      } while (*j < k1);
+    // eastl::insertion_sort_simple (unguarded)
+    for (Pair_d38c00* current = first; current != last; ++current) {
+        const Pair_d38c00 temp(*current);
+        Pair_d38c00* end = current;
+        Pair_d38c00* prev = current;
+        for (--prev; temp < *prev; --end, --prev)
+            *end = *prev;
+        *end = temp;
     }
-    hole[0] = k0;
-    hole[1] = k1;
-  }
 }
+
 
 // @ 0x00d38c50
 void HeapAdjustUp(SortEntry* v, int top, int hole, void* value, int key)
