@@ -11,3 +11,4 @@
 01134880 447 complete FUN_01134880: unrolled 8-wide big-endian 16-bit -> float then tail FUN_01134740; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv PASS 365/400 100% cov.
 011349a0 190 complete FUN_011349a0: Pcm16Big block fill (block header walk, per-channel FUN_01134880); flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv PASS 297/400 97.2% cov.
 01134a60 107 complete BitReader::FUN_01134a60: refill buffer with whole bytes then extract n bits; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv PASS 350/400 100% cov.
+01133b70 44 complete FUN_01133b70: free every node block via System::Free, zero all fields; /GL scheduling differs; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv WEAK 234/400 valid 41.5% cov.
