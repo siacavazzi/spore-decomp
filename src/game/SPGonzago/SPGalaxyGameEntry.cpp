@@ -18520,38 +18520,55 @@ void BlobE90::dtor()
     if (v && *(int*)(v - 4) != 0) operator_delete((void*)v);
 }
 
-// @ 0x00dfcee0
-Vec34& Vec34::assignFrom(const Vec34& o)
+// Vec34's operator= as eastl writes it, over a typed 0x34-byte element. 0x00dfbc80 is uninitialized_copy_impl(
+// generic_iterator first, last, result, tag), returning a generic_iterator through a hidden slot.
+struct Elem34_dfcee0 { char mData[0x34]; };
+struct Tag_dfcee0 {};
+template <typename It> struct GenIter_dfcee0 {
+    It mIterator;
+    GenIter_dfcee0() : mIterator(It()) {}
+    explicit GenIter_dfcee0(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+GenIter_dfcee0<Elem34_dfcee0*> __cdecl UninitCopy_dfcee0(GenIter_dfcee0<const Elem34_dfcee0*> first, GenIter_dfcee0<const Elem34_dfcee0*> last,
+                                                        GenIter_dfcee0<Elem34_dfcee0*> result, Tag_dfcee0 tag);
+static __forceinline Elem34_dfcee0* UninitCopyNoTag_dfcee0(const Elem34_dfcee0* first, const Elem34_dfcee0* last, Elem34_dfcee0* result)
 {
-    if ((void*)&o == (void*)this)
-        return *this;
-    Vec34M* t = (Vec34M*)this;
-    Vec34M* s = (Vec34M*)&o;
-    unsigned n = (unsigned)((char*)s->mpEnd - (char*)s->mpBegin) / 0x34;
-    unsigned c = (unsigned)((char*)t->mpCap - (char*)t->mpBegin) / 0x34;
-    if (c < n) {
-        void* p = FUN_00dfc690(t, 0, n, s->mpBegin, s->mpEnd);
-        FUN_00dfb850(t, 0, t->mpBegin, t->mpEnd);
-        if (t->mpBegin && *(int*)((char*)t->mpBegin - 4) != 0)
-            operator_delete(t->mpBegin);
-        t->mpEnd   = (char*)p + n * 0x34;
-        t->mpBegin = p;
-        t->mpCap   = (char*)p + n * 0x34;
-        return *this;
+    Tag_dfcee0 tag;
+    const GenIter_dfcee0<Elem34_dfcee0*> i(UninitCopy_dfcee0(GenIter_dfcee0<const Elem34_dfcee0*>(first), GenIter_dfcee0<const Elem34_dfcee0*>(last),
+                                                            GenIter_dfcee0<Elem34_dfcee0*>(result), tag));
+    return i.base();
+}
+Elem34_dfcee0* __cdecl Copy_dfcee0(const Elem34_dfcee0* first, const Elem34_dfcee0* last, Elem34_dfcee0* result);   // 0x00dfc170
+struct Vec34_dfcee0 {
+    Elem34_dfcee0* mpBegin;
+    Elem34_dfcee0* mpEnd;
+    Elem34_dfcee0* mpCapacity;
+    Elem34_dfcee0* DoRealloc(unsigned n, const Elem34_dfcee0* first, const Elem34_dfcee0* last);   // 0x00dfc690
+    void DoDestroyValues(Elem34_dfcee0* first, Elem34_dfcee0* last);                               // 0x00dfb850
+    Vec34_dfcee0& operator=(const Vec34_dfcee0& x);
+};
+// @ 0x00dfcee0 ??4Vec34_dfcee0@@QAEAAU0@ABU0@@Z
+Vec34_dfcee0& Vec34_dfcee0::operator=(const Vec34_dfcee0& x)
+{
+    if (&x != this) {
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        if (n > (unsigned)(mpCapacity - mpBegin)) {
+            Elem34_dfcee0* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
+            DoDestroyValues(mpBegin, mpEnd);
+            if (mpBegin && ((int*)mpBegin)[-1] != 0)
+                operator delete[](mpBegin);
+            mpBegin = pNewData;
+            mpCapacity = mpBegin + n;
+        } else if (n > (unsigned)(mpEnd - mpBegin)) {
+            Copy_dfcee0(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            UninitCopyNoTag_dfcee0(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+        } else {
+            Elem34_dfcee0* const position = Copy_dfcee0(x.mpBegin, x.mpEnd, mpBegin);
+            DoDestroyValues(position, mpEnd);
+        }
+        mpEnd = mpBegin + n;
     }
-    unsigned sz = (unsigned)((char*)t->mpEnd - (char*)t->mpBegin) / 0x34;
-    if (sz < n) {
-        FUN_00dfc170(s->mpBegin, (char*)s->mpBegin + sz * 0x34, t->mpBegin);
-        void* srcEnd = s->mpEnd;
-        void* dstMid = (char*)t->mpBegin + sz * 0x34;
-        vec34UninitCopy(&t->mpEnd, (char*)s->mpBegin + sz * 0x34, srcEnd, dstMid,
-                        srcEnd);
-        t->mpEnd = (char*)t->mpBegin + n * 0x34;
-        return *this;
-    }
-    char* p2 = (char*)FUN_00dfc170(s->mpBegin, s->mpEnd, t->mpBegin);
-    FUN_00dfb850(t, 0, p2, t->mpEnd);
-    t->mpEnd = (char*)t->mpBegin + n * 0x34;
     return *this;
 }
 
