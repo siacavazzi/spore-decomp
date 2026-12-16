@@ -109,8 +109,8 @@ void hkBvTreeAgent::invalidateTim(hkCollisionInput& input)
 // @ 0x010e1db0
 void hkBvTreeAgent::warpTime(float oldTime, float newTime, hkCollisionInput& input)
 {
-	hkBvAgentEntryInfo* entry = m_collisionPartners.m_data;
-	hkBvAgentEntryInfo* end = entry + m_collisionPartners.m_size;
+	hkBvAgentEntryInfo* entry = m_collisionPartners.begin();
+	hkBvAgentEntryInfo* end = m_collisionPartners.end();
 	for (; entry != end; ++entry)
 	{
 		if (entry->m_collisionAgent)
