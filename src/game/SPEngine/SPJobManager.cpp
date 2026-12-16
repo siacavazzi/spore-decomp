@@ -257,14 +257,17 @@ public:
     ProfHashNode** DoAllocateBuckets(unsigned int nCount); // 0x0068fa60
     void DoRehash(unsigned int nNewBucketCount);           // 0x0068fad0
 
-    ProfHashNode** mpBuckets;
-    unsigned int mnBuckets;
-    unsigned int mnEntries;
-    ProfHashNode** mpFreeList;
-    ProfHashNode** mpFixedBuckets;
-    ProfHashNode** mpPoolBegin;
-    ProfHashNode** mpPoolEnd;
-    float mfLoadFactor;
+    unsigned int mBase;              // +0x00
+    ProfHashNode** mpBuckets;        // +0x04
+    unsigned int mnBuckets;          // +0x08
+    unsigned int mnEntries;          // +0x0c
+    uint32_t mRehashPolicy[3];       // +0x10
+    ProfHashNode** mpFreeList;       // +0x1c
+    uint32_t mPoolReserved;          // +0x20
+    ProfHashNode** mpPoolBegin;      // +0x24
+    ProfHashNode** mpPoolEnd;        // +0x28
+    uint32_t mnNodeSize;             // +0x2c
+    ProfHashNode** mpFixedBuckets;   // +0x30
 };
 
 struct WaitingList {
@@ -670,31 +673,37 @@ bool cJob::Continuation(bool (__cdecl *a)(cJob&, void*), void* b)
     return true;
 }
 
+struct PoolLink_68fad0 { PoolLink_68fad0* mpNext; };
+struct Pool_68fad0 {
+    PoolLink_68fad0* mpHead;
+    __forceinline void deallocate(void* p)
+    {
+        ((PoolLink_68fad0*)p)->mpNext = mpHead;
+        mpHead = (PoolLink_68fad0*)p;
+    }
+};
 // @ 0x0068fad0
 void ProfHashTable::DoRehash(unsigned int nNewBucketCount)
 {
-    ProfHashNode** pNew = DoAllocateBuckets(nNewBucketCount);
-    for (unsigned int i = 0; i < mnBuckets; ++i) {
-        ProfHashNode* pNode = mpBuckets[i];
-        while (pNode != 0) {
-            unsigned int idx = (unsigned int)pNode->mKey % nNewBucketCount;
+    ProfHashNode** const pNewBucketArray = DoAllocateBuckets(nNewBucketCount);
+    for (unsigned i = 0; i < mnBuckets; ++i) {
+        ProfHashNode* pNode;
+        while ((pNode = mpBuckets[i]) != 0) {
+            const unsigned nNewBucketIndex = (unsigned)(pNode->mKey) % nNewBucketCount;
             mpBuckets[i] = pNode->mpNext;
-            pNode->mpNext = pNew[idx];
-            pNew[idx] = pNode;
-            pNode = mpBuckets[i];
+            pNode->mpNext = pNewBucketArray[nNewBucketIndex];
+            pNewBucketArray[nNewBucketIndex] = pNode;
         }
     }
-    ProfHashNode** pOld = mpBuckets;
-    if (mnBuckets > 1 && pOld != mpFixedBuckets) {
-        if (pOld >= mpPoolBegin && pOld < mpPoolEnd) {
-            *pOld = (ProfHashNode*)mpFreeList;
-            mpFreeList = pOld;
-        } else {
+    void* const pOld = mpBuckets;
+    if (mnBuckets > 1 && pOld != (void*)mpFixedBuckets) {
+        if ((const char*)pOld >= (const char*)mpPoolBegin && (const char*)pOld < (const char*)mpPoolEnd)
+            reinterpret_cast<Pool_68fad0*>(&mpFreeList)->deallocate(pOld);
+        else
             operator delete[](pOld);
-        }
     }
-    mpBuckets = pNew;
     mnBuckets = nNewBucketCount;
+    mpBuckets = pNewBucketArray;
 }
 
 // @ 0x0068fbe0
