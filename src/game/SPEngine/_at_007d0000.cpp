@@ -377,7 +377,7 @@ struct Elem78Iter {
     Elem78Iter& operator++() { mIterator += 0x78; return *this; }
     bool operator!=(const Elem78Iter& x) const { return mIterator != x.mIterator; }
 };
-struct Elem78False {};
+struct Elem78False { Elem78False() {} };
 extern "C" Elem78Iter UninitCopyElem78(Elem78Iter first, Elem78Iter last, Elem78Iter base, Elem78False) throw(...);  // 0x7d5aa0
 struct RBNodeBase { RBNodeBase* mpNodeRight; RBNodeBase* mpNodeLeft; RBNodeBase* mpNodeParent; int mColor; };
 struct RbMap {                                        // eastl::map copy-constructed from another map
@@ -1318,6 +1318,43 @@ cMapResB::cMapResB(const RbMap& m, const float* v, GmeRefCount* r)
     if (r) ++r->mnRefCount;
 }
 
+// cSplitInstanceList as eastl's uninitialized_copy / fill construct it: the free index, an
+// eastl::vector<cElement> (copy ctor: VectorBase(n, allocator), then uninitialized_copy_ptr through the
+// out-of-line generic_iterator impl 0x007d5aa0), and the trailing word.
+struct SILAlloc_7d67e0 { int a, b; SILAlloc_7d67e0(const SILAlloc_7d67e0&) {} };
+struct SILVecBase_7d67e0 {
+    cElement* mpBegin;
+    cElement* mpEnd;
+    cElement* mpCapacity;
+    SILAlloc_7d67e0 mAllocator;
+    static cElement* DoAllocate(size_type n)
+    {
+        return n ? (cElement*)operator new[](n * sizeof(cElement), ALLOC_NAME, 0, 0, ALLOC_FILE, 0xd1) : 0;
+    }
+    __forceinline SILVecBase_7d67e0(size_type n, const SILAlloc_7d67e0& allocator) : mAllocator(allocator)
+    {
+        mpBegin = DoAllocate(n);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+};
+struct SILVec_7d67e0 : SILVecBase_7d67e0 {
+    int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline SILVec_7d67e0(const SILVec_7d67e0& x) : SILVecBase_7d67e0((size_type)x.size(), x.mAllocator)
+    {
+        const Elem78Iter i(UninitCopyElem78(Elem78Iter((char*)x.mpBegin), Elem78Iter((char*)x.mpEnd), Elem78Iter((char*)mpBegin), Elem78False()));
+        mpEnd = (cElement*)i.mIterator;
+    }
+};
+struct SILV_7d67e0 {
+    int mNextFree;
+    SILVec_7d67e0 mDataArray;
+    int mExtra;
+    __forceinline SILV_7d67e0(const SILV_7d67e0& x) : mNextFree(x.mNextFree), mDataArray(x.mDataArray), mExtra(x.mExtra) {}
+};
+inline void* operator new(unsigned int, SILV_7d67e0* p) { return p; }
+inline void operator delete(void*, SILV_7d67e0*) {}
+
 // @ 0x007d67e0
 cSplitInstanceList** CopyConstructToPtr(cSplitInstanceList** pDest, const cSplitInstanceList* first, const cSplitInstanceList* last, cSplitInstanceList* dest)
 {
@@ -1329,18 +1366,30 @@ cSplitInstanceList** CopyConstructToPtr(cSplitInstanceList** pDest, const cSplit
     return pDest;
 }
 
+// eastl::generic_iterator<cSplitInstanceList*>
+struct SILIter_7d67e0 {
+    SILV_7d67e0* mIterator;
+    explicit SILIter_7d67e0(SILV_7d67e0* p) : mIterator(p) {}
+    SILIter_7d67e0(const SILIter_7d67e0& x) : mIterator(x.mIterator) {}
+    SILV_7d67e0& operator*() const { return *mIterator; }
+    SILIter_7d67e0& operator++() { ++mIterator; return *this; }
+};
+inline bool operator!=(const SILIter_7d67e0& a, const SILIter_7d67e0& b) { return a.mIterator != b.mIterator; }
+struct SILNotTrivialTag_7d67e0 {};
+
 // @ 0x007d68f0
-void FillConstructN(cSplitInstanceList* dest, size_type n, const cSplitInstanceList* value)
+void FillConstructN(SILIter_7d67e0 first, size_type n, const SILV_7d67e0& value, SILNotTrivialTag_7d67e0)
 {
-    for (; n != 0; --n, ++dest)
-        ::new (dest) cSplitInstanceList(*value);
+    SILIter_7d67e0 currentDest(first);
+    for (; n > 0; --n, ++currentDest)
+        ::new (&*currentDest) SILV_7d67e0(value);
 }
 
 // @ 0x007d69f0
 cSplitInstanceList* CopyConstructRange(const cSplitInstanceList* first, const cSplitInstanceList* last, cSplitInstanceList* dest)
 {
     for (; first != last; ++first, ++dest)
-        ::new (dest) cSplitInstanceList(*first);
+        ::new ((SILV_7d67e0*)dest) SILV_7d67e0(*(const SILV_7d67e0*)first);
     return dest;
 }
 

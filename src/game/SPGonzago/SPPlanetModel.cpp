@@ -1502,11 +1502,28 @@ void FUN_00ac1510(unsigned x, unsigned y, unsigned z, float* out);         // 0x
 void* PropertyManager();                        // 0x67de30, cdecl
 void* MessageServer();                          // 0x67dcc0, cdecl
 extern const Vec3POD kQuatRef;                  // 0x01688278
+struct HashKeyA { int k0, k1, k2; };
+struct HashNodeA { int k0, k1, k2; char pad0c[0x14]; HashNodeA* mpNext; };   // +0x20 next
+// eastl hashtable iterator: built in a stack temporary, copied to the hidden return slot.
+struct HashIterA {
+    HashNodeA* mpNode;
+    HashNodeA** mpBucket;
+    HashIterA(HashNodeA* n, HashNodeA** b) : mpNode(n), mpBucket(b) {}
+    explicit HashIterA(HashNodeA** b) : mpNode(*b), mpBucket(b) {}
+    HashIterA(const HashIterA& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+};
 struct HashTableA {
     char pad0[4];
-    int* table;      // +4
-    uint size;       // +8
-    int** Find(int** out, int* key);
+    HashNodeA** table;   // +4
+    uint size;           // +8
+    HashIterA find(const HashKeyA& key);
+    HashNodeA* DoFindNode(HashNodeA* pNode, const HashKeyA& k) const
+    {
+        for (; pNode; pNode = pNode->mpNext)
+            if (k.k0 == pNode->k0 && k.k1 == pNode->k1 && k.k2 == pNode->k2)
+                return pNode;
+        return 0;
+    }
 };
 struct MessageBasicRC5 {
     void* vftable;          // +0
@@ -3183,23 +3200,12 @@ uint cPlanetModel_s00b8_32d0::FUN_00b83870(int arg)
 }
 
 // @ 0x00b83af0
-int** HashTableA::Find(int** out, int* key)
+HashIterA HashTableA::find(const HashKeyA& key)
 {
-    uint uVar2 = (uint)(*key * 0x25 + key[2] * 0xfd + key[1]) % size;
-    int* p = table;
-    int* slot = p + uVar2;
-    int* node = (int*)p[uVar2];
-    for (; node != 0; node = (int*)node[8]) {
-        if ((*key == node[0]) && (key[1] == node[1]) && (key[2] == node[2]))
-            break;
-    }
-    if (node == 0) {
-        slot = p + size;
-        node = (int*)*slot;
-    }
-    out[0] = node;
-    out[1] = slot;
-    return out;
+    const HashKeyA& k = key;
+    const uint n = (uint)(k.k0 * 0x25 + k.k2 * 0xfd + k.k1) % size;
+    HashNodeA* const pNode = DoFindNode(table[n], k);
+    return pNode ? HashIterA(pNode, table + n) : HashIterA(table + size);
 }
 
 // @ 0x00b841a0

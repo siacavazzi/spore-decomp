@@ -1,1 +1,1 @@
-005ea200  71  complete EASTL DoInsertFromIterator; relocate-path pNewEnd/dest temps land in swapped param slots
+005ea200  71  (W7d 12-16) stack slot: tried 2026-12-16 separate locals for the copy/relocate results, a const generic_iterator result inside uninitialized_relocate_ptr, generic_iterator commit (25 -> 25/37): retail keeps the copy_ptr hidden-return slot as relocate_start's dest and puts start's result in the other slot; ours swaps the two slots

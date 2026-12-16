@@ -1547,25 +1547,25 @@ void __fastcall FUN_006f66d0(int* self)
 }
 
 // @ 0x006f6770
+static inline unsigned char* CopyBytes(const unsigned char* first, const unsigned char* last, unsigned char* dest)
+{
+    return (unsigned char*)memcpy(dest, first, (size_t)(last - first)) + (last - first);
+}
 cByteVec& cByteVec::Assign(const cByteVec& x)
 {
     if (&x != this) {
         const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
         if (n > (unsigned)(mpCap - mpBegin)) {
-            unsigned char* pNew = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
+            unsigned char* const pNewData = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
             if (mpBegin && ((int*)mpBegin)[-1]) operator_delete_(mpBegin);
-            mpBegin = pNew;
-            mpEnd = mpBegin + n;
-            mpCap = pNew + n;
-            return *this;
+            mpBegin = pNewData;
+            mpCap = mpBegin + n;
+        } else if (n > (unsigned)(mpEnd - mpBegin)) {
+            CopyBytes(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            CopyBytes(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+        } else {
+            CopyBytes(x.mpBegin, x.mpEnd, mpBegin);
         }
-        if (n > (unsigned)(mpEnd - mpBegin)) {
-            memcpy(mpBegin, x.mpBegin, mpEnd - mpBegin);
-            memcpy(mpEnd, x.mpBegin + (mpEnd - mpBegin), x.mpEnd - (x.mpBegin + (mpEnd - mpBegin)));
-            mpEnd = mpBegin + n;
-            return *this;
-        }
-        memcpy(mpBegin, x.mpBegin, x.mpEnd - x.mpBegin);
         mpEnd = mpBegin + n;
     }
     return *this;

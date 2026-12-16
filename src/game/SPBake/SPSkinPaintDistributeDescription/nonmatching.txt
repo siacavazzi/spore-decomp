@@ -1,3 +1,3 @@
 # va  diff-bytes  reason
 0052fd80 33 command dtor; complete but byte layout differs
-00530770 127 vector copy ctor: EH frame + uninitialized_copy shape (mine 146 vs orig 241)
+00530770 127 (W7d 12-16) patch p-530770.patch; frame: /Od vector copy ctor as a local eastl view (forceinline VectorBase(n), DoAllocate, uninitialized_copy_ptr with a named generic_iterator result through 0x005311a0): every instruction now matches retail, 88 -> 46, all of it stack offsets: retail's frame is 0x10 bigger (4 unused dwords between the inline-param copies and the iterator temps) and its tag byte sits at -0x16 not -0x11. Needs the symbols row renamed if shipped.

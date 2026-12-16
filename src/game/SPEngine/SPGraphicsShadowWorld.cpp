@@ -1596,21 +1596,45 @@ void ShadowSub::TryApply(int other)
     FUN_00777ae0(0x223, 0, 0);
 }
 
+// eastl::vector<E12> copy constructor: VectorBase(n, allocator) allocates (and is unwound on a throw),
+// then uninitialized_copy_ptr through the out-of-line generic_iterator impl 0x0077fa70.
+struct E12Iter_781a60 {
+    E12* mIterator;
+    explicit E12Iter_781a60(E12* p) : mIterator(p) {}
+    E12* base() const { return mIterator; }
+};
+struct E12NotTrivialTag_781a60 { E12NotTrivialTag_781a60() {} };
+E12Iter_781a60 E12UninitCopyImpl_781a60(E12Iter_781a60 first, E12Iter_781a60 last, E12Iter_781a60 dest,
+                                        E12NotTrivialTag_781a60);   // 0x0077fa70
+struct Vec12BaseV_781a60 {
+    E12* mpBegin;
+    E12* mpEnd;
+    E12* mpCapacity;
+    static E12* DoAllocate(unsigned n)
+    {
+        return n ? (E12*)EastlAllocate(n * sizeof(E12), "Graphics", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    }
+    explicit Vec12BaseV_781a60(unsigned n)
+    {
+        mpBegin = DoAllocate(n);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+    ~Vec12BaseV_781a60();
+};
+struct Vec12V_781a60 : Vec12BaseV_781a60 {
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Vec12V_781a60(const Vec12V_781a60& x);
+};
+
 // @ 0x00781a60
-Vec12* Vec12::ConstructRange(const Vec12& src)
+Vec12V_781a60::Vec12V_781a60(const Vec12V_781a60& x)
+    : Vec12BaseV_781a60((unsigned)x.size())
 {
-    int count = (int)(src.end - src.begin);
-    E12* buf = 0;
-    if (count != 0)
-        buf = (E12*)EastlAllocate(count * sizeof(E12), "Graphics", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    begin = buf;
-    end = buf;
-    cap = buf + count;
-    E12* tmp = 0;
-    FUN_0077fa70(&tmp, src.begin, src.end, buf, (void*)&src);
-    end = tmp;
-    return this;
+    const E12Iter_781a60 i(E12UninitCopyImpl_781a60(E12Iter_781a60(x.mpBegin), E12Iter_781a60(x.mpEnd),
+                                                    E12Iter_781a60(mpBegin), E12NotTrivialTag_781a60()));
+    mpEnd = i.base();
 }
 
 // @ 0x00782270

@@ -1935,11 +1935,12 @@ struct AutoRefFE {            // AutoRefCount<cFeedbackEvent>
     AutoRefFE() : mp(0) {}
     AutoRefFE(const AutoRefFE& o) : mp(o.mp) { if (mp) mp->AddRef(); }
     ~AutoRefFE() { if (mp) mp->Release(); }
+    operator cFeedbackEvent*() const { return mp; }
 };
 struct PairUU {               // eastl::pair<const uint32_t, AutoRefCount<cFeedbackEvent>>
     uint32_t first;
-    AutoRefFE second;
-    PairUU(const uint32_t& k, const AutoRefFE& v) : first(k), second(v) {}
+    cFeedbackEvent* second;
+    PairUU(const uint32_t& k, cFeedbackEvent* v) : first(k), second(v) {}
 };
 struct RbIterU {
     RbNodeU* mpNode;
@@ -1953,6 +1954,7 @@ struct CompactMapUU {
     uint32_t mnSize;
     struct TrueTag {};        // eastl::true_type (1-byte empty tag passed by value)
     RbIterU Insert(RbIterU pos, const PairUU& value, TrueTag tag);   // 0x0074c170 (DoInsertValue with hint)
+    RbIterU insert(RbIterU pos, const PairUU& value) { return Insert(pos, value, TrueTag()); }
     cFeedbackEvent*& Subscript(const uint32_t& key);                                             // 0x0074f200
 };
 struct cOccluder_s0074_f200 {
@@ -7350,7 +7352,7 @@ cFeedbackEvent*& CompactMapUU::Subscript(const uint32_t& key)
     }
     RbIterU itLowerBound(pRangeEnd);
     if ((itLowerBound.mpNode == pEnd) || (key < itLowerBound.mpNode->mKey))
-        itLowerBound = Insert(itLowerBound, PairUU(key, AutoRefFE()), TrueTag());
+        itLowerBound = insert(itLowerBound, PairUU(key, AutoRefFE()));
     return itLowerBound.mpNode->mValue;
 }
 

@@ -1,5 +1,5 @@
 # va  diff-bytes  reason
-00781a60  129  Vec12::ConstructRange: COMPLETE (count via 0x2aaaaaab magic divide, sized EastlAllocate with
+00781a60  129  (W7d 12-16) patch p-781a60.patch; schedule: it is eastl::vector<E12>'s copy constructor (thiscall, returns this, EH state for VectorBase): defined as a ctor of a local view (VectorBase(n) with a declared dtor, uninitialized_copy_ptr through the generic_iterator impl 0x0077fa70) gives the whole body, 42 -> 2; left: one push 0 scheduled before the second add of n*12 (retail after). Needs the symbols row renamed to the ctor's mangled name (patch drops it).
                 the allocator.h:0xd1 site, begin/end/cap stores, FUN_0077fa70 relocate, ret 4). Equiv gate: WEAK
                 (189/400 valid, 80.3% coverage; no mismatch). Differs only by
                 the MSVC SEH prologue + try-scope frame (handler 0x120f188) and the readonly vtable/name

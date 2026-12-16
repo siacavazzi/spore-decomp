@@ -1,4 +1,4 @@
-007f7c00 162  complete copy_backward of cAnimationInfo; register schedule differs
+007f7c00 162  (W7d 12-16) patch p-7f7c00.patch; schedule: copy_backward with a local cAnimationInfo view (AutoRef assign, type, polymorphic cAnimation whose implicit operator= skips vptrs and copies the char[0x70] payload byte by byte) reproduces the whole body, 110 -> 2; left: cl sets up the dst+0x14 cursor before the last+0x14 one (retail the other way). Same view should fit 007f7ce0 (fill).
 007f7ce0 143  complete fill/copy of cAnimInfo from one source; register schedule differs
 007f8350 71  complete vector copy-ctor; allocator is 0x00f473a0, the copy loop (0x7f6e60) writes an out cursor (not src->mpBegin), 5th arg is src; remaining diff is /O2 scheduling [equiv: PASS 305 valid, 78.0% cov; n!=0 alloc path needs a coherent vector]
 007f8400 246  complete vector operator=; count/capacity compares are unsigned, 0x7f5f70 (ret 8) and 0x7f79d0 (ret 0xc) are thiscall Vec8c members, and the fill-copy starts at src->mpBegin+have; remaining diff is /O2 scheduling [equiv: WEAK 0 mismatches, 611 valid, 52.9% cov; alloc/fill branches need coherent vectors]

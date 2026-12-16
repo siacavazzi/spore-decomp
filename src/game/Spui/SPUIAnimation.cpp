@@ -925,7 +925,7 @@ void UninitializedCopyAnimationInfo(const AnimationInfoStorage* first,
                                     const AnimationInfoStorage* last,
                                     AnimationInfoStorage* dst)
 {
-    while (first != last) {
+    while (last != first) {
         if (dst != 0) {
             EA::COM::IRefCount* obj = first->mpObject;
             dst->mpObject = obj;
@@ -1293,7 +1293,7 @@ AnimInfoStorage* AnimInfoStorage::operator=(const AnimInfoStorage* src)
 // 0x007f7a60: not byte-exact; the byte-exact version is the lifted one in match/slices/s007f7a60/s007f7a60.cpp
 AnimInfoStorage* CopyAnimInfoRange(AnimInfoStorage* first, AnimInfoStorage* last, AnimInfoStorage* dst)
 {
-    while (first != last) {
+    while (last != first) {
         dst->mAnimation.mActionFunc = first->mAnimation.mActionFunc;
         RefAssign(dst->mAnimation.mTimer.mpTimeFunction, first->mAnimation.mTimer.mpTimeFunction);
         memcpy(dst->mAnimation.mData, first->mAnimation.mData, sizeof(dst->mAnimation.mData));
@@ -1310,7 +1310,7 @@ AnimationInfoStorage* CopyAnimationInfoRange(AnimationInfoStorage* first,
                                              AnimationInfoStorage* last,
                                              AnimationInfoStorage* dst)
 {
-    while (first != last) {
+    while (last != first) {
         RefAssign(dst->mpObject, first->mpObject);
         dst->mType = first->mType;
         dst->mAnimation.mActionFunc = first->mAnimation.mActionFunc;
@@ -1322,27 +1322,47 @@ AnimationInfoStorage* CopyAnimationInfoRange(AnimationInfoStorage* first,
     return dst;
 }
 
+// cAnimationInfo as eastl::copy_backward assigns it: the object ref, the type, then the cAnimation
+// (polymorphic: its implicit operator= skips the vptr, assigns the action, the timer's ref and copies
+// the 0x70-byte payload element by element).
+struct AnimTimerV_7f7c00 {
+    virtual void v0();
+    EA::COM::IRefCount* mpTimeFunction;
+    AnimTimerV_7f7c00& operator=(const AnimTimerV_7f7c00& o) { RefAssign(mpTimeFunction, o.mpTimeFunction); return *this; }
+};
+struct AnimV_7f7c00 {
+    virtual void v0();
+    AnimationActionFn mActionFunc;
+    AnimTimerV_7f7c00 mTimer;
+    char mData[0x70];
+};
+struct AnimInfoV_7f7c00 {
+    EA::COM::IRefCount* mpObject;
+    uint32_t mType;
+    AnimV_7f7c00 mAnimation;
+    AnimInfoV_7f7c00& operator=(const AnimInfoV_7f7c00& o)
+    {
+        RefAssign(mpObject, o.mpObject);
+        mType = o.mType;
+        mAnimation = o.mAnimation;
+        return *this;
+    }
+};
+
 // @ 0x007f7c00
 AnimationInfoStorage* CopyBackwardAnimationInfoRange(AnimationInfoStorage* first,
                                                      AnimationInfoStorage* last,
                                                      AnimationInfoStorage* dst)
 {
-    while (first != last) {
-        --last;
-        --dst;
-        RefAssign(dst->mpObject, last->mpObject);
-        dst->mType = last->mType;
-        dst->mAnimation.mActionFunc = last->mAnimation.mActionFunc;
-        RefAssign(dst->mAnimation.mTimer.mpTimeFunction, last->mAnimation.mTimer.mpTimeFunction);
-        memcpy(dst->mAnimation.mData, last->mAnimation.mData, sizeof(dst->mAnimation.mData));
-    }
+    while (last != first)
+        *(AnimInfoV_7f7c00*)--dst = *(const AnimInfoV_7f7c00*)--last;
     return dst;
 }
 
 // @ 0x007f7ce0
 AnimInfoStorage* FillCopyAnimInfoRange(AnimInfoStorage* first, AnimInfoStorage* last, const AnimInfoStorage* src)
 {
-    while (first != last) {
+    while (last != first) {
         first->mAnimation.mActionFunc = src->mAnimation.mActionFunc;
         RefAssign(first->mAnimation.mTimer.mpTimeFunction, src->mAnimation.mTimer.mpTimeFunction);
         memcpy(first->mAnimation.mData, src->mAnimation.mData, sizeof(first->mAnimation.mData));

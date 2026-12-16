@@ -1,1 +1,1 @@
-00511f70  8  eastl::uninitialized_copy_ptr<uint32_t*> memmove path: last inline level's param slots below its bool (orig: bool first, ascending block)
+00511f70  8  (W7d 12-16) stack-slot layout (/Od): tried 2026-12-16 dropping the copy_impl bool (41, worse) and moving it into copy_impl_chooser::do_copy (16, same); retail allocates the innermost level as [ret temp -0x1c, bool -0x1d, first -0x24, last -0x28, result -0x2c], ours as [result -0x1c, last -0x20, first -0x24, bool -0x25, ret -0x2c] (fully reversed)

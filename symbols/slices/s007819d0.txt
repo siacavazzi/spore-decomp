@@ -1,5 +1,4 @@
 007819d0 ?TryApply@ShadowSub@@QAEXH@Z  # ShadowSub::TryApply migrated from s007819d0 (verbatim, slice spelling)
-00781a60 ?ConstructRange@Vec12@@QAEPAU1@ABU1@@Z  # Vec12::ConstructRange migrated from s007819d0 (verbatim, slice spelling)
 00781b10 ?Destroy@Vec12@@QAEXXZ  # Vec12::Destroy migrated from s007819d0 (verbatim, slice spelling)
 00781b80 ?Func_00781B80@@YAPAUE36@@PAU1@00@Z  # Func_00781B80 migrated from s007819d0 (verbatim, slice spelling)
 00781c30 ?Construct@E36@@QAEPAU1@PAXUE36Part@@@Z  # E36::Construct migrated from s007819d0 (verbatim, slice spelling)

@@ -741,22 +741,49 @@ IStream* WriteString(IStream* stream, EffectString* str)
     return stream;
 }
 
-// @ 0x00530770
-ParticleSelectVector::ParticleSelectVector(const ParticleSelectVector& x)
+// eastl::vector<ParticleSelectEntry, sp_vector_allocator> copy constructor as /Ob1 expands it:
+// VectorBase(n, allocator) (unwound by ~VectorBase on a throw), then uninitialized_copy_ptr through the
+// out-of-line generic_iterator impl 0x005311a0.
+struct PSIter_530770 {
+    ParticleSelectEntry* mIterator;
+    __forceinline explicit PSIter_530770(ParticleSelectEntry* p) : mIterator(p) {}
+    __forceinline ParticleSelectEntry* base() const { return mIterator; }
+};
+struct PSFalse_530770 { char c; };
+PSIter_530770 PSUninitCopyImpl_530770(PSIter_530770 first, PSIter_530770 last, PSIter_530770 dest, PSFalse_530770);  // 0x005311a0
+__forceinline ParticleSelectEntry* PSUninitCopyPtr_530770(ParticleSelectEntry* first, ParticleSelectEntry* last, ParticleSelectEntry* result)
 {
-    uint32_t n = x.mpEnd - x.mpBegin;
-    ParticleSelectEntry* p;
-    if (n == 0)
-        p = 0;
-    else
-        p = static_cast<ParticleSelectEntry*>(EASTL_Allocate(&mAllocatorSlot, n * 8, 4, 0));
-    mpBegin = p;
-    mpEnd = p;
-    mpCapacity = p + n;
-    ParticleSelectEntry* pos;
-    bool tag;                       // the original's dispatch tag is read uninitialized (0xcc stack fill)
-    uninitialized_copy(&pos, x.mpBegin, x.mpEnd, mpBegin, tag);
-    mpEnd = pos;
+    PSFalse_530770 tag;
+    const PSIter_530770 i(PSUninitCopyImpl_530770(PSIter_530770(first), PSIter_530770(last), PSIter_530770(result), tag));
+    return i.mIterator;
+}
+struct PSVecBaseV_530770 {
+    ParticleSelectEntry* mpBegin;
+    ParticleSelectEntry* mpEnd;
+    ParticleSelectEntry* mpCapacity;
+    char mAllocator[4];
+    __forceinline ParticleSelectEntry* DoAllocate(uint32_t n)
+    {
+        return n ? (ParticleSelectEntry*)EASTL_Allocate(mAllocator, n * sizeof(ParticleSelectEntry), 4, 0) : 0;
+    }
+    __forceinline PSVecBaseV_530770(uint32_t n)
+    {
+        mpBegin = DoAllocate(n);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+    ~PSVecBaseV_530770();
+};
+struct PSVecV_530770 : PSVecBaseV_530770 {
+    __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    PSVecV_530770(const PSVecV_530770& x);
+};
+
+// @ 0x00530770
+PSVecV_530770::PSVecV_530770(const PSVecV_530770& x)
+    : PSVecBaseV_530770(x.size())
+{
+    mpEnd = PSUninitCopyPtr_530770(x.mpBegin, x.mpEnd, mpBegin);
 }
 
 // @ 0x00530b70

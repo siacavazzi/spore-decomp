@@ -443,24 +443,38 @@ FeatureLookup::FeatureLookup()
   mLookupPtrArray.mpCapacity = mLookupPtrArray.mpBuffer;
 }
 
+// FeatureLookup as eastl::copy assigns it: tag, flags, then the lookup vector's operator=
+// (erase everything, then DoAssignFromIterator).
+struct LookupFalseTag_8a2380 { LookupFalseTag_8a2380() {} };
+struct LookupVecV_8a2380 : LookupPtrVector {
+  void DoAssignFromIterator(OTFLookup* const* ppFirst, OTFLookup* const* ppLast, LookupFalseTag_8a2380);  // 0x008a1db0
+  OTFLookup** erase(OTFLookup** first, OTFLookup** last)
+  {
+    memcpy(first, last, (uint32_t)((char*)mpEnd - (char*)last));
+    mpEnd -= (last - first);
+    return first;
+  }
+  LookupVecV_8a2380& operator=(const LookupVecV_8a2380& x)
+  {
+    if (this != &x) {
+      erase(mpBegin, mpEnd);
+      DoAssignFromIterator(x.mpBegin, x.mpEnd, LookupFalseTag_8a2380());
+    }
+    return *this;
+  }
+};
+struct FeatureLookupV_8a2380 {
+  uint32_t mFeatureTag;
+  uint32_t mGlyphFlags;
+  LookupVecV_8a2380 mLookupPtrArray;
+};
+
 // @ 0x008a2380
-// Forwards one FeatureLookup: the tag and flags are copied, the lookup array is emptied and
-// refilled from the source through the assign helper.
 FeatureLookup* CopyFeatureLookups(const FeatureLookup* pFirst, const FeatureLookup* pLast,
                                   FeatureLookup* pDest)
 {
-  while (pFirst != pLast) {
-    pDest->mFeatureTag = pFirst->mFeatureTag;
-    pDest->mGlyphFlags = pFirst->mGlyphFlags;
-    if (&pDest->mLookupPtrArray != &pFirst->mLookupPtrArray) {
-      ClearLookups(pDest->mLookupPtrArray);
-      pDest->mLookupPtrArray.AssignRange(pFirst->mLookupPtrArray.mpBegin,
-                                         pFirst->mLookupPtrArray.mpEnd, (uint32_t)pDest);
-    }
-    ++pFirst;
-    ++pDest;
-  }
-
+  for (; pFirst != pLast; ++pDest, ++pFirst)
+    *(FeatureLookupV_8a2380*)pDest = *(const FeatureLookupV_8a2380*)pFirst;
   return pDest;
 }
 

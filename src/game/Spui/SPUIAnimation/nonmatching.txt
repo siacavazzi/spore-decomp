@@ -4,7 +4,7 @@
 007f6340 89 complete; loop register allocation differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 007f6a60 37 complete; Color::Lerp/vcall register schedule differs
 007f7290 131 complete; reference-slot setup register/frame differs [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, ret#2 esi, ret#2 ebp]
-007f7c00 162 complete copy_backward of cAnimationInfo; register schedule differs
+007f7c00 162 (W7d 12-16) patch p-7f7c00.patch; schedule: copy_backward with a local cAnimationInfo view (AutoRef assign, type, polymorphic cAnimation whose implicit operator= skips vptrs and copies the char[0x70] payload byte by byte) reproduces the whole body, 110 -> 2; left: cl sets up the dst+0x14 cursor before the last+0x14 one (retail the other way). Same view should fit 007f7ce0 (fill).
 007f7ce0 143 complete fill/copy of cAnimInfo from one source; register schedule differs
 007f8350 73 complete vector copy-ctor; allocator tag/calling-convention codegen differs; equiv: FAIL (5/239 mismatched, ecx fixed via Vec8c member)
 007f8400 150 complete vector operator=; allocation/copy call scheduling differs; equiv: FAIL (5/5 mismatched, ecx fixed via Vec8c member)

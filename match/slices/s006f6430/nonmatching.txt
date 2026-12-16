@@ -1,5 +1,5 @@
 # va  diff-bytes  reason
-006f6770  117  complete byte-vector operator=; register allocation of x/begin/cap differs; difftest WEAK (664 valid, 41.9% coverage: random vectors make the memcpy paths fault/discard) after renaming operator= to cByteVec::Assign so the checker finds the symbol
+006f6770  117  (W7d 12-16) patch p-6f6770.patch; schedule: verbatim EASTL vector::operator= (three branches, one shared mpEnd = mpBegin + n) with the copies as inline memcpy helpers, 89 -> 6; left: for the uninitialized_copy source x.mpBegin + (mpEnd - mpBegin) cl reassociates to x.mpBegin - mpBegin + mpEnd (retail mpEnd - mpBegin + x.mpBegin); casts, a named local and reordered operands did not change it.
 006f6910  125  complete RemoveCameraTextures; erase() inline schedule differs (loop operand order)
 006f6c30  372  complete SetupFromDesc wrapper (uint64 flags + fixed_vector<8>); needs /GS- /EHsc; element copy and arg load order differ
 006f6f40  416  complete wrapper (uint64 flags + fixed_vector<8>); needs /GS- /EHsc; element copy and arg load order differ
