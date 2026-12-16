@@ -53,36 +53,35 @@ struct hkTriangleUtil
 	static hkBool isNonDegenerate(const hkVector4& a, const hkVector4& b, const hkVector4& c, hkReal tol);
 };
 
+struct __declspec(align(16)) hkTriV4
+{
+	float x, y, z, w;
+	void setSub4(const hkVector4& p, const hkVector4& q) { x = p.x - q.x; y = p.y - q.y; z = p.z - q.z; w = p.w - q.w; }
+	void setCross(const hkTriV4& v1, const hkTriV4& v2)
+	{
+		const float nx = v1.y * v2.z - v1.z * v2.y;
+		const float ny = v1.z * v2.x - v1.x * v2.z;
+		const float nz = v1.x * v2.y - v1.y * v2.x;
+		x = nx; y = ny; z = nz; w = 0.0f;
+	}
+	float lengthSquared3() const { return x * x + y * y + z * z; }
+};
+
 // @ 0x010eb310
 hkBool hkTriangleUtil::isNonDegenerate(const hkVector4& a, const hkVector4& b, const hkVector4& c, hkReal tol)
 {
-	// Edge products of (a,b,c) and (b,a,c) cross products; x87 keeps differences and the last component unstored.
-	// X87-PRECISION: the a-b differences, a-c z difference and the third component stay on the x87 stack.
-	hkX87Real x1 = (hkX87Real)a.x - b.x;
-	hkX87Real y1 = (hkX87Real)a.y - b.y;
-	hkX87Real z1 = (hkX87Real)a.z - b.z;
-	float acx = a.x - c.x;   // fstp [esp]
-	float acy = a.y - c.y;   // fstp [esp+4]
-	hkX87Real acz = (hkX87Real)a.z - c.z;
-	float n1x = (float)(acz * y1 - acy * z1);          // [esp+0x20]
-	float n1y = (float)(z1 * acx - acz * x1);          // [esp+0x24]
-	hkX87Real n1z = acy * x1 - y1 * acx;               // X87-PRECISION: not stored
+	// Two cross products of the edge vectors, each through 16-aligned hkVector4 temporaries.
+	hkTriV4 ab; ab.setSub4(a, b);
+	hkTriV4 ac; ac.setSub4(a, c);
+	hkTriV4 n1; n1.setCross(ab, ac);
 
-	hkX87Real bax = (hkX87Real)b.x - a.x;
-	hkX87Real bay = (hkX87Real)b.y - a.y;
-	hkX87Real baz = (hkX87Real)b.z - a.z;
-	float bcx = b.x - c.x;   // [esp+0x10]
-	float bcy = b.y - c.y;   // [esp+0x14]
-	hkX87Real bcz = (hkX87Real)b.z - c.z;
-	float m2x = (float)(bcz * bay - bcy * baz);        // [esp]
-	float m2y = (float)(baz * bcx - bcz * bax);        // [esp+4]
-	float m2z = (float)(bcy * bax - bay * bcx);        // [esp+8]
+	hkTriV4 ba; ba.setSub4(b, a);
+	hkTriV4 bc; bc.setSub4(b, c);
+	hkTriV4 n2; n2.setCross(ba, bc);
 
-	hkX87Real s1 = (n1z * n1z + (hkX87Real)n1y * n1y) + (hkX87Real)n1x * n1x;
-	if (!(s1 < tol))      // fcomp / test ah,5 / jnp: only an ordered "less" rejects
+	if (!(n1.lengthSquared3() < tol))
 	{
-		hkX87Real s2 = ((hkX87Real)m2z * m2z + (hkX87Real)m2y * m2y) + (hkX87Real)m2x * m2x;
-		if (!(s2 < tol))
+		if (!(n2.lengthSquared3() < tol))
 			return hkBool(true);
 	}
 	return hkBool(false);
