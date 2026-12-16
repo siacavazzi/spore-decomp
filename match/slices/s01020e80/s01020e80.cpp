@@ -687,15 +687,26 @@ BgSimMgr* BgSimMgr::DeletingDtor(u8 flags) {
 // ===========================================================================
 // 0x01021e00  (heapify, approximate)
 // ===========================================================================
+// eastl::make_heap over intrusive pointers (AddRef = vtable +0xbc): each parent is copied straight into
+// adjust_heap's by-value argument, which adjust_heap (0x01021bb0) owns and releases.
+struct HeapRef_01021e00 {
+    void* mpObject;
+    HeapRef_01021e00(const HeapRef_01021e00& o) : mpObject(o.mpObject)
+    {
+        if (mpObject) ((void(__thiscall*)(void*))VTP(mpObject)[0xbc / 4])(mpObject);
+    }
+    ~HeapRef_01021e00();
+};
+void FUN_01021bb0(HeapRef_01021e00* first, int topPosition, int heapSize, int position, HeapRef_01021e00 value, int compare);
+
 // @ 0x01021e00
-void FUN_01021e00(int a, int b, int v) {
-    int n = (b - a) >> 2;
-    if (n < 2) return;
-    int i = ((n - 2) >> 1) + 1;
-    do {
-        --i;
-        int* p = *(int**)(a + i * 4);
-        if (p) ((void(__thiscall*)(void*))VTP(p)[0xbc / 4])(p);
-        FUN_01021bb0((int*)a, i, n, i, v, 0);
-    } while (i != 0);
+void FUN_01021e00(HeapRef_01021e00* first, HeapRef_01021e00* last, int compare) {
+    const int heapSize = (int)(last - first);
+    if (heapSize >= 2) {
+        int parentPosition = ((heapSize - 2) >> 1) + 1;
+        do {
+            --parentPosition;
+            FUN_01021bb0(first, parentPosition, heapSize, parentPosition, first[parentPosition], compare);
+        } while (parentPosition != 0);
+    }
 }
