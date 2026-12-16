@@ -155,7 +155,7 @@ int Chorus::Process(Chorus* fx, MixCtx* ctx)
     const float* p = &fx->mVoice[0].mDelay;
     int i = 0;
     if (voices >= 4) {
-        int g = ((unsigned)(voices - 4) >> 2) + 1;
+        unsigned g = ((unsigned)(voices - 4) >> 2) + 1;
         i = g * 4;
         do {
             CHORUS_SCAN()
@@ -176,30 +176,30 @@ int Chorus::Process(Chorus* fx, MixCtx* ctx)
         tail = tail * maxDelay;
         tail = tail * ctx->cfg->rate;
         tail = tail * ctx->tempo;
-        fx->mpOwner->mTailTime = (float)((tail - fx->mTail) + fx->mpOwner->mTailTime);
-        fx->mTail = (float)tail;
+        float ft = (float)tail;
+        fx->mpOwner->mTailTime = (ft - fx->mTail) + fx->mpOwner->mTailTime;
+        fx->mTail = ft;
 
         int count = ctx->count;
         ChanBuf* in = ctx->bufA;
         ChanBuf* out = ctx->bufB;
+        const ChorusVoice* pv = fx->mVoice;
         for (int v = 0; v < voices; v++) {
-            const ChorusVoice& cv = fx->mVoice[v];
+            const ChorusVoice& cv = *pv++;
             ChorusLine* s = &fx->mLines[v];
             float* src = in->data + in->stride * v;
             float* dst = out->data + out->stride * v;
             float delay = cv.mDelay;
-            if (delay == 0.0f) {
-                memcpy(dst, src, count * 4);
-                continue;
-            }
+            if (delay != 0.0f) {
             float rate = ctx->cfg->rate;
+            float lfo = cv.mRate;
+            float modRate = lfo;
             float wet = cv.mMix;
             float dry = 1.0f - wet;
             float feedback = cv.mFeedback;
-            float modRate = cv.mRate;
+            uint32_t phaseInc = (uint32_t)(((lfo / rate) * 4096.0f) * 65536.0f);
             float depth = cv.mDepth;
             int depthInt = (int)depth;
-            uint32_t phaseInc = (uint32_t)(((modRate / rate) * 4096.0f) * 65536.0f);
             if (modRate == 0.0f || depth == 0.0f) {
                 modRate = 0.0f;
                 depth = 0.0f;
@@ -263,6 +263,9 @@ int Chorus::Process(Chorus* fx, MixCtx* ctx)
             }
             s->mpRead = rp;
             s->mpWrite = wp;
+            } else {
+                memcpy(dst, src, count * 4);
+            }
         }
         ChanBuf* t = ctx->bufB;
         ctx->bufB = ctx->bufA;
