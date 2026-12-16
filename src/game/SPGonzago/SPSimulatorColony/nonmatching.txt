@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00ff5510
+00ff5510  -  frame: 107 diff lines left (was 239) after fixing the semantics: the five 0xff5410 outputs a1..a5 compare against the 0xff5330 outputs b2..b5 pairwise (a_k vs b_k+1, written `a < b || a > b`, which gives retail's jl/jg pair), the member count is a plain int* difference (no extra >>2), the colonized branch comes first; left: retail keeps `result` at the bottom of the frame and reloads it on the -1 returns, ours puts it at the top and folds -1 into or eax; the other locals sit 4-8 bytes off
