@@ -194,27 +194,29 @@ void IKFinishGoals(creature_instance_data* creature, creature_body_instance_data
 void FUN_009e90a0(creature_body_instance_data* body, const vector_3* fallbackPos,
                   const vector_3* vec, vector_3* outPos, vector_4* outRot)
 {
-    body->ik_blend_pos.x = body->ik_in_pos.x + body->ik_blend_pos.x;
-    body->ik_blend_pos.y = body->ik_in_pos.y + body->ik_blend_pos.y;
-    body->ik_blend_pos.z = body->ik_in_pos.z + body->ik_blend_pos.z;
-    body->ik_blend_pos_weight = body->ik_in_pos_weight + body->ik_blend_pos_weight;
+    float* bp = &body->ik_blend_pos.x;
+    const float* ip = &body->ik_in_pos.x;
+    bp[0] = ip[0] + bp[0];
+    bp[1] = ip[1] + bp[1];
+    bp[2] = ip[2] + bp[2];
+    bp[3] = ip[3] + bp[3];
 
     float dot = ((body->ik_blend_rot.x * body->ik_in_rot.x + body->ik_blend_rot.y * body->ik_in_rot.y)
                  + body->ik_blend_rot.z * body->ik_in_rot.z) + body->ik_blend_rot.w * body->ik_in_rot.w;
     float rx, ry, rz, rw;
-    if (0.0f <= dot)
-    {
-        rx = body->ik_blend_rot.x + body->ik_in_rot.x;
-        ry = body->ik_blend_rot.y + body->ik_in_rot.y;
-        rz = body->ik_blend_rot.z + body->ik_in_rot.z;
-        rw = body->ik_blend_rot.w + body->ik_in_rot.w;
-    }
-    else
+    if (dot < 0.0f)
     {
         rx = body->ik_blend_rot.x - body->ik_in_rot.x;
         ry = body->ik_blend_rot.y - body->ik_in_rot.y;
         rz = body->ik_blend_rot.z - body->ik_in_rot.z;
         rw = body->ik_blend_rot.w - body->ik_in_rot.w;
+    }
+    else
+    {
+        rx = body->ik_blend_rot.x + body->ik_in_rot.x;
+        ry = body->ik_blend_rot.y + body->ik_in_rot.y;
+        rz = body->ik_blend_rot.z + body->ik_in_rot.z;
+        rw = body->ik_blend_rot.w + body->ik_in_rot.w;
     }
     body->ik_blend_rot.x = rx;
     body->ik_blend_rot.y = ry;
