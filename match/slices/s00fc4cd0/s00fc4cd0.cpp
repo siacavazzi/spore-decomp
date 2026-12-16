@@ -57,13 +57,13 @@ extern cTerrainMap_s00fc_4cd0<float>* g_terrainMap_16d7150;   // 0x016d7150
 template <class T>
 static __forceinline MapUV_s00fc_4cd0 DirToMapUV_s00fc_4cd0(const Vec3& v, const cTerrainMap_s00fc_4cd0<T>* map)
 {
+    int size = map->mFaceSize;
     float x = v.x;
     float y = v.y;
     float z = v.z;
     float ax = fabsf(x);
     float ay = fabsf(y);
     float az = fabsf(z);
-    int size = map->mFaceSize;
     float half = (float)size * 0.5f;
     MapUV_s00fc_4cd0 r;
     if (az >= ax && az >= ay) {
