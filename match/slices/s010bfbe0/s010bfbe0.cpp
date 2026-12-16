@@ -292,12 +292,15 @@ const hkSphere* hkConvexTranslateShape::getCollisionSpheres(hkSphere* sphereBuff
     const hkSphere* spheres = m_childShape->getCollisionSpheres(sphereBuffer);
     hkCollisionSpheresInfo info;
     m_childShape->getCollisionSpheresInfo(info);
+    hkSphere* d = sphereBuffer;
     for (int i = 0; i < info.m_numSpheres; ++i)
     {
-        sphereBuffer[i].m_pos.x = spheres[i].m_pos.x + m_translation.x;
-        sphereBuffer[i].m_pos.y = spheres[i].m_pos.y + m_translation.y;
-        sphereBuffer[i].m_pos.z = spheres[i].m_pos.z + m_translation.z;
-        sphereBuffer[i].m_pos.w = spheres[i].m_pos.w + m_translation.w;
+        d->m_pos.x = spheres->m_pos.x + m_translation.x;
+        d->m_pos.y = spheres->m_pos.y + m_translation.y;
+        d->m_pos.z = spheres->m_pos.z + m_translation.z;
+        d->m_pos.w = spheres->m_pos.w + m_translation.w;
+        spheres++;
+        d++;
     }
     return sphereBuffer;
 }
