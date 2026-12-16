@@ -658,33 +658,38 @@ EltArrayRet_s0073_2410 ContV::Make16()
     return EltArrayRet_s0073_2410((iVar2 - iVar1) >> 4, (uint8_t*)iVar1, 0x10, 0x10, this);
 }
 
-// @ 0x00733140
-void FUN_00733140(int* param_1, float* param_2, float* param_3, float* param_4)
-{
-    *param_1 = (int)param_4;
-    if (param_2 != param_3)
-    {
-        do
-        {
-            if (param_4 != 0)
-            {
-                param_4[0] = param_2[0];
-                param_4[1] = param_2[1];
-                param_4[2] = param_2[2];
-                param_4[3] = param_2[3];
-                param_4[4] = param_2[4];
-                param_4[5] = param_2[5];
-                param_4[6] = param_2[6];
-                param_4[7] = param_2[7];
-                param_4[8] = param_2[8];
-            }
-            param_2 += 9;
-            param_4 += 9;
-        } while (param_2 != param_3);
-        *param_1 = (int)param_4;
-    }
-}
+// 0x24-byte element: three float triples, each assigned from a by-value temporary.
+struct V3_733140 {
+    float x, y, z;
+    V3_733140(float a, float b, float c) : x(a), y(b), z(c) {}
+    V3_733140() {}
+    V3_733140 Get() const { return V3_733140(x, y, z); }
+};
+struct E9_733140 {
+    V3_733140 a, b, c;
+    E9_733140(const E9_733140& o) { a = o.a.Get(); b = o.b.Get(); c = o.c.Get(); }
+};
+inline void* operator new(unsigned int, E9_733140* p) { return p; }
 
+// eastl::generic_iterator<E9_733140*> (by value; returned through a hidden pointer)
+struct E9Iter_733140 {
+    E9_733140* mIterator;
+    explicit E9Iter_733140(E9_733140* p) : mIterator(p) {}
+    E9Iter_733140(const E9Iter_733140& x) : mIterator(x.mIterator) {}
+    E9_733140& operator*() const { return *mIterator; }
+    E9Iter_733140& operator++() { ++mIterator; return *this; }
+};
+inline bool operator!=(const E9Iter_733140& a, const E9Iter_733140& b) { return a.mIterator != b.mIterator; }
+struct E9NotTrivialTag_733140 {};
+
+// @ 0x00733140
+E9Iter_733140 FUN_00733140(E9Iter_733140 first, E9Iter_733140 last, E9Iter_733140 dest, E9NotTrivialTag_733140)
+{
+    E9Iter_733140 currentDest(dest);
+    for (; first != last; ++first, ++currentDest)
+        ::new (&*currentDest) E9_733140(*first);
+    return currentDest;
+}
 // @ 0x00733230
 float* FUN_00733230(float* param_1, unsigned int param_2, float* param_3)
 {
