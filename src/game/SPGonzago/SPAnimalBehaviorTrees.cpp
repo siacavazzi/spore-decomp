@@ -13940,7 +13940,7 @@ float FUN_00d8b790(cCreatureBase_s00d8_b220* self, i32 a1, i32 a2, u32 a3, void*
 float FUN_00d8b910(cCreatureBase_s00d8_b220* self, i32 a1, i32 a2, u32 a3, cBehaviorStimuli_s00d8_b220* pStimuli, u8* pOut)
 {
     cSettingsFlags* pSettings = CreatureSettings();
-    if (pSettings != 0 && pSettings->mbFlag3) {
+    if (pSettings != 0 && (char)(*(u32*)((char*)pSettings + 0x6c) >> 3) & 1) {
         void* pFound = 0;
         cNearbyIterator it;
         it.mpCur = self->mpNearbyBegin;
@@ -13960,19 +13960,15 @@ float FUN_00d8b910(cCreatureBase_s00d8_b220* self, i32 a1, i32 a2, u32 a3, cBeha
             }
         }
 
-        if (pFound == 0) {
-            if (self->m101c != 1)
-                return 0.0f;
+        if (pFound == 0 && self->m101c == 1)
             pFound = NounManager_s00d8_b220()->GetAvatar();
-            if (pFound == 0)
-                return 0.0f;
+        if (pFound != 0) {
+            if (pStimuli != 0)
+                pStimuli->GetAny();
+            *pOut = 1;
+            *(void**)(pStimuli + 4) = pFound ? (u8*)pFound + 0x5a8 : 0;
+            return 1.0f;
         }
-
-        if (pStimuli != 0)
-            pStimuli->GetAny();
-        *pOut = 1;
-        *(void**)(pStimuli + 4) = pFound ? (u8*)pFound + 0x5a8 : 0;
-        return 1.0f;
     }
     return 0.0f;
 }
