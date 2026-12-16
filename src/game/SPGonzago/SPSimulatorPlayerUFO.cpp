@@ -2619,6 +2619,54 @@ void* cSPSimulatorPlayerUFO_GetStarRecordUnderMouse(void* self)
     return gStarRecordUnderMouse;
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_fffc00 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_fffc00 {
+    Obj_fffc00* mpObject;
+    Ref_fffc00(const Ref_fffc00& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_fffc00() { if (mpObject) mpObject->Release(); }
+    Ref_fffc00& operator=(const Ref_fffc00& x) { return operator=(x.mpObject); }
+    Ref_fffc00& operator=(Obj_fffc00* pObject) {
+        if (pObject != mpObject) {
+            Obj_fffc00* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_fffc00*() const { return mpObject; }
+};
+struct V3_fffc00 {
+    float x, y, z;
+    V3_fffc00(const V3_fffc00& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_fffc00 {
+    V3_fffc00 mP;
+    bool operator()(Obj_fffc00* a, Obj_fffc00* b) const;   // 0x00ac0810
+};
+void FUN_00b2af00(int* a, int* b);   // 0x00b2af00 eastl::iter_swap over intrusive pointers
+// @ 0x00fffc00
+Ref_fffc00* GetPartition_fffc00(Ref_fffc00* first, Ref_fffc00* last, Ref_fffc00 pivotValue, Cmp_fffc00 compare)
+{
+    // eastl::get_partition
+    for (; ; ++first) {
+        while (compare(*first, pivotValue))
+            ++first;
+        --last;
+        while (compare(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
+        FUN_00b2af00((int*)first, (int*)last);
+    }
+}
+
 // @ 0x00fffc90
 void FUN_00fffc90(int* param_1, int* param_2, int* param_3, float f1, float f2, float f3)
 {
