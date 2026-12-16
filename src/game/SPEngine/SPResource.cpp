@@ -341,11 +341,39 @@ struct ResHashAllocator_6ac260 {
     ResHashPool_6ac260 mPool;
     // A zero-size request gets no node; every other size is one pool object.
     void* allocate(size_t n, int flags = 0) { (void)flags; return n ? mPool.Allocate() : 0; }
+    // The out-of-line allocate: up to the object size from the pool, larger from the heap.
+    void* AllocateAny(size_t n, int flags = 0);   // 0x006abe50
+    // Gives a block back: pool-sized blocks return to the pool's free list, larger ones to the heap.
+    void deallocate(void* p, size_t n)
+    {
+        if (n <= 0x14) {
+            ((EA::Allocator::FixedAllocatorBase::Chunk*)p)->mpNext = mPool.mpHeadChunk;
+            mPool.mpHeadChunk = (EA::Allocator::FixedAllocatorBase::Chunk*)p;
+        } else {
+            operator delete[](p);
+        }
+    }
 };
 struct ResHashTable_6ac260 {
-    uint8_t pad000[0x1c];                               // +0x00 .. +0x1b
+    uint8_t pad000[0x04];                               // +0x00 .. +0x03
+    ResHashNode_6ac260** mpBucketArray;                 // +0x04
+    uint32_t mnBucketCount;                             // +0x08
+    uint8_t pad00c[0x1c - 0x0c];                        // +0x0c .. +0x1b
     ResHashAllocator_6ac260 mAllocator;                 // +0x1c
     ResHashNode_6ac260* DoAllocateNode(const ResHashValue_6ac260& value);
+    void DoRehash(uint32_t nNewBucketCount);
+    ResHashNode_6ac260** DoAllocateBuckets(uint32_t n)
+    {
+        ResHashNode_6ac260** const pBucketArray = (ResHashNode_6ac260**)mAllocator.AllocateAny((n + 1) * sizeof(void*), 0);
+        memset(pBucketArray, 0, n * sizeof(void*));
+        pBucketArray[n] = (ResHashNode_6ac260*)(uintptr_t)~0;
+        return pBucketArray;
+    }
+    void DoFreeBuckets(ResHashNode_6ac260** pBucketArray, uint32_t n)
+    {
+        if (n > 1)
+            mAllocator.deallocate(pBucketArray, (n + 1) * sizeof(void*));
+    }
 };
 
 // @ 0x006ac260
@@ -358,10 +386,21 @@ ResHashNode_6ac260* ResHashTable_6ac260::DoAllocateNode(const ResHashValue_6ac26
 }
 
 // @ 0x006ac2f0
-void FUN_006ac2f0(void* self, void* a2, void* a3)
+void ResHashTable_6ac260::DoRehash(uint32_t nNewBucketCount)
 {
-    // TODO(partial): fixed-allocator node init loop.
-    (void)self; (void)a2; (void)a3;
+    ResHashNode_6ac260** const pBucketArray = DoAllocateBuckets(nNewBucketCount);
+    for (uint32_t i = 0; i < mnBucketCount; ++i) {
+        ResHashNode_6ac260* pNode;
+        while ((pNode = mpBucketArray[i]) != 0) {
+            const uint32_t nNewBucketIndex = (pNode->mValue.first.mGroup ^ pNode->mValue.first.mInstance) % nNewBucketCount;
+            mpBucketArray[i] = pNode->mpNext;
+            pNode->mpNext = pBucketArray[nNewBucketIndex];
+            pBucketArray[nNewBucketIndex] = pNode;
+        }
+    }
+    DoFreeBuckets(mpBucketArray, mnBucketCount);
+    mnBucketCount = nNewBucketCount;
+    mpBucketArray = pBucketArray;
 }
 
 // List node creation (0x006ac3c0): allocate a 0xc-byte node and copy the resource ref (AddRef'd) into its value.
