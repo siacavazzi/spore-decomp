@@ -1919,29 +1919,79 @@ void** VecB::Shrink(void** first, void** last)
     return first;
 }
 
+// eastl::vector<AutoRefCount<T>>::DoInsertValues: out-of-line uninitialized_copy (sret iterator,
+// uninitialised tag), copy_backward, fill and uninitialized_fill_n (tag); trivially relocatable
+// prefix/suffix moved with memcpy in the grow path.
+struct ShaderRef {
+    ShaderStateRaw* mp;
+    ShaderRef(const ShaderRef& o) : mp(o.mp) { if (mp) mp->AddRef(); }
+    ~ShaderRef() { if (mp) mp->Release(); }
+};
+struct ShaderRefVec { ShaderRef* mpBegin; ShaderRef* mpEnd; ShaderRef* mpCapacity; };
+struct ARefNotTrivial {};
+template <class T> struct ARefIt { T* mpCurrent; ARefIt() : mpCurrent(0) {} };
+ARefIt<ShaderRef> ARefUninitCopyImpl(ShaderRef* first, ShaderRef* last, ShaderRef* dest, ARefNotTrivial);  // 0x0070e8c0
+ShaderRef* ARefCopyBackward(ShaderRef* first, ShaderRef* last, ShaderRef* dest);                          // 0x0070e3e0
+void ARefFill(ShaderRef* first, ShaderRef* last, const ShaderRef& value);                                 // 0x0070e950
+void ARefUninitFillNImpl(ShaderRef* dest, unsigned n, const ShaderRef& value, ARefNotTrivial);            // 0x0070e9a0
+template <class T> static __forceinline T* ARefUninitCopy(T* first, T* last, T* dest)
+{
+    ARefNotTrivial tag;
+    const ARefIt<T> i(ARefUninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+template <class T> static __forceinline void ARefUninitFillN(T* dest, unsigned n, const T& value)
+{
+    ARefNotTrivial tag;
+    ARefUninitFillNImpl(dest, n, value, tag);
+}
+template <class T> static __forceinline T* ARefMovePtr(T* const& first, T* const& last, T* dest)
+{
+    const size_t nBytes = (size_t)((char*)last - (char*)first);
+    MemCopyThunk(dest, first, nBytes);
+    return (T*)((char*)dest + nBytes);
+}
+template <class V, class T>
+static __forceinline void ARefDoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp(value);
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                ARefUninitCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                ARefCopyBackward(position, pEnd - n, pEnd);
+                ARefFill(position, position + n, temp);
+            } else {
+                ARefUninitFillN(pEnd, n - nExtra, temp);
+                self->mpEnd += n - nExtra;
+                ARefUninitCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                ARefFill(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), "Graphics", 0, 0, ALLOC_FILE, 0xd1) : 0;
+        T* pNewEnd = ARefMovePtr(self->mpBegin, position, pNewData);
+        ARefUninitFillN(pNewEnd, n, value);
+        pNewEnd = ARefMovePtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && *(int*)((char*)self->mpBegin - 4) != 0)
+            operator delete[](self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x0070fb00
 void __fastcall VecARef_Insert(VecARef* self, int, void** pos, unsigned n, void** value)
 {
-    unsigned cap = (unsigned)((self->mpEnd - self->mpBegin) >> 2);
-    if (cap < n)
-    {
-        unsigned prev = (unsigned)((self->mpEnd - self->mpBegin) >> 2);
-        unsigned grow = prev ? prev * 2 : 1;
-        unsigned nw = prev + n;
-        if (nw < grow) nw = grow;
-        void** nd = (nw == 0) ? 0 : (void**)operator new[](nw * 4, "Graphics", 0, 0, ALLOC_FILE, 0xd1);
-        void** p = (void**)MemCopyThunk(nd, self->mpBegin, (char*)pos - (char*)self->mpBegin);
-        p = (void**)((char*)p + ((pos - self->mpBegin)));
-        // construct n copies of *value
-        for (unsigned i = 0; i < n; i++)
-            *p++ = *value;
-        p = (void**)MemCopyThunk(p, pos, (char*)self->mpEnd - (char*)pos);
-        if (self->mpBegin != 0 && *(int*)((char*)self->mpBegin - 4) != 0)
-            operator delete[](self->mpBegin);
-        self->mpBegin = nd;
-        self->mpEnd = p;
-        self->mpCap = nd + nw;
-    }
+    ARefDoInsertValues((ShaderRefVec*)self, (ShaderRef*)pos, n, *(const ShaderRef*)value);
 }
 
 // @ 0x0070fd00
