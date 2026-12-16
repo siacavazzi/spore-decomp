@@ -13703,18 +13703,16 @@ extern uint32_t FUN_00da6270_s00db_ab60(void* a, int b);                  // 0x0
 cHealOther* cHealOther::Assign(const cHealOther* other)
 {
     // a signed source tag says "hand over an unowned payload"
-    uint8_t argNeg = TagIsNegative(other->mTag);
-    if (argNeg) {
-        if (!TagIsNegative(mTag)) {
-            mData.Reset(0);
-            mTag = other->mTag;
-            return this;
-        }
+    uint8_t argNeg = (char)((uint32_t)other->mTag >> 31) & 1;
+    if (argNeg && !TagIsNegative(mTag)) {
+        mData.Reset(0);
+    } else if (!argNeg) {
+        if (TagIsNegative(mTag)) {
+            void* p = &mData;
+            if (p) mData.Copy(&other->mData);
+        } else
+            mData = other->mData;
     }
-    if (TagIsNegative(mTag))
-        mData.Copy(&other->mData);
-    else
-        mData = other->mData;
     mTag = other->mTag;
     return this;
 }

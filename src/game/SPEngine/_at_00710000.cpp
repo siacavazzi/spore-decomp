@@ -1738,10 +1738,11 @@ void Vec4_s0071_4f20::insert_range(int* position, const int* first, const int* l
 // @ 0x00716080
 template <> void eastl::quick_sort_impl<int, RecordCmp>(int* first, int* last, int depth, RecordCmp cmp)
 {
-    while (((char*)last - (char*)first) > 0x70 && depth > 0) {
+    while ((last - first) > 28 && depth > 0) {
+        RecordCmp c = cmp;
         int* mid = first + ((last - first) / 2);
-        int pivot = *median3(first, mid, last - 1, cmp);
-        int* p = f714fa0(first, last, pivot, cmp);
+        int pivot = *median3(first, mid, last - 1, c);
+        int* p = f714fa0(first, last, pivot, c);
         --depth;
         eastl::quick_sort_impl(p, last, depth, cmp);
         last = p;

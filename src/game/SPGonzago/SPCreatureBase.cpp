@@ -6922,7 +6922,7 @@ void cGameData_s00c0_80b0::RemoveOwner()
     if (this == (cGameData_s00c0_80b0*)SP::NounManager()->GetAvatar())
         SP::NounManager()->SetAvatar(0);
 
-    if (*(uint32_t*)&flagsB58 & 0x100)
+    if ((char)(*(uint32_t*)&flagsB58 >> 8) & 1)
         ((cPosseSimulator_s00c0_80b0*)PosseSim_Instance())->RemovePosseMember(this, 0, 1);
 
     cBehaviorManager* bm = (cBehaviorManager*)SP::BehaviorManager();

@@ -374,13 +374,14 @@ void FUN_00e53860(char flag) {
 // @ 0x00e538b0
 void FUN_00e538b0(char flag) {
   void* ms = SP_MessageServer();
+  void(__thiscall* post)(void*, int, int, int) = *(void(__thiscall**)(void*, int, int, int))((char*)Vt(ms) + 0x14);
   if (flag) {
-    (*(void(__thiscall**)(void*, int, int, int))((char*)Vt(ms) + 0x14))(ms, 0x5120264, 0, 0);
+    post(ms, 0x5120264, 0, 0);
     void* w = SubWindow(FindWin(0x447060c));
     Vis(w, 1);
     FUN_00e53660(2, 1);
   } else {
-    (*(void(__thiscall**)(void*, int, int, int))((char*)Vt(ms) + 0x14))(ms, 0x574f0a6, 0, 0);
+    post(ms, 0x574f0a6, 0, 0);
   }
 }
 

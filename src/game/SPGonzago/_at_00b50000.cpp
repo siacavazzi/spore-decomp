@@ -2390,7 +2390,6 @@ RangeOut* TblA::equal_range(RangeOut* out, const u32* key)
     NodeA** b = &buckets[idx];
     NodeA* n = DoFindNode(buckets[idx], key, code);
     if (n) {
-        out->first = n;
         NodeA* e = n->next;
         while (e && key[0] == e->key[0] && key[1] == e->key[1] && c3 == e->key[2])
             e = e->next;
@@ -2401,17 +2400,18 @@ RangeOut* TblA::equal_range(RangeOut* out, const u32* key)
                 ++pb;
             e = *pb;
         }
-        out->last = e;
+        out->first = n;
         out->firstBucket = b;
+        out->last = e;
         out->lastBucket = pb;
         return out;
     }
-    NodeA** endb = &buckets[bucketCount];
-    NodeA* endn = *endb;
-    out->first = endn;
-    out->firstBucket = endb;
-    out->last = endn;
-    out->lastBucket = endb;
+    struct It { NodeA* n; NodeA** b; It(NodeA* x, NodeA** y) : n(x), b(y) {} };
+    It endIt(buckets[bucketCount], &buckets[bucketCount]);
+    out->first = endIt.n;
+    out->firstBucket = endIt.b;
+    out->last = endIt.n;
+    out->lastBucket = endIt.b;
     return out;
 }
 

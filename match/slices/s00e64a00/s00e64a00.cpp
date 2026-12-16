@@ -468,25 +468,32 @@ void ObjVec::insertGrow(void* pos, void* val) {
 
 // ------------------------------------------------------------------
 // 0x00e653a0  cCellGfx::pushObj (intrusive ptr, refcount at +0x40)
+inline void* operator new(unsigned int, void* p) { return p; }
+// intrusive_ptr<cGfxObj> view: refcount at +0x40, the last release goes through vtable slot 0x170
+struct GfxPtr_e653a0 {
+  void* mp;
+  GfxPtr_e653a0(void* p) : mp(p) { if (p) *(int*)((char*)p + 0x40) += 1; }
+  GfxPtr_e653a0(const GfxPtr_e653a0& x) : mp(x.mp) { if (mp) *(int*)((char*)mp + 0x40) += 1; }
+  ~GfxPtr_e653a0() {
+    void* p = mp;
+    if (p) {
+      int n = *(int*)((char*)p + 0x40);
+      if (n > 1) { *(int*)((char*)p + 0x40) = n - 1; return; }
+      int x = *(int*)((char*)p + 4);
+      ((PFN_sb)VT(*(void**)p)[0x170 / 4])(p, (unsigned)x >> 31);
+    }
+  }
+};
 // @ 0x00e653a0
 void cCellGfx::pushObj(void* p) {
-  if (p) *(int*)((char*)p + 0x40) += 1;
-  void** endp = (void**)*(void**)((char*)this + 4);
-  if (endp < (void**)*(void**)((char*)this + 8)) {
-    *(void**)((char*)this + 4) = endp + 1;
-    if (endp) {
-      *endp = p;
-      if (p) *(int*)((char*)p + 0x40) += 1;
-    }
+  GfxPtr_e653a0 tmp(p);
+  GfxPtr_e653a0** endp = (GfxPtr_e653a0**)((char*)this + 4);
+  GfxPtr_e653a0* e = *endp;
+  if (e < *(GfxPtr_e653a0**)((char*)this + 8)) {
+    *endp = e + 1;
+    if (e) new (e) GfxPtr_e653a0(tmp);
   } else {
-    doInsertObj(endp, &p);
-  }
-  if (p) {
-    int n = *(int*)((char*)p + 0x40);
-    if (n > 1) { *(int*)((char*)p + 0x40) = n - 1; return; }
-    int x = *(int*)((char*)p + 4);
-    void* c = *(void**)p;
-    ((PFN_sb)VT(c)[0x170 / 4])(p, (unsigned)x >> 31);
+    doInsertObj(e, (void**)&tmp);
   }
 }
 

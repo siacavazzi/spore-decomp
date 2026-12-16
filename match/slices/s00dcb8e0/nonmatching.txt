@@ -1,4 +1,4 @@
 00dcb8e0 1240 combat steering loop abbreviated (target/mode/position logic); 537 vs 1305 bytes
 00dcc0a0 514 vehicle movement/wander state machine abbreviated; 245 vs 543 bytes
-00dcc300 58 vector base not hoisted into ecx (no add ecx,0x24); loop adds nop/jmp; 69 vs 71 bytes
+00dcc300 58 regalloc: W5h: rewritten as eastl find + push_back on a real vector<uint32_t> sub-object at +0x24 (begin/end/push_back with `new(mpEnd++)`, DoInsertValue(mpEnd, value) as a thiscall member at 0x004558a0): gives retail's `add ecx,0x24` and loop, 26 -> 8 lines (closest source committed). Left: retail reuses the find's end register for push_back's mpEnd (`mov eax,edx`), ours reloads [ecx+4]; end/it locals, a vec reference or pointer, a push_back_unique member, explicit expansions all keep the reload or get worse.
 00dcc350 218 feedback-event set/vector logic abbreviated; 113 vs 225 bytes

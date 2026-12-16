@@ -1512,16 +1512,12 @@ __declspec(noinline) void FeedItem::GetAssetList(Vec* out)
 Obj9360* Obj9360::init(int p2, Vec* p3)
 {
     vt = &g_014002a8;
-    int count = (int)((char*)p3->end - (char*)p3->begin) >> 2;
+    struct IVec { int* b; int* e; };
+    struct Cp { static int* copy(int* first, int* last, int* dest) { return (int*)FUN_011e0744(dest, first, (int)((char*)last - (char*)first)) + (last - first); } };
+    IVec* s = (IVec*)p3;
     Vec4& target = v;
-    target.FUN_004aa350(count, (char*)p3 + 0xc);
-    char* last = (char*)p3->end;
-    // Keep the source bounds loads in order.
-    _ReadWriteBarrier();
-    char* first = (char*)p3->begin;
-    int nbytes = last - first;
-    void* r = FUN_011e0744(target.begin, first, nbytes);
-    target.end = (char*)r + (nbytes >> 2) * 4;
+    target.FUN_004aa350((int)(s->e - s->b), (char*)p3 + 0xc);
+    target.end = Cp::copy(s->b, s->e, (int*)target.begin);
     m18 = (void*)p2;
     return this;
 }
