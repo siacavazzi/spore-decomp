@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include "SP/cActionCircle.h"
@@ -1476,10 +1477,7 @@ float DistanceBetweenBodies(const Vector3* pA, float fRadiusA, const Vector3* pB
     if (bClamp) {
         // The clamp runs in the float domain (the original stores the distance, then
         // maxes it against zero), so the result is rounded to float before the compare.
-        volatile float fStore = fDist;
-        if (fStore < 0.0f)
-            fStore = 0.0f;
-        return fStore;
+        return SseMaxZero(fDist);
     }
     return fDist;
 }
