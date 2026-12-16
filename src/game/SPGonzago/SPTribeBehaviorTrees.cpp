@@ -2530,8 +2530,6 @@ class cResizableObjectPoolT {
  public:
     cGroupMovement_s00db_2fd0* GetObject(uint32_t index);                   // 0x00db3c40
     void  ReleaseSlot(uint32_t index);                           // 0x00db3c90
-    cPoolFind* FindFreeSlot(cPoolFind* out, cPoolNode* node,
-                            cPoolNode** head);                   // 0x00db3da0
     void  AllocNode(cPoolNode* src);                             // 0x00db3e30
 
     uint8_t*       mpBegin_00;                                   // +0x00
@@ -11601,48 +11599,50 @@ void cResizableObjectPoolT::ReleaseSlot(uint32_t index)
 }
 
 // @ 0x00db3da0
-cPoolFind* cResizableObjectPoolT::FindFreeSlot(cPoolFind* out, cPoolNode* node, cPoolNode** head)
+// eastl::hashtable::erase(iterator): advance the result past the node, unlink the node from its bucket, and
+// return it to the node pool (or delete it). The result pointer is spelled out (eraseTo).
+cMovementIterator* cEntityInfoMap::eraseTo(cMovementIterator* out, cMovementIterator it)
 {
-    cPoolNode** slot = head;
-    out->mpSlot_04 = slot;
-    out->mpNode_00 = node->mpNext_10;
-    while (out->mpNode_00 == 0)
+    cInfoNode* node = it.mpNode;
+    cInfoNode** bucket = (cInfoNode**)it.mpBucket;
+    out->mpBucket = bucket;
+    out->mpNode = node->mpNext;
+    while (out->mpNode == 0)
     {
-        out->mpSlot_04 += 1;
-        out->mpNode_00 = *out->mpSlot_04;
+        out->mpBucket = (cInfoNode**)out->mpBucket + 1;
+        out->mpNode = *(cInfoNode**)out->mpBucket;
     }
 
-    cPoolNode* prev = *head;
-    cPoolNode* q;
+    cInfoNode* prev = *bucket;
+    cInfoNode* q;
     if (prev == node)
     {
-        q = prev->mpNext_10;
-        *head = q;
+        q = prev->mpNext;
+        *bucket = q;
     }
     else
     {
-        q = prev->mpNext_10;
+        q = prev->mpNext;
         while (q != node)
         {
             prev = q;
-            q = q->mpNext_10;
+            q = q->mpNext;
         }
-        prev->mpNext_10 = q->mpNext_10;
+        prev->mpNext = q->mpNext;
     }
-    (void)slot;
 
-    if (node != mpSentinel_30)
+    if ((cFreeListNode*)node != mpInlineBuckets)
     {
-        if (node >= (cPoolNode*)mpDeleteBegin_24 && node < (cPoolNode*)mpDeleteEnd_28)
+        if ((cFreeListNode*)node >= mpPoolBegin && (cFreeListNode*)node < mpPoolEnd)
         {
-            node->mpFreeLink_00 = mpFreeList_1c;
-            mpFreeList_1c = node;
-            mCount_0c--;
+            ((cFreeListNode*)node)->mpNext = mpFreeList;
+            mpFreeList = (cFreeListNode*)node;
+            mnElementCount--;
             return out;
         }
         operator delete[](node);
     }
-    mCount_0c--;
+    mnElementCount--;
     return out;
 }
 
@@ -12772,6 +12772,21 @@ void cGroupMovement_s00db_6e60::FUN_00db6ef0(cLocomotiveObject_s00db_6e60* loco)
     *mInfoMap.FindOrAdd(loco) = info;
     mbFlag1d0 = true;
     mFlags1cc = 1;
+}
+
+// eastl::hashtable::find (0x00db4780, matched via match/synth/eastl_hashtable_find_u32.cpp). Its body is
+// visible here so cl knows it keeps neither &key nor the result pointer: FUN_00db6fa0 then loads the found
+// node straight into ebx.
+__declspec(noinline) cMovementIterator cEntityInfoMap::find(cLocomotiveObject_s00db_6e60* const& key)
+{
+    const uint32_t c = mnBucket;
+    cInfoNode** const pb = mppBucketArray;
+    const uint32_t n = (uint32_t)key % c;
+    cInfoNode* pNode = pb[n];
+    for (; pNode; pNode = pNode->mpNext)
+        if (key == pNode->mpKey)
+            break;
+    return pNode ? cMovementIterator(pNode, pb + n) : cMovementIterator(pb[c], pb + c);
 }
 
 // @ 0x00db6fa0
