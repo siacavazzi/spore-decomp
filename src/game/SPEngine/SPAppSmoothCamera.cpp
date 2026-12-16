@@ -627,10 +627,10 @@ void cSmoothCameraController::ZoomInterpolationParamsFromDistanceAlongCurve(unsi
 // @ 0x007dc5e0
 float cSmoothCameraController::ConstrainDistanceAlongCurve(float distance) const
 {
-    float d = distance;
+    double d = distance;                       // retail copies the argument through x87 (fld/fstp)
     float lo = mZoomLevels.mpBegin[mZoomLevels.size() - 1];
     distance = mZoomLevels.mpBegin[0];
-    return SseClamp(d, lo, distance);
+    return SseClamp((float)d, lo, distance);
 }
 
 // @ 0x007dc630
