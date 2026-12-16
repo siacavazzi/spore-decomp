@@ -3237,8 +3237,9 @@ AsyncRequestInit::AsyncRequestInit(IRefB* a, IObjRef* b, int* c, IObjRef* d, int
     IObjRef* p = m_pE->GetChild();
     if (p) {
         if (p->GetKind() == 0x34722300)
-            p = new ("Graphics", 0, 0, 0, 0) Child(0x2000, 0, p);
-        m_p28 = p;
+            m_p28 = new ("Graphics", 0, 0, 0, 0) Child(0x2000, 0, p);
+        else
+            m_p28 = p;
     }
 }
 
