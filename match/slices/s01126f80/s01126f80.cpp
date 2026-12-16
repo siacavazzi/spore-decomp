@@ -516,11 +516,17 @@ public:
 // @ 0x01127680
 void __cdecl computeShapeVolumeMassProperties(const hkShape* shape, hkReal mass, hkMassProperties* result)
 {
-	hkMassProperties props;
-	hkTransform xform;
-	xform.m_rotation.m_col0.set(1.0f, 0.0f, 0.0f, 0.0f);
-	xform.m_rotation.m_col1.set(0.0f, 1.0f, 0.0f, 0.0f);
-	xform.m_rotation.m_col2.set(0.0f, 0.0f, 1.0f, 0.0f);
+	hkMassElement element;
+	hkMassProperties& props = element.m_properties;
+	hkTransform& xform = element.m_transform;
+	props.m_centerOfMass.setZero4();
+	props.m_inertiaTensor.setZero();
+	props.m_mass = 0.0f;
+	props.m_volume = 0.0f;
+	xform.m_rotation.setZero();
+	xform.m_rotation.m_col0.x = 1.0f;
+	xform.m_rotation.m_col1.y = 1.0f;
+	xform.m_rotation.m_col2.z = 1.0f;
 	xform.m_translation.setZero4();
 
 	computeShapeMassProperties(shape, &xform, &props);
