@@ -128,3 +128,5 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?SetState@cStateObject@@QAEXH_N@Z  00b00080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c72d70@PlanetCls@@QAE_NH@Z  00c72d70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?erase@RBTreePool_b043b0@@QAE?AURBIt_b043b0@@U2@@Z  00b043b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?SimCivObject_CountBuildings@@YAHPAUSimCivObject_c7@@@Z  00c702f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?SimCivObject_AnyCityHasBuildings@@YA_NPAUSimCivObject_c7@@@Z  00c70260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
