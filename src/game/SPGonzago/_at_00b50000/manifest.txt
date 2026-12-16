@@ -48,3 +48,4 @@
 ../src/game/SPGonzago/_at_00b50000.cpp  ?erase@TblS@@QAE?AUIterS@@U2@@Z  00b51640  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  _FUN_00b53b20  00b53b20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?M_b51cc0@PairTimerTable@@QAE?AUPairTimerIter@@U2@@Z  00b51cc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00b50000.cpp  _FUN_00b539e0  00b539e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
