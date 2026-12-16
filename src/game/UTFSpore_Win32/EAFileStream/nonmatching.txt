@@ -1,3 +1,3 @@
 # va  diff-bytes  reason
 009318f0 297 FileStream::Open: register allocation of the access/share/attribute temporaries
-00931c10 1 GetPosition: tail layout 2 bytes
+00931c10 1 GetPosition: tail layout 2 bytes | W5 2026-12-15 near-miss pass: layout: retail's pos==-1 branch jumps past `mov eax,edi` to pop edi, since eax still holds the SetFilePointer result. Ours jumps to mov eax,edi. Tried an early `return -1` or `return pos` (both emit a separate epilogue), long instead of DWORD (same 1-line diff), `return pos - size`, and a return inside the if.
