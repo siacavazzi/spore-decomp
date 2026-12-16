@@ -543,14 +543,14 @@ void hk3AxisSweep::defragment()
 	// update the handles (a tagged handle points into the marker array, one that is not tagged is a plain id)
 	for (int i = 1; i < m_nodes.getSize(); i++)
 	{
-		hkBroadPhaseHandle* handle = m_nodes[i].m_handle;
-		if (!((hkUint32)handle & 1))
+		hkBpNode* node = &m_nodes[i];
+		if (!((hkUint32)node->m_handle & 1))
 		{
-			handle->m_id = (hkUint32)i;
+			node->m_handle->m_id = (hkUint32)i;
 		}
 		else
 		{
-			hkBpMarker* marker = (hkBpMarker*)((char*)m_markers + ((hkUint32)handle & 0xfffffffe));
+			hkBpMarker* marker = (hkBpMarker*)((char*)m_markers + ((hkUint32)node->m_handle & 0xfffffffe));
 			marker->m_nodeIndex = (BpInt)i;
 		}
 	}
@@ -567,8 +567,9 @@ void hk3AxisSweep::defragment()
 	for (int a = 0; a < 3; a++)
 	{
 		hkArray<hkBpEndPoint>& axisEndPoints = m_axis[a].m_endPoints;
-		for (int i = 0; i < axisEndPoints.getSize(); i++)
-			axisEndPoints[i].m_nodeIndex = (BpInt)remap[axisEndPoints[i].m_nodeIndex];
+		hkBpEndPoint* ep = &axisEndPoints[0];
+		for (int i = 0; i < axisEndPoints.getSize(); i++, ep++)
+			ep->m_nodeIndex = (BpInt)remap[ep->m_nodeIndex];
 	}
 }
 
