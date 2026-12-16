@@ -9381,12 +9381,11 @@ uint32_t Simulator_cCreatureBase::FindNextValid(int nAfter)
 // @ 0x00c0f8a0
 cCombatant* Simulator_cCreatureBase::GetAt(uint32_t nIndex)
 {
+    struct SlotRange { cCombatantSlot* b; cCombatantSlot* e; };   // size() through the vector, not the fields
+    SlotRange* r = (SlotRange*)&mpSlotsBegin;
     cCombatant* pResult = nullptr;
-    _ReadWriteBarrier();
-    uint32_t nAt = nIndex;
-    unsigned nCount = (unsigned)(mpSlotsEnd - mpSlotsBegin);
-    if (nAt < nCount)
-        pResult = mpSlotsBegin[nAt].mpCombatant;
+    if (nIndex < (unsigned)(r->e - r->b))
+        pResult = mpSlotsBegin[nIndex].mpCombatant;
     return pResult;
 }
 
