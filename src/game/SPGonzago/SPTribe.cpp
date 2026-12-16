@@ -556,10 +556,10 @@ public:
 };
 class cValueSink {
 public:
-    void FUN_00ac7ab0();                                    // 0x00ac7ab0
-    float FUN_00ac7d10();                                   // 0x00ac7d10
+    void FUN_00ac7ab0(float fValue, void* pTarget, uint32_t nId);   // 0x00ac7ab0
+    float FUN_00ac7d10(float fValue, void* pTarget, uint32_t nId);  // 0x00ac7d10
 };
-void* __stdcall FUN_00b3d2b0(float fValue, void* pTarget, uint32_t nId);   // 0x00b3d2b0
+cValueSink* FUN_00b3d2b0();   // 0x00b3d2b0
 void* FUN_00bc8000(uint32_t nId, void* pValue);                     // 0x00bc8000
 void* FUN_00bc8400(uint32_t nId, void* pValue);                     // 0x00bc8400
 void* FUN_00ba5df0(void* pKeys, cSpeciesKey* pKey);                 // 0x00ba5df0
@@ -4757,16 +4757,13 @@ void cTribe::FUN_00c8f660(int32_t nValue)
 {
     if (nValue > 0) {
         cTransformNode* pNode = (this != nullptr) ? &mNode2 : nullptr;
-        uint32_t nId = FUN_00c8e990();
-        cValueSink* pSink = (cValueSink*)FUN_00b3d2b0((float)nValue, pNode, nId);
-        pSink->FUN_00ac7ab0();
+        FUN_00b3d2b0()->FUN_00ac7ab0((float)nValue, pNode, FUN_00c8e990());
         return;
     }
 
     if (nValue != 0) {
         cTransformNode* pNode = (this != nullptr) ? &mNode2 : nullptr;
-        cValueSink* pSink = (cValueSink*)FUN_00b3d2b0((float)-nValue, pNode, 0);
-        pSink->FUN_00ac7d10();
+        FUN_00b3d2b0()->FUN_00ac7d10((float)-nValue, pNode, 0);
     }
 }
 
