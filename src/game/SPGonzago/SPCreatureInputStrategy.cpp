@@ -2947,15 +2947,38 @@ void FUN_00d31840(Ref* first, int top, int len, int hole, Value val)
     FUN_00d2f880(first, top, hole, val);
 }
 
+void FUN_00d31980(Ref* first, Ref* last, Prior val); // 0x00d31980, the old view for the callers
+// the by-value comparator: seven floats with a memberwise copy ctor
+struct Cmp_d31980 {
+    float mF[7];
+    Cmp_d31980(const Cmp_d31980& c)
+        { mF[0] = c.mF[0]; mF[1] = c.mF[1]; mF[2] = c.mF[2]; mF[3] = c.mF[3]; mF[4] = c.mF[4]; mF[5] = c.mF[5]; mF[6] = c.mF[6]; }
+};
+struct Ref_d31980 {
+    HeapObj* mpObject;
+    Ref_d31980(const Ref_d31980& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_d31980() { if (mpObject) mpObject->Release(); }
+    Ref_d31980& operator=(const Ref_d31980& x) { return operator=(x.mpObject); }
+    Ref_d31980& operator=(HeapObj* pObject) {
+        if (pObject != mpObject) {
+            HeapObj* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+};
+void FUN_00d31840(Ref_d31980* first, int topPosition, int heapSize, int position, Ref_d31980 value, Cmp_d31980 compare); // 0x00d31840 eastl::adjust_heap
 // @ 0x00d31980
-void FUN_00d31980(Ref* first, Ref* last, Prior val)
+void FUN_00d31980(Ref_d31980* first, Ref_d31980* last, Cmp_d31980 compare)
 {
-    Ref tmp(*(last - 1));
-
+    // eastl::pop_heap
+    const Ref_d31980 tempBottom(*(last - 1));
     *(last - 1) = *first;
-
-    FUN_00d31840(first, 0, (int)(last - first) - 1, 0, Value(val, tmp.p));
+    FUN_00d31840(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
 }
+
 
 // @ 0x00d31a70
 namespace SP {
