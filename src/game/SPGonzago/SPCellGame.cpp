@@ -1161,6 +1161,12 @@ static inline void ReleaseSlot(char* base, int off) {
     if (p) { *(void**)(base + off) = 0; VCall_v(p, 4); }
 }
 struct Pair16 { u16 lo, hi; };
+static inline Pair16 MakePair16(int a, int b) {
+    Pair16 k;
+    if ((unsigned)a < (unsigned)b) { k.hi = (u16)a; k.lo = (u16)b; }
+    else                           { k.hi = (u16)b; k.lo = (u16)a; }
+    return k;
+}
 static inline int MakeKey(int a, int b) {
     Pair16 k;
     if ((unsigned)a < (unsigned)b) { k.hi = (u16)a; k.lo = (u16)b; }
@@ -5956,16 +5962,23 @@ void FUN_00e66980(void)
     }
 }
 
+// cCellGame's cell pool (+0xc4) and the cell-pair key map right behind it (+0xe0)
+struct CellGamePools_e66dd0 {
+    char mPad[0xc4];
+    cObjectPool mCellPool;   // +0xc4
+    KeyMap mPairMap;         // +0xe0
+};
+static inline int* ClaimKey_e66dd0(Pair16 key) { return ((CellGamePools_e66dd0*)gCellGame)->mPairMap.operatorIndex((KPair*)&key); }
+
 // @ 0x00e66dd0
 int FUN_00e66dd0(int a, int b)
 {
     int h = ((cObjectPool*)(gCellGame + 0xc4))->Alloc();
-    char* obj = (char*)((cObjectPool*)(gCellGame + 0xc4))->Get(h);
+    char* obj = ((CellGamePools_e66dd0*)gCellGame)->mCellPool.Get(h);
     *(int*)(obj + 4) = a;
     *(int*)(obj + 8) = b;
     *(float*)(obj + 0x24) = 0.0f;
-    int key = MakeKey(a, b);
-    int* r = ((KeyMap*)(gCellGame + 0xe0))->operatorIndex((KPair*)&key);
+    int* r = ClaimKey_e66dd0(MakePair16(a, b));
     *r = h;
     return (int)obj;
 }
