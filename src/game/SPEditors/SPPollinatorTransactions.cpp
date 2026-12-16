@@ -5209,6 +5209,34 @@ cContentValidationTransaction::cContentValidationTransaction(const char* a, cons
 }
 }}  // namespace SP::Pollen
 
+struct Elem_61c140 { char mData[4]; };
+struct Cmp_61c140 { unsigned int mPad; };
+void FUN_0061bbc0(Elem_61c140* first, Elem_61c140* last, int kRecursionCount, Cmp_61c140 compare); // 0x0061bbc0 eastl::quick_sort_impl
+void FUN_006167a0(Elem_61c140* first, Elem_61c140* last, Cmp_61c140 compare);   // 0x006167a0 eastl::insertion_sort
+void FUN_00616820(Elem_61c140* first, Elem_61c140* last, Cmp_61c140 compare);   // 0x00616820 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_61c140(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x0061c140
+void Sort_61c140(Elem_61c140* first, Elem_61c140* last, Cmp_61c140 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_0061bbc0(first, last, 2 * Log2_61c140(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_006167a0(first, first + 28, compare);
+            FUN_00616820(first + 28, last, compare);
+        }
+        else
+            FUN_006167a0(first, last, compare);
+    }
+}
+
 // @ 0x0061c1c0
 namespace SP { namespace Pollen {
 FeedDescription* FeedDescriptionVector::AllocateAndCopy(unsigned count,
