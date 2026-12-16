@@ -272,8 +272,13 @@ void D::ReleaseIfActive(int)
 struct EmbedRec {           // 0x18-byte structure copied into the work buffer
     uint8  f04, f05;
     uint16 f06;
+    uint   pad04;
     uint   f0c, f10;
     uint   f14;
+    uint   pad14;
+};
+struct EmbedRecInit : EmbedRec {
+    __forceinline EmbedRecInit() { f04 = 0; f06 = 0; f14 = 0; f05 = 0; f0c = 0xffffffff; f10 = 0xffffffff; }
 };
 // @ 0x00abc440
 void D::SetActive(int on)
@@ -313,9 +318,8 @@ void D::Activate(int)
     if (res == 0)
         return;
     if (mFlag19 != 0) {
+        EmbedRecInit r;
         char* d = (char*)mDesc0c;
-        EmbedRec r;
-        r.f04 = 0; r.f05 = 0; r.f06 = 0; r.f0c = 0xffffffff; r.f10 = 0xffffffff; r.f14 = 0;
         r.f04 = *(uint8*)(d + 8);
         r.f06 = *(uint16*)(d + 0x68);
         r.f0c = *(uint*)(d + 0x60);
