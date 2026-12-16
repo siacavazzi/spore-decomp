@@ -393,15 +393,11 @@ struct S5 {
 bool __cdecl Tick_Chase(Creature* c, void* a2, void* a3, void* a4, void* a5, S5* st, float dt)
 {
     IdleNode* r = c->mpBehavior->PlayIdleAnimation(0, 0x40000);
-    if (r == 0) return false;
-    Creature* g = st->tgt;
-    if (g == 0) return false;
-    if (st->tgtObj == 0) return false;
-    if (r->kind != 7) return false;
+    if (r == 0 || st->tgt == 0 || st->tgtObj == 0 || r->kind != 7) return false;
 
     float tm = st->timer;
     if (tm > 0.0f && st->state != 2) {
-        void* x = AT(void*, g, 0xb4c);
+        void* x = AT(void*, st->tgt, 0xb4c);
         if (x != 0 && AT(int, x, 0x1d8) != 0x39f6486)
             st->state = 3;
     }
@@ -437,7 +433,8 @@ bool __cdecl Tick_Chase(Creature* c, void* a2, void* a3, void* a4, void* a5, S5*
     }
     case 1: {
         unsigned id = st->flag ? 0x4f7caf0 : 0x39e4c77;
-        bool ev = c->WaitForAnimEventOrEnd(g_Handle1590c38, &c, id, 0, 1);
+        unsigned evOut;
+        bool ev = c->WaitForAnimEventOrEnd(g_Handle1590c38, &evOut, id, 0, 1);
         if (st->done == 0) {
             if (ev || c->AnimationFinished2(st->handle)) {
                 if (st->tgt->FUN_00c15d50(st->tgtObj, 0, 0)) {
