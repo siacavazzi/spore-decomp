@@ -6977,20 +6977,17 @@ void CStub::FUN_00bdbaa0()
         return;
     if (m324 == 0)
         return;
-    void* pts = 0;
+    struct V3 { int x, y, z; };
+    struct Pt { V3 p; float w; int pad; };
+    struct { V3* b; V3* e; V3* c; const char* name; int flags; } pts;
+    pts.b = 0; pts.e = 0; pts.c = 0;
     m324->FillPoints(&pts);
-    int* src = (int*)pts;
-    int* dst = (int*)m70;
-    for (int g = 0; g < 4; ++g) {
-        dst[0] = src[0];
-        dst[1] = src[1];
-        dst[2] = src[2];
-        *(float*)(dst + 3) = 5.0f;
-        src += 3;
-        dst += 5;
-    }
-    if (pts != 0 && *((int*)pts - 1) != 0)
-        operator delete[](pts);
+    ((Pt*)m70)[0].p = pts.b[0]; ((Pt*)m70)[0].w = 5.0f;
+    ((Pt*)m70)[1].p = pts.b[1]; ((Pt*)m70)[1].w = 5.0f;
+    ((Pt*)m70)[2].p = pts.b[2]; ((Pt*)m70)[2].w = 5.0f;
+    ((Pt*)m70)[3].p = pts.b[3]; ((Pt*)m70)[3].w = 5.0f;
+    if (pts.b != 0 && *((int*)pts.b - 1) != 0)
+        operator delete[](pts.b);
 }
 
 // @ 0x00bdbbb0
