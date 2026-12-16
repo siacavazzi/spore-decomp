@@ -770,61 +770,64 @@ void* ObjVec::EraseRange(void** first, void** last)
 // ===========================================================================
 // 0x00b0e070 -- insert one KeySlot before `at`.
 // ===========================================================================
+inline void* operator new(unsigned int, void* p) { return p; }
+// The slot as the vector sees it: the link word (bit 31 = linked) and, for an unlinked slot,
+// an intrusive reference constructed in place.
+struct KSRef {
+    void* mp;
+    KSRef(const KSRef& o) : mp(o.mp) { if (mp) ((void(__fastcall*)(void*))(*(void***)mp)[0])(mp); }
+};
+struct KSElem {
+    union {
+        u32 mBits;
+        struct { u32 mIndex : 31; u32 mLinked : 1; };
+    };
+    void* mpObj;
+    KSElem(const KSElem& o)
+    {
+        mBits = o.mBits;
+        if (!(bool)o.mLinked)
+            ::new ((void*)&mpObj) KSRef(*(const KSRef*)&o.mpObj);
+    }
+};
+struct KSVec { KSElem* mpBegin; KSElem* mpEnd; KSElem* mpCapacity; };
+void KSCopyBackward(KSElem* first, KSElem* last, KSElem* dest);   // 0x00b0d210
+struct KSAssign { void Assign(const KSElem* other); };             // 0x00b0d050
+template <class T> static __forceinline T* KSMovePtr(T* first, T* last, T* dest)
+{
+    return (T*)memcpy_(dest, first, (unsigned)((char*)last - (char*)first)) + (last - first);
+}
+template <class V, class T>
+static __forceinline void KSDoInsertValue(V* self, T* position, const T& value)
+{
+    if (self->mpEnd != self->mpCapacity) {
+        const T* pValue = &value;
+        if (pValue >= position && pValue < self->mpEnd)
+            ++pValue;
+        ::new ((void*)self->mpEnd) T(*(self->mpEnd - 1));
+        KSCopyBackward(position, self->mpEnd - 1, self->mpEnd);
+        ((KSAssign*)position)->Assign(pValue);
+        ++self->mpEnd;
+    } else {
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        T* const pNewData = nNewSize ? (T*)op_new6(nNewSize * sizeof(T), STR_SIMULATOR, 0, 0, ALLOCATOR, 0xd1) : 0;
+        T* pNewEnd = KSMovePtr(self->mpBegin, position, pNewData);
+        T* const pMid = pNewEnd;
+        ::new ((void*)pMid) T(value);
+        pNewEnd = KSMovePtr(position, self->mpEnd, pMid + 1);
+        if (self->mpBegin)
+            op_del_array(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x00b0e070
 void SlotVec::Insert(KeySlot* at, KeySlot* val)
 {
-    SlotVec* self = this;
-
-    KeySlot* end = self->mpEnd;
-    if (end != self->mpCap) {
-        if (at <= val && val < end)
-            val = val + 1;
-
-        if (end != 0 && ((end->mBits = end[-1].mBits), (int)end[-1].mBits >= 0) &&
-            &end->mpObj != 0) {
-            end->mpObj = end[-1].mpObj;
-            if (end[-1].mpObj != 0)
-                ((void(__fastcall*)(void*))(*(void***)end[-1].mpObj)[0])(end[-1].mpObj);
-        }
-        FUN_00b0d210(at, self->mpEnd - 1, self->mpEnd);
-        ((KeySlotStub*)at)->Assign(val);
-        self->mpEnd = self->mpEnd + 1;
-        return;
-    }
-
-    int count = (int)(end - self->mpBegin);
-    int newCap;
-    if (count == 0)
-        newCap = 1;
-    else
-        newCap = count * 2;
-
-    void* buf;
-    if (newCap == 0) {
-        buf = 0;
-    } else {
-        buf = op_new6(newCap * 8, STR_SIMULATOR, 0, 0, ALLOCATOR, 0xd1);
-    }
-
-    unsigned headBytes = (unsigned)((char*)at - (char*)self->mpBegin);
-    void* p = memcpy_(buf, self->mpBegin, headBytes);
-    KeySlot* ins = (KeySlot*)((char*)p + headBytes);
-    if (ins != 0) {
-        ins->mBits = val->mBits;
-        if (((int)val->mBits >= 0) && &ins->mpObj != 0) {
-            ins->mpObj = val->mpObj;
-            if (val->mpObj != 0)
-                ((void(__fastcall*)(void*))(*(void***)val->mpObj)[0])(val->mpObj);
-        }
-    }
-    unsigned tailBytes = (unsigned)((char*)self->mpEnd - (char*)at);
-    void* tail = memcpy_((char*)ins + 8, at, tailBytes);
-
-    if (self->mpBegin != 0)
-        op_del_array(self->mpBegin);
-    self->mpEnd   = (KeySlot*)((char*)tail + tailBytes);
-    self->mpBegin = (KeySlot*)buf;
-    self->mpCap   = (KeySlot*)((char*)buf + newCap * 8);
+    KSDoInsertValue((KSVec*)this, (KSElem*)at, *(const KSElem*)val);
 }
 
 // ===========================================================================
