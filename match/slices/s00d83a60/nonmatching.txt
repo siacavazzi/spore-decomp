@@ -1,1 +1,2 @@
 # va  diff-bytes  reason
+00d83c30  -  schedule: 138 diff lines left (was 198); fixes: single shared early-out (one || chain), no cached target pointer (retail reloads st->tgt), separate box buffers per case (frame 0x3c); left: retail computes the three centre sums first and scales them by one 0.5 register (looks like (min+max)*0.5f through Vec3 operators, which we could not reproduce), retail pushes edi before the state switch and reloads st->flag for the second animation id
