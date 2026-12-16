@@ -201,6 +201,8 @@ struct RefVector
     void** mpBegin;                            // +0x00
     void** mpEnd;                              // +0x04
     void** mpCapacity;                         // +0x08
+    const char* mpAllocName;                   // +0x0c
+    int mAllocFlags;                           // +0x10
 
     void Append(void* source);                 // 0x00ba95a0
     void Destroy();                            // 0x00ae6970
@@ -698,26 +700,20 @@ int cPlanetCoverage::UseTool(cPlanet* planet)
     if (!record)
         record = SP::cSPLivingUniverse::GetActivePlanetRecord();
 
-    if (FUN_00fc2080(record->mFieldB0, record->mFieldB4) == 3)
-        return 0;
-    if (planet->GetToolMode() != 5)
-        return 0;
-    if (SP::GetCurrentGameMode() != 0x1654c05)
-        return 0;
+    if (FUN_00fc2080(record->mFieldB0, record->mFieldB4) != 3 && planet->GetToolMode() == 5
+        && SP::GetCurrentGameMode() == 0x1654c05) {
 
     RefVector vec;
     RefVector* starVec = planet->GetStarRecords(&vec);
     int total = (int)(starVec->mpEnd - starVec->mpBegin);
-    if (starVec->mpBegin && starVec->mpBegin[-1] != 0)
-        FreeNode(starVec->mpBegin);
+    if (vec.mpBegin && vec.mpBegin[-1] != 0)
+        FreeNode(vec.mpBegin);
 
     int explored = GetExploredCount(planet->mpRecord);
-    if (explored >= total)
-        return 0;
+    if (total > explored) {
 
     cSPSpaceToolData* tool = 0;
-    cSPToolManager* mgr = ToolManager();
-    mgr->CreateToolFromToolID((const uint32_t*)0x0168a570, &tool);
+    ToolManager()->CreateToolFromToolID((const uint32_t*)0x0168a570, &tool);
     int cost = tool->GetUseCost();
     cPlayer* player = GetPlayerEmpire();
     bool canUse = player->CanUseTool(planet->mpRecord);
@@ -739,17 +735,16 @@ int cPlanetCoverage::UseTool(cPlanet* planet)
             avatar->ApplyTool(item, -1);
             ++count;
             --total;
-            if (explored >= total)
+            if (total <= explored)
                 break;
         }
         vec.Destroy();
     }
     else
     {
-        RefVector other;
-        planet->GetStarRecords(&other);
-        SortRecordsB(other.mpBegin, other.mpEnd, CompareStarB);
-        for (void** it = other.mpBegin; it != other.mpEnd; ++it)
+        planet->GetStarRecords(&vec);
+        SortRecordsB(vec.mpBegin, vec.mpEnd, CompareStarB);
+        for (void** it = vec.mpBegin; it != vec.mpEnd; ++it)
         {
             void* item = *it;
             if (canUse)
@@ -757,14 +752,17 @@ int cPlanetCoverage::UseTool(cPlanet* planet)
             planet->UseItem(item);
             ++count;
             --total;
-            if (explored >= total)
+            if (total <= explored)
                 break;
         }
-        if (other.mpBegin && other.mpBegin[-1] != 0)
-            FreeNode(other.mpBegin);
+        if (vec.mpBegin && vec.mpBegin[-1] != 0)
+            FreeNode(vec.mpBegin);
     }
 
     if (tool)
         tool->Release();
+    }
     return count;
+    }
+    return 0;
 }
