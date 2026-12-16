@@ -10002,38 +10002,67 @@ uint& AudioSystem::FUN_00a2e060(const uint& k)
 struct E0Sub_s00a2_e0e0 { void* sub; E0Sub_s00a2_e0e0* next; };
 struct E0Tree_s00a2_e0e0 { void DoNukeSubtree(void* n); };
 
-// @ 0x00a2e0e0
-int AudioSystem::FUN_00a2e0e0(uint* p)
-{
-    uchar* ht = (uchar*)this;
-    int before = *(int*)(ht + 0xc);
-    uint idx = *p % *(uint*)(ht + 8);
-    uchar** bucket = (uchar**)(*(int*)(ht + 4) + idx * 4);
-    while (*bucket && *(uint*)*bucket != *p) {
-        uchar* n = *bucket;
-        bucket = (uchar**)(n + 0x24);
-    }
-    while (*bucket) {
-        uchar* node = *bucket;
-        if (*(uint*)node != *p) break;
-        *bucket = *(uchar**)(node + 0x24);
-        for (E0Sub_s00a2_e0e0* s = *(E0Sub_s00a2_e0e0**)(node + 0x14); s; ) {
-            ((E0Tree_s00a2_e0e0*)(node + 8))->DoNukeSubtree((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)s->sub)))));
+struct E0Node_s00a2_e0e0 {
+    uint mKey;                     // +0x00
+    uint mPad04;                   // +0x04
+    E0Tree_s00a2_e0e0 mTree;       // +0x08
+    char mPad09[0x14 - 0x09];
+    E0Sub_s00a2_e0e0* mpSubs;      // +0x14
+    char mPad18[0x24 - 0x18];
+    E0Node_s00a2_e0e0* mpNext;     // +0x24
+    __forceinline ~E0Node_s00a2_e0e0() {}
+};
+struct E0Hash_s00a2_e0e0 {
+    uint mPad00;
+    E0Node_s00a2_e0e0** mpBucketArray;   // +0x04
+    uint mnBucketCount;                  // +0x08
+    uint mnElementCount;                 // +0x0c
+    char mPad10[0x1c - 0x10];
+    E0Node_s00a2_e0e0* mpFreeList;       // +0x1c
+    char mPad20[0x24 - 0x20];
+    E0Node_s00a2_e0e0* mpPoolBegin;      // +0x24
+    E0Node_s00a2_e0e0* mpPoolEnd;        // +0x28
+    char mPad2c[0x30 - 0x2c];
+    E0Node_s00a2_e0e0* mpEndNode;        // +0x30
+
+    __forceinline void DoFreeNode(E0Node_s00a2_e0e0* pNode)
+    {
+        for (E0Sub_s00a2_e0e0* s = pNode->mpSubs; s; ) {
+            pNode->mTree.DoNukeSubtree(s->sub);
             E0Sub_s00a2_e0e0* nx = s->next;
             operator delete[](s);
             s = nx;
         }
-        if (node != *(uchar**)(ht + 0x30)) {
-            if (node >= *(uchar**)(ht + 0x24) && node < *(uchar**)(ht + 0x28)) {
-                *(uchar**)node = *(uchar**)(ht + 0x1c);
-                *(uchar**)(ht + 0x1c) = node;
+        if (pNode != mpEndNode) {
+            if (pNode >= mpPoolBegin && pNode < mpPoolEnd) {
+                *(E0Node_s00a2_e0e0**)pNode = mpFreeList;
+                mpFreeList = pNode;
             } else {
-                operator delete[](node);
+                operator delete[](pNode);
             }
         }
-        *(int*)(ht + 0xc) -= 1;
     }
-    return before - *(int*)(ht + 0xc);
+    __forceinline uint erase(const uint& k)
+    {
+        const uint n = k % mnBucketCount;
+        const uint nElementCountSaved = mnElementCount;
+        E0Node_s00a2_e0e0** pBucketArray = mpBucketArray + n;
+        while (*pBucketArray && !(k == (*pBucketArray)->mKey))
+            pBucketArray = &(*pBucketArray)->mpNext;
+        while (*pBucketArray && (k == (*pBucketArray)->mKey)) {
+            E0Node_s00a2_e0e0* const pDeleteNode = *pBucketArray;
+            *pBucketArray = (*pBucketArray)->mpNext;
+            DoFreeNode(pDeleteNode);
+            --mnElementCount;
+        }
+        return nElementCountSaved - mnElementCount;
+    }
+};
+
+// @ 0x00a2e0e0
+int AudioSystem::FUN_00a2e0e0(uint* p)
+{
+    return ((E0Hash_s00a2_e0e0*)this)->erase(*p);
 }
 
 // @ 0x00a2e1b0
