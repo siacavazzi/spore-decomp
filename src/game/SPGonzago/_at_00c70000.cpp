@@ -950,6 +950,101 @@ void* cTargetList::FindTarget(void* ctx)
     return result;
 }
 
+// the object's reference counting lives in vtable slots 0xbc/0xc0
+struct Obj_c7d8a0 {
+    virtual void v00();
+    virtual void v01();
+    virtual void v02();
+    virtual void v03();
+    virtual void v04();
+    virtual void v05();
+    virtual void v06();
+    virtual void v07();
+    virtual void v08();
+    virtual void v09();
+    virtual void v0a();
+    virtual void v0b();
+    virtual void v0c();
+    virtual void v0d();
+    virtual void v0e();
+    virtual void v0f();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void v1a();
+    virtual void v1b();
+    virtual void v1c();
+    virtual void v1d();
+    virtual void v1e();
+    virtual void v1f();
+    virtual void v20();
+    virtual void v21();
+    virtual void v22();
+    virtual void v23();
+    virtual void v24();
+    virtual void v25();
+    virtual void v26();
+    virtual void v27();
+    virtual void v28();
+    virtual void v29();
+    virtual void v2a();
+    virtual void v2b();
+    virtual void v2c();
+    virtual void v2d();
+    virtual void v2e();
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_c7d8a0 {
+    Obj_c7d8a0* mpObject;
+    Ref_c7d8a0(const Ref_c7d8a0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_c7d8a0() { if (mpObject) mpObject->Release(); }
+    Ref_c7d8a0& operator=(const Ref_c7d8a0& x) { return operator=(x.mpObject); }
+    Ref_c7d8a0& operator=(Obj_c7d8a0* pObject) {
+        if (pObject != mpObject) {
+            Obj_c7d8a0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_c7d8a0*() const { return mpObject; }
+};
+struct V3_c7d8a0 {
+    float x, y, z;
+    V3_c7d8a0(const V3_c7d8a0& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_c7d8a0 {
+    V3_c7d8a0 mP;
+    bool operator()(Obj_c7d8a0* a, Obj_c7d8a0* b) const;   // 0x00ac0730
+};
+void FUN_010216a0(int* a, int* b);   // 0x010216a0 eastl::iter_swap over intrusive pointers
+// @ 0x00c7d8a0
+Ref_c7d8a0* GetPartition_c7d8a0(Ref_c7d8a0* first, Ref_c7d8a0* last, Ref_c7d8a0 pivotValue, Cmp_c7d8a0 compare)
+{
+    // eastl::get_partition
+    for (; ; ++first) {
+        while (compare(*first, pivotValue))
+            ++first;
+        --last;
+        while (compare(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
+        FUN_010216a0((int*)first, (int*)last);
+    }
+}
+
 // @ 0x00c7d930
 void* cTargetList::FindTargetThunk()
 {
