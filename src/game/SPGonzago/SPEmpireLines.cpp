@@ -18,8 +18,6 @@ namespace SP { ::SP::cIMaterialManager* MaterialManager(); }  // 0x0067dd70
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 void* GetPlayerEmpire();                          // 0x01021300
 void GetPlayerEmpireID();                               // 0x01021090
-struct IUniverseCtx { bool FUN_010449e0(); };
-IUniverseCtx* __stdcall FUN_01046fc0(int which);          // 0x01046fc0
 struct ViewerHolder {
     void* mpUnk0;          // +0x00
     SP::cViewer* mpViewer; // +0x04
@@ -68,9 +66,9 @@ struct QuadVert
 typedef unsigned __int64   u64;
 #define MOPS_s00fe_b120(p) ((COps_s00fe_b120*)(p))
 void* FUN_00ffbe50();                                  // 0x00ffbe50
-void* __stdcall FUN_00b3d3f0(void* avatar);            // 0x00b3d3f0
-void* __stdcall FUN_00b3d2a0(void* arg);               // 0x00b3d2a0
-void* __stdcall FUN_01021230(void* box, void* vec);    // 0x01021230
+void* FUN_00b3d3f0();                                  // 0x00b3d3f0  mov eax,[0x167eb5c]; ret
+void* FUN_00b3d2a0();                                  // 0x00b3d2a0  StarManager: mov eax,[g]; ret
+void* FUN_01021230();                                  // 0x01021230  mov eax,[[0x16dda8c]+8]; ret
 i32   __cdecl   atexit(void (*fn)(void));              // 0x011e07ef
 u32*  __cdecl   FUN_00555a20(u32* begin, u32* end, u32* value, u8 flag); // 0x00555a20
 void* __cdecl   memcpy(void* d, const void* s, unsigned int n);    // 0x011e0744
@@ -81,7 +79,7 @@ struct COps_s00fe_b120
     u8  FUN_00fe4180();                    // 0x00fe4180
     u8  FUN_00c31c50();                    // 0x00c31c50
     u8  FUN_00c31bc0();                    // 0x00c31bc0
-    u8  FUN_00e18c70();                    // 0x00e18c70
+    u8  FUN_00e18c70(u32 arg);             // 0x00e18c70
     u8  FUN_00feba90();                    // 0x00feba90
     u8  FUN_01044bf0(void* civ);           // 0x01044bf0
     u8  FUN_010449e0(u32 arg);             // 0x010449e0
@@ -91,9 +89,9 @@ struct COps_s00fe_b120
     void FUN_00c32cd0(float* out);         // 0x00c32cd0
     void FUN_005481d0(u32* pos, u32* value);  // 0x005481d0
     void FUN_00bc3110();                   // 0x00bc3110
-    void FUN_00bb1080();                   // 0x00bb1080
+    void FUN_00bb1080(void* a, void* box, void* vec);  // 0x00bb1080
     void FUN_00e25bd0(void* begin, void* end); // 0x00e25bd0
-    u32  FUN_00ba9370();                   // 0x00ba9370
+    u32  FUN_00ba9370(u32 id);             // 0x00ba9370
     i32  FUN_00c317a0();                   // 0x00c317a0
     void* FUN_00c308d0();                  // 0x00c308d0
     void* FUN_00c8b360();                  // 0x00c8b360
@@ -138,9 +136,9 @@ void __fastcall FUN_00feb060(ViewerHolder* self)
 bool __stdcall FUN_00feb0b0(uint32_t empireID)
 {
     GetPlayerEmpireID();
-    if (((IUniverseCtx*)FUN_01046fc0(1))->FUN_010449e0())
+    if (MOPS_s00fe_b120(FUN_01046fc0())->FUN_010449e0(1))
         return true;
-    if (((IUniverseCtx*)FUN_01046fc0(0))->FUN_010449e0()) {
+    if (MOPS_s00fe_b120(FUN_01046fc0())->FUN_010449e0(0)) {
         if (empireID == (uint32_t)(size_t)GetPlayerEmpire())
             return true;
     }
@@ -335,6 +333,35 @@ void cEmpireLayer_s00fe_b120::DrawEmpire(void* empire, void* mesh)
         FUN_006ddef0(mesh);
 }
 
+struct U8Flag { u8 v; };
+struct U32Vec {
+    u32* mpBegin;
+    u32* mpEnd;
+    u32* mpCapacity;
+    u32 size() const { return (u32)(mpEnd - mpBegin); }
+    void erase(u32* first, u32* last)
+    {
+        memcpy(first, last, (unsigned int)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+    }
+};
+extern U32Vec g_avatars_16dabe4;  // 0x016dabe4  function-static vector<u32> of avatar ids
+extern U8Flag g_avatarCmp_16dabf8; // 0x016dabf8  its compare object
+extern U32Vec g_stars_16dabfc;    // 0x016dabfc  function-static star record vector
+extern u32 g_drawGuard_16dac10;   // 0x016dac10  init guard of both statics
+#define avatars g_avatars_16dabe4
+#define stars g_stars_16dabfc
+// the 0x00feb0b0 filter, inlined
+static inline bool ShouldDrawEmpire(void* emp)
+{
+    GetPlayerEmpireID();
+    if (MOPS_s00fe_b120(FUN_01046fc0())->FUN_010449e0(1))
+        return true;
+    if (MOPS_s00fe_b120(FUN_01046fc0())->FUN_010449e0(0) && GetPlayerEmpire() == emp)
+        return true;
+    return false;
+}
+
 // @ 0x00feb770
 void cEmpireLayer_s00fe_b120::DrawLayer(void* arg1, u32 layer, SP::cViewer** viewer, void* mesh)
 {
@@ -345,96 +372,73 @@ void cEmpireLayer_s00fe_b120::DrawLayer(void* arg1, u32 layer, SP::cViewer** vie
     if (!mpViewer->BeginUpdate())
         return;
 
-    u32* guard = (u32*)0x16dac10;
-    if ((*guard & 1) == 0)
+    if ((g_drawGuard_16dac10 & 1) == 0)
     {
-        *guard = *guard | 1;
-        *(u32*)0x16dabfc = 0;
-        *(u32*)0x16dac00 = 0;
-        *(u32*)0x16dac04 = 0;
+        g_drawGuard_16dac10 |= 1;
+        stars.mpBegin = 0;
+        stars.mpEnd = 0;
+        stars.mpCapacity = 0;
         atexit(FUN_013ca260);
     }
 
     SpaceQuery box;
+    const float big = *(float*)0x13eb1bc;
+    box.e = big;
+    box.f = big;
     box.a = 0x1fff;
-    box.b = 0x20;
     box.c = 0;
-    box.d = 0.0f;
-    box.e = *(float*)0x13eb1bc;
-    box.f = *(float*)0x13eb1bc;
     box.g = 0;
+    box.b = 0x20;
+    box.d = 0.0f;
     box.e = MOPS_s00fe_b120(FUN_00ffbe50())->FUN_00ffbfd0();
 
-    MOPS_s00fe_b120((void*)0x16dabfc)->FUN_00e25bd0((void*)*(u32*)0x16dac00,
-                                         (void*)*(u32*)0x16dabfc);
+    MOPS_s00fe_b120(&stars)->FUN_00e25bd0(stars.mpEnd, stars.mpBegin);
 
-    void* rec = FUN_01021230(&box, (void*)0x16dabfc);
-    void* r2 = MOPS_s00fe_b120(rec)->FUN_00c8b360();
-    void* sm = FUN_00b3d2a0(r2);
-    MOPS_s00fe_b120(sm)->FUN_00bb1080();
+    MOPS_s00fe_b120(FUN_00b3d2a0())->FUN_00bb1080(
+        MOPS_s00fe_b120(FUN_01021230())->FUN_00c8b360(), &box, &stars);
 
-    if ((*guard & 2) == 0)
+    if ((g_drawGuard_16dac10 & 2) == 0)
     {
-        *guard = *guard | 2;
-        *(u32*)0x16dabe4 = 0;
-        *(u32*)0x16dabe8 = 0;
-        *(u32*)0x16dabec = 0;
+        g_drawGuard_16dac10 |= 2;
+        avatars.mpBegin = 0;
+        avatars.mpEnd = 0;
+        avatars.mpCapacity = 0;
         atexit(FUN_013ca240);
     }
 
-    u32* avBegin = *(u32**)0x16dabe4;
-    u32* avEnd = *(u32**)0x16dabe8;
-    memcpy(avBegin, avEnd, 0);
+    // avatars.clear() through eastl erase(begin, end)
+    avatars.erase(avatars.mpBegin, avatars.mpEnd);
 
-    i32 starCount = ((i32)*(u32*)0x16dac00 - (i32)*(u32*)0x16dabfc) >> 2;
-    *(u32**)0x16dabe8 = avBegin;
-
-    for (i32 i = 0; i < starCount; i++)
+    u32 starCount = stars.size();
+    for (u32 i = 0; i < starCount; i++)
     {
-        void* entry = *(void**)(*(u32*)0x16dabfc + i * 4);
-        u32 avatar = ((u32)((SP::cGameNounManager*)MOPS_s00fe_b120(entry))->GetAvatar());
-        u8 flag = *(u8*)0x16dabf8;
-
-        u32* pos = FUN_00555a20(*(u32**)0x16dabe4, *(u32**)0x16dabe8, &avatar, flag);
-        if (pos == *(u32**)0x16dabe8)
+        u32 av = (u32)((SP::cGameNounManager*)stars.mpBegin[i])->GetAvatar();
+        u32 avatar = av;
+        u32* end = avatars.mpEnd;
+        u32* pos = FUN_00555a20(avatars.mpBegin, end, &avatar, g_avatarCmp_16dabf8.v);
+        if (pos != end)
         {
-            if (pos == *(u32**)0x16dabec)
-            {
-                MOPS_s00fe_b120((void*)0x16dabe4)->FUN_005481d0(pos, &avatar);
-            }
-            else
-            {
-                *(u32**)0x16dabe8 = pos + 1;
-                *pos = avatar;
-            }
+            if (av < *pos)
+                MOPS_s00fe_b120(&avatars)->FUN_005481d0(pos, &avatar);
         }
-        else if (avatar < *pos)
+        else if (end != avatars.mpCapacity)
         {
-            MOPS_s00fe_b120((void*)0x16dabe4)->FUN_005481d0(pos, &avatar);
+            u32* p = end++;
+            avatars.mpEnd = end;
+            if (p)
+                *p = av;
         }
+        else
+            MOPS_s00fe_b120(&avatars)->FUN_005481d0(pos, &avatar);
     }
 
-    i32 n = ((i32)*(u32*)0x16dabe8 - (i32)*(u32*)0x16dabe4) >> 2;
-    for (i32 i = 0; i < n; i++)
+    u32 n = avatars.size();
+    for (u32 i = 0; i < n; i++)
     {
-        u32 id = (*(u32**)0x16dabe4)[i];
-        void* star = FUN_00b3d2a0((void*)id);
-        void* emp = (void*)MOPS_s00fe_b120(star)->FUN_00ba9370();
-
-        SP::GetPlayerEmpireID();
-
-        bool draw = false;
-        if (MOPS_s00fe_b120(FUN_01046fc0())->FUN_010449e0(1) != 0)
-            draw = true;
-        else if (MOPS_s00fe_b120(FUN_01046fc0())->FUN_010449e0(id) != 0 &&
-                 SP::GetPlayerEmpire() == emp)
-            draw = true;
-
-        if (draw)
-        {
-            if (MOPS_s00fe_b120(FUN_00b3d3f0((void*)id))->FUN_00e18c70() == 0)
-                DrawEmpire(emp, mesh);
-        }
+        u32 id = avatars.mpBegin[i];
+        void* emp = (void*)MOPS_s00fe_b120(FUN_00b3d2a0())->FUN_00ba9370(id);
+        if (ShouldDrawEmpire(emp) && MOPS_s00fe_b120(FUN_00b3d3f0())->FUN_00e18c70(0) == 0)
+            DrawEmpire(emp, mesh);
     }
 
     ((SP::cViewer*)MOPS_s00fe_b120(mpViewer))->EndUpdate();
