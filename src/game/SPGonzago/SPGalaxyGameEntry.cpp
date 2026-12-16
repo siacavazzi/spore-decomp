@@ -3580,7 +3580,7 @@ struct cDownloadDialog {
     bool   FUN_00df5d90(void* a, void* b); // 0x00df5d90 (ret 8)
     void   FUN_00df6040();              // 0x00df6040
     bool   FUN_00df6140(Obj* a, float x, float y); // 0x00df6140 (ret 0xc)
-    void   FUN_00df6330(uint id, void* p, uint b); // 0x00df6330 (ret 8)
+    void   FUN_00df6330(uint id, void* p);         // 0x00df6330 (ret 8)
     int    FUN_00df64c0(float a, float b, float c); // 0x00df64c0 (ret 0xc)
     void   FUN_00df65e0(void* a, void* b, float c); // 0x00df65e0 (ret 0xc)
 };
@@ -15852,32 +15852,38 @@ bool cDownloadDialog::FUN_00df6140(Obj* a, float x, float y)
     return w != 0;
 }
 
+struct DD_df6330 {
+    void FUN_00e00670(uint a, void* b);                  // 0x00e00670
+    void FUN_00e00650(uint a, void* b);                  // 0x00e00650
+};
+struct GUI_df6330 { void ShowDialog(int a, int b); };     // 0x00de86d0
+struct Audio_df6330 {
+    virtual void a00(); virtual void a04(); virtual void a08(); virtual void a0c();
+    virtual void a10(); virtual void a14(); virtual void a18(); virtual void a1c();
+    virtual int  a20();
+};
+struct Posse_df6330 { void FUN_00dde570(); };            // 0x00dde570
 // @ 0x00df6330
-void cDownloadDialog::FUN_00df6330(uint id, void* p, uint b)
+void cDownloadDialog::FUN_00df6330(uint id, void* p)
 {
     if (((DAT_016a1848[id >> 5] >> (id & 0x1f)) & 1) != 0)
         return;
-    FUN_00e00670(id, p);
+    ((DD_df6330*)this)->FUN_00e00670(id, p);
     if (id == 0x1b) {
         if (*(char*)(kGUI + 0x1f0) == 0) {
             if (*(int*)(kGUI + 0xfc) != 0) {
-                AudioSys* au = (AudioSys*)EA_Audio_GetSystemAT();
-                if (au)
-                    au->a20();
-                SP_cSPUISpace_KillSetiEffects(0, 0xb7a63c50);
+                Audio_df6330* au = (Audio_df6330*)EA_Audio_GetSystemAT();
+                SP_cSPUISpace_KillSetiEffects((int)0xb7a63c50, au ? au->a20() : 0);
                 if (*(char*)(*(int*)(kGUI + 0xfc) + 0xac) != 0)
-                    FUN_00dde570(*(void**)(kGUI + 0x198));
-                ((IWinNode*)this)->v5c(0);
-                FUN_00e00650(id, p);
-                return;
+                    ((Posse_df6330*)*(void**)(kGUI + 0x198))->FUN_00dde570();
+                ((void (__thiscall*)(void*, int, int))(*(void***)this)[0x60 / 4])(this, 0, 1);
+            } else {
+                ((GUI_df6330*)kGUI)->ShowDialog(6, 1);
+                Audio_df6330* au = (Audio_df6330*)EA_Audio_GetSystemAT();
+                SP_cSPUISpace_KillSetiEffects((int)0x5da7b944, au ? au->a20() : 0);
+                MsgObj* s = (MsgObj*)SP_MessageServer();
+                s->m14(0x64a5044, 0, 0);
             }
-            ShowDialog(6, 1);
-            AudioSys* au = (AudioSys*)EA_Audio_GetSystemAT();
-            if (au)
-                au->a20();
-            SP_cSPUISpace_KillSetiEffects(0, 0x5da7b944);
-            MsgObj* s = (MsgObj*)SP_MessageServer();
-            s->m14(0x64a5044, 0, 0);
         } else {
             IWinNode* w1 = *(IWinNode**)(kGUI + 0x160);
             if (w1) {
@@ -15901,7 +15907,7 @@ void cDownloadDialog::FUN_00df6330(uint id, void* p, uint b)
             s->m14(0x4360e14, 0, 0);
         }
     }
-    FUN_00e00650(id, p);
+    ((DD_df6330*)this)->FUN_00e00650(id, p);
 }
 
 // @ 0x00df64c0
