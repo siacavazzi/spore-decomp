@@ -677,7 +677,7 @@ extern "C" void     FUN_00b54340(SP::cSpatialObject* pObject, const cSPVector3* 
 extern "C" void     FUN_00b544c0(SP::cSpatialObject* pObject, void* b);
 extern "C" void     FUN_00b544f0(SP::cSpatialObject* pObject, void* b);
 extern "C" void     FUN_00b3f260(void** outEnd, void* first, void* last, void* mem, void* src);
-extern "C" unsigned FUN_00b54520(void* a);
+extern "C" bool FUN_00b54520(void* a);
 extern void*         gHashOwner;      // 0x0167eb70
 extern unsigned char gFlag167eb75;    // 0x0167eb75
 struct V3f { float x, y, z; };
@@ -846,7 +846,7 @@ struct cObj452xx {
     char mPad00[0x20];        // 0x00 .. 0x1f
     int  mMode20;             // 0x20
 
-    unsigned GetFlag(void* p2);                        // 0x00b45480
+    bool GetFlag(void* p2);                            // 0x00b45480
 };
 struct cFOut {
     V3f  v0;                  // 0x000 .. 0x00b
@@ -3793,17 +3793,17 @@ void SP::cGonzagoPhysics::DisableCreatureCollisions(SP::cSpatialObject* pObject)
     }
 }
 
-// @ 0x00b45480
-unsigned cObj452xx::GetFlag(void* p2)
+static inline bool IsNonZeroSq(const float* v)
 {
-    int m = mMode20;
-    unsigned r;
-
-    switch (m)
+    return v[0] * v[0] + v[1] * v[1] + v[2] * v[2] > 1.52587890625e-05f;
+}
+// @ 0x00b45480
+bool cObj452xx::GetFlag(void* p2)
+{
+    switch (mMode20)
     {
     case 0:
         return FUN_00b54520(p2);
-
     case 1:
         {
             cHash16* ht = (cHash16*)((char*)gHashOwner + 0x58);
@@ -3811,26 +3811,11 @@ unsigned cObj452xx::GetFlag(void* p2)
             void* key = p2;
             ht->Find(node, &key);
             if (node[0] != ht->mBuckets[ht->mBucketCount])
-            {
-                float* pv = (float*)((char*)((cValNode*)node[0])->mValue + 0x1c);
-                float  s  = pv[0] * pv[0] + pv[1] * pv[1] + pv[2] * pv[2];
-                if (s > 1.52587890625e-05f)
-                    return 1;
-                r = 0;
-            }
-            else
-            {
-                r = (unsigned)(uintptr_t)node[0];
-            }
+                return IsNonZeroSq((float*)((char*)((cValNode*)node[0])->mValue + 0x1c));
         }
         break;
-
-    default:
-        r = (unsigned)(m - 1);
-        break;
     }
-
-    return r & 0xffffff00u;
+    return false;
 }
 
 // @ 0x00b45540
