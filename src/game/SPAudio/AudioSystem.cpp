@@ -5765,33 +5765,37 @@ void PoolList::FreeNodes()
     }
 }
 
+struct PoolLink_a22370 { PoolLink_a22370* mpNext; };
+struct Pool_a22370 {
+    PoolLink_a22370* mpHead;
+    __forceinline void deallocate(void* p)
+    {
+        ((PoolLink_a22370*)p)->mpNext = mpHead;
+        mpHead = (PoolLink_a22370*)p;
+    }
+};
 // @ 0x00a22370
 void HTable20::Rehash(u32 n)
 {
-    HNode20** nb = AllocBuckets(n);
-    for (u32 i = 0; i < bucketCount; ++i) {
-        HNode20* p = buckets[i];
-        while (p != 0) {
-            u32 h = p->key % n;
-            buckets[i] = p->next;
-            p->next = nb[h];
-            nb[h] = p;
-            p = buckets[i];
+    HNode20** const pNewBucketArray = AllocBuckets(n);
+    for (unsigned i = 0; i < bucketCount; ++i) {
+        HNode20* pNode;
+        while ((pNode = buckets[i]) != 0) {
+            const unsigned nNewBucketIndex = (unsigned)(pNode->key) % n;
+            buckets[i] = pNode->next;
+            pNode->next = pNewBucketArray[nNewBucketIndex];
+            pNewBucketArray[nNewBucketIndex] = pNode;
         }
     }
-    HNode20** old = buckets;
-    if (bucketCount > 1 && old != (HNode20**)inlineBuckets) {
-        if ((void*)old >= poolBegin && (void*)old < poolEnd) {
-            *(void**)old = freeList;
-            freeList = old;
-            buckets = nb;
-            bucketCount = n;
-            return;
-        }
-        operator delete[](old);
+    void* const pOld = buckets;
+    if (bucketCount > 1 && pOld != (void*)inlineBuckets) {
+        if ((const char*)pOld >= (const char*)poolBegin && (const char*)pOld < (const char*)poolEnd)
+            reinterpret_cast<Pool_a22370*>(&freeList)->deallocate(pOld);
+        else
+            operator delete[](pOld);
     }
-    buckets = nb;
     bucketCount = n;
+    buckets = pNewBucketArray;
 }
 
 // @ 0x00a22410
