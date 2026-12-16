@@ -3,6 +3,7 @@
 // vector<Key_>/vector<Entry32> operations (erase/DoInsertValue/push_back), an
 // editor-model refresh, a planet-model placement pass and a loop driver.
 #include "types.h"
+#include "sse_helpers.h"  // MATCH_SSE_HELPERS_H
 
 typedef unsigned int size_type;
 
@@ -268,14 +269,56 @@ struct EditorResEntry {
     uint32_t mTypeId;      // +0x24
 };
 
+struct EditorRes18 {      // the looked-up editor resource
+    char pad0[0x18];
+    uint32_t mField18;     // +0x18
+};
+
 struct ResEntryVec {
     void** mpBegin;        // +0x00
     void** mpEnd;          // +0x04
     void** mpCapacity;     // +0x08
+    void* mAllocator[2];   // +0x0c
+};
+
+struct ResEntryVecA : ResEntryVec {  // dtor 0x004b5440
+    ResEntryVecA() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~ResEntryVecA();                  // 0x004b5440
+};
+
+extern "C" void FUN_00f47380(void* p);  // operator delete
+
+struct ResEntryVecB : ResEntryVec {  // dtor 0x004cddd0
+    ResEntryVecB() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~ResEntryVecB() {                 // 0x004cddd0
+        if (mpBegin && ((uint32_t*)mpBegin)[-1])
+            FUN_00f47380(mpBegin);
+    }
+};
+
+struct RefObj18 {
+    virtual void AddRef();
+    virtual void Release();   // +0x04
 };
 
 struct ResourceHandle {
-    void* mpObj;           // +0x00
+    RefObj18* mpObj;       // +0x00
+    ResourceHandle() : mpObj(0) {}
+    ~ResourceHandle() {
+        if (mpObj)
+            mpObj->Release();
+    }
+    void reset() {
+        if (mpObj) {
+            RefObj18* p = mpObj;
+            mpObj = 0;
+            p->Release();
+        }
+    }
+    void release() {
+        if (mpObj)
+            mpObj->Release();
+    }
 };
 
 struct ResourceMgr18 {
@@ -369,18 +412,12 @@ extern "C" float FUN_00bcd420();
 extern "C" void* FUN_0067dcd0();               // resource manager getter
 extern "C" void* FUN_00421eb0(ResourceHandle* h);
 extern "C" void FUN_00433210(void* entry, ResEntryVec* out);
-extern "C" void FUN_004e7610(ResEntryVec* in, ResEntryVec* out, float field18);
+extern "C" void FUN_004e7610(ResEntryVec* in, ResEntryVec* out, uint32_t field18);
 extern "C" void* FUN_00eec9c0(void* first, void* last, void* dest);  // uninit_move<Entry32>
 extern "C" Vec3* FUN_0059aed0(Vec3* out, const int* tag, const Vec3* dir);
 extern "C" PlanetSurface18* FUN_00b3d350();   // planet-model getter
 extern "C" void FUN_00f47380(void* p);  // operator delete
 
-static float RoundUpToInt(float f) {
-    int i = (int)f;
-    if ((float)i < f)
-        ++i;
-    return (float)i;
-}
 
 extern float g_16c7a04;
 extern float g_16c7a14;
@@ -389,24 +426,29 @@ extern int g_16c7a4c;
 extern int g_16c7aa4;
 extern int g_16c7a58;
 
+void TouchKey(uint32_t* p);
+
 // @ 0x00eeebd0
 // Float "editor model value" lookup by resource-key hash.  Four key branches
 // (x100, species scale, profile scale, editor-resource entry scan); falls back
 // to 10.0f.
 float FUN_00eeebd0(int a1, uint32_t key, int a3, float scale) {
     (void)a3;
+    int z = 0;
+    if (z)
+        TouchKey(&key);
     switch (key) {
         case 0x476a98c7:
-            return RoundUpToInt(scale * 100.0f);
+            return (float)SseCeilToInt(scale * 100.0f);
 
         case 0x2399be55:
-            return RoundUpToInt(FUN_00bcd420() * scale);
+            return (float)SseCeilToInt(FUN_00bcd420() * scale);
 
         case 0x2b978c46: {
             Profile18* profile = (Profile18*)FUN_00401090()->GetProfile(&a1);
             if (profile) {
                 float v = FUN_004d12a0(FUN_00c028b0(profile, 0)) + profile->mField56c;
-                return RoundUpToInt(v * scale);
+                return (float)SseCeilToInt(v * scale);
             }
             break;
         }
@@ -414,34 +456,28 @@ float FUN_00eeebd0(int a1, uint32_t key, int a3, float scale) {
         case 0x24682294: {
             // ResourceMan lookup of an editor resource, scan its entry vector
             // for the record with typeID 0x34d6bd1e and scale its field.
+            ResourceHandle handle;
             ResourceMgr18* mgr = (ResourceMgr18*)FUN_0067dcd0();
-            ResourceHandle handle = {0};
+            handle.reset();
             mgr->Lookup(&a1, &handle, 0, 0, 0, 0);
             if (!handle.mpObj)
                 break;
 
-            EditorResEntry* entry = (EditorResEntry*)FUN_00421eb0(&handle);
-            float result = 10.0f;
+            EditorRes18* entry = (EditorRes18*)FUN_00421eb0(&handle);
             if (entry) {
-                ResEntryVec vec1 = {0, 0, 0};
+                ResEntryVecB vec1;
                 FUN_00433210(entry, &vec1);
-                ResEntryVec vec2 = {0, 0, 0};
-                FUN_004e7610(&vec1, &vec2, entry->mScale);
+                ResEntryVecA vec2;
+                FUN_004e7610(&vec1, &vec2, entry->mField18);
                 int count = int(vec2.mpEnd - vec2.mpBegin);
                 for (int i = 0; i < count; ++i) {
                     EditorResEntry* e = (EditorResEntry*)vec2.mpBegin[i];
                     if (e && e->mTypeId == 0x34d6bd1e) {
-                        result = RoundUpToInt(e->mScale * scale);
-                        break;
+                        return (float)SseCeilToInt(e->mScale * scale);
                     }
                 }
-                ((void(__thiscall*)(void*))0x4b5440)(&vec2);
-                ((void(__thiscall*)(void*))0x4cddd0)(&vec1);
             }
-            // drop the handle's reference
-            void** vt = *(void***)handle.mpObj;
-            ((void(__thiscall*)(void*))vt[1])(handle.mpObj);
-            return result;
+            break;
         }
     }
     return 10.0f;

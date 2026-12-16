@@ -4,3 +4,4 @@
 00eef4b0  164  Clear model-set record flags with the bit31-skip iterator, clear the selection flag, collapse the output vector by whole 32-byte entries; equiv PASS (301 valid, 62.1% coverage)
 00eef570  584  Apply the current gadget to every model record and the selection, append Entry32 via Build/Select/0x00eee530; thiscall 0x006c0200 and selection base-pointer argument matched; equiv WEAK (205 valid, 36.6% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00eeefb0  -  schedule: complete member DoInsertValue; Entry32 copy ctor fld/fstp order and mpEnd load position differ (93% alike)
+00eeebd0  -  frame: 12 diff lines left; only the fild temp of the three int returns sits in the key slot, retail uses the a1 slot; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
