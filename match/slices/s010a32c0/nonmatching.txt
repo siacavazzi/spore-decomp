@@ -1,6 +1,6 @@
 010a32c0 0 havok-equivalent; equiv UNSUPPORTED (unresolved refs: hkMemoryWatchdog_getMaxAllowedMemory/getUsedMemory annotation-implausible, hkWorld_integrateIslandsAtPsi)
 010a3810 0 havok-equivalent; equiv FAIL 5/14: eax
-010a38c0 0 havok-equivalent; equiv PASS 283 valid inputs 100% coverage (chk 85/94 bytes = regalloc / x87 spill only)
+010a38c0 6 regalloc: hkWorldAgentUtil::warpTime(island, hkTime oldTime, hkTime newTime, const hkCollisionInput& input): the old signature (time, two transforms) was wrong, retail forwards two floats and the input reference to hkAgentNnMachine_WarpTimeInAgent (0x010fba90). With /vc71 the floats are forwarded with integer moves as retail does (cl 15 goes through x87); only the island/sector-index registers swap (ebx/ebp). flags /vc71 /O2 /MD /Gy /TP (W2b)
 010a3920 0 havok-equivalent; equiv UNSUPPORTED: 0/400 valid inputs (register-ABI __forceinline hkAgentNnMachine helper)
 010a39f0 0 havok-equivalent; equiv UNSUPPORTED: 0/400 valid inputs (register-ABI __forceinline hkAgentNnMachine helper)
 010a3a90 0 havok-equivalent; equiv FAIL: 5/43, atan2fApproximation arg ULP (x87 vs folded constant)

@@ -420,7 +420,9 @@ public:
 
 // The hjWorld / agent-machine helpers this slice calls; the _hkAgentNnMachine_* set are ordinary functions
 // of hkAgentNnMachine.cpp (hkAgentNnMachine.inl only holds __forceinline wrappers).
-extern "C" void _hkAgentNnMachine_WarpTimeInAgent(hkAgentNnEntry* entry, hkReal time, const hkTransform* oldTransform, const hkTransform* newTransform);   // 0x010fba90
+typedef hkReal hkTime;
+struct hkCollisionInput;
+extern "C" void _hkAgentNnMachine_WarpTimeInAgent(hkAgentNnEntry* entry, hkTime oldTime, hkTime newTime, const hkCollisionInput* input);   // 0x010fba90
 extern "C" void _hkAgentNnMachine_InvalidateTimInAgent(hkAgentNnEntry* entry, hkAgentNnEntry* other);   // 0x010fba10
 extern "C" void _hkAgentNnMachine_GetAgentType(const void* a, const void* b, void* world, void* agentTypeOut, void* flippedOut);   // 0x010fb8f0
 extern "C" void _hkAgentNnMachine_CreateAgent(hkAgentNnTrack* track, const void* a, const void* b, void* agentType, void* world, void* createArg);   // 0x010fbdb0
@@ -609,18 +611,19 @@ void hkWorldAgentUtil_invalidateTimOfEntity(hkEntityPerEntityView* view, hkAgent
 }
 
 // @ 0x010a38c0
-void hkWorldAgentUtil_warpTime(hkSimulationIsland* island, hkReal time, const hkTransform& oldTransform, const hkTransform& newTransform)
+void hkWorldAgentUtil_warpTime(hkSimulationIsland* island, hkTime oldTime, hkTime newTime, const hkCollisionInput& input)
 {
-    const int numSectors = island->m_agentTrack.m_numSectors;
-    for (int i = 0; i < numSectors; i++)
+    int i = 0;
+    while (i < island->m_agentTrack.m_numSectors)
     {
         const uintptr_t sector = (uintptr_t)island->m_agentTrack.m_sectorData[i];
-        const uintptr_t sectorEnd = sector
-            + (((i + 1) == numSectors) ? island->m_agentTrack.m_bytesUsedInLastSector
-                                       : island->m_agentTrack.m_sectorSize);
+        i++;
+        uintptr_t sectorEnd = (i == island->m_agentTrack.m_numSectors) ? island->m_agentTrack.m_bytesUsedInLastSector
+                                       : island->m_agentTrack.m_sectorSize;
+        sectorEnd += sector;
         for (uintptr_t agent = sector; agent < sectorEnd; agent += ((hkAgentNnEntry*)agent)->m_size)
         {
-            _hkAgentNnMachine_WarpTimeInAgent((hkAgentNnEntry*)agent, time, &oldTransform, &newTransform);
+            _hkAgentNnMachine_WarpTimeInAgent((hkAgentNnEntry*)agent, oldTime, newTime, &input);
         }
     }
 }
