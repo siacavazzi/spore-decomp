@@ -1295,6 +1295,56 @@ void SortNounsByDistanceInPlace(cGameNounOwner** pBegin, cGameNounOwner** pEnd, 
     }
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_100ef40 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_100ef40 {
+    Obj_100ef40* mpObject;
+    Ref_100ef40(const Ref_100ef40& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_100ef40() { if (mpObject) mpObject->Release(); }
+    Ref_100ef40& operator=(const Ref_100ef40& x) { return operator=(x.mpObject); }
+    Ref_100ef40& operator=(Obj_100ef40* pObject) {
+        if (pObject != mpObject) {
+            Obj_100ef40* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_100ef40*() const { return mpObject; }
+};
+struct V3_100ef40 {
+    float x, y, z;
+    V3_100ef40(const V3_100ef40& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_100ef40 {
+    V3_100ef40 mP;
+    bool operator()(Obj_100ef40* a, Obj_100ef40* b) const;   // 0x0100dc20
+};
+// @ 0x0100ef40
+const Ref_100ef40& Median_100ef40(const Ref_100ef40& a, const Ref_100ef40& b, const Ref_100ef40& c, Cmp_100ef40 compare)
+{
+    // eastl::median
+    if (compare(a, b)) {
+        if (compare(b, c))
+            return b;
+        else if (compare(a, c))
+            return c;
+        else
+            return a;
+    }
+    else if (compare(a, c))
+        return a;
+    else if (compare(b, c))
+        return c;
+    return b;
+}
+
 // @ 0x0100efc0
 void PromoteHeap(cGameNounOwner** pArray, int topIndex, int nHole, cGameNounOwner* pValue, float x, float y, float z)
 {
