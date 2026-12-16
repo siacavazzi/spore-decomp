@@ -6616,8 +6616,9 @@ u8 __cdecl FUN_00da6b10(cSPCreatureCitizen* a, cSPCreatureCitizen* b)
             set = true;
         u32 v = ((RelMgr*)FUN_00b3d2c0(id1, id2, 1))->FUN_d00a70();
         if (set || v > 1)
-            return 0;
-        return 1;
+            set = 0;
+        else
+            set = 1;
     }
     return set;
 }
