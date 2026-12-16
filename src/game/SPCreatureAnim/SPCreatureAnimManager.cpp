@@ -3385,9 +3385,7 @@ struct WideStr_s00a0_d2d0 {                                                     
 };
 typedef WideStr_s00a0_d2d0 WStr;
 void  __cdecl RemoveHandler(void* h, void* a, void* b, void* c, void* d); // 0x00571db0
-struct KVecTag_a0c090 { KVecTag_a0c090() {} };
 void  __cdecl FUN_00a0c090(void** out, void* first, void* last, void* dst, void* src); // 0x00a0c090
-void  __cdecl FUN_00a0c090(void** out, void* first, void* last, void* dst, KVecTag_a0c090 tag); // 0x00a0c090 (copy-ctor view: empty tag)
 void* __cdecl FUN_00a0af70(void* first, void* last, void* dst);      // 0x00a0af70
 void  __cdecl FUN_00a0a580(void* a, void* b, void* c);               // 0x00a0a580
 void  __stdcall FUN_00a09810(void* first, void* last);               // 0x00a09810 (ret 8)
@@ -9140,8 +9138,7 @@ void* KVec::copyCtor(const KVec& src)
     KF* b = src.begin;
     KF* e = src.end;
     void* out;
-    KVecTag_a0c090 tag;
-    FUN_00a0c090(&out, b, e, base, tag);
+    FUN_00a0c090(&out, b, e, base, (void*)&src);
     end = (KF*)out;
     return this;
 }

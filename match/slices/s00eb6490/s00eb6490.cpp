@@ -110,12 +110,9 @@ struct RBNode {
 	RBNode*  mpNodeRight;   // +0x00
 	RBNode*  mpNodeLeft;    // +0x04
 	RBNode*  mpNodeParent;  // +0x08
-	char     mColor;        // +0x0c
-	char     mPad0D[3];
+	uint32_t mColor;        // +0x0c
 	void*    mpValue;       // +0x10
 };                          // 0x14
-// eastl rbtree_node_base default ctor view: zeroes left/parent/color as dwords
-struct RBNodeBase { RBNode* mpNodeRight; RBNode* mpNodeLeft; RBNode* mpNodeParent; uint32_t mColor; };
 struct RBTree {
 	uint32_t mUnk00;        // +0x00
 	RBNode   mAnchor;       // +0x04
@@ -218,8 +215,8 @@ struct Tree_00eb62c0 { PairIterBool DoInsertValue(const uint32_t& key, char true
 // ---------------------------------------------------------------------------------------------
 cGameCinematicsCameraController* cGameCinematicsCameraController::Construct(void* pOwner)
 {
-	*(void* volatile*)&mpVtbl1 = (void*)g_13eb384;   // cListenerBase subobject vtable
-	*(void* volatile*)&mpVtbl2 = (void*)g_13ef094;   // SP::Audio::IEventModifier subobject vtable
+	*(volatile void**)&mpVtbl1 = (void*)g_13eb384;   // cListenerBase subobject vtable
+	*(volatile void**)&mpVtbl2 = (void*)g_13ef094;   // SP::Audio::IEventModifier subobject vtable
 	mnField0C = 0;
 	mpVtbl0 = (void*)g_14886b0;
 	mpVtbl1 = (void*)g_14886a0;
@@ -238,8 +235,8 @@ cGameCinematicsCameraController* cGameCinematicsCameraController::Construct(void
 	mb10B = 1;
 	mn110 = 1000;
 	mn114 = 0;
-	mCurrentTransform.mFlags = 0;
 	mCurrentTransform.mModCount = 0;
+	mCurrentTransform.mFlags = 0;
 	mCurrentTransform.mOffset.x = g_16c7284.x;
 	mCurrentTransform.mOffset.y = g_16c7284.y;
 	mCurrentTransform.mOffset.z = g_16c7284.z;
@@ -255,7 +252,6 @@ cGameCinematicsCameraController* cGameCinematicsCameraController::Construct(void
 	mPitchSpline.mValues.mpBegin = 0;      mPitchSpline.mValues.mpEnd = 0;      mPitchSpline.mValues.mpCapacity = 0;
 	mPitchSpline.mSlopes.mpBegin = 0;      mPitchSpline.mSlopes.mpEnd = 0;      mPitchSpline.mSlopes.mpCapacity = 0;
 	mDirectionSpline.mTimes.mpBegin = 0;   mDirectionSpline.mTimes.mpEnd = 0;   mDirectionSpline.mTimes.mpCapacity = 0;
-	float k700 = g_142eae0;
 	mDirectionSpline.mValues.mpBegin = 0;  mDirectionSpline.mValues.mpEnd = 0;  mDirectionSpline.mValues.mpCapacity = 0;
 	mDirectionSpline.mSlopes.mpBegin = 0;  mDirectionSpline.mSlopes.mpEnd = 0;  mDirectionSpline.mSlopes.mpCapacity = 0;
 	mOrientationSpline.mTimes.mpBegin = 0; mOrientationSpline.mTimes.mpEnd = 0; mOrientationSpline.mTimes.mpCapacity = 0;
@@ -265,10 +261,12 @@ cGameCinematicsCameraController* cGameCinematicsCameraController::Construct(void
 	mTrackSpline.mValues.mpBegin = 0;      mTrackSpline.mValues.mpEnd = 0;      mTrackSpline.mValues.mpCapacity = 0;
 	mTrackSpline.mSlopes.mpBegin = 0;      mTrackSpline.mSlopes.mpEnd = 0;      mTrackSpline.mSlopes.mpCapacity = 0;
 
-	mf2E8 = k700;
+	mf2E8 = g_142eae0;
 	mf2EC = g_13f1f04;
 
-	*(RBNodeBase*)&mTree.mAnchor = RBNodeBase();
+	mTree.mAnchor.mpNodeLeft = 0;
+	mTree.mAnchor.mpNodeParent = 0;
+	mTree.mAnchor.mColor = 0;
 	mTree.mAnchor.mpNodeLeft = &mTree.mAnchor;
 	mTree.mAnchor.mpNodeRight = &mTree.mAnchor;
 	mTree.mAnchor.mpNodeParent = 0;

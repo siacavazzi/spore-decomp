@@ -1,2 +1,0 @@
-# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-slices/s00aea5d0/s00aea5d0.cpp  ?RemoveByPtrAndUpdate@SpaceTool@@QAEXPAX@Z  00aea9e0  /O2 /MD /Gy /EHsc /TP

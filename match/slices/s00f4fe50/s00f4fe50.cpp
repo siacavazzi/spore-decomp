@@ -96,11 +96,6 @@ inline void cSub::Release()
 extern cVec3 g_scratchDirection;          // 0x016c91b4
 extern int   g_scratchDirectionInit;      // 0x016c91c0
 
-struct cVec3Val {
-    float x, y, z;
-    cVec3Val(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-};
-
 inline cVec3& ScratchDirection()
 {
     if (!(g_scratchDirectionInit & 1))
@@ -205,20 +200,18 @@ cVec3* cMat4::GetDirection(cVec3* out)
     if (target != 0) {
         cVec3& d = ScratchDirection();
         const float scale = mRows[1].w;
-        const cVec3Val t(scale * mQ.z, scale * mQ.w, scale * mS.x);
-        d.x = t.x;
-        d.y = t.y;
-        d.z = t.z;
+        d.x = scale * mQ.z;
+        d.y = scale * mQ.w;
+        d.z = scale * mS.x;
         ((cViewTarget*)target)->Project(out, &d);
         return out;
     }
 
     cVec3& d = ScratchDirection();
     const float scale = mRows[1].w;
-    const cVec3Val t(scale * mQ.z, scale * mQ.w, scale * mS.x);
-    d.x = t.x;
-    d.y = t.y;
-    d.z = t.z;
+    d.x = scale * mQ.z;
+    d.y = scale * mQ.w;
+    d.z = scale * mS.x;
     out->x = d.x;
     out->y = d.y;
     out->z = d.z;

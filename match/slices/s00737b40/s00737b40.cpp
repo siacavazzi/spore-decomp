@@ -359,45 +359,32 @@ void GroupRemapA(ModelOuter* self)
 // ---------------------------------------------------------------------------
 // @ 0x00737DC0 — construct a pool of `count` 0x24-byte elements via the EA allocator.
 // ---------------------------------------------------------------------------
-// eastl::vector<Elem24>(n): VectorBase(n) allocates (its dtor frees on unwind, state 0), then
-// uninitialized_fill_n_ptr(mpBegin, n, value_type()) with a temporary element (state 1) and
-// an empty by-value tag, then mpEnd = mpBegin + n.
-struct Elem24_s00737dc0 {
-    uint32_t a, b, c, d;
-    void* vb; void* ve; void* vc;               // +0x10 eastl::vector
-    uint32_t x, y;
-    Elem24_s00737dc0() : vb(0), ve(0), vc(0) {}
-    ~Elem24_s00737dc0() { if (vb && *((int*)vb - 1)) EA_dealloc(vb); }
-};
-struct FillTag_s00737dc0 { FillTag_s00737dc0() {} };
-void FillN_s00737dc0(void* dst, unsigned n, const Elem24_s00737dc0& v, FillTag_s00737dc0 tag);   // 0x00735FA0
-
-struct ElemPool24Base {
+struct ElemPool24 {
     void* begin;                // +0x00
     void* end;                  // +0x04
     void* cap;                  // +0x08
-    ElemPool24Base(unsigned count) {
-        void* mem = count != 0 ? EA_alloc(count * 0x24,
+    void* ctor(unsigned count, void* tag);
+};
+
+void* ElemPool24::ctor(unsigned count, void* tag)
+{
+    void* mem;
+    if (count == 0)
+        mem = 0;
+    else
+        mem = EA_alloc(count * 0x24,
                        "Graphics", 0, 0,
                        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                       0xd1) : 0;
-        begin = mem;
-        end = mem;
-        cap = (char*)mem + count * 0x24;
-    }
-    ~ElemPool24Base() { if (begin && *((int*)begin - 1)) EA_dealloc(begin); }
-};
-
-struct ElemPool24 : ElemPool24Base {
-    ElemPool24(unsigned count, const void* allocator);
-};
-
-// @ 0x00737DC0
-ElemPool24::ElemPool24(unsigned count, const void* allocator)
-    : ElemPool24Base(count)
-{
-    FillN_s00737dc0(begin, count, Elem24_s00737dc0(), FillTag_s00737dc0());
-    end = (char*)begin + count * 0x24;
+                       0xd1);
+    this->begin = mem;
+    this->end = mem;
+    this->cap = (char*)mem + count * 0x24;
+    char local[16];
+    PartArrayInit(mem, count, local, count);
+    if (local && *(int*)(local - 4))
+        EA_dealloc(local);
+    this->end = (char*)this->begin + count * 0x24;
+    return this;
 }
 
 // ---------------------------------------------------------------------------

@@ -466,12 +466,6 @@ void MessageDeque::grow(unsigned int n, int side)
     this->mItEnd.mpEnd = ebase + 8;
 }
 
-template <class It, class P> static inline void SetSubarray_883f10(It& it, P* pCurrentArrayPtr)
-{
-    it.mpCurrentArrayPtr = pCurrentArrayPtr;
-    it.mpBegin = *pCurrentArrayPtr;
-    it.mpEnd = it.mpBegin + 8;
-}
 // @ 0x00883f10
 void MessageDeque::init(int n)
 {
@@ -487,9 +481,13 @@ void MessageDeque::init(int n)
     for (Message** q = p; q < pe; ++q)
         *q = static_cast<Message*>(operator new[](0xc0, "EASTL", 0, 0, kAllocFile, 0xd1));
 
-    SetSubarray_883f10(this->mItBegin, p);
+    this->mItBegin.mpCurrentArrayPtr = p;
+    this->mItBegin.mpBegin = *p;
+    this->mItBegin.mpEnd = this->mItBegin.mpBegin + 8;
     this->mItBegin.mpCurrent = this->mItBegin.mpBegin;
-    SetSubarray_883f10(this->mItEnd, pe - 1);
+    this->mItEnd.mpCurrentArrayPtr = pe - 1;
+    this->mItEnd.mpBegin = *this->mItEnd.mpCurrentArrayPtr;
+    this->mItEnd.mpEnd = this->mItEnd.mpBegin + 8;
     this->mItEnd.mpCurrent = this->mItEnd.mpBegin + (n & 7);
 }
 

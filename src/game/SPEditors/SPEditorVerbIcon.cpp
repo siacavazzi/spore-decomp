@@ -153,7 +153,6 @@ namespace EA {
 template <typename T>
 class RefCountVTemplate_s005e_2470 {
  public:
-  RefCountVTemplate_s005e_2470() : mRefCount(0) {}
   virtual int AddRef();
   virtual int Release();
   T mRefCount;
@@ -1156,6 +1155,7 @@ void SP::cSPEditorVerbIcon_s005e_16c0::SetFlag(char b)
 namespace SP {
 cSPEditorVerbIcon_s005e_2470::cSPEditorVerbIcon_s005e_2470()
 {
+  mRefCount = 0;
   mLayout.mpObject = 0;
   mWinRoot.mpObject = 0;
   mWinIcon.mpObject = 0;

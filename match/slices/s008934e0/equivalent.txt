@@ -1,2 +1,0 @@
-# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-slices/s008934e0/s008934e0.cpp  ?DoInsertValues@?$vector@UVertex3D@Text@EA@@V?$CoreAllocatorAdapter@VICoreAllocator@Allocator@EA@@@Allocator@3@@eastl@@IAEXPAUVertex3D@Text@EA@@IABU345@@Z  00892d60  /O2 /MD /GS- /GR- /TP /arch:SSE /fp:fast /Iscratch_s00880170_inc

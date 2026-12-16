@@ -1,2 +1,0 @@
-# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-slices/s00737b40/s00737b40.cpp  ??0ElemPool24@@QAE@IPBX@Z  00737dc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

@@ -940,13 +940,9 @@ extern "C" void* SP_CreateUFO(int arg1, int* arg2, Vec3* arg3) throw(...)
         if (pm && pm->mpSphere) {
             pm->GetPosition(&tmp.v);
             Vec3 scaled;
-            float s = g_1_1;
-            float x = tmp.v.x;
-            float y = tmp.v.y;
-            float z = tmp.v.z;
-            scaled.x = s * x;
-            scaled.y = s * y;
-            scaled.z = s * z;
+            scaled.x = tmp.v.x * g_1_1;
+            scaled.y = tmp.v.y * g_1_1;
+            scaled.z = tmp.v.z * g_1_1;
             SurfaceOrientation orient;
             void* orientPtr = ((cPlanetModel_s00b7_ea80*)pm)->BuildSurfaceOrientation((Quat*)((Quat*)&orient), (Vec3 const*)((Vec3 const*)&tmp.v));
             d->SetOrientation(&scaled, orientPtr);

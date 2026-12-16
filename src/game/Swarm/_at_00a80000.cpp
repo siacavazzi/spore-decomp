@@ -353,7 +353,6 @@ struct SimVector58 {
     SimVector58* __thiscall Assign(SimVector58* src);                      // 0x00a87b90
     void __thiscall EraseRange(SwarmElem* first, SwarmElem* last);                   // 0x00a87cd0
     void __thiscall Resize(unsigned n);
-    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     __declspec(nothrow) ~SimVector58()
     {
         FreeRange(mpBegin, mpEnd);
@@ -2012,28 +2011,27 @@ SimVector58* __thiscall SimVector58::Assign(SimVector58* src)
 // @ 0x00a87e60
 void __thiscall SimVector58::Resize(unsigned n)
 {
-    if (n > size()) {
+    if (n > (unsigned)(mpEnd - mpBegin)) {
         SwarmElem def;
         def.p0 = 0;
         def.tail.a = 0;
         def.tail.b = 0;
         def.tail.c = 0;
-        float one = gf_one;
         def.p8 = (void*)0xffffffff;
         def.pc = (void*)0xffffffff;
         def.p38 = (void*)0xffffffff;
         def.p3c = (void*)0xffffffff;
+        def.f10 = gf_one;
+        def.f14 = gf_one;
+        def.f24 = gf_one;
         def.f18 = 0.0f;
         def.f1c = 0.0f;
         def.f20 = 0.0f;
         def.f28 = 0.0f;
         def.f2c = 0.0f;
         def.f30 = 0.0f;
-        def.f10 = one;
-        def.f14 = one;
-        def.f24 = one;
         def.f34 = gf_def3c;
-        Insert(mpEnd, n - size(), &def);
+        Insert(mpEnd, n - (unsigned)(mpEnd - mpBegin), &def);
         return;
     }
     EraseRange(mpBegin + n, mpEnd);

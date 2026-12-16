@@ -1,2 +1,0 @@
-# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-slices/s00eb6490/s00eb6490.cpp  ?Construct@cGameCinematicsCameraController@@QAEPAU1@PAX@Z  00eb6a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast

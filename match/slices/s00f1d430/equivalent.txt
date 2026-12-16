@@ -1,2 +1,0 @@
-# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-slices/s00f1d430/s00f1d430.cpp  ?Handle@PB@@QAE_NH@Z  00f1dd90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
