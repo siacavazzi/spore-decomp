@@ -521,11 +521,16 @@ struct ArenaTypeRegistryRef {
 };
 extern ArenaTypeRegistryRef* rw_ArenaTypeRegistry_Open2(unsigned int a, unsigned int b);   // 0x011eb0e0
 
+class ArenaMgrObj {      // ArenaManager seen through its vtable 0x0140a578
+public:
+    virtual ~ArenaMgrObj() {}
+    virtual unsigned int* Data();   // slot 1 (0x0140a57c -> 0x011e3e70)
+};
 inline unsigned int* ArenaMgrData()
 {
-    ArenaManagerRef mgr;
-    mgr.vftable = &g_arenaMgrVtbl;
-    return (mgr.*g_arenaMgrData)();
+    ArenaMgrObj mgr;
+    ArenaMgrObj* p = &mgr;
+    return p->Data();
 }
 
 inline void RegisterBaseType(int id)
@@ -564,12 +569,12 @@ void __cdecl rwArenaOpen(unsigned int param_1, unsigned int param_2, unsigned in
     }
     pData[2] = (unsigned int)&nullArena;
 
-    unsigned int nView[4];
-    nView[0] = (unsigned int)&DAT_016f4a3c;
-    nView[1] = 0;
-    nView[2] = 0;
-    nView[3] = 0;
-    FUN_011e50b0(nView);
+    unsigned int nHeader[4];
+    nHeader[0] = (unsigned int)&DAT_016f4a3c;
+    nHeader[1] = 0;
+    nHeader[2] = 0;
+    nHeader[3] = 0;
+    FUN_011e50b0(nHeader);
 
     unsigned int nSizes[8];
     nSizes[0] = 0;
@@ -581,12 +586,11 @@ void __cdecl rwArenaOpen(unsigned int param_1, unsigned int param_2, unsigned in
     nSizes[6] = 0;
     nSizes[7] = 1;
 
-    unsigned int nHeader[4];
+    unsigned int nBase = (unsigned int)ArenaMgrData() + 4;
     nHeader[0] = (unsigned int)&nullArena;
     nHeader[1] = 0;
     nHeader[2] = 0;
     nHeader[3] = 0;
-    unsigned int nBase = (unsigned int)ArenaMgrData() + 4;
     rw_arena_Arena_Initialize(nHeader, 1, 0, 0xffb00000, (unsigned int)&DAT_016f4a3c,
                               (int*)nSizes, (int*)nBase);
 
