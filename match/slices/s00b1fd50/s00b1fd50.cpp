@@ -530,30 +530,41 @@ int __thiscall FeedbackMgr::ClassifyById(unsigned id)
 }
 
 // ------------------------------------------------------------------ hashtable find
+struct HashKey2 { uint k0, k1; };
+struct HashNode2 { uint k0, k1; char pad08[0x10]; HashNode2* mpNext; };   // +0x18 next
+// eastl hashtable iterator: built in a stack temporary, copied to the hidden return slot.
+struct HashIter2 {
+    HashNode2* mpNode;
+    HashNode2** mpBucket;
+    HashIter2(HashNode2* n, HashNode2** b) : mpNode(n), mpBucket(b) {}
+    explicit HashIter2(HashNode2** b) : mpNode(*b), mpBucket(b) {}
+    HashIter2(const HashIter2& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+};
 struct HashTable {
     char pad0[4];
-    void** mBuckets;   // +0x04
-    uint   mCount;     // +0x08
-    void Find(void** out, uint* key);  // 0xb207f0
+    HashNode2** mBuckets;   // +0x04
+    uint   mCount;          // +0x08
+    HashIter2 find(const HashKey2& key);  // 0xb207f0
+    HashNode2* DoFindNode(HashNode2* pNode, const HashKey2& key) const
+    {
+        if (pNode) {
+            const HashKey2 k = key;
+            do {
+                if (k.k0 == pNode->k0 && k.k1 == pNode->k1)
+                    return pNode;
+                pNode = pNode->mpNext;
+            } while (pNode);
+        }
+        return 0;
+    }
 };
 
 // @ 0x00b207f0
-void __thiscall HashTable::Find(void** out, uint* key)
+HashIter2 HashTable::find(const HashKey2& key)
 {
-    uint u = *key % mCount;
-    void** p = *(void***)((char*)mBuckets + u * 4);
-    void** bucket = (void**)((char*)mBuckets + u * 4);
-    if (p) {
-        do {
-            if (key[0] == *(uint*)p && key[1] == *(uint*)((char*)p + 4)) goto done;
-            p = (void**)*(void**)((char*)p + 0x18);
-        } while (p);
-    }
-    bucket = (void**)((char*)mBuckets + mCount * 4);
-    p = (void**)*bucket;
-done:
-    out[0] = p;
-    out[1] = bucket;
+    const uint n = key.k0 % mCount;
+    HashNode2* const pNode = DoFindNode(mBuckets[n], key);
+    return pNode ? HashIter2(pNode, mBuckets + n) : HashIter2(mBuckets + mCount);
 }
 
 // ------------------------------------------------------------------ map<string,int>::find
