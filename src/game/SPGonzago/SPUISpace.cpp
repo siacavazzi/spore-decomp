@@ -12717,9 +12717,40 @@ void UISpace::SetSelection(uint value)
         F107a300();
 }
 
+// Local views for the tool widget's message listener (a secondary base at +0x0c).
+struct cToolWidgetOwner_0107ab40 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34();
+    virtual bool CanHandle(void* pMessage);                 // +0x38
+    void OnSecondMessage(void* pMessage);                   // 0x01077ce0
+    void OnFirstMessage(void* pMessage);                    // 0x0107a070
+};
+struct cToolWidgetListener_0107ab40 {
+    bool HandleBaseMessage(uint32_t messageID, void* pMessage);   // 0x0107a6b0
+    bool HandleMessage(uint32_t messageID, void* pMessage);
+    cToolWidgetOwner_0107ab40* Owner() { return (cToolWidgetOwner_0107ab40*)((char*)this - 0x0c); }
+};
+
 // @ 0x0107ab40
-void __cdecl FUN_0107ab40()
+bool cToolWidgetListener_0107ab40::HandleMessage(uint32_t messageID, void* pMessage)
 {
+    bool handled = true;
+    switch (messageID) {
+    case 0x061dae5c:
+        if (Owner()->CanHandle(pMessage))
+            Owner()->OnFirstMessage(pMessage);
+        break;
+    case 0x061dae65:
+        if (Owner()->CanHandle(pMessage))
+            Owner()->OnSecondMessage(pMessage);
+        break;
+    default:
+        handled = HandleBaseMessage(messageID, pMessage);
+        break;
+    }
+    return handled;
 }
 
 // @ 0x0107abb0
