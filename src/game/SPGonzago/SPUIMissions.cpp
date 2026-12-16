@@ -5099,6 +5099,44 @@ cMissionPanelDerived* cMissionPanelDerived::Construct()
     return this;
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e1b560 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e1b560 {
+    Obj_e1b560* mpObject;
+    Ref_e1b560(const Ref_e1b560& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e1b560() { if (mpObject) mpObject->Release(); }
+    Ref_e1b560& operator=(const Ref_e1b560& x) { return operator=(x.mpObject); }
+    Ref_e1b560& operator=(Obj_e1b560* pObject) {
+        if (pObject != mpObject) {
+            Obj_e1b560* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e1b560*() const { return mpObject; }
+};
+struct Cmp_e1b560 { };
+void AdjustHeap_e1b560(Ref_e1b560* first, int topPosition, int heapSize, int position, Ref_e1b560 value, Cmp_e1b560 compare); // 0x00e1afb0 eastl::adjust_heap
+// @ 0x00e1b560
+void MakeHeap_e1b560(Ref_e1b560* first, Ref_e1b560* last, Cmp_e1b560 compare)
+{
+    // eastl::make_heap
+    const int heapSize = (int)(last - first);
+    if (heapSize >= 2) {
+        int parentPosition = ((heapSize - 2) >> 1) + 1;
+        do {
+            --parentPosition;
+            AdjustHeap_e1b560(first, parentPosition, heapSize, parentPosition, *(first + parentPosition), compare);
+        } while (parentPosition != 0);
+    }
+}
+
 // @ 0x00e1bbc0
 namespace SP {
 void cUIMissionButton::SetTracked()
