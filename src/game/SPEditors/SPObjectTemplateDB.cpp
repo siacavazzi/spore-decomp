@@ -6504,25 +6504,53 @@ bool EcxStub9a::FUN_005609a0(void* pKey, char flag)
 
 // @ 0x00560c30
 namespace SP {
+namespace otdb_560c30 {
+template <int N> inline void ScratchSlots() { unsigned int s[N]; }
+struct Key12 { uint32_t a, b, c; };
+struct FreeList {
+    int* mpHead;
+    void erase(int* p);                             // 0x0048c720
+    int* front() { return mpHead; }
+};
+struct AssetVec {
+    char* mpBegin;
+    char* mpEnd;
+    void push_back();                               // 0x00564820
+    int size() { return (int)(mpEnd - mpBegin) / 0x50; }
+};
+struct AssetSub { void Init(); };                   // 0x00571680
+struct Asset {
+    Key12 key;
+    uint32_t id;
+    AssetSub sub;
+    char pad[0x48 - 0x10 - sizeof(AssetSub)];
+    int64_t range;
+};
+struct Owner {
+    char pad[0x14];
+    AssetVec assets;
+    char pad2[0x28 - 0x14 - sizeof(AssetVec)];
+    FreeList freeList;
+};
+}  // namespace otdb_560c30
 int EcxStub9a::FUN_00560c30(void* pKey)
 {
-    void* this_ = this;
+    using namespace otdb_560c30;
     int index = -1;
-    if (!((DBSub*)((char*)this_ + 0x28))->GetResType()) {
-        index = **(int**)((char*)this_ + 0x28);
-        FUN_0048c720((char*)this_ + 0x28, 0, *(void**)((char*)this_ + 0x28));
+    if (!((DBSub*)&((Owner*)this)->freeList)->GetResType()) {
+        index = *((Owner*)this)->freeList.front();
+        ((Owner*)this)->freeList.erase(((Owner*)this)->freeList.front());
+        ScratchSlots<3>();
     } else {
-        index = (int)((*(int*)((char*)this_ + 0x18) - *(int*)((char*)this_ + 0x14)) / 0x50);
-        FUN_00564820((char*)this_ + 0x14, 0);
+        index = ((Owner*)this)->assets.size();
+        ((Owner*)this)->assets.push_back();
+        ScratchSlots<34>();
     }
-    char* asset = (char*)(index * 0x50 + *(int*)((char*)this_ + 0x14));
-    *(uint32_t*)(asset + 0) = ((uint32_t*)pKey)[0];
-    *(uint32_t*)(asset + 4) = ((uint32_t*)pKey)[1];
-    *(uint32_t*)(asset + 8) = ((uint32_t*)pKey)[2];
-    *(uint32_t*)(asset + 0xc) = 0xffffffff;
-    FUN_00571680(asset + 0x10, 0);
-    *(uint32_t*)(asset + 0x48) = 0xffffffff;
-    *(uint32_t*)(asset + 0x4c) = 0xffffffff;
+    Asset* asset = (Asset*)((char*)((Owner*)this)->assets.mpBegin + index * 0x50);
+    asset->key = *(Key12*)pKey;
+    asset->id = 0xffffffff;
+    asset->sub.Init();
+    asset->range = -1;
     return index;
 }
 }  // namespace SP
