@@ -1787,43 +1787,68 @@ void FVecA::Teardown()
         operator delete[](p);
 }
 
+struct G16 { uint32_t w[4]; };
+struct G16Vec { G16* mpBegin; G16* mpEnd; G16* mpCapacity; void* mpAllocName; G16* mpBuffer; };
+struct G16It { G16* mpCurrent; G16It() : mpCurrent(0) {} };
+struct G16NotTrivial {};
+G16It G16UninitCopyImpl(const G16* first, const G16* last, G16* dest, G16NotTrivial);  // 0x007f1890
+G16*  G16UninitCopyPtrImpl(G16* first, G16* last, G16* dest);                          // 0x00c7ea30
+void  G16UninitFillNImpl(G16* dest, unsigned n, const G16* value, G16NotTrivial);     // 0x0088f820
+G16*  G16CopyBackward(G16* first, G16* last, G16* dest);                               // 0x00edba80
+void  G16Fill(G16* first, G16* last, const G16* value);                                // 0x00898580
+static __forceinline G16* G16UninitCopy(G16* first, G16* last, G16* dest)
+{
+    G16NotTrivial tag;
+    const G16It i(G16UninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void G16UninitFillN(G16* dest, unsigned n, const G16* value)
+{
+    G16NotTrivial tag;
+    G16UninitFillNImpl(dest, n, value, tag);
+}
+static __forceinline G16* G16UninitCopyPtr(G16* first, G16* last, G16* dest) { return G16UninitCopyPtrImpl(first, last, dest); }
+template <class V, class T>
+static __forceinline void G16DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                G16UninitCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                G16CopyBackward(position, pEnd - n, pEnd);
+                G16Fill(position, position + n, &temp);
+            } else {
+                G16UninitFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                G16UninitCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                G16Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), "Graphics", 0, 0, ALLOC_FILE, 0xd1) : 0;
+        T* pNewEnd = G16UninitCopyPtr(self->mpBegin, position, pNewData);
+        G16UninitFillN(pNewEnd, n, &value);
+        pNewEnd = G16UninitCopyPtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && self->mpBegin != self->mpBuffer)
+            operator delete[](self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x0070f6f0
 void __fastcall Vec16_Insert(Vec16* self, int, char* pos, unsigned n, void* value)
 {
-    unsigned cap = (unsigned)((self->mpEnd - self->mpBegin) >> 4);
-    if (cap < n)
-    {
-        unsigned prev = (unsigned)((self->mpEnd - self->mpBegin) >> 4);
-        unsigned grow = prev ? prev * 2 : 1;
-        unsigned nw = prev + n;
-        if (nw < grow) nw = grow;
-        char* nd = (nw == 0) ? 0 : (char*)operator new[](nw << 4, "Graphics", 0, 0, ALLOC_FILE, 0xd1);
-        char* p = nd;
-        p = (char*)MemCopyThunk(p, self->mpBegin, pos - self->mpBegin);
-        CopyBackwardIntrusive(value, value, p);
-        char* p2 = (char*)MemCopyThunk(nd + (prev << 4), pos, self->mpEnd - pos);
-        (void)p2;
-        if (self->mpBegin != 0 && self->mpBegin != *(char**)((char*)self + 0x10))
-            operator delete[](self->mpBegin);
-        self->mpBegin = nd;
-        self->mpEnd = nd + nw * 16;
-        self->mpCap = nd + (nw << 4);
-    }
-    else if (n != 0)
-    {
-        unsigned extra = (unsigned)((self->mpEnd - pos) >> 4);
-        if (n < extra)
-        {
-            char* tail = self->mpEnd - (n << 4);
-            CopyBackwardIntrusive(self->mpEnd - (n << 4), self->mpEnd, self->mpEnd);
-            self->mpEnd += n << 4;
-            CopyBackwardIntrusive(pos, tail, self->mpEnd);
-        }
-        else
-        {
-            self->mpEnd += (n - extra) << 4;
-        }
-    }
+    G16DoInsertValues((G16Vec*)self, (G16*)pos, n, *(const G16*)value);
 }
 
 // @ 0x0070f890
