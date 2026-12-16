@@ -5384,41 +5384,38 @@ void __cdecl FUN_00b02930(void** first, void* last, int n, int holeIndex, void* 
     FUN_00b015c0(first, last, holeIndex, top, px, py, pz);
 }
 
+// the distance comparator: a Vector3 (memberwise copy ctor) and a squared-distance less-than
+struct Vec3_b02a40 {
+    float x, y, z;
+    Vec3_b02a40(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_b02a40(const Vec3_b02a40& v) : x(v.x), y(v.y), z(v.z) {}
+    Vec3_b02a40 operator-(const HeapNodePlain& n) const { return Vec3_b02a40(x - n.x, y - n.y, z - n.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+struct DistCmp_b02a40 {
+    Vec3_b02a40 mPos;
+    bool operator()(const HeapNodePlain* a, const HeapNodePlain* b) const
+        { return (mPos - *a).SquaredLength() < (mPos - *b).SquaredLength(); }
+};
+void __cdecl PromoteHeap_b02a40(HeapNodePlain** first, int topPosition, int position, HeapNodePlain* value, DistCmp_b02a40 compare); // 0x00b01690
 // @ 0x00b02a40
-void __cdecl FUN_00b02a40(void** first, void* last, int n, int holeIndex, void* top, float px, float py, float pz)
+void __cdecl FUN_00b02a40(HeapNodePlain** first, int topPosition, int heapSize, int position, HeapNodePlain* value, DistCmp_b02a40 compare)
 {
-    int child = holeIndex * 2 + 2;
-    if (child < n) {
-        for (;;) {
-            HeapNodePlain* left  = (HeapNodePlain*)first[child];
-            HeapNodePlain* right = (HeapNodePlain*)first[child - 1];
-            float dlz = pz - left->z;
-            float dlx = px - left->x;
-            float drx = px - right->x;
-            float dly = py - left->y;
-            float dry = py - right->y;
-            float drz = pz - right->z;
-            float dl = dlz * dlz;
-            dl += dlx * dlx;
-            dl += dly * dly;
-            float dr = drz * drz;
-            dr += dry * dry;
-            dr += drx * drx;
-            if (dl < dr)
-                --child;
-            first[holeIndex] = first[child];
-            holeIndex = child;
-            child = child * 2 + 2;
-            if (child >= n)
-                break;
-        }
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
     }
-    if (child == n) {
-        first[holeIndex] = first[child - 1];
-        holeIndex = child - 1;
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
     }
-    FUN_00b01690(first, last, holeIndex, top, px, py, pz);
+    PromoteHeap_b02a40(first, topPosition, position, value, compare);
 }
+
 
 // @ 0x00b02b90
 void cFruitGroupSlots::GetFruitPos(float* out, int idx)
