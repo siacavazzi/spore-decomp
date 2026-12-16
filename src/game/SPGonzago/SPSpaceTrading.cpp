@@ -2536,15 +2536,16 @@ void eastl_unguarded_insertion_sort(cSpaceInventoryItemPtr* pBegin, cSpaceInvent
 }
 
 // @ 0x0103a280
-void eastl_adjust_heap(cSpaceInventoryItemPtr* pFirst, int topIndex, int holeIndex, cSpaceInventoryItemPtr value, ItemPtrCompare pCompare)
+void eastl_adjust_heap(cSpaceInventoryItemPtr* first, int topPosition, int position, cSpaceInventoryItemPtr value, ItemPtrCompare compare)
 {
-    int parent = (holeIndex - 1) / 2;
-    while (holeIndex > topIndex && pCompare(pFirst[parent].get(), value.get())) {
-        pFirst[holeIndex] = pFirst[parent];
-        holeIndex = parent;
-        parent = (holeIndex - 1) / 2;
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare((first + parentPosition)->get(), value.get());
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
     }
-    pFirst[holeIndex] = value;
+    *(first + position) = value;
 }
 
 // @ 0x0103a330
