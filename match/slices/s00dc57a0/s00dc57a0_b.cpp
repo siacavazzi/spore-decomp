@@ -73,6 +73,8 @@ struct Vtbl
 struct Vec3f
 {
     float x, y, z;
+    Vec3f() {}
+    Vec3f(const Vec3f& o) : x(o.x), y(o.y), z(o.z) {}   // Math::Vector3 copy: x87 per member
 };
 
 // Sub-object carriers embedded at +0x34 and +0x508 of the creature object.
@@ -414,8 +416,7 @@ char FUN_00dc5aa0(Obj* self)
             float a = DAT_0147c36c;
             float b = self->mSub508.Cbfc400() - DAT_01485720;
             FUN_00dc4ed0(&a, &b, self, t);
-            Vec3f* p = (Vec3f*)((VfnP)t->mpVtbl->mSlots[kVt2C])(t);
-            self->Apply(*p, a, b);
+            self->Apply(*(Vec3f*)((VfnP)t->mpVtbl->mSlots[kVt2C])(t), a, b);
             return 1;
         }
     }
