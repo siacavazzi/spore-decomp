@@ -6409,12 +6409,14 @@ void SimObj::fillSlot(SimEnt* ent)
 // @ 0x00b04ba0
 void* SimObj::findSlot(uint id, int species)
 {
-    uint8_t flag = this->mbFlag_1b8e08;
-    void*   root = this->mpTreeRoot_1e5f0;
-    void*   head = this->mpTreeHead_1e5f4;
-    uint* n = (uint*)rbtree_find(root, head, &id, flag);
-    if (n == (uint*)head || id < *n || n == n + 0x66a)
-        n = (uint*)head;
+    void* head = this->mpTreeHead_1e5f4;
+    uint* lo = (uint*)rbtree_find(this->mpTreeRoot_1e5f0, head, &id, this->mbFlag_1b8e08);
+    uint* hi;
+    if (lo == (uint*)head || id < *lo)
+        hi = lo;
+    else
+        hi = lo + 0x66a;
+    uint* n = (lo != hi) ? lo : (uint*)head;
     if (n == (uint*)head)
         return 0;
     if (species == 0x29c388a)
