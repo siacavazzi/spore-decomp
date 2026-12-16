@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?FUN_0079fe20@@YIXPAX@Z  0079fe20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
