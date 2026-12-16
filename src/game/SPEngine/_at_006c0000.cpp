@@ -498,26 +498,27 @@ u32* InsertionSort6(u32* first, u32* last)
     return hole;
 }
 
+// the 24-byte sort element: two 64-bit keys compared in order, then two payload words
+struct Elem_6c28a0 {
+    unsigned __int64 mKey0;
+    unsigned __int64 mKey1;
+    u32 mData0, mData1;
+    bool operator<(const Elem_6c28a0& x) const { return mKey0 < x.mKey0 || (mKey0 == x.mKey0 && mKey1 < x.mKey1); }
+};
 // @ 0x006c28a0
-void InsertionSortOne(u32* first, u32* last)
+void FUN_006c28a0(Elem_6c28a0* first, Elem_6c28a0* last)
 {
-    if (first == last)
-        return;
-    u32 k0 = first[0], k1 = first[1], k2 = first[2], k3 = first[3], k4 = first[4], k5 = first[5];
-    u32* hole = first;
-    u32* prev = first - 6;
-    while (true) {
-        if (!KeyLess(prev, first) && !(first[0] == prev[0] && first[1] == prev[1] &&
-            (first[3] > prev[3] || (first[3] == prev[3] && first[2] >= prev[2]))))
-            break;
-        hole[0] = prev[0]; hole[1] = prev[1]; hole[2] = prev[2];
-        hole[3] = prev[3]; hole[4] = prev[4]; hole[5] = prev[5];
-        hole = prev;
-        prev -= 6;
+    // eastl unguarded insertion sort (eastl::less)
+    for (Elem_6c28a0* i = first; i != last; ++i) {
+        Elem_6c28a0* cur = i;
+        Elem_6c28a0* next = i;
+        const Elem_6c28a0 value(*i);
+        for (--next; value < *next; --cur, --next)
+            *cur = *next;
+        *cur = value;
     }
-    hole[0] = k0; hole[1] = k1; hole[2] = k2;
-    hole[3] = k3; hole[4] = k4; hole[5] = k5;
 }
+
 
 // @ 0x006c2970
 u32* Median3(u32* a, u32* b, u32* c)

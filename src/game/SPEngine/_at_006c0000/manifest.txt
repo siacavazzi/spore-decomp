@@ -17,3 +17,4 @@
 ../src/game/SPEngine/_at_006c0000.cpp  ?KeyLess@@YA_NPBI0@Z  006c26f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?MakeDescriptor@Container@@QAE?AUDescriptor@@XZ  006c32f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  _CopyRange_006c2b10  006c2b10  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ?FUN_006c28a0@@YAXPAUElem_6c28a0@@0@Z  006c28a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
