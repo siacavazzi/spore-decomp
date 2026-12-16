@@ -1121,15 +1121,49 @@ unsigned PMap::erase(const uint16_t* const* key)
     return n0 - mCount;
 }
 
-// @ 0x008ff0b0
-VObj* VObj::CopyCtor(VObj* src)
+// The same object as VObj written as eastl declares it: a pointer and an eastl::vector of 8-byte elements, copied by
+// the implicit-style member-wise copy constructor. The vector's copy constructor runs VectorBase(n, allocator)
+// out of line (0x008fea80), then mpEnd = uninitialized_copy_ptr(...) through 0x0076ffd0, which is
+// uninitialized_copy_impl(generic_iterator first, last, result, tag) returning a generic_iterator in a hidden slot.
+struct Elem8_8ff0b0 { uint32_t a, b; };
+struct Tag_8ff0b0 {};
+template <typename It> struct GenIter_8ff0b0 {
+    It mIterator;
+    GenIter_8ff0b0() : mIterator(It()) {}
+    explicit GenIter_8ff0b0(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+GenIter_8ff0b0<Elem8_8ff0b0*> __cdecl UninitCopy_8ff0b0(GenIter_8ff0b0<const Elem8_8ff0b0*> first, GenIter_8ff0b0<const Elem8_8ff0b0*> last,
+                                                      GenIter_8ff0b0<Elem8_8ff0b0*> result, Tag_8ff0b0 tag);
+static __forceinline Elem8_8ff0b0* UninitCopyNoTag_8ff0b0(const Elem8_8ff0b0* first, const Elem8_8ff0b0* last, Elem8_8ff0b0* result)
 {
-    x = src->x;
-    v.AllocInit(((char*)src->v.mpEnd - (char*)src->v.mpBegin) >> 3, &src->alloc);
-    copy8((void**)&src, src->v.mpBegin, src->v.mpEnd, v.mpBegin, src);
-    v.mpEnd = src;
-    return this;
+    Tag_8ff0b0 tag;
+    const GenIter_8ff0b0<Elem8_8ff0b0*> i(UninitCopy_8ff0b0(GenIter_8ff0b0<const Elem8_8ff0b0*>(first), GenIter_8ff0b0<const Elem8_8ff0b0*>(last),
+                                                           GenIter_8ff0b0<Elem8_8ff0b0*>(result), tag));
+    return i.base();
 }
+struct Alloc_8ff0b0 { uint32_t mWord; };
+struct VecBase_8ff0b0 {
+    Elem8_8ff0b0* mpBegin;      // +0x00
+    Elem8_8ff0b0* mpEnd;        // +0x04
+    Elem8_8ff0b0* mpCapacity;   // +0x08
+    Alloc_8ff0b0 mAllocator;    // +0x0c
+    VecBase_8ff0b0(unsigned n, const Alloc_8ff0b0& allocator);   // 0x008fea80
+};
+struct Vec_8ff0b0 : VecBase_8ff0b0 {
+    Vec_8ff0b0(const Vec_8ff0b0& x)
+        : VecBase_8ff0b0((unsigned)(x.mpEnd - x.mpBegin), x.mAllocator)
+    {
+        mpEnd = UninitCopyNoTag_8ff0b0(x.mpBegin, x.mpEnd, mpBegin);
+    }
+};
+struct VObj_8ff0b0 {
+    void* x;          // +0x00
+    Vec_8ff0b0 v;     // +0x04
+    VObj_8ff0b0(const VObj_8ff0b0& o);
+};
+// @ 0x008ff0b0
+VObj_8ff0b0::VObj_8ff0b0(const VObj_8ff0b0& o) : x(o.x), v(o.v) {}
 
 // @ 0x008ff110
 void WMap::FreeNodes(WNode** buckets, unsigned n)
