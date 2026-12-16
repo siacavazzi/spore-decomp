@@ -1109,15 +1109,12 @@ bool cGraphicsSystemBakeView::InitAOTexture()
 {
     int dim = mField170;
     RectID tmp;
-    RectID* rt = mRTTManager->CreateRenderTarget(&tmp, dim, dim, 0x15, 0, 0xba595d5d, 0);
-    int pageID = rt->mPageID;
-    int allocID = rt->mAllocID;
-    mRTTManager->SetRenderTargetName(pageID, allocID, "AORTT");
-    if (allocID != -1) {
-        void* image = mRTTManager->GetRenderTargetImage(pageID, allocID);
+    RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->CreateRenderTarget(&tmp, dim, dim, 0x15, 0, 0xba595d5d, 0);
+    reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->SetRenderTargetName(rect, "AORTT");
+    if (rect.mAllocID != -1) {
+        void* image = reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->GetRenderTargetImage(rect);
         mAOTexture.SetImageResource(image);
-        mAOTextureRectID.mPageID = pageID;
-        mAOTextureRectID.mAllocID = allocID;
+        mAOTextureRectID = rect;
         return true;
     }
     return false;
