@@ -16,6 +16,7 @@ extern "C" char g_147c2c4[];
 #include "nSPBehaviorTree/decider.h"
 #include "nSPBehaviorTree/decider_state.h"
 #include <math.h>
+#include "sse_helpers.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cSPCreatureBase.h"
 #include <intrin.h>
@@ -13443,26 +13444,20 @@ float __cdecl FUN_00db9a00(void* pSource, void*, void*, unsigned nFlags, behavio
     cNounRange* pRange = NounManager_s00db_9380()->GetGameDataList(CreateGameDataVector, Fn_00d3d420,
                                                         (bool (__cdecl*)(cNoun*))&FUN_00ad48b0, FUN_00b1e500,
                                                         &gNounQueryOptions);
-    cNoun** pIt = pRange->mpBegin;
-    cNoun** pEnd = pRange->mpEnd;
-    cNoun* pNoun;
-    float fDistance;
-    if (pIt != pEnd) {
-        do {
-            pNoun = *pIt;
-            if (pNoun->IsHealBlocked(1)) continue;
-            {
-            const Vec3_s00db_9380* pNounPos = pNoun->mSpatial.GetPosition();
-            float fDx = pNounPos->x - pSourcePos->x;
-            float fDy = pNounPos->y - pSourcePos->y;
-            float fDz = pNounPos->z - pSourcePos->z;
-            fDistance = fDz * fDz + fDx * fDx + fDy * fDy;
-            }
+    for (cNoun** pIt = pRange->mpBegin, ** pEnd = pRange->mpEnd; pIt != pEnd; ++pIt) {
+        cNoun* pNoun = *pIt;
+        if (!pNoun->IsHealBlocked(1)) {
+            const float* a = &pNoun->mSpatial.GetPosition()->x;
+            float d[3];
+            d[0] = a[0] - pSourcePos->x;
+            d[1] = a[1] - pSourcePos->y;
+            d[2] = a[2] - pSourcePos->z;
+            float fDistance = d[2] * d[2] + d[0] * d[0] + d[1] * d[1];
             if (fBestDistance > fDistance) {
                 pBest = pNoun;
                 fBestDistance = fDistance;
             }
-        } while (++pIt != pEnd);
+        }
     }
 
     if (pBest)
@@ -13471,7 +13466,7 @@ float __cdecl FUN_00db9a00(void* pSource, void*, void*, unsigned nFlags, behavio
             ((behavior_stimuli*)pStimuli)->GetAny();
         *pbFound = true;
         pStimuli->mpTarget = (char*)pBest + 0x508;
-        pStimuli->mnDistance = (int)(float)sqrt(kDist);
+        pStimuli->mnDistance = SseTruncToInt((float)sqrt(kDist));
         return 1.0f;
     }
     return 0.0f;
