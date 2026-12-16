@@ -1,4 +1,4 @@
-00f3cf10  620  complete: panel build (new PanelObj/BObj, list walk, atomic image refs); register allocation/inlined ref-count shape differs
+00f3cf10  620  (W6e: 144 diff lines after the AtomicAdd refcount wrapper)  complete: panel build (new PanelObj/BObj, list walk, atomic image refs); register allocation/inlined ref-count shape differs
 00f3d260  311  complete: resource-registration helper; list/vcall scheduling not exact; difftest WEAK (17% coverage: most inputs fault on the ResourceMan/GetManager globals, which are null in the static image) after mapping operator new/Obj30 ctor
 00f3d3e0  405  regalloc: (W6e) 123 diff lines, size 480 vs 484: loop index j (0..3) for slot[j] (this+0x3c), state[j] (m10+0x68) and trip[j] (this+0xf4) gives retail's (0x2c - this) + slot state address; ResKey k = *key then c, then b; vcall 0x1c takes a ResKey BY VALUE plus 0; case 3 continues (its ReleaseRef tail-merges into AssignRef's); refcount ops through an inline AtomicAdd wrapper. Left: this/key/out swap esi<->edi, AddRef register choice, first Release xadd copies the pointer.
 00f3d5d0  361  complete: per-index key regen loop; scheduling not exact
