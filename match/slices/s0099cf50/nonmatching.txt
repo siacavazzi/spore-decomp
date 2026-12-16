@@ -6,7 +6,7 @@
 #   UNSUPPORTED : 0099d1f0 (only 3/400 inputs valid: recursive graph walk faults on
 #                 the synthetic pool)
 #
-0099d0b0   253   regalloc: retail keeps the container in ecx, keys in edx and the
+0099d0b0   253   (W7d 12-16) regalloc: 64-bit form (uint64 acc/mask, acc & (0 - acc) gives retail's neg/adc/neg; keys as {c,b} pairs, any as bool) 175 -> 165 diff lines; left: cl hoists owner->mpBegin/size out of the key loop and keeps any in bl, retail recomputes them per key and keeps any as a byte in memory (a bool* inline helper did not change it)
                  current key in edi, reloading the range begin/count from the container
                  every outer iteration; cl hoists those loads above the loop and spills
                  both key halves, so the frame is 0x18 vs 0x1c and every later slot
