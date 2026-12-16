@@ -2475,6 +2475,26 @@ void hkPhantom_s0108_b2f0::fireCollidableRemoved(const hkCollidable_s0108_b2f0* 
 	}
 }
 
+// hkArray<T*>::operator=, inlined (same shape as hkSimpleShapePhantom::clone's copy in s0108c140)
+template <typename T>
+static __forceinline void copyPointerArray_s0108_e080(hkArray_s0108_e080<T>& dst, const hkArray_s0108_e080<T>& src)
+{
+    if ((dst.m_capacityAndFlags & 0x3fffffff) < src.m_size) {
+        if (!(dst.m_capacityAndFlags & 0x80000000)) {
+            void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
+            ((hkThreadMemory*)tls)->deallocateChunk(dst.m_data, (dst.m_capacityAndFlags & 0x3fffffff) * 4, 0x14);
+        }
+        void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
+        dst.m_data = (T*)((hkThreadMemory_s0108_e080*)tls)->allocateChunk(src.m_size * 4, 0x14);
+        dst.m_capacityAndFlags = (dst.m_capacityAndFlags & 0x40000000) | src.m_size;
+    }
+    int n = src.m_size;
+    dst.m_size = n;
+    T* d = dst.m_data;
+    const T* s = src.m_data;
+    for (int i = 0; i < n; ++i)
+        d[i] = s[i];
+}
 // @ 0x0108e080
 hkPhantom_s0108_e080* hkAabbPhantom::clone() const
 {
@@ -2483,41 +2503,10 @@ hkPhantom_s0108_e080* hkAabbPhantom::clone() const
     obj->m_memSizeAndFlags = 0xa0;
 
     hkAabbPhantom* e = (hkAabbPhantom*)::new ((hkPlacement*)obj) hkAabbPhantom(
-        *(const hkAabb_s0108_e080*)((const char*)this + 0x70),
-        *(const uint32_t*)((const char*)this + 0x38));
+        m_aabb, *(const uint32_t*)((const char*)this + 0x38));
 
-    // ---- m_overlapListeners (+0x58) ----
-    if ((e->m_overlapListeners.m_capacityAndFlags & 0x3fffffff) < m_overlapListeners.m_size) {
-        if (e->m_overlapListeners.m_capacityAndFlags >= 0) {
-            void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
-            ((hkThreadMemory*)tls)->deallocateChunk(e->m_overlapListeners.m_data,
-                                           (e->m_overlapListeners.m_capacityAndFlags & 0x3fffffff) << 2, 0x14);
-        }
-        void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
-        e->m_overlapListeners.m_data = (void**)((hkThreadMemory_s0108_e080*)tls)->allocateChunk(m_overlapListeners.m_size << 2, 0x14);
-        e->m_overlapListeners.m_capacityAndFlags =
-            (e->m_overlapListeners.m_capacityAndFlags & 0x40000000) | m_overlapListeners.m_size;
-    }
-    e->m_overlapListeners.m_size = m_overlapListeners.m_size;
-    for (int i = 0; i < m_overlapListeners.m_size; ++i)
-        e->m_overlapListeners.m_data[i] = m_overlapListeners.m_data[i];
-
-    // ---- m_phantomListeners (+0x64) ----
-    if ((e->m_phantomListeners.m_capacityAndFlags & 0x3fffffff) < m_phantomListeners.m_size) {
-        if (e->m_phantomListeners.m_capacityAndFlags >= 0) {
-            void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
-            ((hkThreadMemory*)tls)->deallocateChunk(e->m_phantomListeners.m_data,
-                                           (e->m_phantomListeners.m_capacityAndFlags & 0x3fffffff) << 2, 0x14);
-        }
-        void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
-        e->m_phantomListeners.m_data = (void**)((hkThreadMemory_s0108_e080*)tls)->allocateChunk(m_phantomListeners.m_size << 2, 0x14);
-        e->m_phantomListeners.m_capacityAndFlags =
-            (e->m_phantomListeners.m_capacityAndFlags & 0x40000000) | m_phantomListeners.m_size;
-    }
-    e->m_phantomListeners.m_size = m_phantomListeners.m_size;
-    for (int i = 0; i < m_phantomListeners.m_size; ++i)
-        e->m_phantomListeners.m_data[i] = m_phantomListeners.m_data[i];
-
+    copyPointerArray_s0108_e080(e->m_overlapListeners, m_overlapListeners);
+    copyPointerArray_s0108_e080(e->m_phantomListeners, m_phantomListeners);
     e->copyProperties(this);
     return e;
 }
