@@ -343,9 +343,43 @@ AsyncReqView_6ae510::AsyncReqView_6ae510(const AsyncJobRef_6ae510& job)
 {
 }
 
+// rbtree<..., fixed_node_allocator>::erase(iterator): unlink, release the node's value, hand the node back to the
+// pool (or free it when it came from the overflow heap), return the next position.
+extern "C" void F_921880(void* node, void* anchor);               // 0x921880 RBTreeErase
+struct PoolNode_6ae590 {
+    PoolNode_6ae590* mpNodeRight;      // +0x00 (also the free-list link)
+    char             pad04[0x18];
+    Releasable*      mpValue;          // +0x1c
+};
+struct PoolTree_6ae590 {
+    struct iterator { PoolNode_6ae590* mpNode; };
+    char             pad00[4];
+    char             mAnchor[0x10];    // +0x04
+    int              mnSize;           // +0x14
+    PoolNode_6ae590* mpHead;           // +0x18
+    char             pad1c[4];
+    PoolNode_6ae590* mpPoolBegin;      // +0x20
+    PoolNode_6ae590* mpPoolEnd;        // +0x24
+    iterator erase(iterator position);
+};
+
 // @ 0x006ae590
-void FUN_006ae590()
-{}
+PoolTree_6ae590::iterator PoolTree_6ae590::erase(iterator position)
+{
+    PoolNode_6ae590* const pNode = position.mpNode;
+    --mnSize;
+    position.mpNode = (PoolNode_6ae590*)F_921580(pNode);
+    F_921880(pNode, &mAnchor);
+    if (Releasable* value = pNode->mpValue)
+        value->Release();
+    if (pNode >= mpPoolBegin && pNode < mpPoolEnd) {
+        pNode->mpNodeRight = mpHead;
+        mpHead = pNode;
+    } else {
+        ea_dealloc(pNode);
+    }
+    return position;
+}
 
 // @ 0x006ae600
 void RBTree::DoNukeSubtree(RBNode* n)
