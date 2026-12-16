@@ -1734,21 +1734,65 @@ void EvChain::Notify(int a0, int a1, int a2, int a3)
   m224 = 0;
 }
 
-// @ 0x006f9520
-void FilterDesc::AssignDescA(const FilterDesc* src)
+// The +0x00 vector's copy constructor as eastl writes it: VectorBase(n, allocator) inline, then
+// mpEnd = uninitialized_copy_ptr(...) through 0x006f8710, which is uninitialized_copy_impl(generic_iterator first,
+// last, result, tag) returning a generic_iterator in a hidden slot.
+struct Tag_6f9520 {};
+template <typename It> struct GenIter_6f9520 {
+  It mIterator;
+  GenIter_6f9520() : mIterator(It()) {}
+  explicit GenIter_6f9520(const It& x) : mIterator(x) {}
+  It base() const { return mIterator; }
+};
+GenIter_6f9520<FilterElem28*> __cdecl UninitCopy_6f9520(GenIter_6f9520<const FilterElem28*> first, GenIter_6f9520<const FilterElem28*> last,
+                                                       GenIter_6f9520<FilterElem28*> result, Tag_6f9520 tag);
+static __forceinline FilterElem28* UninitCopyNoTag_6f9520(const FilterElem28* first, const FilterElem28* last, FilterElem28* result)
 {
-  int n = src->v00.end - src->v00.begin;
-  FilterElem28* newBuf = 0;
-  if (n != 0) {
-    newBuf = (FilterElem28*)EASTL_allocate_((unsigned)(n * 0x28), "Graphics", 0, 0,
-                                            (const char*)0x013ebb38, 0xd1);
+  Tag_6f9520 tag;
+  const GenIter_6f9520<FilterElem28*> i(UninitCopy_6f9520(GenIter_6f9520<const FilterElem28*>(first), GenIter_6f9520<const FilterElem28*>(last),
+                                                         GenIter_6f9520<FilterElem28*>(result), tag));
+  return i.base();
+}
+void* EASTL_allocate_aligned_6f9520(unsigned n, unsigned alignment, unsigned offset, int flags);
+struct GfxAlloc_6f9520 {
+  void* allocate(unsigned n, int flags = 0)
+  {
+    return EASTL_allocate_(n, "Graphics", flags, 0,
+                           "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
   }
-  v00.begin = newBuf;
-  v00.end = newBuf;
-  v00.cap = newBuf + n;
-  void* endSlot = v00.end;
-  CopyFilterRange_s006f_9250(&endSlot, src->v00.begin, src->v00.end, newBuf, (void*)src);
-  v00.end = static_cast<FilterElem28*>(endSlot);
+  void* allocate(unsigned n, unsigned alignment, unsigned offset, int flags = 0) { return EASTL_allocate_aligned_6f9520(n, alignment, offset, flags); }
+};
+static __forceinline void* allocate_memory_6f9520(GfxAlloc_6f9520& a, unsigned n, unsigned alignment, unsigned alignmentOffset)
+{
+  if (alignment <= 8)
+    return a.allocate(n);
+  return a.allocate(n, alignment, alignmentOffset);
+}
+struct VecBase_6f9520 {
+  FilterElem28* mpBegin;
+  FilterElem28* mpEnd;
+  FilterElem28* mpCapacity;
+  VecBase_6f9520(unsigned n)
+  {
+    GfxAlloc_6f9520 a;
+    mpBegin = n ? (FilterElem28*)allocate_memory_6f9520(a, n * sizeof(FilterElem28), 4, 0) : 0;
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + n;
+  }
+  ~VecBase_6f9520()
+  {
+    if (mpBegin && ((int*)mpBegin)[-1] != 0)
+      operator delete[](mpBegin);
+  }
+};
+struct Vec_6f9520 : VecBase_6f9520 {
+  Vec_6f9520(const Vec_6f9520& x);
+};
+// @ 0x006f9520
+Vec_6f9520::Vec_6f9520(const Vec_6f9520& x)
+  : VecBase_6f9520((unsigned)(x.mpEnd - x.mpBegin))
+{
+  mpEnd = UninitCopyNoTag_6f9520(x.mpBegin, x.mpEnd, mpBegin);
 }
 
 // @ 0x006f95e0
