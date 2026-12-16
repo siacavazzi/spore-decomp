@@ -5211,8 +5211,7 @@ void FUN_00b9d6d0(void* target, cSpawnPropertyList* list)
         GetSpawnFloat(list, 0xcbb8d102, offsetY);
         GetSpawnFloat(list, 0x561c98ac, offsetZ);
     }
-    Vector3 pos(offsetX, offsetY, offsetZ);
-    g_PlanetGrid.FUN_00b90ea0(target, pos);
+    g_PlanetGrid.FUN_00b90ea0((const Vector3*)target, offsetX, offsetY, offsetZ);
 
     if (list->HasProperty(0xbb64b481)) {
         Property* p = list->GetPropertyObject(0xbb64b481);
