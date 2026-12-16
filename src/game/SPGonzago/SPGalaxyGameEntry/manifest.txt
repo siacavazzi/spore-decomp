@@ -221,3 +221,4 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00df6330@cDownloadDialog@@QAEXIPAX@Z  00df6330  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ??4Vec44_dfcb00@@QAEAAU0@ABU0@@Z  00dfcb00  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ??4Vec34_dfcee0@@QAEAAU0@ABU0@@Z  00dfcee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ??0HugeCopy_dfd080@@QAE@ABU0@@Z  00dfd080  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
