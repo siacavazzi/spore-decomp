@@ -1350,12 +1350,16 @@ cEventTimerValue::cEventTimerValue(cIRefCounted** ppKey, const cGonzagoTimer& ti
 {
 }
 
+inline void WriteUint32_cc54f0(EA::IO::IStream_s00cc_4fa0* pStream, uint32_t value)
+{
+    EA_IO_WriteUint32(pStream, &value, 1, 0);
+}
+
 // @ 0x00cc54f0
 void __declspec(noinline) SerializeTimerMap(cSerializer* pSerializer, cTimerMap* pMap)
 {
-    EA::IO::IStream_s00cc_4fa0* pStream = pSerializer->GetOwner()->GetStream();
-    uint32_t nSize = (uint32_t)pMap->mnSize;
-    EA_IO_WriteUint32(pStream, &nSize, 1, 0);
+    const uint32_t nSize = (uint32_t)pMap->mnSize;
+    WriteUint32_cc54f0(pSerializer->GetOwner()->GetStream(), nSize);
 
     for (cTimerNode* pNode = pMap->begin(); pNode != pMap->end();
          pNode = (cTimerNode*)RBTreeIncrement((RBNode*)pNode))

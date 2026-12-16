@@ -6,3 +6,4 @@
 ../src/game/SPGonzago/SPNpcTribeController.cpp  ??0cEventTimerValue@@QAE@PAPAVcIRefCounted@@ABVcGonzagoTimer@@@Z  00cc53e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPNpcTribeController.cpp  ?FUN_0135d100@@YAXXZ  0135d100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPNpcTribeController.cpp  ?GetElapsedRatio@cFeedbackTimerMap@@QAEOPAVcFeedbackEvent@@@Z  00cc5100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPNpcTribeController.cpp  ?SerializeTimerMap@@YAXPAVcSerializer@@PAVcTimerMap@@@Z  00cc54f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
