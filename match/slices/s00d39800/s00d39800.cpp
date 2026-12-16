@@ -338,30 +338,37 @@ public:
     void** AllocBuckets(uint32_t nCount);           // 0x00d39bc0 (thiscall)
 };
 
+struct PoolLink_d39c30 { PoolLink_d39c30* mpNext; };
+struct Pool_d39c30 {
+    PoolLink_d39c30* mpHead;
+    __forceinline void deallocate(void* p)
+    {
+        ((PoolLink_d39c30*)p)->mpNext = mpHead;
+        mpHead = (PoolLink_d39c30*)p;
+    }
+};
 // @ 0x00d39c30
 void cModeHash::Rehash(uint32_t nNewCount)
 {
-    void** pNew = AllocBuckets(nNewCount);
+    void** const pNew = AllocBuckets(nNewCount);
     for (uint32_t i = 0; i < mnBucketCount; ++i) {
-        cModeHashNode* pNode = (cModeHashNode*)mpBuckets[i];
-        while (pNode != 0) {
-            uint32_t nBucket = pNode->mKey % nNewCount;
+        cModeHashNode* pNode;
+        while ((pNode = (cModeHashNode*)mpBuckets[i]) != 0) {
+            const uint32_t nBucket = pNode->mKey % nNewCount;
             mpBuckets[i] = pNode->mpNext;
             pNode->mpNext = (cModeHashNode*)pNew[nBucket];
             pNew[nBucket] = pNode;
-            pNode = (cModeHashNode*)mpBuckets[i];
         }
     }
-    if (mnBucketCount > 1 && mpBuckets != mpPoolHead) {
-        if (mpBuckets >= mpPoolBegin && mpBuckets < mpPoolEnd) {
-            mpBuckets[0] = mpFreeList;
-            mpFreeList = mpBuckets;
-        } else {
-            operator_delete(mpBuckets);
-        }
+    void** const pOld = mpBuckets;
+    if (mnBucketCount > 1 && pOld != mpPoolHead) {
+        if (pOld >= mpPoolBegin && pOld < mpPoolEnd)
+            reinterpret_cast<Pool_d39c30*>(&mpFreeList)->deallocate(pOld);
+        else
+            operator_delete(pOld);
     }
-    mpBuckets = pNew;
     mnBucketCount = nNewCount;
+    mpBuckets = pNew;
 }
 
 // ---------------------------------------------------------------------------------------------
