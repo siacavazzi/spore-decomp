@@ -1217,39 +1217,38 @@ int Map2380::find()
     return cached;
 }
 
+// By-value float triple: retail copies it with plain dword moves, one load/store pair at a time.
+struct LightVec3_7623 { float x, y, z; };
+
 // @ 0x007623f0
-extern "C" int __cdecl FUN_007623f0(float a, float b, float c, int d, int e, int f) throw(...)
+extern "C" int __cdecl FUN_007623f0(LightVec3_7623 pos, LightVec3_7623 dir) throw(...)
 {
     D3 d3 = FUN_00761300(0);
     int local[4];
     local[0] = (int)g_alloc_s0076_1dc0->allocate(d3.v[0].a, d3.v[0].b, 0, 0, 0, 0, 0, 0);
     local[1] = 0; local[2] = 0; local[3] = 0;
     int o = (int)FUN_011fa2d0(local, 0);
-    // {a, b, c, a} packed as one 16-byte store at +0x20.
+    // {x, y, z, x} packed as one 16-byte store at +0x20.
     __m128 packed;
-    packed = _mm_set_ps(a, c, b, a);
-    _mm_storeu_ps((float*)(o + 0x20), packed);
-    *(int*)(o + 0x10) = d;
-    *(int*)(o + 0x14) = e;
-    *(int*)(o + 0x18) = f;
+    packed = _mm_set_ps(pos.x, pos.z, pos.y, pos.x);
+    _mm_store_ps((float*)(o + 0x20), packed);
+    *(LightVec3_7623*)(o + 0x10) = dir;
     return o;
 }
 
 // @ 0x007624c0
-extern "C" int __cdecl FUN_007624c0(float a, float b, float c, int d, int e, int f, float p7) throw(...)
+extern "C" int __cdecl FUN_007624c0(LightVec3_7623 pos, LightVec3_7623 dir, float p7) throw(...)
 {
     D3 d3 = FUN_00761300(1);
     int local[4];
     local[0] = (int)g_alloc_s0076_1dc0->allocate(d3.v[0].a, d3.v[0].b, 0, 0, 0, 0, 0, 0);
     local[1] = 0; local[2] = 0; local[3] = 0;
     int o = (int)FUN_011fa2d0(local, 1);
-    // {a, b, c, a} packed as one 16-byte store at +0x30.
+    // {x, y, z, x} packed as one 16-byte store at +0x30.
     __m128 packed;
-    packed = _mm_set_ps(a, c, b, a);
-    _mm_storeu_ps((float*)(o + 0x30), packed);
-    *(int*)(o + 0x10) = d;
-    *(int*)(o + 0x14) = e;
-    *(int*)(o + 0x18) = f;
+    packed = _mm_set_ps(pos.x, pos.z, pos.y, pos.x);
+    _mm_store_ps((float*)(o + 0x30), packed);
+    *(LightVec3_7623*)(o + 0x10) = dir;
     if (p7 > g_1538fe8b) {
         *(float*)(o + 4) = p7;
         *(float*)(o + 8) = 1.0f / p7;
