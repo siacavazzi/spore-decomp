@@ -28,3 +28,4 @@
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ??0cGraphicsSystemBakeView@SP@@QAE@XZ  007a6010  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ??1cGraphicsSystemView@@QAE@XZ  007a62c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?InitBufferTexture@cGraphicsSystemView@@QAEXH@Z  007a66c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSystem.cpp  ?InitNMapSpecTexture@cGraphicsSystemBakeView@SP@@QAE_NXZ  007a55b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
