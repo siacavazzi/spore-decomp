@@ -924,6 +924,10 @@ template <class T> struct AutoRef {
         if (p != mp) { if (p) p->AddRef(); T* old = mp; mp = p; if (old) old->Release(); }
         return *this;
     }
+    void Set(T* p) {
+        T* old = mp;
+        if (p != old) { if (p) p->AddRef(); mp = p; if (old) old->Release(); }
+    }
 };
 struct RbNode {
     RbNode* mpRight; RbNode* mpLeft; RbNode* mpParent; int color;
@@ -962,6 +966,39 @@ struct VMap {                       // eastl::map<unsigned, VertVal> at spine+0x
         size = 0;
     }
     RbNode* Anchor() { return (RbNode*)&anchorRight; }
+    static bool Less(const unsigned& a, const unsigned& b) { return a < b; }
+    __forceinline void EraseKey(const unsigned& k) {
+        VIter it = FindIt(k);
+        if (it.node != Anchor()) {
+            size--;
+            RBTreeIncrement(it.node);
+            RBTreeErase(it.node, Anchor());
+            operator delete[](it.node);
+        }
+    }
+    __forceinline VIter FindIt(const unsigned& k) {
+        VIter r;
+        r.node = Anchor();
+        RbNode* cur = root;
+        while (cur) {
+            if (!Less(cur->key, k)) { r.node = cur; cur = cur->mpLeft; }
+            else cur = cur->mpRight;
+        }
+        if (r.node != Anchor() && !Less(k, r.node->key)) return r;
+        r.node = Anchor();
+        return r;
+    }
+    __forceinline RbNode* FindRef(const unsigned& k) {
+        RbNode* end = Anchor();
+        RbNode* lo = end;
+        RbNode* cur = root;
+        while (cur) {
+            if (!Less(cur->key, k)) { lo = cur; cur = cur->mpLeft; }
+            else cur = cur->mpRight;
+        }
+        if (lo != end && !Less(k, lo->key)) return lo;
+        return end;
+    }
     __forceinline RbNode* LowerFind(unsigned key) {
         RbNode* cur = root;
         RbNode* best = Anchor();
@@ -1012,7 +1049,7 @@ struct FixedVec8 {
     unsigned pad[2];
     unsigned overflowFlag;
     BlockT* buf[8];
-    FixedVec8() : mpBegin(buf), overflowFlag(0), mpEnd(buf), mpCap(buf + 8) {}
+    FixedVec8() { mpBegin = buf; overflowFlag = 0; mpEnd = buf; mpCap = buf + 8; }
     ~FixedVec8() {
         BlockT** e = mpEnd;
         for (BlockT** p = mpBegin; p < e; p++)
@@ -3212,7 +3249,7 @@ void Spine::FUN_005d3300(BlockT* b)
             n->AddRef();
             next = n;
         }
-        firstVertebra = next;
+        firstVertebra.Set(next);
         firstHandle.mp->SetState(firstVertebra.mp);
     }
     if ((RefObj*)b == lastVertebra.mp) {
@@ -3223,7 +3260,7 @@ void Spine::FUN_005d3300(BlockT* b)
             next = n2;
             if (old) old->Release();
         }
-        lastVertebra = next;
+        lastVertebra.Set(next);
         lastHandle.mp->SetState(lastVertebra.mp);
     }
     if (!next) {
@@ -3233,22 +3270,18 @@ void Spine::FUN_005d3300(BlockT* b)
             next = n3;
         }
     }
+    {
     FixedVec8 vec;
     vec.Fill(b->children);
     for (int i = (int)(vec.mpEnd - vec.mpBegin) - 1; i >= 0; i--) {
         AutoRef<BlockT> c(vec.mpBegin[i]);
-        if (!((c.mp->flags >> 7) & 1))
+        if (!((unsigned char)(c.mp->flags >> 7) & 1))
             ((Ob*)next)->FUN_00438700(c.mp);
     }
-    RbNode* y = vertebrae.LowerFind(key);
-    if (y != vertebrae.Anchor()) {
-        vertebrae.size--;
-        RBTreeIncrement(y);
-        RBTreeErase(y, vertebrae.Anchor());
-        operator delete[](y);
-    }
+    vertebrae.EraseKey((const unsigned&)b);
     ((Ob*)cookie)->FUN_004acab0(b, 0);
     FUN_005d1f30();
+    }
     if (next) next->Release();
 }
 
