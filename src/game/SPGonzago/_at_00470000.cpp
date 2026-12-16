@@ -38,14 +38,20 @@ template<> struct ResizeHoles<AutoRefCount> { enum { N = 15 }; };
 template<class T> T* uninitialized_copy_ptr(T* first, T* last, T* dest);   // out of line
 template<class T> inline void destruct(T* first, T* last)
 { for (; first < last; ++first) first->~T(); }
+struct copy_impl_s00472b80 {
+    template<class T> static T* do_copy(T* first, T* last, T* result)
+    {
+        for (; first != last; ++result, ++first)
+            *result = *first;
+        return result;
+    }
+};
 template<class T> inline T* CopyRef(T* first, T* last, T* dest)
 {
-    const bool from = false, left = false, pos = false;
-    { uint32_t unused[2]; }
-    T* pSource = first;
-    T* pDest = dest;
-    for (; pSource != last; ++pSource, ++pDest) *pDest = *pSource;
-    return pDest;
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    return copy_impl_s00472b80::do_copy(first, last, dest);
 }
 template<class T, int A>
 struct vector {
@@ -79,7 +85,7 @@ vector<T,A>& vector<T,A>::operator=(const vector& x)
         } else if (n > size()) {
             CopyRef(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
             uninitialized_copy_ptr(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
-            ScratchSlots<8>();
+            ScratchSlots<12>();
         } else {
             T* const position = CopyRef(x.mpBegin, x.mpEnd, mpBegin);
             destruct(position, mpEnd);
