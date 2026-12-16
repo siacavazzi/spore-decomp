@@ -41,3 +41,4 @@
 ../src/game/SPGonzago/_at_00e10000.cpp  ?SetMission@cUITradingActivity@@QAEXPAXH@Z  00e1dc80  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e10000.cpp  ?FUN_00e19350@cPanel@@QAEXIH@Z  00e19350  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00e10000.cpp  ?FUN_00e1e2d0@@YAXPAUElem_e1e2d0@@HHU1@UKeyLess_e1e2d0@@@Z  00e1e2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e10000.cpp  ?FUN_00e1e8c0@@YAXPAUElem_e1e8c0@@HHHU1@UKeyLess_e1e8c0@@@Z  00e1e8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1981,29 +1981,50 @@ extern "C" void __cdecl pairMakeHeap(Pair* first, Pair* last) throw(...) // 0x00
     }
 }
 
+void __cdecl pairSiftDown(Pair* base, int, int len, int hole, uint32_t key, uint8_t flag, RefObj* obj, int); // 0x00e1e8c0, the old view for the callers
+// heap element: a 32-bit key, a flag byte and an intrusive pointer; ordered by key through a stateless functor
+struct ObjRef_e1e8c0 {
+    RefObj* mpObject;
+    ObjRef_e1e8c0(const ObjRef_e1e8c0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjRef_e1e8c0() { if (mpObject) mpObject->Release(); }
+    ObjRef_e1e8c0& operator=(const ObjRef_e1e8c0& x) { return operator=(x.mpObject); }
+    ObjRef_e1e8c0& operator=(RefObj* pObject) {
+        if (pObject != mpObject) {
+            RefObj* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+};
+struct Elem_e1e8c0 {
+    uint32_t mKey;
+    bool mFlag;
+    ObjRef_e1e8c0 mpObj;
+};
+struct KeyLess_e1e8c0 {
+    bool operator()(const Elem_e1e8c0& a, const Elem_e1e8c0& b) const { return a.mKey < b.mKey; }
+};
+void __cdecl PromoteHeap_e1e8c0(Elem_e1e8c0* first, int topPosition, int position, Elem_e1e8c0 value, KeyLess_e1e8c0 compare); // 0x00e1e2d0
 // @ 0x00e1e8c0
-void __cdecl pairSiftDown(Pair* base, int, int len, int hole, uint32_t key, uint8_t flag, RefObj* obj, int) // 0x00e1e8c0
+void __cdecl FUN_00e1e8c0(Elem_e1e8c0* first, int topPosition, int heapSize, int position, Elem_e1e8c0 value, KeyLess_e1e8c0 compare)
 {
-    int child;
-    for (;;) {
-        child = hole * 2 + 2;
-        if (len <= child)
-            break;
-        if (base[child].mKey < base[child - 1].mKey)
-            child -= 1;
-        base[hole].mKey = base[child].mKey;
-        base[hole].mFlag = base[child].mFlag;
-        assignObj(base[hole].mpObj, base[child].mpObj);
-        hole = child;
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
     }
-    if (child == len) {
-        base[hole].mKey = base[child - 1].mKey;
-        base[hole].mFlag = base[child - 1].mFlag;
-        assignObj(base[hole].mpObj, base[child - 1].mpObj);
-        hole = child - 1;
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
     }
-    pairSiftUp(base, 0, hole, key, flag, obj);
+    PromoteHeap_e1e8c0(first, topPosition, position, value, compare);
 }
+
 
 // @ 0x00e1e9e0
 void __cdecl pairPopHeap(Pair* first, Pair* last, int) // 0x00e1e9e0
