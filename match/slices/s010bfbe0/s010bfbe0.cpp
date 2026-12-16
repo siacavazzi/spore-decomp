@@ -65,6 +65,8 @@ public:
     virtual void getSupportingVertex(const hkVector4& direction, hkCdVertex& supportingVertexOut) const;          // 9
     virtual void convertVertexIdsToVertices(const hkUint16* ids, int numIds, hkCdVertex* verticesOut) const;       // 10
     virtual void getFirstVertex(hkVector4& v) const;                                                               // 11
+    hkConvexShape() {}
+    hkConvexShape(float radius) : m_radius(radius) { m_userData = 0; }
     float m_radius;                                                                                                // +0x0c
 };
 
@@ -436,13 +438,9 @@ void hkAabbUtil::calcAabb(const hkTransform& t, const hkVector4& halfExtents, fl
 
 // @ 0x010c05d0
 hkBoxShape::hkBoxShape(const hkVector4& halfExtents, float radius)
+    : hkConvexShape(radius)
 {
-    m_radius = radius;
-    m_userData = 0;
-    m_halfExtents.x = halfExtents.x;
-    m_halfExtents.y = halfExtents.y;
-    m_halfExtents.z = halfExtents.z;
-    m_halfExtents.w = halfExtents.w;
+    m_halfExtents = halfExtents;
     // w = min(x, y, z), with the compare/NaN behaviour of the fcomp sequence
     float m = (m_halfExtents.x < m_halfExtents.y) ? m_halfExtents.x : m_halfExtents.y;
     m_halfExtents.w = m;
