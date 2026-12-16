@@ -77,3 +77,4 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8ecb0@@YA?AUDequeIter_c8ecb0@@U1@0ABQAX@Z  00c8ecb0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?RemoveCreature@cTribe_s00c9_5980@SP@@QAEXPAXE@Z  00c95ee0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8f540@cTribe@@QAEXPAVcSPVector3_s00c8_ec60@@MHPAXM1@Z  00c8f540  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c93810@Thing@@QAEPAV1@PAH@Z  00c93810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -5987,12 +5987,17 @@ Thing* __thiscall Thing::FUN_00c93750(int32_t* p2)
     return this;
 }
 
+// eastl generic_iterator / false_type views for the uninitialized_copy_impl call below
+struct It_c93810 { void* p; It_c93810(void* q) : p(q) {} };
+struct FalseType_c93810 {};
+It_c93810 UninitCopy_c92ce0(It_c93810 first, It_c93810 last, It_c93810 dest, FalseType_c93810);   // 0x00c92ce0
 // @ 0x00c93810
 Thing* __thiscall Thing::FUN_00c93810(int32_t* p2)
 {
     ((Thing*)this)->Init((int32_t)((p2[1] - p2[0]) / 0x1c), p2 + 3);
-    FUN_00c92ce0(&p2, (void*)p2[0], (void*)p2[1], (void*)f00, p2);
-    f04 = (uint32_t)p2;
+    FalseType_c93810 tag;
+    It_c93810 r = UninitCopy_c92ce0(It_c93810((void*)p2[0]), It_c93810((void*)p2[1]), It_c93810((void*)f00), tag);
+    f04 = (uint32_t)r.p;
     return this;
 }
 
