@@ -1122,33 +1122,40 @@ bool FixedHashtableAllocator::InitTables(uint32_t a, uint32_t b, uint32_t c)
     return p != 0;
 }
 
+struct PoolLink_a66b40 { PoolLink_a66b40* mpNext; };
+struct Pool_a66b40 {
+    PoolLink_a66b40* mpHead;
+    __forceinline void deallocate(void* p)
+    {
+        ((PoolLink_a66b40*)p)->mpNext = mpHead;
+        mpHead = (PoolLink_a66b40*)p;
+    }
+};
+struct HashNode;
+struct BucketAlloc_a66b40 { HashNode** DoAllocateBuckets(uint32_t n); };  // 0x00a66ac0 (hashtable::DoAllocateBuckets, thiscall)
 // @ 0x00a66b40
 void Hashtable::Rehash(uint32_t n)
 {
-    HashNode** arr = reinterpret_cast<HashNode**>(FUN_00921340(n));
-    const uint32_t& ic = n;
+    HashNode** const pNewBucketArray = reinterpret_cast<BucketAlloc_a66b40*>(this)->DoAllocateBuckets(n);
     for (uint32_t i = 0; i < mnBucketCount; ++i) {
-        HashNode* node = mpBucketArray[i];
-        while (node) {
-            uint32_t idx = node->mKey % ic;
-            mpBucketArray[i] = node->mpNext;
-            node->mpNext = arr[idx];
-            arr[idx] = node;
-            node = mpBucketArray[i];
+        HashNode* pNode;
+        while ((pNode = mpBucketArray[i]) != 0) {
+            const uint32_t nNewBucketIndex = pNode->mKey % n;
+            mpBucketArray[i] = pNode->mpNext;
+            pNode->mpNext = pNewBucketArray[nNewBucketIndex];
+            pNewBucketArray[nNewBucketIndex] = pNode;
         }
     }
-    void* old = mpBucketArray;
-    if (mnBucketCount > 1 && old != mAlloc.mpBucketBuffer) {
+    void* const pOld = mpBucketArray;
+    if (mnBucketCount > 1 && pOld != mAlloc.mpBucketBuffer) {
         --mAlloc.mnCurrentSize;
-        if (old < mAlloc.mpPoolBegin || old >= mAlloc.mpPoolEnd) {
-            mAlloc.mOverflowAllocator.Free(old);
-        } else {
-            *static_cast<void**>(old) = mAlloc.mpHead;
-            mAlloc.mpHead = old;
-        }
+        if (pOld >= mAlloc.mpPoolBegin && pOld < mAlloc.mpPoolEnd)
+            reinterpret_cast<Pool_a66b40*>(&mAlloc.mpHead)->deallocate(pOld);
+        else
+            mAlloc.mOverflowAllocator.Free(pOld);
     }
-    mpBucketArray = arr;
-    mnBucketCount = ic;
+    mnBucketCount = n;
+    mpBucketArray = pNewBucketArray;
 }
 
 // @ 0x00a66bf0
