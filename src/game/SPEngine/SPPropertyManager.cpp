@@ -850,6 +850,15 @@ struct NameIDNode {
     NameIDNode* mpNext;        // +0x14
 };
 bool __cdecl StringEqual(const String8Local& a, const String8Local& b);       // 0x00554fb0
+// insertDefault's pair<iterator, bool> as a value: non-POD, so it comes back through a hidden pointer
+struct IDInsRet { void* node; void** bucket; bool inserted; IDInsRet() {} };
+// value_type(key, int()) for operator[]: built by 0x006a3f40, its string freed inline
+struct NameIDValue {
+    char* mpBegin; char* mpEnd; char* mpCapacity; uint32_t mAlloc;
+    int second;
+    NameIDValue(const String8Local& k, const int& v);                           // 0x006a3f40
+    ~NameIDValue() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+};
 struct MapNameToID {
     uint32_t mFunctors;
     void**   mpBucketArray;    // +4
@@ -863,6 +872,8 @@ struct MapNameToID {
     NameIDNode* DoAllocateNode(const NameIDPair& value);                       // 0x006a4850
     void  DoRehash(unsigned int nBucketCount);                                 // 0x006a3fd0
     int& operator[](const String8Local& key);                                  // 0x006a8340
+    IDInsRet DoInsertValue(const NameIDPair& value, FalseTag flag);           // 0x006a5c50 (insertDefault)
+    IDInsRet insert(const NameIDValue& value) { return DoInsertValue((const NameIDPair&)value, FalseTag()); }
 };
 struct WStrEmpty {
     char* mpBegin; char* mpEnd; char* mpCapacity; uint32_t mAlloc;
@@ -2446,13 +2457,11 @@ int& MapNameToID::operator[](const String8Local& key)
 {
     IDInsRes iter;
     find(&iter, &key);
-    if (iter.node != mpBucketArray[mnBucketCount])
+    void** pEnd = mpBucketArray + mnBucketCount;
+    void* endv = *pEnd;
+    if (iter.node != endv)
         return static_cast<NameIDNode*>(iter.node)->second;
-
-    String8Local temp;
-    const NameIDPair* v = static_cast<const NameIDPair*>(makeDefault(&key, &temp, 0));
-    insertDefault(&iter, *v, FalseTag());
-    return static_cast<NameIDNode*>(iter.node)->second;
+    return static_cast<NameIDNode*>(insert(NameIDValue(key, int())).node)->second;
 }
 
 // @ 0x006a8410 ??AMapIDToName@@QAEPAUString8Local@@ABI@Z

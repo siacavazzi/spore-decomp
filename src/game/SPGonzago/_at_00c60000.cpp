@@ -2811,46 +2811,38 @@ int FUN_c64630(void** vec, void* h, PathPos pos)
     return (int)prev;
 }
 
-// @ 0x00c64880
-void FUN_c64880(void** vec, void* a, void* b)
+struct RefVec_c64880 { Ref** mpBegin; Ref** mpEnd; };
+static inline void AssignRef_c64880(Ref*& slot, Ref* p)
 {
-    void** begin = (void**)vec[0];
-    void** end = (void**)vec[1];
-    int count = (int)(((char*)end - (char*)begin) >> 2);
-    int ia = 0;
-    if (count > 0) {
-        void** p = begin;
-        for (int i = 0; i < count; ++i, ++p)
-            if (*p == a) {
-                ia = i;
-                break;
-            }
-    }
-    int ib = 0;
-    if (count > 0) {
-        void** p = begin;
-        for (int i = 0; i < count; ++i, ++p)
-            if (*p == b) {
-                ib = i;
-                break;
-            }
-    }
-    void* old = begin[ia];
-    if (b != old) {
-        if (b)
-            ((Ref*)b)->v0();
-        begin[ia] = b;
+    Ref* old = slot;
+    if (p != old) {
+        if (p)
+            p->v0();
+        slot = p;
         if (old)
-            ((Ref*)old)->v1();
+            old->v1();
     }
-    void* old2 = begin[ib];
-    if (a != old2) {
-        if (a)
-            ((Ref*)a)->v0();
-        begin[ib] = a;
-        if (old2)
-            ((Ref*)old2)->v1();
-    }
+}
+static inline int IndexOf_c64880(const RefVec_c64880& v, Ref* const& x)
+{
+    int n = (int)(v.mpEnd - v.mpBegin);
+    Ref** p = v.mpBegin;
+    for (int i = 0; i < n; ++i, ++p)
+        if (*p == x)
+            return i;
+    return 0;
+}
+
+// @ 0x00c64880
+void FUN_c64880(void** vecv, void* av, void* bv)
+{
+    RefVec_c64880* vec = (RefVec_c64880*)vecv;
+    Ref* a = (Ref*)av;
+    Ref* b = (Ref*)bv;
+    int ia = IndexOf_c64880(*vec, a);
+    int ib = IndexOf_c64880(*vec, b);
+    AssignRef_c64880(vec->mpBegin[ia], b);
+    AssignRef_c64880(vec->mpBegin[ib], a);
 }
 
 // @ 0x00c64940
