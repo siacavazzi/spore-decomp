@@ -5476,20 +5476,22 @@ bool cSPEditorBlock_s0043_a460::F9e0(uint8_t a, uint8_t b)
 
 // @ 0x0043ab90
 namespace SP {
+struct State_43ab90 { uint32_t mode; uint32_t phase; };   // {+0x38 state byte, +0x3C}, saved to +0x40
 bool cSPEditorBlock_s0043_a460::Fb90(uint8_t p)
 {
-    if (f38 == p) return false;
-    f40 = *(uint32_t*)&f38;
-    f44 = f3c;
-    f38 = p;
-    if (f3c == 3) {
-        if (p == 0) {
-            F448a80();
-        } else {
-            F448690(g_v4_a);
+    if (f38 != p) {
+        *(State_43ab90*)&f40 = *(State_43ab90*)&f38;
+        f38 = p;
+        if (f3c == 3) {
+            if (p != 0) {
+                F448690(g_v4_a);
+            } else {
+                F448a80();
+            }
         }
+        return true;
     }
-    return true;
+    return false;
 }
 }  // namespace SP
 
