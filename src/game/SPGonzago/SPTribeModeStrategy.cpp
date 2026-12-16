@@ -381,8 +381,7 @@ void          FUN_00b6e4b0(void* out, float, float, float, float, float); // 0x0
 void          FUN_00b6f140(float, float, float);              // 0x00b6f140
 void          FUN_00b6f180();                                 // 0x00b6f180
 uint32_t      FUN_00b316c0();                                 // 0x00b316c0 (superseded by CTimeMgr)
-void*         __stdcall FUN_0067de90(int a, void* b);         // 0x0067de90
-struct CExt7ec160 { void* FUN_007ec160(); };                  // 0x007ec160 (thiscall)
+struct CExt7ec160 { void* FUN_007ec160(int kind, void* a); };  // 0x007ec160 (thiscall, ret 8)
 struct CTimeMgr  { uint64_t FUN_00b316c0(); };                // 0x00b316c0 (thiscall)
 void PostTerrainAction(int kind, void* tgt);  // 0x00cd3ff0
 int           FUN_00700c80(float* a, float* b, float* c, float d, int e); // 0x00700c80
@@ -536,8 +535,8 @@ class cUIHints;
 cUIHints* FUN_0067cac0(void);                        // 0x0067cac0  returns the UI hints manager singleton
 void* SP_GetCamRotateTrigger();                      // 0x00cd3e60
 void  FUN_00b706a0(void* self, uint32_t hash);       // 0x00b706a0 (thiscall ret 4)
-void* FUN_0067de90(int a);                           // 0x0067de90
-void* FUN_007eb100(void* self);                      // 0x007eb100
+void* FUN_0067de90();                                // 0x0067de90 (no arguments: mov eax,[0x15fd910])
+struct HashTab_007eb100 { void* FUN_007eb100(int kind); };   // 0x007eb100 (thiscall, ret 4)
 unsigned char FUN_00c8e850(void* self);              // 0x00c8e850
 unsigned char FUN_00c8e870(void* self);              // 0x00c8e870
 void* SP_QuaternionToMatrix(float* out, const void* q); // 0x004a9b40
@@ -5449,7 +5448,7 @@ NOINLINE void* __stdcall FUN_00cd52e0(void* a, float b, float c, float d)
     void* result = 0;
     char* tr = (char*)((CActor_s00cd_45c0*)SP::NounManager())->FUN_00bfc5f0();
     if (tr) {
-        CRetObj* r = (CRetObj*)((CExt7ec160*)FUN_0067de90(2, a))->FUN_007ec160();
+        CRetObj* r = (CRetObj*)((CExt7ec160*)FUN_0067de90())->FUN_007ec160(2, a);
         result = r;
         if (r) {
             r->FUN_007eb820(7);
@@ -5946,7 +5945,7 @@ void cTribeModeStrategy::F_cd6130(uint32_t id)
         uint32_t max = ((cTribe*)tribe)->GetMaxPopulation();
         if (pop >= max)
             return;
-        void* ht = FUN_007eb100(FUN_0067de90(0xc));
+        void* ht = ((HashTab_007eb100*)FUN_0067de90())->FUN_007eb100(0xc);
         if (ht != 0) {
             unsigned char* n = *(unsigned char**)ht;
             while (n != ht) {
