@@ -1749,12 +1749,19 @@ void __stdcall FUN_010cec10(int a, int b, int c, int d)
 // @ 0x010cecf0
 void __fastcall FUN_010cecf0(ContactPoint* self, int, const ContactPoint* o)
 {
+    // m_position = other.m_position + dist * other.normal; the hkVector4 temporary is folded
+    // away but leaves retail's aligned (`and esp,-16`) frame.
+    struct __declspec(align(16)) A4 { float v[4]; } t;
     float d = o->n.v[3];
-    self->p = o->p;
-    self->p.v[0] = d * o->n.v[0] + self->p.v[0];
-    self->p.v[1] = d * o->n.v[1] + self->p.v[1];
-    self->p.v[2] = d * o->n.v[2] + self->p.v[2];
-    self->p.v[3] = d * o->n.v[3] + self->p.v[3];
+    self->p.v[0] = o->p.v[0];
+    self->p.v[1] = o->p.v[1];
+    self->p.v[2] = o->p.v[2];
+    self->p.v[3] = o->p.v[3];
+    t.v[0] = d; t.v[1] = d; t.v[2] = d; t.v[3] = d;
+    self->p.v[0] = t.v[0] * o->n.v[0] + self->p.v[0];
+    self->p.v[1] = t.v[1] * o->n.v[1] + self->p.v[1];
+    self->p.v[2] = t.v[2] * o->n.v[2] + self->p.v[2];
+    self->p.v[3] = t.v[3] * o->n.v[3] + self->p.v[3];
     self->n.v[0] = -o->n.v[0];
     self->n.v[1] = -o->n.v[1];
     self->n.v[2] = -o->n.v[2];
