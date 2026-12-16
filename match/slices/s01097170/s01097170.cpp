@@ -5,6 +5,8 @@
 // hkBreakableConstraintData::buildJacobian (impulse norm, velocity blend), hkBoxMotion::getInertiaLocal.
 // Values the asm keeps on the x87 stack without storing are typed hkX87Real and marked "X87-PRECISION".
 #include "s01097170.h"
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 
 // Raw array view (no destructor): the binary frees these buffers by hand.
 template <typename T> struct hkArrayRaw
@@ -595,9 +597,13 @@ void finishLoadedObject_hkCachingShapePhantom(void* p)
 hkCachingShapePhantom::~hkCachingShapePhantom()
 {
     for (int i = m_collisionDetails.m_size - 1; i >= 0; --i)
-        m_collisionDetails.m_data[i].m_agent->cleanup();        // no null check here (unlike removeOverlappingCollidable)
+    {
+        hkCollisionDetail& detail = m_collisionDetails.m_data[i];
+        detail.m_agent->cleanup();
+    }        // no null check here (unlike removeOverlappingCollidable)
     m_collisionDetails.m_size = 0;
-    if (m_collisionDetails.m_capacityAndFlags >= 0)
+    _ReadWriteBarrier();
+    if ((m_collisionDetails.m_capacityAndFlags & 0x80000000) == 0)
         hkThreadMemory::getInstance().deallocateChunk(m_collisionDetails.m_data,
             (m_collisionDetails.m_capacityAndFlags & 0x3fffffff) * (int)sizeof(hkCollisionDetail), HK_MEMORY_CLASS_ARRAY);
     // ~hkPhantom() (0x0108E550) runs next (tail jump in the binary)
