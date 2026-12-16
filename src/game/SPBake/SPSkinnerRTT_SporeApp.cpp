@@ -355,21 +355,34 @@ uint32_t nSPSkinner::cRTTBuffer_s0052_88f0::ClampAndStream(uint32_t requested)
     return chosen;
 }
 
+struct QwFloat2 {
+    float v[2];
+    const float& operator[](int i) const { return v[i]; }
+};
+struct QwVec2 {
+    float x, y;
+    QwVec2(const QwFloat2& s) : x(s[0]), y(s[1]) {}
+};
+struct QwVec3 {
+    float x, y, z;
+    QwVec3(const QwVec2& v, float az) : x(v.x), y(v.y), z(az) {}
+};
+struct QwUV { float u, v; QwUV() {} };
+struct QwColor { float r, g, b; QwColor() {} };
+template <typename T> inline T& QwAt() { return *(T*)g_dec10; }
+template <typename T> inline void QwPut(const T& v)
+{
+    QwAt<T>() = v;
+    g_dec10 = (uint32_t*)((T*)g_dec10 + 1);
+}
+
 // @ 0x005295b0
 void cQuadWriter::EmitVertex4(uint32_t* a, uint32_t* b, uint32_t* c, uint32_t d)
 {
-    uint32_t* p = g_dec10;
-    p[0] = a[0]; p[1] = a[1]; p[2] = 0;
-    g_dec10 = p + 3;
-    p = g_dec10;
-    p[0] = b[0]; p[1] = b[1];
-    g_dec10 = p + 2;
-    p = g_dec10;
-    p[0] = c[0]; p[1] = c[1]; p[2] = c[2];
-    g_dec10 = p + 3;
-    p = g_dec10;
-    p[0] = d;
-    g_dec10 = p + 1;
+    QwPut(QwVec3(QwVec2(*(const QwFloat2*)a), 0.0f));
+    QwPut(*(QwUV*)b);
+    QwPut(*(QwColor*)c);
+    QwPut(d);
 }
 
 // @ 0x00529690
