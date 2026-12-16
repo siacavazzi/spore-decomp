@@ -52,25 +52,26 @@ struct hkSolverInfo_s0108_2350 {
 // @ 0x01082890
 void hkSolverInfo_s0108_2350::setTauAndDamping(hkReal tau, hkReal damping)
 {
-    // X87-PRECISION: frictionTau (tau*0.5), 1/damping and (1/damping)*tau are used again from the
-    // FPU stack without being rounded to float first.
-    hkX87Real frictionTauExt = (hkX87Real)tau * 0.5f;
+    // /vc71 keeps float temporaries on the x87 stack unrounded (no /Op), so plain hkReal code
+    // reproduces the original's extended-precision reuse.
+    hkReal frictionTau = 0.5f * tau;
     m_tau = tau;
     m_damping = damping;
-    m_frictionTau = (float)frictionTauExt;
-    m_dampDivTau = (float)((hkX87Real)damping / tau);
-    m_dampDivFrictionTau = (float)((hkX87Real)damping / frictionTauExt);
-    hkX87Real invDampExt = 1.0f / (hkX87Real)damping;
-    volatile float invDamp = (float)invDampExt;                // rounded store, as the original's fst [esp+8]
-    hkX87Real tauDivDampExt = invDampExt * tau;
-    m_tauDivDamp = (float)tauDivDampExt;
-    m_frictionTauDivDamp = (float)((hkX87Real)invDamp * frictionTauExt);
-    float f = (float)tauDivDampExt;
-    m_integrateVelocityFactor.x = f;
-    m_integrateVelocityFactor.y = f;
-    m_integrateVelocityFactor.z = f;
-    m_integrateVelocityFactor.w = f;
-    float g = m_dampDivTau;
+    m_frictionTau = frictionTau;
+    m_dampDivTau = damping / tau;
+    m_dampDivFrictionTau = damping / frictionTau;
+    // 1/damping is rounded into the dead damping slot (fst) and that rounded copy feeds the
+    // friction product; the tau product uses the unrounded value.
+    hkReal invDamping = 1.0f / damping;
+    damping = invDamping;
+    hkReal tauDivDamp = invDamping * tau;
+    m_tauDivDamp = tauDivDamp;
+    m_frictionTauDivDamp = *(volatile hkReal*)&damping * frictionTau;
+    m_integrateVelocityFactor.x = tauDivDamp;
+    m_integrateVelocityFactor.y = tauDivDamp;
+    m_integrateVelocityFactor.z = tauDivDamp;
+    m_integrateVelocityFactor.w = tauDivDamp;
+    hkReal g = m_dampDivTau;
     m_invIntegrateVelocityFactor.x = g;
     m_invIntegrateVelocityFactor.y = g;
     m_invIntegrateVelocityFactor.z = g;
