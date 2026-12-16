@@ -923,44 +923,58 @@ struct FixedUIntVec {
 uint32_t* __cdecl FUN_00511f70(const uint32_t* first, const uint32_t* last, uint32_t* dest);  // 0x00511f70 (uninitialized copy)
 extern "C" void* __cdecl memcpy(void* pDest, const void* pSrc, size_t n);                   // 0x011e0744
 
+// eastl::vector<uint32_t> operator= helpers, as retail's /Od body inlines them
+namespace fv_4c2740 {
+template <int N> inline void ScratchSlots() { uint32_t s[N]; }
+inline void copy(const uint32_t* first, const uint32_t* last, uint32_t* result)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = true;
+    memcpy(result, first, (size_t)((const char*)last - (const char*)first));
+}
+inline uint32_t* copy_ret(const uint32_t* first, const uint32_t* last, uint32_t* result)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = true;
+    return (uint32_t*)memcpy(result, first, (size_t)((const char*)last - (const char*)first)) + (last - first);
+}
+inline void destruct(uint32_t* first, uint32_t* last)
+{
+    for (; first < last; ++first) {
+    }
+}
+inline void FreeBlock(void* p, uint32_t)
+{
+    void* pBlock = p;
+    operator delete[](pBlock);
+}
+inline void DoFree(FixedUIntVec* v, uint32_t* p, uint32_t n)
+{
+    if (p && (p != v->mpInlineBuffer))
+        FreeBlock(p, n * sizeof(uint32_t));
+}
+}  // namespace fv_4c2740
 // @ 0x004c2740
 FixedUIntVec& FixedUIntVec::Assign(const FixedUIntVec& other)
 {
     if (&other != this) {
-        uint32_t n = (uint32_t)(other.mpEnd - other.mpBegin);
+        const uint32_t n = (uint32_t)(other.mpEnd - other.mpBegin);
         if (n > (uint32_t)(mpCapacity - mpBegin)) {
-            uint32_t* pNew = FUN_0042e5b0(n, other.mpBegin, other.mpEnd);
-            for (uint32_t* p = mpBegin; p < mpEnd; ++p) {
-            }
-            uint32_t oldCapacity = (uint32_t)(mpCapacity - mpBegin);
-            uint32_t* pOld = mpBegin;
-            if (pOld && pOld != mpInlineBuffer) {
-                uint32_t* pFree = pOld;
-                operator delete[](pFree);
-            }
-            (void)oldCapacity;
-            mpBegin = pNew;
+            uint32_t* const pNewData = FUN_0042e5b0(n, other.mpBegin, other.mpEnd);
+            fv_4c2740::ScratchSlots<13>();
+            fv_4c2740::destruct(mpBegin, mpEnd);
+            fv_4c2740::DoFree(this, mpBegin, (uint32_t)(mpCapacity - mpBegin));
+            mpBegin = pNewData;
             mpCapacity = mpBegin + n;
         } else if (n > (uint32_t)(mpEnd - mpBegin)) {
-            // copy what fits over the live elements, construct the rest at the end
-            uint32_t* pDest = mpBegin;
-            uint32_t* pSplit = other.mpBegin + (mpEnd - mpBegin);
-            uint32_t* pFirst = other.mpBegin;
-            char bTrivialA = 0, bTrivialB = 0, bTrivialC = 1;
-            memcpy(pDest, pFirst, (char*)pSplit - (char*)pFirst);
+            fv_4c2740::copy(other.mpBegin, other.mpBegin + (mpEnd - mpBegin), mpBegin);
             FUN_00511f70(other.mpBegin + (mpEnd - mpBegin), other.mpEnd, mpEnd);
-            (void)bTrivialA; (void)bTrivialB; (void)bTrivialC;
+            fv_4c2740::ScratchSlots<17>();
         } else {
-            // everything fits: copy over the front, destroy the surplus
-            uint32_t* pDest = mpBegin;
-            uint32_t* pLast = other.mpEnd;
-            uint32_t* pFirst = other.mpBegin;
-            char bTrivialA = 0, bTrivialB = 0, bTrivialC = 1;
-            uint32_t count = (uint32_t)(pLast - pFirst);
-            uint32_t* pNewEnd = (uint32_t*)memcpy(pDest, pFirst, (char*)pLast - (char*)pFirst) + count;
-            for (uint32_t* p = pNewEnd; p < mpEnd; ++p) {
-            }
-            (void)bTrivialA; (void)bTrivialB; (void)bTrivialC;
+            uint32_t* const pNewEnd = fv_4c2740::copy_ret(other.mpBegin, other.mpEnd, mpBegin);
+            fv_4c2740::destruct(pNewEnd, mpEnd);
         }
         mpEnd = mpBegin + n;
     }
