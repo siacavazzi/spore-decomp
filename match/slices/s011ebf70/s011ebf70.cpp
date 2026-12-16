@@ -772,32 +772,33 @@ void __fastcall f_011ecf40(int* p)
 // @ 0x011ec8c0
 // Set the thread name (SEH-guarded): copy the requested name into the thread record and
 // hand it to the debugger through RaiseException.
+// Retail has no return on any path (eax is left as it is; callers ignore it).
+#pragma warning(push)
+#pragma warning(disable: 4716)
 int __thiscall ThreadObj::setName(const char* name)
 {
-    int result = 0;
-    __try
+    if (mField0 != 0 && name != 0)
     {
-        if (mField0 != 0 && name != 0)
+        strncpy(mField0->mName, name, 0x40);
+        mField0->mName[0x3f] = 0;
+        if (mField0->mHandle != 0)
         {
-            strncpy(mField0->mName, name, 0x40);
-            mField0->mName[0x3f] = 0;
-            if (mField0->mHandle != 0)
+            THREADNAME_INFO info;
+            info.dwType = 0x1000;
+            info.szName = mField0->mName;
+            info.dwThreadID = mField0->mThreadId;
+            info.dwFlags = 0;
+            __try
             {
-                THREADNAME_INFO info;
-                info.dwType = 0x1000;
-                info.szName = mField0->mName;
-                info.dwThreadID = mField0->mThreadId;
-                info.dwFlags = 0;
                 RaiseException(0x406d1388, 0, 4, (unsigned long*)&info);
+            }
+            __except(-1)  // EXCEPTION_CONTINUE_EXECUTION: the debugger has the name, carry on
+            {
             }
         }
     }
-    __except(EXCEPTION_EXECUTE_HANDLER)
-    {
-        return -1;
-    }
-    return result;
 }
+#pragma warning(pop)
 
 // @ 0x011ec960
 // Pick the processor for this thread: initialise the processor-count word from
