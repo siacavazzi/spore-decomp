@@ -2543,9 +2543,60 @@ void FUN_00cfadf0(void)
 void FUN_00cfb040(void)
 {}
 
+// Local views for the layer show/hide passes at 0x00cfb040 and 0x00cfb0b0.
+extern "C" void* __cdecl memmove(void* pDest, const void* pSource, unsigned int nBytes);
+struct cLayerSavedFlags {                                  // eastl::vector<bool>
+    bool* mpBegin;
+    bool* mpEnd;
+    bool* mpCapacity;
+    void DoInsertValues(bool* pPosition, unsigned int n, const bool& value);   // 0x005151b0
+    bool& operator[](unsigned int n) { return mpBegin[n]; }
+    bool* erase(bool* first, bool* last)
+    {
+        memmove(first, last, (unsigned int)(mpEnd - last));
+        mpEnd += first - last;
+        return first;
+    }
+    void resize(unsigned int n)
+    {
+        if ((unsigned int)(mpEnd - mpBegin) < n)
+            DoInsertValues(mpEnd, n - (unsigned int)(mpEnd - mpBegin), bool());
+        else
+            erase(mpBegin + n, mpEnd);
+    }
+};
+struct cLayerRenderer {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58();
+    virtual void SetLayerVisible(int layer, int visible);  // +0x5c
+    virtual bool GetLayerVisible(int layer, int a);        // +0x60
+};
+extern "C" cLayerRenderer* Renderer_0067dd50_cfb0b0();      // 0x0067dd50
+struct cLayerCursorManager {
+    bool SetLocalCursor(uint32_t id);                      // 0x00801bb0
+};
+extern "C" cLayerCursorManager* CursorManager_0067cab0_cfb0b0();   // 0x0067cab0
+struct cLayerStrategy {
+    char pad00[0x2b];
+    bool mbLayersSaved;                                    // +0x2b
+    cLayerSavedFlags mSavedLayers;                         // +0x2c
+    void SaveLayers();
+};
+
 // @ 0x00cfb0b0
-void FUN_00cfb0b0(void)
-{}
+// Records the visibility of the 28 render layers and switches to cursor 0x1003.
+void cLayerStrategy::SaveLayers()
+{
+    mSavedLayers.resize(0x1c);
+    for (int i = 0; i <= 0x1b; i++)
+        mSavedLayers[i] = (Renderer_0067dd50_cfb0b0()->GetLayerVisible(i, 1) & 1) != 0;
+    CursorManager_0067cab0_cfb0b0()->SetLocalCursor(0x1003);
+    mbLayersSaved = true;
+}
 
 // @ 0x00cfb140
 void FUN_00cfb140(void)
