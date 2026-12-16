@@ -36,38 +36,48 @@ struct cRecordVector {
 };
 
 void __cdecl FUN_00c06600(cRecord20* pFirst, cRecord20* pLast, cRecord20* pDst);     // 0x00c06600
-void __cdecl FUN_00c04920(void* pRet, cRecord20* pFirst, cRecord20* pLast, cRecord20* pDst, const void* tag);  // 0x00c04920
+// eastl::generic_iterator<cRecord20*, void> and the false_type tag (has_trivial_copy)
+// taken by eastl::uninitialized_copy_impl.
+struct RecordIterator {
+    cRecord20* mpNode;
+    RecordIterator() : mpNode(0) {}
+    explicit RecordIterator(cRecord20* const& x) : mpNode(x) {}
+    cRecord20* base() const { return mpNode; }
+};
+struct false_type_s0089 {};
+RecordIterator __cdecl FUN_00c04920(RecordIterator first, RecordIterator last, RecordIterator dest, false_type_s0089);  // 0x00c04920
+
+// eastl::uninitialized_copy_ptr: the tag is never initialised, so it is read from
+// whatever stack slot it lands in (retail reuses the dead pOther argument slot).
+inline cRecord20* UninitializedCopyPtr(cRecord20* first, cRecord20* last, cRecord20* dest)
+{
+    false_type_s0089 tag;
+    const RecordIterator i(FUN_00c04920(RecordIterator(first), RecordIterator(last), RecordIterator(dest), tag));
+    return i.base();
+}
 
 // @ 0x008991f0
 cRecordVector* __fastcall FUN_008991f0(cRecordVector* pThis, void* edxUnused, const cRecordVector* pOther)
 {
     (void)edxUnused;
-    if (pThis == pOther)
+    if (pOther == pThis)
         return pThis;
 
     u32 nOther = (u32)(pOther->mEnd - pOther->mBegin);
-    u32 nCap = (u32)(pThis->mCapacity - pThis->mBegin);
-    if (nOther > nCap) {
+    if (nOther > (u32)(pThis->mCapacity - pThis->mBegin)) {
         // the new range does not fit: allocate a new buffer, release the old one and swap it in
         cRecord20* pNew = (cRecord20*)pThis->Grow(nOther, pOther->mBegin, pOther->mEnd);
         if (pThis->mBegin != 0) {
-            u32 nOld = (u32)(pThis->mCapacity - pThis->mBegin);
             void** vtbl = *(void***)pThis->mpAllocator;
             ((void (__thiscall*)(cRecordAllocator*, cRecord20*, u32))vtbl[0x0c / 4])(
-                pThis->mpAllocator, pThis->mBegin, nOld * 0x20);
+                pThis->mpAllocator, pThis->mBegin, (u32)(pThis->mCapacity - pThis->mBegin) * 0x20);
         }
-        pThis->mEnd = pNew + nOther;
         pThis->mBegin = pNew;
-        pThis->mCapacity = pNew + nOther;
-        return pThis;
-    }
-
-    u32 nSize = (u32)(pThis->mEnd - pThis->mBegin);
-    if (nOther > nSize) {
+        pThis->mCapacity = pThis->mBegin + nOther;
+    } else if (nOther > (u32)(pThis->mEnd - pThis->mBegin)) {
         // copy over the live part, construct the rest at the end
-        FUN_00c06600(pOther->mBegin, pOther->mBegin + nSize, pThis->mBegin);
-        int tmp;
-        FUN_00c04920(&tmp, pOther->mBegin + (u32)(pThis->mEnd - pThis->mBegin), pOther->mEnd, pThis->mEnd, pOther);
+        FUN_00c06600(pOther->mBegin, pOther->mBegin + (pThis->mEnd - pThis->mBegin), pThis->mBegin);
+        UninitializedCopyPtr(pOther->mBegin + (pThis->mEnd - pThis->mBegin), pOther->mEnd, pThis->mEnd);
     } else {
         FUN_00c06600(pOther->mBegin, pOther->mEnd, pThis->mBegin);
     }
