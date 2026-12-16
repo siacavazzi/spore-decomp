@@ -3,5 +3,4 @@
 00ae3600 79 regalloc: Sim::PickLowest: source shape now matches retail (i = idx + 2, idx assigned before best in the loop); the only remaining difference is the register choice, which c2force records as equivalent: `reg n edi` and `reg best ebx` (idx was already esi) make the forced build retail's exact bytes.
 00ae3660 156 schedule: TribeCtl::Feedback: stack-slot offsets (0x10 vs 0x14) and x87/SSE operand order differ from retail; the head `mov eax,ms; fild ms` order and the comiss operand sides differ. c2force forces the regs/slots/orders it can and still leaves 19 bytes; algorithm faithful; equiv UNSUPPORTED
 00ae37c0 201 FUN_00ae37c0: MSVC duplicates the null-return epilogue, retail shares it; scheduling differs from retail; equiv UNSUPPORTED
-00ae3b30 433 Sim::Select: large select/trigger reconstructed functionally but approximate; retail call/arg schedule differs; equiv FAIL
 00ae3d70 295 Sim::TerraformPass: property-driven terraforming pass reconstructed functionally but approximate; equiv WEAK
