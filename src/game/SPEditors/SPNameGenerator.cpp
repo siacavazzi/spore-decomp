@@ -722,6 +722,10 @@ struct SpVecF {  // vector<float, sp_vector_allocator> (0x14 bytes)
   float* b; float* e; float* c; uint32_t alloc, pad;
   void push_back_slow(float* pos, const float& v);  // @ 0x00455660
   void Construct(uint32_t n, const uint32_t& allocator);  // @ 0x004aa350 (evector ctor)
+  void CopyConstruct(const SpVecF& x) {
+    Construct((uint32_t)(x.e - x.b), x.alloc);
+    e = eastl::uninitialized_copy_trivial<float>(x.b, x.e, b);
+  }
   void CopyFrom(const SpVecF& o) {
     Construct((uint32_t)(o.e - o.b), o.alloc);
     const int bytes = (int)((char*)o.e - (char*)o.b);
@@ -1197,8 +1201,9 @@ void FUN_005ea3d0()
 // @ 0x005ea8f0
 __declspec(noinline) ChainRow::ChainRow(const ChainRow& o)
 {
-  chars.CopyFrom(o.chars);
-  weights.CopyFrom(o.weights);
+  chars.Construct((uint32_t)(o.chars.e - o.chars.b), o.chars.alloc);
+  chars.e = eastl::uninitialized_copy_trivial<wchar_t>(o.chars.b, o.chars.e, chars.b);
+  weights.CopyConstruct(o.weights);
 }
 
 // @ 0x005ea970
