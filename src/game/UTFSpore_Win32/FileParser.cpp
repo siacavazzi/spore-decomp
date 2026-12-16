@@ -768,11 +768,10 @@ void __fastcall FileParser_ClearFilePaths(int* self)
     int* end = (int*)fp->mpSpecEnd;
     int* p = CopyBackwardSpecs(end, end, first);
     int* stop = (int*)fp->mpSpecEnd;
-    while (p < stop) {
-        char* b = (char*)p[0];
-        if (p[2] - (int)b > 1 && b)
+    for (int* q = p; q < stop; q += 5) {
+        char* b = (char*)q[0];
+        if (q[2] - (int)b > 1 && b)
             operator delete[](b);
-        p += 5;
     }
     fp->mpSpecEnd += (((int)end - (int)first) / -0x14) * 0x14;
 }
