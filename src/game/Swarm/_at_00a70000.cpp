@@ -787,10 +787,11 @@ void EA::Swarm::cMapInfo_SortRect3(float* out, const float* b, const float* a)
     const float* p2 = (a[2] < b[2]) ? a + 2 : b + 2;
     const float* p1 = (a[1] < b[1]) ? a + 1 : b + 1;
     const float* p0 = (a[0] < b[0]) ? a : b;
-    *out = p0[0];
-    out[1] = p1[0];
-    out[2] = p2[0];
-    out[3] = p3[0];
+    float* __restrict o = out;   // retail loads out after the first fld
+    o[0] = *p0;
+    o[1] = *p1;
+    o[2] = *p2;
+    o[3] = *p3;
 }
 }}  // namespace EA::Swarm
 
@@ -802,10 +803,11 @@ void EA::Swarm::cMapInfo_SortRect3R(float* out, const float* b, const float* a)
     const float* p2 = (a[2] > b[2]) ? a + 2 : b + 2;
     const float* p1 = (a[1] > b[1]) ? a + 1 : b + 1;
     const float* p0 = (a[0] > b[0]) ? a : b;
-    out[0] = *p0;
-    out[1] = *p1;
-    out[2] = *p2;
-    out[3] = *p3;
+    float* __restrict o = out;   // retail loads out after the first fld
+    o[0] = *p0;
+    o[1] = *p1;
+    o[2] = *p2;
+    o[3] = *p3;
 }
 }}  // namespace EA::Swarm
 
