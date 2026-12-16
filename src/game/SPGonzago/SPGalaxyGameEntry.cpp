@@ -17695,26 +17695,37 @@ void __stdcall F_dfb240(unsigned int a, unsigned int b)
     }
 }
 
+// eastl string16 copy through the member's address: RangeInitialize = AllocateSelf(n + 1),
+// CharStringUninitializedCopy (memmove thunk, returns dst + n), terminator.
+struct S16_dfb280 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    static __forceinline wchar_t* CharStringUninitializedCopy(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination)
+    {
+        MemThunk(pDestination, pSource, (uint32_t)(pSourceEnd - pSource) * sizeof(wchar_t));
+        return pDestination + (pSourceEnd - pSource);
+    }
+    __forceinline void CopyFrom(const S16_dfb280& x)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        const wchar_t* const pEnd = x.mpEnd;
+        const wchar_t* const pBegin = x.mpBegin;
+        ((WStr_s0042_92a0*)this)->AllocateSelf((int)(pEnd - pBegin) + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
 // @ 0x00dfb280
 TypeC_s00df_a5c0* TypeC_s00df_a5c0::CopyCtor(const TypeC_s00df_a5c0* o)
 {
     cs.CStrCtor(o);
-    s1.mpBegin = s1.mpEnd = s1.mpCapacity = 0;
-    int n1 = (int)((char*)o->s1.mpEnd - (char*)o->s1.mpBegin) >> 1;
-    ((WStr_s0042_92a0*)&s1)->AllocateSelf(n1 + 1);
-    wchar_t* d1 = s1.mpBegin;
-    MemThunk(d1, o->s1.mpBegin, (unsigned int)(n1 * 2));
-    s1.mpEnd = (wchar_t*)((char*)d1 + n1 * 2);
-    *s1.mpEnd = 0;
+    ((S16_dfb280*)&s1)->CopyFrom(*(const S16_dfb280*)&o->s1);
     f24 = o->f24;
     f28 = o->f28;
-    s2.mpBegin = s2.mpEnd = s2.mpCapacity = 0;
-    int n2 = (int)((char*)o->s2.mpEnd - (char*)o->s2.mpBegin) >> 1;
-    ((WStr_s0042_92a0*)&s2)->AllocateSelf(n2 + 1);
-    wchar_t* d2 = s2.mpBegin;
-    MemThunk(d2, o->s2.mpBegin, (unsigned int)(n2 * 2));
-    s2.mpEnd = (wchar_t*)((char*)d2 + n2 * 2);
-    *s2.mpEnd = 0;
+    ((S16_dfb280*)&s2)->CopyFrom(*(const S16_dfb280*)&o->s2);
     return this;
 }
 
