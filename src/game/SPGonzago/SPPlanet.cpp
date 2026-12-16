@@ -10090,5 +10090,33 @@ template void eastl::partial_sort<cNode*, cNearestNodeFirst>(cNode**, cNode**, c
 // @ 0x00b054a0
 template void eastl::quick_sort_impl<cNode*, cNearestNodeFirst>(cNode**, cNode**, int, cNearestNodeFirst);
 
+struct Elem_b062c0 { char mData[4]; };
+struct Cmp_b062c0 { unsigned int mPad; };
+void FUN_00b05410(Elem_b062c0* first, Elem_b062c0* last, int kRecursionCount, Cmp_b062c0 compare); // 0x00b05410 eastl::quick_sort_impl
+void FUN_00b00820(Elem_b062c0* first, Elem_b062c0* last, Cmp_b062c0 compare);   // 0x00b00820 eastl::insertion_sort
+void FUN_00b008f0(Elem_b062c0* first, Elem_b062c0* last, Cmp_b062c0 compare);   // 0x00b008f0 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_b062c0(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x00b062c0
+void Sort_b062c0(Elem_b062c0* first, Elem_b062c0* last, Cmp_b062c0 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_00b05410(first, last, 2 * Log2_b062c0(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_00b00820(first, first + 28, compare);
+            FUN_00b008f0(first + 28, last, compare);
+        }
+        else
+            FUN_00b00820(first, last, compare);
+    }
+}
+
 // @ 0x00b06340
 template void eastl::sort<cNode*, cNearestNodeFirst>(cNode**, cNode**, cNearestNodeFirst);
