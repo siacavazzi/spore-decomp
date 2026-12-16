@@ -2447,29 +2447,37 @@ bool cSPUIGlobalUI_s00e0_33d0::Shutdown()
     return true;
 }
 
+// eastl string16 copy through the member's address: RangeInitialize = AllocateSelf(n + 1),
+// CharStringUninitializedCopy (memmove thunk, returns dst + n), terminator.
+struct S16_e03830 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    static __forceinline wchar_t* CharStringUninitializedCopy(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination)
+    {
+        memcpy_(pDestination, pSource, (unsigned)(pSourceEnd - pSource) * sizeof(wchar_t));
+        return pDestination + (pSourceEnd - pSource);
+    }
+    __forceinline void CopyFrom(const S16_e03830& x)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        RangeInitialize(x.mpBegin, x.mpEnd);
+    }
+    __forceinline void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd)
+    {
+        ((WStr_s0042_92a0*)this)->AllocateSelf((int)(pEnd - pBegin) + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
 // @ 0x00e03830
 BanEntry::BanEntry(const BanEntry& src)
 {
     this->miId = src.miId;
-    this->mName.mpBegin = 0;
-    this->mName.mpEnd   = 0;
-    this->mName.mpCap   = 0;
-    unsigned n = (unsigned)(src.mName.mpEnd - src.mName.mpBegin);
-    ((WStr_s0042_92a0*)&this->mName)->AllocateSelf((int)n + 1);
-    wchar_t* dst = this->mName.mpBegin;
-    memcpy_(dst, src.mName.mpBegin, n * 2);
-    this->mName.mpEnd = dst + n;
-    *this->mName.mpEnd = 0;
-
-    this->mText.mpBegin = 0;
-    this->mText.mpEnd   = 0;
-    this->mText.mpCap   = 0;
-    n = (unsigned)(src.mText.mpEnd - src.mText.mpBegin);
-    ((WStr_s0042_92a0*)&this->mText)->AllocateSelf((int)n + 1);
-    dst = this->mText.mpBegin;
-    memcpy_(dst, src.mText.mpBegin, n * 2);
-    this->mText.mpEnd = dst + n;
-    *this->mText.mpEnd = 0;
+    ((S16_e03830*)&this->mName)->CopyFrom(*(const S16_e03830*)&src.mName);
+    ((S16_e03830*)&this->mText)->CopyFrom(*(const S16_e03830*)&src.mText);
 }
 
 // @ 0x00e03930
