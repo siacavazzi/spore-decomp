@@ -5062,6 +5062,9 @@ class cMovementIterator {
 public:
     cInfoNode* mpNode;                                           // +0x00
     void* mpBucket;                                              // +0x04
+    cMovementIterator() {}
+    cMovementIterator(cInfoNode* pNode, void* pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    cMovementIterator(const cMovementIterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
 };
 struct cFreeListNode {
     cFreeListNode* mpNext;                                           // +0x00
@@ -5082,6 +5085,8 @@ public:
     void FUN_005941f0(cInfoNode** buckets, uint32_t bucketCount);  // 0x005941f0
     cMovementIterator find(cLocomotiveObject_s00db_6e60* const& key);       // 0x00db4780 (ret 8)
     cMovementIterator erase(cMovementIterator it);               // 0x00db3da0 (ret 0xc)
+    cMovementIterator* eraseTo(cMovementIterator* out, cMovementIterator it); // 0x00db3da0 (erase with its hidden result pointer spelled out)
+    cInfoNode* EndNode() const { return mppBucketArray[mnBucket]; }
     cEntityInfo* FindOrAdd(cLocomotiveObject_s00db_6e60* const& key);       // 0x00db5cf0 (ret 4)
 };
 namespace SP {
@@ -12774,15 +12779,14 @@ void cGroupMovement_s00db_6e60::FUN_00db6fa0(cLocomotiveObject_s00db_6e60* loco)
 {
     cMovementIterator it = mInfoMap.find(loco);
     cInfoNode* pNode = it.mpNode;
-    cInfoNode** ppBucket = mInfoMap.mppBucketArray + mInfoMap.mnBucket;
-    if (pNode != *ppBucket) {
+    if (pNode != mInfoMap.EndNode()) {
         int32_t slotIdx = pNode->mInfo.mSlotIdx;
         if (slotIdx != -1) {
             SP::cActionCircle_s00db_6e60::tSlot* slot = mActionCircle.SlotAt((uint32_t)slotIdx);
             if (slot != 0 && slot->mOccupied && slot->mReservingId == 0)
                 slot->Clear();
         }
-        mInfoMap.erase(it);
+        mInfoMap.eraseTo(&it, cMovementIterator(pNode, it.mpBucket));
     }
     RemoveEntity(&mEntities, &loco);
     mbFlag1d0 = true;
