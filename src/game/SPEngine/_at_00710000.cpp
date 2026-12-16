@@ -220,12 +220,12 @@ struct Vec20 {
     char* mpBegin; char* mpEnd; char* mpCapacity;
     Vec20& assign(const Vec20& x);
 };
-void* __cdecl alloc4(int count, const void* first, const void* last);
-void* __cdecl copy4(const void* first, const void* last, void* dst);
-void* __cdecl uninit4(void* dst, const void* first, const void* last);
+int* __cdecl copy4(const int* first, const int* last, int* dst);       // 0x00bc4030
+int* __cdecl uninit4(const int* first, const int* last, int* dst);     // 0x007eb060
 struct Vec4_s0071_4f20 {
     int* mpBegin; int* mpEnd; int* mpCapacity;
     Vec4_s0071_4f20& assign(const Vec4_s0071_4f20& x);
+    int*  DoRealloc(unsigned n, const int* first, const int* last);   // 0x00714ec0
     void  insert(int* position, const int* value);
     void  insert_range(int* position, const int* first, const int* last, int unused);
 };
@@ -1507,31 +1507,21 @@ Vec20& Vec20::assign(const Vec20& x)
 // @ 0x00715250
 Vec4_s0071_4f20& Vec4_s0071_4f20::assign(const Vec4_s0071_4f20& x)
 {
-    if (&x == this)
-        return *this;
-
-    int* src = x.mpBegin;
-    int count = (int)(x.mpEnd - x.mpBegin) / 4;
-    int have = (int)(mpCapacity - mpBegin) / 4;
-    if (have < count) {
-        int* buf = (int*)alloc4(count, x.mpBegin, x.mpEnd);
-        ea_del(mpBegin);
-        mpBegin = buf;
-        mpCapacity = buf + count;
-        mpEnd = buf + count;
-        return *this;
+    if (&x != this) {
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        if (n > (unsigned)(mpCapacity - mpBegin)) {
+            int* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
+            ea_del(mpBegin);
+            mpBegin = pNewData;
+            mpCapacity = mpBegin + n;
+        } else if (n > (unsigned)(mpEnd - mpBegin)) {
+            copy4(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            uninit4(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+        } else {
+            copy4(x.mpBegin, x.mpEnd, mpBegin);
+        }
+        mpEnd = mpBegin + n;
     }
-
-    int cur = (int)(mpEnd - mpBegin) / 4;
-    if (cur < count) {
-        copy4(x.mpBegin, x.mpBegin + cur, mpBegin);
-        uninit4(mpEnd, x.mpBegin + cur, x.mpEnd);
-        mpEnd = mpBegin + count;
-        return *this;
-    }
-
-    copy4(src, x.mpEnd, mpBegin);
-    mpEnd = mpBegin + count;
     return *this;
 }
 
