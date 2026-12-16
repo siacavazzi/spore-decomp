@@ -986,6 +986,11 @@ class cSPPaletteCategory_s005c_4500 {
   cSPPalettePage_s005c_4500** mPagesBegin;  // +0xc
   cSPPalettePage_s005c_4500** mPagesEnd;  // +0x10
   char pad14[0x6c - 0x14];
+  struct PagesView {  // the eastl::vector at +0xc, for size()
+    cSPPalettePage_s005c_4500** mpBegin; cSPPalettePage_s005c_4500** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+  };
+  PagesView& Pages() { return *(PagesView*)&mPagesBegin; }
   uint32_t mCategoryId;  // +0x6c
   char pad70[0x8c - 0x70];
   bool mIsSubCategory;  // +0x8c
@@ -2736,10 +2741,10 @@ void cSPPaletteCategoryUI_s005c_4500::Shutdown()
 namespace SP {
 bool cSPPaletteCategoryUI_s005c_4500::SelectPalette(int index)
 {
+  if ((int)(mPalettes.mpEnd - mPalettes.mpBegin) == 0) return false;
   PaletteVec& v = mPalettes;
-  if ((int)(v.mpEnd - v.mpBegin) == 0) return false;
   if (index == -1) {
-    int n = (int)(mData->mPagesEnd - mData->mPagesBegin);
+    int n = mData->Pages().size();
     for (int i = 0; i < n; i++) {
       if (mData->GetPage(i)->mPaintId == mCurrentPackId) {
         index = i;
@@ -2748,9 +2753,9 @@ bool cSPPaletteCategoryUI_s005c_4500::SelectPalette(int index)
     }
   }
   cSPPalettePageUI_s005c_4500* page = v.mpBegin[index].p;
-  if (page) vc0(page, 0);
   PaletteRef e;
   e.p = page;
+  if (page) vc0(page, 0);
   e.a = true;
   e.b = true;
   e.c = true;

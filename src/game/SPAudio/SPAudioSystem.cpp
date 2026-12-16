@@ -823,7 +823,8 @@ struct GroupMap {
     __declspec(noalias) iterator find(const unsigned int* pName) const;            // 0x00685f30
     __declspec(noalias) iterator erase(const_iterator position);                   // 0x00b51cc0
     iterator insert(const Playing& value);                     // 0x00a44390
-    iterator insertPlaying(const Playing& value, bool bForce); // 0x00a43b10
+    struct FalseTag { char c; FalseTag() : c(0) {} };       // eastl false_type passed by value
+    iterator insertPlaying(const Playing& value, FalseTag bForce); // 0x00a43b10
     bool isEnd(const iterator& it) const {
         return mpBucketArray[mnBucketCount] == it.mpNode;
     }
@@ -1571,12 +1572,11 @@ void EapdSystemData::Play(const EapdGroupParam* pGroup)
     Start3dSoundByName_00571f80(pSound, nVoice, pGroup->mPosition.x, pGroup->mPosition.y,
                        pGroup->mPosition.z);
 
-    bool bForce = false;
     Playing playing;
     playing.mpGroup = (void*)pGroup;
     playing.mpSound = pSound;
     playing.mnVoice = nVoice;
-    mGroups.insertPlaying(playing, bForce);
+    mGroups.insertPlaying(playing, GroupMap::FalseTag());
 }
 
 // @ 0x00a44a80
