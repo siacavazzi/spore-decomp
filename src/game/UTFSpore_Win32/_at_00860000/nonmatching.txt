@@ -3,7 +3,6 @@
 00864ce0 73 FUN_00864ce0 (jquant1.c make_odither_array): complete; LTCG custom register ABI — cinfo arrives in EAX and ncolors in ECX, not expressible in standard C, so cl's cdecl prologue/regalloc differs [equiv UNSUPPORTED: non-C register ABI] flags: /O2 /MD /Gy /EHsc /TP /GS-
 00864d60 82 FUN_00864d60 (jquant1.c create_odither_tables): complete; LTCG custom register ABI — cinfo arrives in EBX (loop-carried), not expressible in standard C, so cl's cdecl prologue/regalloc differs [equiv UNSUPPORTED: non-C register ABI] flags: /O2 /MD /Gy /EHsc /TP /GS-
 00865150 380 flags: /O2 /MD /Gy /EHsc /TP /GS-
-00865300 36 flags: /O2 /MD /Gy /EHsc /TP /GS-
 00865570 1024 flags: /O2 /MD /Gy /EHsc /TP /GS-
 00865ad0 346 flags: /O2 /MD /Gy /EHsc /TP /GS-
 00865c50 127 flags: /O2 /MD /Gy /EHsc /TP /GS-

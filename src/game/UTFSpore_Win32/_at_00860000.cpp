@@ -649,17 +649,13 @@ void FUN_00865150(struct jpeg_decompress_struct_s0086_5150* cinfo, u8** input_bu
 // @ 0x00865300
 static __declspec(noinline) void FUN_00865300(struct jpeg_decompress_struct_s0086_5150* cinfo)
 {
-    struct cquantize_s_s0086_5150* cq = (struct cquantize_s_s0086_5150*)cinfo->cquantize;
-    int size = cinfo->output_width * 2 + 4;
-    short** p = (short**)((char*)cq + 0x44);
-    int i = 0;
+    struct cquantize_s_s0086_5150* cquantize = (struct cquantize_s_s0086_5150*)cinfo->cquantize;
+    unsigned int arraysize;
+    int i;
 
-    if (cinfo->out_color_components > 0) {
-        do {
-            *p = (short*)(*cinfo->mem->alloc_large)(cinfo, 1, size);
-            i++;
-            p++;
-        } while (i < cinfo->out_color_components);
+    arraysize = (unsigned int)((cinfo->output_width + 2) * sizeof(short));
+    for (i = 0; i < cinfo->out_color_components; i++) {
+        cquantize->fserrors[i] = (short*)(*cinfo->mem->alloc_large)(cinfo, 1, arraysize);
     }
 }
 
