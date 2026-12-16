@@ -349,37 +349,37 @@ void cSystemTuning::ReadPolyphonyCounters() {
 // ===========================================================================
 // 0x00a42e90  eastl::hashtable<...>::erase
 // ===========================================================================
+struct PoolLink_a42e90 { PoolLink_a42e90* mpNext; };
+struct Pool_a42e90 {
+    PoolLink_a42e90* mpHead;
+    __forceinline void deallocate(void* p)
+    {
+        ((PoolLink_a42e90*)p)->mpNext = mpHead;
+        mpHead = (PoolLink_a42e90*)p;
+    }
+};
 // @ 0x00a42e90
 void EastlHashTable::Erase(uint32_t n) {
-    void** newBuckets = AllocBuckets(n);
-    uint32_t i = 0;
-    if (mBucketCount != 0) {
-        do {
-            void** node = (void**)mpBuckets[i];
-            while (node != 0) {
-                uint32_t bucket = *(uint32_t*)node % n;
-                void** next = (void**)node[3];
-                mpBuckets[i] = next;
-                node[3] = newBuckets[bucket];
-                newBuckets[bucket] = node;
-                node = (void**)mpBuckets[i];
-            }
-            ++i;
-        } while (i < mBucketCount);
-    }
-    void** old = mpBuckets;
-    if (mBucketCount > 1 && old != mpBucketEnd) {
-        if (old >= mpPoolBegin && old < mpPoolEnd) {
-            *old = mpFreeList;
-            mpFreeList = old;
-            mpBuckets = newBuckets;
-            mBucketCount = n;
-            return;
+    // eastl hashtable::DoRehash
+    void** const pNewBucketArray = AllocBuckets(n);
+    for (uint32_t i = 0; i < mBucketCount; ++i) {
+        void** pNode;
+        while ((pNode = (void**)mpBuckets[i]) != 0) {
+            const uint32_t nNewBucketIndex = *(uint32_t*)pNode % n;
+            mpBuckets[i] = pNode[3];
+            pNode[3] = pNewBucketArray[nNewBucketIndex];
+            pNewBucketArray[nNewBucketIndex] = pNode;
         }
-        EAOperatorDelete(old);
     }
-    mpBuckets = newBuckets;
+    void** const pOld = mpBuckets;
+    if (mBucketCount > 1 && pOld != mpBucketEnd) {
+        if (pOld >= mpPoolBegin && pOld < mpPoolEnd)
+            reinterpret_cast<Pool_a42e90*>(&mpFreeList)->deallocate(pOld);
+        else
+            EAOperatorDelete(pOld);
+    }
     mBucketCount = n;
+    mpBuckets = pNewBucketArray;
 }
 
 // ===========================================================================
