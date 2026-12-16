@@ -1362,6 +1362,47 @@ float PirateRaidEvent::GetEventFrequency(unsigned __int64 deltaMs)
     return 0.0f;
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_1010340 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_1010340 {
+    Obj_1010340* mpObject;
+    Ref_1010340(const Ref_1010340& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_1010340() { if (mpObject) mpObject->Release(); }
+    Ref_1010340& operator=(const Ref_1010340& x) { return operator=(x.mpObject); }
+    Ref_1010340& operator=(Obj_1010340* pObject) {
+        if (pObject != mpObject) {
+            Obj_1010340* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_1010340*() const { return mpObject; }
+};
+struct V3_1010340 {
+    float x, y, z;
+    V3_1010340(const V3_1010340& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_1010340 {
+    V3_1010340 mP;
+    bool operator()(Obj_1010340* a, Obj_1010340* b) const;   // 0x00000000
+};
+void AdjustHeap_1010340(Ref_1010340* first, int topPosition, int heapSize, int position, Ref_1010340 value, Cmp_1010340 compare); // 0x01010190 eastl::adjust_heap
+// @ 0x01010340
+void PopHeap_1010340(Ref_1010340* first, Ref_1010340* last, Cmp_1010340 compare)
+{
+    // eastl::pop_heap
+    const Ref_1010340 tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    AdjustHeap_1010340(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
+}
+
 // @ 0x010104c0
 void FUN_010104c0(void)
 {}
