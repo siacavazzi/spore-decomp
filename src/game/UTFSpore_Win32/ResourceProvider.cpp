@@ -1291,19 +1291,60 @@ SIter* SMap::erase(SIter* out, SNode* n, SNode** slot)
     return out;
 }
 
-// @ 0x008ff450
-VOut* __cdecl BuildVec(VOut* out, const uint16_t* key, void* valPtr, char* begin, char* end, int unused6, int alloc)
+// eastl::make_pair(key, value) for a pair<const uint16_t*, VObj>: the value arrives by value, is copied into the
+// returned pair (VObj's member-wise copy: the vector copy ctor runs VectorBase(n, allocator) out of line at
+// 0x008fea80, then mpEnd = uninitialized_copy_ptr through 0x0076ffd0, whose iterators are eastl generic_iterators),
+// and the by-value argument's vector is freed on the way out.
+struct Elem8_8ff450 { uint32_t a, b; };
+struct Tag_8ff450 {};
+template <typename It> struct GenIter_8ff450 {
+    It mIterator;
+    GenIter_8ff450() : mIterator(It()) {}
+    explicit GenIter_8ff450(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+GenIter_8ff450<Elem8_8ff450*> __cdecl UninitCopy_8ff450(GenIter_8ff450<const Elem8_8ff450*> first, GenIter_8ff450<const Elem8_8ff450*> last,
+                                                      GenIter_8ff450<Elem8_8ff450*> result, Tag_8ff450 tag);
+static __forceinline Elem8_8ff450* UninitCopyNoTag_8ff450(const Elem8_8ff450* first, const Elem8_8ff450* last, Elem8_8ff450* result)
 {
-    VOut* o = out;
-    o->key = key;
-    o->val.x = valPtr;
-    o->val.v.AllocInit((end - begin) >> 3, &alloc);
-    void* endOut = 0;
-    copy8(&endOut, begin, end, o->val.v.mpBegin, o);
-    o->val.v.mpEnd = endOut;
-    if (begin && ((int*)begin)[-1] != 0)
-        operator delete[](begin);
-    return o;
+    Tag_8ff450 tag;
+    const GenIter_8ff450<Elem8_8ff450*> i(UninitCopy_8ff450(GenIter_8ff450<const Elem8_8ff450*>(first), GenIter_8ff450<const Elem8_8ff450*>(last),
+                                                           GenIter_8ff450<Elem8_8ff450*>(result), tag));
+    return i.base();
+}
+struct Alloc_8ff450 { uint32_t mWord; };
+struct VecBase_8ff450 {
+    Elem8_8ff450* mpBegin;      // +0x00
+    Elem8_8ff450* mpEnd;        // +0x04
+    Elem8_8ff450* mpCapacity;   // +0x08
+    Alloc_8ff450 mAllocator;    // +0x0c
+    VecBase_8ff450(unsigned n, const Alloc_8ff450& allocator);   // 0x008fea80
+    ~VecBase_8ff450()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+};
+struct Vec_8ff450 : VecBase_8ff450 {
+    Vec_8ff450(const Vec_8ff450& x)
+        : VecBase_8ff450((unsigned)(x.mpEnd - x.mpBegin), x.mAllocator)
+    {
+        mpEnd = UninitCopyNoTag_8ff450(x.mpBegin, x.mpEnd, mpBegin);
+    }
+};
+struct VObj_8ff450 {
+    void* x;          // +0x00
+    Vec_8ff450 v;     // +0x04
+};
+struct Pair_8ff450 {
+    const uint16_t* first;
+    VObj_8ff450 second;
+    Pair_8ff450(const uint16_t* const& a, const VObj_8ff450& b) : first(a), second(b) {}
+};
+// @ 0x008ff450
+Pair_8ff450 __cdecl MakePair_8ff450(const uint16_t* a, VObj_8ff450 b)
+{
+    return Pair_8ff450(a, b);
 }
 
 // @ 0x008ff4c0
