@@ -222,20 +222,30 @@ void hkBvAgent::createZombie(unsigned short contactPointId)
 		m_childAgent->createZombie(contactPointId);
 }
 
+struct hkCdBodyWithParent : hkCdBody
+{
+	hkCdBodyWithParent(const hkCdBody* parent)
+	{
+		m_motion = parent->m_motion;
+		m_parent = parent;
+	}
+	void setShape(const hkShape* shape, uint32_t shapeKey)
+	{
+		m_shapeKey = shapeKey;
+		m_shape = shape;
+	}
+};
+
 // @ 0x010e6cf0
 void hkBvAgent::updateShapeCollectionFilter(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput& input)
 {
 	const hkBvShapeView* bvShape = (const hkBvShapeView*)bodyA.m_shape;
-	hkCdBody body;
-	body.m_parent = &bodyA;
-	body.m_motion = bodyA.m_motion;
-	body.m_shapeKey = bodyA.m_shapeKey;
-	body.m_shape = bvShape->m_boundingVolumeShape;
+	hkCdBodyWithParent body(&bodyA);
+	body.setShape(bvShape->m_boundingVolumeShape, body.m_parent->m_shapeKey);
 	m_boundingVolumeAgent->updateShapeCollectionFilter(body, bodyB, input);
 	if (m_childAgent)
 	{
-		body.m_shapeKey = bodyA.m_shapeKey;
-		body.m_shape = bvShape->m_childShape;
+		body.setShape(bvShape->m_childShape, body.m_parent->m_shapeKey);
 		m_childAgent->updateShapeCollectionFilter(body, bodyB, input);
 	}
 }
