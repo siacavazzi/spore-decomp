@@ -8,7 +8,7 @@
 004f5c60 1791 complete: /Od frame-slot order (hash of local names) and some inline-arg temps differ; 2113 vs 2156 bytes
 004ef880  -  complete draft carried over from s004ef880 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 686, retail 671
 004f2210  1017  frame: nearly identical to retail; only /Od stack slot order differs.
-004f2610  1827  other: retail returns true immediately; the dead test body is kept, so size differs from retail.
+004f2610  1827  frame: /Od slot order only (34 asm diff lines, same size and code): vec/count/ok/gated/z/typeId/sumB/i named-local slots out of order; structure fixed (inline get()/Out() result temps, ScratchSlots holes, SseClamp, x/y/z/hi/total at function scope); next: odnames search on the 18 function-scope names
 004f31c0  1165  other: retail returns true immediately; the dead end-effector test is kept, so size differs.
 004f3650  1253  other: retail returns true immediately; the dead floating-parts test is kept, so size differs.
 004f3c50  266  frame: same behaviour as retail; /Od slots differ. symbols row stale: b..e are one by-value Bits128.
