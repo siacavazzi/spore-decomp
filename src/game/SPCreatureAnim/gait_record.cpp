@@ -2273,23 +2273,27 @@ GaitKeyEntry::GaitKeyEntry(const GaitKeyEntry& o)
 {
 }
 
+// inline copy-construction views of GaitKeyEntry/GaitKeyData (retail inlines the copy ctors here)
+struct GaitVecV0 { void* mpBegin; void* mpEnd; void* mpCapacity; int mAlloc[2];
+    GaitVecV0() : mpBegin(0), mpEnd(0), mpCapacity(0) {} };
+struct GaitKeyDataV0 {
+    int f0; float f4; int f8; GaitVecV0 items; GaitVecV0 gaits;
+    GaitKeyDataV0(const GaitKeyData& o) {
+        GaitKeyData* self = (GaitKeyData*)this;
+        self->Assign(&o);
+        self->AssignItems(&o);
+        if (g_useGaitPaths) self->AssignGaits(&o);
+    }
+};
+struct GaitKeyEntryV0 {
+    float key; GaitKeyDataV0 in;
+    GaitKeyEntryV0(const GaitKeyEntry& o) : key(o.key), in(o.in) {}
+};
 // @ 0x009e4170
 void EntryConstructN(GaitKeyEntry* dst, unsigned n, const GaitKeyEntry* src, int extra)
 {
-    for (GaitKeyEntry* p = dst; n > 0; --n, ++p) {
-        if (p) {
-            p->key = src->key;
-            p->in.items.mpBegin = 0;
-            p->in.items.mpEnd = 0;
-            p->in.items.mpCapacity = 0;
-            p->in.gaits.mpBegin = 0;
-            p->in.gaits.mpEnd = 0;
-            p->in.gaits.mpCapacity = 0;
-            p->in.Assign(&src->in);
-            p->in.AssignItems(&src->in);
-            if (g_useGaitPaths) p->in.AssignGaits(&src->in);
-        }
-    }
+    for (GaitKeyEntry* p = dst; n > 0; --n, ++p)
+        ::new((void*)p) GaitKeyEntryV0(*src);
     (void)extra;
 }
 
