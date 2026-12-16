@@ -496,22 +496,31 @@ void RecordInsertionSort(void** first, void** last, bool (__cdecl* cmp)(void*, v
     }
 }
 
+void** RecordMedian3(void** a, void** b, void** c, bool (__cdecl* cmp)(void*, void*)); // 0x00bbc7c0, the old view for the callers
+// intrusive pointers that convert to the compare function's argument type
+struct MedRef_bbc7c0 {
+    void* mpObject;
+    operator void*() const { return mpObject; }
+};
 // @ 0x00bbc7c0
-void** RecordMedian3(void** a, void** b, void** c, bool (__cdecl* cmp)(void*, void*))
+const MedRef_bbc7c0& FUN_00bbc7c0(const MedRef_bbc7c0& a, const MedRef_bbc7c0& b, const MedRef_bbc7c0& c, bool (__cdecl* compare)(void*, void*))
 {
-    if (cmp(*a, *b)) {
-        if (cmp(*b, *c))
+    // eastl::median
+    if (compare(a, b)) {
+        if (compare(b, c))
             return b;
-        if (cmp(*a, *c))
+        else if (compare(a, c))
             return c;
-        return a;
+        else
+            return a;
     }
-    if (cmp(*a, *c))
+    else if (compare(a, c))
         return a;
-    if (cmp(*b, *c))
+    else if (compare(b, c))
         return c;
     return b;
 }
+
 
 // @ 0x00bbc840
 int __fastcall TerraVectorCount(void* self)
