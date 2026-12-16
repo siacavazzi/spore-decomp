@@ -172,33 +172,48 @@ struct AssetSet {
     uint32_t mModelType;                          // +0x78
 };
 
+struct RefVec {                                   // eastl::vector<Ref*> with its 8-byte allocator
+    Ref** b; Ref** e; Ref** c; uint32_t alloc[2];
+    RefVec() : b(0), e(0), c(0) {}
+    ~RefVec() { if (b && ((int*)b)[-1] != 0) operator_delete__(b); }
+    uint32_t size() const { return (uint32_t)(e - b); }
+    Ref*& operator[](uint32_t i) { return b[i]; }
+};
+struct RefId {                                    // Ref viewed with its 64-bit id
+    Key key; uint32_t f0c; uint64_t id;
+};
+bool __cdecl ResolveId64(uint64_t id, Key* out);              // @ 0xf25930
+static inline bool LoadFromId(RefId* r) {
+    if (r->id != ~(uint64_t)0) {
+        Key k; k.a = 0; k.b = 0; k.c = 0;
+        if (ResolveId64(r->id, &k)) {
+            r->id = ~(uint64_t)0;
+            r->key = k;
+        } else return false;
+    }
+    return true;
+}
+static inline bool ResolveRefId(RefId* r) {
+    bool result = true;
+    if (r->id != ~(uint64_t)0) {
+        r->key.a = 0;
+        result = LoadFromId(r);
+    }
+    r->id = ~(uint64_t)0;
+    return result;
+}
 // @ 0x00f2b3d0  Resolve every collected reference; returns false if any fails.
-#define RKEY(x) _ReadWriteBarrier(); x = x; _ReadWriteBarrier();
 bool AssetSet::FUN_00f2b3d0()
 {
-    PtrVec v; v.b = 0; v.e = 0; v.c = 0;
-    Collect(&v, 0x30f0f, 0);
-    uint32_t n = (uint32_t)(v.e - v.b);
+    RefVec v;
+    Collect((PtrVec*)&v, 0x30f0f, 0);
+    uint32_t n = v.size();
     bool ok = true;
     for (uint32_t i = 0; i < n; i++) {
-        Ref* r = v.b[i];
-        bool good = true;
-        RKEY(r->key.c); RKEY(r->f0c);
-        if (r->f0c != 0) {
-            bool res = ResolveInPlace(r, &r->f0c);
-            if (!res || !ok) ok = false; else ok = true;
-        }
-        if ((r->idLo & r->idHi) != 0xffffffff) {
-            r->key.a = 0;
-            if ((r->idLo & r->idHi) != 0xffffffff) {
-                Key k; k.a = 0; k.b = 0; k.c = 0;
-                if (ResolveId(r->idLo, r->idHi, &k)) {
-                    r->key = k;
-                } else good = false;
-                r->idLo = 0xffffffff; r->idHi = 0xffffffff;
-            }
-        } else good = false;
-        if (!good || !ok) ok = false; else ok = true;
+        Ref* r = v[i];
+        if (r->f0c != 0)
+            ok = ResolveInPlace(r, &r->f0c) && ok;
+        ok = ResolveRefId((RefId*)r) && ok;
     }
     return ok;
 }
