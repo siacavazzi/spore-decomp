@@ -1,2 +1,2 @@
 00506760  486  temporaries/inline layout of insert(value_type(id, TextureSet())) and registry getter differ
-00507380  31  one allocator temp (member +0xd0) lives outside the shared temp area in the original
+00507380  31  one allocator temp (member +0xd0) lives outside the shared temp area in the original | W11c: frame: 64 diff lines are all slot offsets; retail puts the mList10 (List2) allocator temp at [ebp-0x3d], between the mList9 and mList10 this-temps, ours puts it in the byte temp area (-0xb), so every later byte temp and all dword temps shift by one/4; tried default arg on ListBase2 with a ListBase2 member (worse), explicit mList10(OtherAllocator()) init, dtor/char member/ctor-arg on OtherAllocator (no change)
