@@ -48,7 +48,7 @@ struct ThisCall {
     void* FUN_00fcc210();                          // 0xfcc210
     unsigned FUN_00a68fb0(unsigned n);             // 0xa68fb0 RandomUint32Uniform
     void  FUN_00bdf750(void* ids);                 // 0xbdf750 CityFlatten::Flatten5a4
-    void* FUN_00d5d430(void* key);                 // 0xd5d430 map lookup
+    __declspec(noinline) void* FUN_00d5d430(void* key);   // 0xd5d430 map lookup
     bool  FUN_00bec0f0(void* pos);                 // 0xbec0f0 cCityWalls::PointInsideWall
     void* FUN_00bd7f50();                          // 0xbd7f50
     int   FUN_00afad30(void* agent);               // 0xafad30 FindSlotByAgent
@@ -7758,9 +7758,39 @@ void FUN_00d5cfd0(void)
 void FUN_00d5d360(void)
 {}
 
+// vector_map<uint32_t, Vector3>::operator[] (sorted 16-byte entries, compare byte at +0x158)
+struct MapVec3_d5d430 {
+    float x, y, z;
+    MapVec3_d5d430() {}
+    MapVec3_d5d430(const MapVec3_d5d430& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct MapEntry_d5d430 {
+    uint32_t       mKey;
+    MapVec3_d5d430 mValue;
+    MapEntry_d5d430(uint32_t k, const MapVec3_d5d430& v) : mKey(k), mValue(v) {}
+};
+MapEntry_d5d430* FUN_00e23ee0(MapEntry_d5d430* first, MapEntry_d5d430* last, const uint32_t& key, uint8_t compare);  // lower_bound
+struct MapVec3Map_d5d430 {
+    MapEntry_d5d430* mpBegin;     // +0x00
+    MapEntry_d5d430* mpEnd;       // +0x04
+    char             pad08[0x150];
+    uint8_t          mCompare;    // +0x158
+    MapEntry_d5d430* insert(MapEntry_d5d430* pos, const MapEntry_d5d430* value);   // 0x00d5bd50
+};
+
 // @ 0x00d5d430
-void FUN_00d5d430(void)
-{}
+void* ThisCall::FUN_00d5d430(void* keyArg)
+{
+    MapVec3Map_d5d430* self = (MapVec3Map_d5d430*)this;
+    const uint32_t& key = *(const uint32_t*)keyArg;
+    MapEntry_d5d430* const end = self->mpEnd;
+    MapEntry_d5d430* it = FUN_00e23ee0(self->mpBegin, end, key, self->mCompare);
+    if (it == end || key < it->mKey) {
+        MapEntry_d5d430 entry(key, MapVec3_d5d430());
+        it = self->insert(it, &entry);
+    }
+    return &it->mValue;
+}
 
 // @ 0x00d5d4b0
 cActionCircle_s00d5_ccf0& cActionCircle_s00d5_ccf0::operator=(const cActionCircle_s00d5_ccf0& o)
