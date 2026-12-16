@@ -5,6 +5,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <new>
+#include <string.h>
 #include <intrin.h>
 #include "sse_helpers.h"
 #include "SP/Accessor.h"
@@ -61,11 +62,29 @@ struct DebugConsoleClearMessage {
   uint32_t mType;
   uint32_t mArgs[4];
 };
+// The console's text window: its IWindow interface sits at +4, and the window manager takes messages.
+struct DebugConsoleWindowManager {
+  virtual void m00(); virtual void m04(); virtual void m08(); virtual void m0c(); virtual void m10(); virtual void m14();
+  virtual void SendMsg(int flags, struct DebugConsoleWindowIface* pTarget, DebugConsoleClearMessage* pMessage);   // +0x18
+};
+struct DebugConsoleWindowObject { virtual void o00(); };
+struct DebugConsoleWindowIface {
+  virtual void w00(); virtual void w04(); virtual void w08(); virtual void w0c(); virtual void w10();
+  virtual DebugConsoleWindowManager* GetWindowManager();                                                      // +0x14
+};
+struct DebugConsoleWindow : public DebugConsoleWindowObject, public DebugConsoleWindowIface {};
+// The console's string buffer allocator (pointer at +0x48).
+struct DebugConsoleStringAlloc {
+  void* Alloc(unsigned int size, unsigned int alignment);   // 0x004bfc40
+};
 class cSPUIDebugConsole {
 public:
   char mReserved[0x28];
   void* mpOutputWindow;
+  char mPad2c[0x48 - 0x2c];
+  DebugConsoleStringAlloc* mpStringAlloc;
   void Clear();
+  void Output(const char* pName, const char* pText);
 };
 
 // @ 0x00802910
@@ -83,9 +102,24 @@ void cSPUIDebugConsole::Clear()
 }
 
 // @ 0x00802950
-void __cdecl DebugConsole_Output(void* self, char* a, char* b)
+// Sends the window a text message carrying both strings in one buffer: pName, then pText
+// at offset mArgs[1].
+void cSPUIDebugConsole::Output(const char* pName, const char* pText)
 {
-  (void)self; (void)a; (void)b;
+  DebugConsoleWindow* const pWindow = (DebugConsoleWindow*)mpOutputWindow;
+  if (pWindow) {
+    DebugConsoleWindowManager* pManager = pWindow->GetWindowManager();
+    if (pManager) {
+      DebugConsoleClearMessage message;
+      message.mType = 0x10001;
+      message.mArgs[0] = 1;
+      message.mArgs[1] = (uint32_t)strlen(pName) + 1;
+      message.mArgs[3] = (uint32_t)mpStringAlloc->Alloc(message.mArgs[1] + (uint32_t)strlen(pText) + 1, 4);
+      strcpy((char*)message.mArgs[3], pName);
+      strcpy((char*)message.mArgs[3] + message.mArgs[1], pText);
+      pManager->SendMsg(0, (DebugConsoleWindow*)mpOutputWindow, &message);
+    }
+  }
 }
 
 // @ 0x00802a30
