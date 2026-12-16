@@ -2950,9 +2950,16 @@ template <typename V, typename K, typename H, typename E> uint32_t hashtable_s00
   const uint32_t n = mHash(k) % mnBucketCount;
   node_type** pBucketArray = mpBucketArray + n;
   const uint32_t nElementCountSaved = mnElementCount;
-  while (*pBucketArray && !(k == (*pBucketArray)->mValue.first)) pBucketArray = &(*pBucketArray)->mpNext;
-  while (*pBucketArray && (k == (*pBucketArray)->mValue.first)) {
+  while (*pBucketArray) {
     node_type* const pNode = *pBucketArray;
+    if (k == pNode->mValue.first)
+      break;
+    pBucketArray = &pNode->mpNext;
+  }
+  while (*pBucketArray) {
+    node_type* const pNode = *pBucketArray;
+    if (!(k == pNode->mValue.first))
+      break;
     *pBucketArray = pNode->mpNext;
     DoFreeNode(pNode);
     --mnElementCount;
