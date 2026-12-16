@@ -1,2 +1,1 @@
 004769b0 - complete source; fixed vector erase, NOT byte-exact
-00476ae0 341 complete source; vector<Matrix44,4>::DoInsertValue; fixed - the element's out-of-line copy ctor 0x45dca0 (?Ctor@Matrix44@@QAEXPBX@Z) is called for placement-new at both sites, and the aliasing guard walks value back past position; WEAK 128 valid, 45.3% cov, no mismatch at /Od /MD /Gy /EHsc /TP (coverage limited: grown-buffer inputs need a valid allocator the pool parser does not synthesise); NOT byte-exact
