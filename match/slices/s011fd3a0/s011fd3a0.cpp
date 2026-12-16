@@ -675,15 +675,15 @@ void __cdecl ControllerFixup(void* self, void* arena, u32 delta, u32 n)
 void Ctl::SetFrame(u32 handle, float frame)
 {
     u8* s = (u8*)this;
+    float f;
     if (*(u32*)(s + 0x18) != 0)
     {
-        u32 n = *(u32*)(s + 0x14) * *(u32*)(s + 0x10);
-        memcpy(*(void**)(s + 0x3c), *(void**)(s + 8), n);
-        *(float*)(s + 0x44) = frame;
-        ((Ctl*)s)->BuildKeys(handle);
-        return;
+        f = frame;
+        memcpy(*(void**)(s + 0x3c), *(void**)(s + 8), *(u32*)(s + 0x14) * *(u32*)(s + 0x10));
     }
-    *(float*)(s + 0x44) = -1.0f;
+    else
+        f = -1.0f;
+    *(float*)(s + 0x44) = f;
     ((Ctl*)s)->BuildKeys(handle);
 }
 
