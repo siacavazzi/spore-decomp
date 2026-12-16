@@ -2914,7 +2914,7 @@ struct CandVec_s0048_ef30 {
     Candidate_s0048_ef30* mpBegin; Candidate_s0048_ef30* mpEnd; Candidate_s0048_ef30* mpCap; uint32_t mAlloc[2];
     CandVec_s0048_ef30(const EditorAllocTag&);                                    // 0x540470
     void push_back(const Candidate_s0048_ef30& c);                          // 0x4a9f30
-    ~CandVec_s0048_ef30();                                       // 0x4a9ef0 (retail inlines it only on the -1 return)
+    ~CandVec_s0048_ef30() { for (Candidate_s0048_ef30* p = mpBegin; p < mpEnd; ++p) {} Free(); }   // out of line at 0x4a9ef0
     void Free();                                                 // 0x547c90
     int size() const { return (int)(mpEnd - mpBegin); }
     Candidate_s0048_ef30& operator[](int i) { return mpBegin[i]; }
