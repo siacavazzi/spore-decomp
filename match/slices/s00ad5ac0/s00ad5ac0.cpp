@@ -16,7 +16,8 @@ typedef unsigned char byte;
 void* EAAllocate(unsigned int size, const char* tag, int a, int b, int c, int d);  // 0x00f473a0
 void  operator_delete(void* p);                                   // 0x00f47380
 unsigned __cdecl FNV1_String8(const char* s, unsigned seed, int x);  // 0x00932e80
-void __cdecl VecHelper(void* a, void* b, void* c);                // 0x011e0744 (eastl vector erase helper)
+void __cdecl VecHelper(void* a, void* b, void* c);
+extern "C" void* __cdecl memmove(void* d, const void* s, unsigned int n);  // 0x011e0744                // 0x011e0744 (eastl vector erase helper)
 extern "C" long _InterlockedExchange(long volatile*, long);
 #pragma intrinsic(_InterlockedExchange)
 
@@ -223,15 +224,69 @@ struct CmdVig : CmdBase {
     void Execute(void* args);
 };
 
+struct IntVector {  // eastl::vector<int>, 0x14 bytes with its allocator
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    void* mAllocator[2];
+    IntVector& operator=(const IntVector& x);  // 0x0050d4e0
+    int* erase(int* first, int* last) {
+        memmove(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+
+struct RefBase2 {
+    virtual int AddRef();
+    virtual int Release();
+};
+
+// 0x88-byte info object (ctor 0xad5ec0), retail offsets
+struct VigInfo2 {
+    virtual int AddRef(); virtual int Release();
+    int   mF04;      // +0x04
+    int   mRef;      // +0x08
+    int   mHash;     // +0x0c
+    IntVector mVec;  // +0x10
+    char  mPad24[0x70 - 0x24];
+    byte  mB70;      // +0x70
+    int   mF74;      // +0x74
+    int   mF78;      // +0x78
+    int   mF7c;      // +0x7c
+    int   mFourCC;   // +0x80
+    byte  mB84;      // +0x84
+};
+
+struct BehaviorMsg2 {  // 0x40 bytes
+    virtual int v0(); virtual int AddRef(); virtual int Release();
+    long  mLock;       // +0x04
+    RefBase2* mpPayload; // +0x08
+    char  mPadC[0x30 - 0xc];
+    int   mTag;        // +0x30
+    int   mF34;        // +0x34
+    int   mFlags;      // +0x38
+};
+
+struct EditorRes2 {  // 0x14 bytes (ctor 0xad7c30)
+    virtual int v0(); virtual int v1();
+    void* mSub4;          // +0x04
+    RefBase2 mRefBase;    // +0x08
+    VigInfo2* mPayload;   // +0x0c
+    void* mCallback;      // +0x10
+};
+
 struct CmdVig2 : CmdBase {
     void* mpAppState;  // +0x0c
     ArgumentSpec mSpec;// +0x10
     char* mActorName;  // +0xd8
-    IntVec mVec;       // +0xdc
+    IntVector mVec;    // +0xdc
     byte  mBf0;        // +0xf0
     char* mStrf4;      // +0xf4
     char* mStrf8;      // +0xf8
     char* mStrfC;      // +0xfc
+    bool Opt(int n) const { return (*(const unsigned*)((const char*)this + 0x80) >> n) & 1; }
     void Execute(void* args);
 };
 
@@ -426,38 +481,41 @@ void* ResObj::ScalarDtor(unsigned flags) {
     if (flags & 1) operator_delete(self);
     return self;
 }
+static __forceinline BehaviorMsg2* NewBehaviorMsg(BehaviorMsg2* mt) {
+    mt->mTag = 0;
+    *(void* volatile*)mt = (void*)&vtbl_BehaviorMessage;
+    _InterlockedExchange((long volatile*)&mt->mLock, 0);
+    *(void* volatile*)mt = (void*)&vtbl_BehaviorMessageB;
+    mt->mFlags = 0;
+    return mt;
+}
+
 
 // ===========================================================================
 // @ 0x00ad5fa0
 // ===========================================================================
 void CmdVig2::Execute(void* args) {
-    char* self = (char*)this;
-    *(char**)(self + 0xd8) = 0;
-    VecHelper(mVec.begin, mVec.end, 0);
-    mVec.end = (char*)mVec.end - ((int)mVec.end - (int)mVec.begin);
+    mActorName = 0;
+    mVec.clear();
     mBf0 = 0;
-    *(int*)(self + 0xf4) = 0;
-    *(int*)(self + 0xf8) = 0;
+    mStrf4 = 0;
+    mStrf8 = 0;
     mSpec.ParseThrowing(*(int*)&args, mParser);
-    if (*(unsigned*)(self + 0x80) & 1) mBf0 = 1;
+    if (Opt(0))
+        mBf0 = 1;
 
-    VigInfo0* info;
-    VigInfo0* tmp = (VigInfo0*)EAAllocate(0x88, "Simulator", 0, 0, 0, 0);
-    if (tmp == 0) {
-        info = 0;
-    } else {
-        info = FUN_00ad5ec0(tmp);
-        if (info) info->v0();
-    }
-    unsigned f = *(unsigned*)(self + 0x80);
-    info->mHash = FNV1_String8(*(const char**)(self + 0xd8), 0x811c9dc5, 1);
-    info->mVec10 = mVec;
+    void* mem = EAAllocate(0x88, "Simulator", 0, 0, 0, 0);
+    VigInfo2* info = mem ? (VigInfo2*)FUN_00ad5ec0((VigInfo0*)mem) : 0;
+    if (info)
+        info->AddRef();
+    info->mHash = FNV1_String8(mActorName, 0x811c9dc5, 1);
+    info->mVec = mVec;
     info->mB70 = mBf0;
     info->mB84 = 0;
-    VecHelper(mVec.begin, mVec.end, 0);
-    mVec.end = (char*)mVec.end - ((int)mVec.end - (int)mVec.begin);
-    if ((f >> 3) & 1) {
-        unsigned char* q = *(unsigned char**)(self + 0xfc);
+    mVec.clear();
+    EditorRes2* res = 0;
+    if (Opt(3)) {
+        unsigned char* q = (unsigned char*)mStrfC;
         unsigned v = (unsigned)q[3] << 8 | q[2];
         v = (v << 8) | q[1];
         v = (v << 8) | q[0];
@@ -465,47 +523,44 @@ void CmdVig2::Execute(void* args) {
     } else {
         info->mFourCC = 0;
     }
-    if ((f >> 1) & 1) {
-        info->mF74 = *(int*)(self + 0xf4);
-        info->mF78 = (int)FNV1_String8(*(const char**)(self + 0xf8), 0x811c9dc5, 1);
+    if (Opt(1)) {
+        info->mF74 = (int)mStrf4;
+        info->mF78 = (int)FNV1_String8(mStrf8, 0x811c9dc5, 1);
     }
-    if (((f >> 2) & 1) && info->mF78) info->mB84 = 1;
+    if (Opt(2) && info->mF78)
+        info->mB84 = 1;
 
-    BehaviorMessage* msg;
-    BehaviorMessage* mt = (BehaviorMessage*)EAAllocate(0x40, "Simulator", 0, 0, 0, 0);
-    if (mt == 0) {
-        msg = 0;
-    } else {
-        mt->mTag = 0;
-        *(void**)mt = (void*)&vtbl_BehaviorMessage;
-        _InterlockedExchange((long volatile*)((char*)mt + 4), 0);
-        *(void**)mt = (void*)&vtbl_BehaviorMessageB;
-        msg = mt;
-        msg->mKind = 0;
-        msg->v1();
-    }
+    BehaviorMsg2* mt = (BehaviorMsg2*)EAAllocate(0x40, "Simulator", 0, 0, 0, 0);
+    BehaviorMsg2* msg = mt ? NewBehaviorMsg(mt) : 0;
+    if (msg)
+        msg->AddRef();
     msg->mTag = 0x4470a41;
-    EditorRes* res = 0;
-    EditorRes* rt = (EditorRes*)EAAllocate(0x14, "Simulator", 0, 0, 0, 0);
-    if (rt != 0) {
-        res = FUN_00ad7c30(rt);
-        if (res) res->v0();
+
+    void* rm = EAAllocate(0x14, "Simulator", 0, 0, 0, 0);
+    if (rm != 0) {
+        res = (EditorRes2*)FUN_00ad7c30((EditorRes*)rm);
+        if (res)
+            res->mRefBase.AddRef();
     }
-    void* old = res->mPayload;
+    VigInfo2* old = res->mPayload;
     if (info != old) {
-        info->v0();
+        info->AddRef();
         res->mPayload = info;
-        if (old) (*(void(__thiscall**)(void*))((char*)*(void**)old + 4))(old);
+        if (old)
+            old->Release();
     }
     res->mCallback = (void*)&FUN_00ad4550;
-    void* sub = (char*)res + 8;
-    if ((*(byte*)((char*)msg + 0x38) & 1) && msg->mRef) {
-        (*(void(__thiscall**)(void*))((char*)*(void**)msg->mRef + 4))((void*)msg->mRef);
-    }
-    *(int*)((char*)msg + 8) = (int)sub;
-    if (sub) (*(void(__thiscall**)(void*))(*(void**)sub))(sub);
-    *(int*)((char*)msg + 0x38) |= 1;
-    ((cAppState*)mpAppState)->AddMessage(0, 0, 0);
+    RefBase2* sub = &res->mRefBase;
+    if ((msg->mFlags & 1) && msg->mpPayload)
+        msg->mpPayload->Release();
+    msg->mpPayload = sub;
+    if (sub)
+        sub->AddRef();
+    msg->mFlags |= 1;
+    ((cAppState*)mpAppState)->AddMessage((cArguments*)args, (RefObj*)msg, 0);
+    sub->Release();
+    msg->Release();
+    info->Release();
 }
 
 // ===========================================================================
