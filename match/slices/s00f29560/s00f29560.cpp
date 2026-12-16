@@ -431,15 +431,28 @@ bool __cdecl PopulateIntList(ListUI* ui, const char* name, Vec2<int>* v)
     bool ok = true;
     if (v->mpBegin != v->mpEnd)
     {
-        const eastl::basic_string<wchar_t> s(name ? EA::ConvertToString16(name, -1) : eastl::basic_string<wchar_t>());
-        const wchar_t* const pBegin = s.mpBegin;
-        ui->BeginList(pBegin == s.mpEnd ? L"set" : pBegin);
+        BasicStringKey_w08 s = name ? EA::ConvertToString16(name, -1) : eastl::basic_string<wchar_t>();
+        ListUI* writer = *(ListUI* volatile*)&ui;
+        const wchar_t* nm = s.mpBegin;
+        _ReadWriteBarrier();
 
+        if (nm != s.mpEnd)
+            writer->BeginList(nm);
+        else
+            writer->BeginList(L"set");
+
+        int* it = v->mpBegin;
         int* const end = v->mpEnd;
-        for (int* it = v->mpBegin; it != end; ++it)
-            ok = ok && FUN_0057c770(ui, 0, it, L"int32_t");
+        for (; it != end; ++it)
+            ok = ok && FUN_0057c770(writer, 0, it, L"int32_t");
 
-        ui->EndList(pBegin == s.mpEnd ? L"set" : pBegin);
+        if (nm != s.mpEnd)
+            writer->EndList(nm);
+        else
+            writer->EndList(L"set");
+
+        if ((s.mpCapacity - nm) > 1 && nm)
+            operator_delete_array((void*)nm);
     }
     return ok;
 }
