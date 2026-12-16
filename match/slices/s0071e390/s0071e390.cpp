@@ -694,6 +694,17 @@ struct FixedIdVec {                 // 3 pointers followed by allocator data
             *d = *s;
         mpEnd -= (last - first);
     }
+    static int* copy(int* first, int* last, int* dest)
+    {
+        for (; first != last; ++first, ++dest)
+            *dest = *first;
+        return dest;
+    }
+    void erase_range(int* first, int* last)   // eastl::vector::erase(first, last)
+    {
+        copy(last, mpEnd, first);
+        mpEnd -= (last - first);
+    }
 };
 struct FixedEntryVec {
     char* mpBegin; char* mpEnd; char* mpCap;
@@ -709,25 +720,30 @@ struct EntryCopy {                  // 0x8c bytes
     char pad_20[0x44 - 0x20];
     FixedEntryVec mEntries;         // +0x44
     char pad_50[0x8c - 0x50];
+    __forceinline EntryCopy& operator=(const EntryCopy& x)
+    {
+        mF0 = x.mF0;
+        mF4 = x.mF4;
+        mS8 = x.mS8;
+        mSA = x.mSA;
+        mRef = x.mRef.mp;
+        mF10 = x.mF10;
+        if (&mIds != &x.mIds) {
+            mIds.erase_range(mIds.mpBegin, mIds.mpEnd);
+            mIds.DoAssign(x.mIds.mpBegin, x.mIds.mpEnd, this);
+        }
+        if (&mEntries != &x.mEntries) {
+            mEntries.Erase(mEntries.mpBegin, mEntries.mpEnd);
+            mEntries.DoAssign(x.mEntries.mpBegin, x.mEntries.mpEnd, this);
+        }
+        return *this;
+    }
 };
 
 // @ 0x0071f300
-void CopyEntries(EntryCopy* first, EntryCopy* last, EntryCopy* src)
+// eastl::fill(first, last, value) for the 0x8c-byte entry
+void CopyEntries(EntryCopy* first, EntryCopy* last, EntryCopy* value)
 {
-    for (; first != last; ++first, ++src) {
-        first->mF0 = src->mF0;
-        first->mF4 = src->mF4;
-        first->mS8 = src->mS8;
-        first->mSA = src->mSA;
-        first->mRef = src->mRef;
-        first->mF10 = src->mF10;
-        if (&first->mIds != &src->mIds) {
-            first->mIds.erase(first->mIds.mpBegin, first->mIds.mpEnd);
-            first->mIds.DoAssign(src->mIds.mpBegin, src->mIds.mpEnd, first);
-        }
-        if (&first->mEntries != &src->mEntries) {
-            first->mEntries.Erase(first->mEntries.mpBegin, first->mEntries.mpEnd);
-            first->mEntries.DoAssign(src->mEntries.mpBegin, src->mEntries.mpEnd, first);
-        }
-    }
+    for (; first != last; ++first)
+        *first = *value;
 }
