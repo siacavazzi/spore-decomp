@@ -800,8 +800,8 @@ void  __cdecl FUN_00b74d60(void* base, int a, int b, int c, void* o, Vec3_s00b7_
 void  __cdecl FUN_00b75c60(void* first, void* last, void* buf, void* a4);     // 0xb75c60
 void  __cdecl FUN_00b74c20(void* buf, void* end, void* uninit); // 0xb74c20
 void  __cdecl FUN_00b754d0(void* first, void* last, void* last2, void* comp); // 0xb754d0
-void* __cdecl FUN_00b75620(void* first, void* last, void* pivot);             // 0xb75620
-void* __cdecl FUN_00b734e0(void* first, void* mid, void* last, Vec3_s00b7_5f70 a, Vec3_s00b7_5f70 b); // 0xb734e0
+void* __cdecl FUN_00b75620(void* first, void* last, void* pivot, Vec3_s00b7_5f70 p);             // 0xb75620
+void* __cdecl FUN_00b734e0(void* first, void* mid, void* last, Vec3_s00b7_5f70 a); // 0xb734e0
 void* __cdecl FUN_00b749c0(void* begin, void* end, float x, float y, float z); // 0xb749c0
 void* __cdecl EAAllocate(unsigned int sz, const char* name, int a, int b, int c, int d); // 0xf473a0
 void  __cdecl FUN_0102c7f0(void* a, int b);                     // 0x102c7f0
@@ -5196,18 +5196,12 @@ void __cdecl FUN_00b76950(Vec3_s00b7_5f70* first, Vec3_s00b7_5f70* last, int dep
 // @ 0x00b76a60
 void __cdecl FUN_00b76a60(void** first, void** last, int depth, Vec3_s00b7_5f70 p)
 {
-    int n = (int)((char*)last - (char*)first);
-    if ((n & ~3) > 0x70) {
-        do {
-            if (depth <= 0) break;
-            void** mid = first + n / 8;
-            void** pv = (void**)FUN_00b734e0(first, mid, last - 1, p, p);
-            void** cut = (void**)FUN_00b75620(first, last, *pv);
-            --depth;
-            FUN_00b76a60(cut, last, depth, p);
-            last = cut;
-            n = (int)((char*)last - (char*)first);
-        } while ((n & ~3) > 0x70);
+    while (last - first > 0x1c && depth > 0) {
+        void** cut = (void**)FUN_00b75620(first, last,
+            *(void**)FUN_00b734e0(first, first + (last - first) / 2, last - 1, p), p);
+        --depth;
+        FUN_00b76a60(cut, last, depth, p);
+        last = cut;
     }
     if (depth == 0) FUN_00b76020(first, last, last, p);
 }
