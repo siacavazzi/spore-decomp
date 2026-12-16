@@ -607,12 +607,9 @@ void finishLoadedObject_hkCachingShapePhantom(void* p)
 hkCachingShapePhantom::~hkCachingShapePhantom()
 {
     for (int i = m_collisionDetails.m_size - 1; i >= 0; --i)
-    {
-        hkCollisionDetail& detail = m_collisionDetails.m_data[i];
-        detail.m_agent->cleanup();
-    }        // no null check here (unlike removeOverlappingCollidable)
+        m_collisionDetails.m_data[i].m_agent->cleanup();        // no null check here (unlike removeOverlappingCollidable)
     m_collisionDetails.m_size = 0;
-    if ((m_collisionDetails.m_capacityAndFlags & 0x80000000) == 0)
+    if (m_collisionDetails.m_capacityAndFlags >= 0)
         hkThreadMemory::getInstance().deallocateChunk(m_collisionDetails.m_data,
             (m_collisionDetails.m_capacityAndFlags & 0x3fffffff) * (int)sizeof(hkCollisionDetail), HK_MEMORY_CLASS_ARRAY);
     // ~hkPhantom() (0x0108E550) runs next (tail jump in the binary)
