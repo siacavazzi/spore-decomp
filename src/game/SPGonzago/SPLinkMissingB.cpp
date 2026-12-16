@@ -320,6 +320,34 @@ struct Obj00eb6280 { virtual void v0(){}
     virtual void rel(){} };
 struct Node00eb6280 { Node00eb6280* l; Node00eb6280* r; char pad[8]; Obj00eb6280* o; };
 struct Tree00eb6280 { void Erase(Node00eb6280* n); };
+struct Elem_e1c8b0 { char mData[4]; };
+struct Cmp_e1c8b0 { unsigned int mPad; };
+void FUN_00e1c610(Elem_e1c8b0* first, Elem_e1c8b0* last, int kRecursionCount, Cmp_e1c8b0 compare); // 0x00e1c610 eastl::quick_sort_impl
+void FUN_00e1a370(Elem_e1c8b0* first, Elem_e1c8b0* last, Cmp_e1c8b0 compare);   // 0x00e1a370 eastl::insertion_sort
+void FUN_00e1a440(Elem_e1c8b0* first, Elem_e1c8b0* last, Cmp_e1c8b0 compare);   // 0x00e1a440 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_e1c8b0(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x00e1c8b0
+void Sort_e1c8b0(Elem_e1c8b0* first, Elem_e1c8b0* last, Cmp_e1c8b0 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_00e1c610(first, last, 2 * Log2_e1c8b0(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_00e1a370(first, first + 28, compare);
+            FUN_00e1a440(first + 28, last, compare);
+        }
+        else
+            FUN_00e1a370(first, last, compare);
+    }
+}
+
 // @ 0x00eb6280
 void Tree00eb6280::Erase(Node00eb6280* n) {
   while (n) { Erase(n->l); Obj00eb6280* o = n->o; Node00eb6280* r = n->r; if (o) o->rel();
