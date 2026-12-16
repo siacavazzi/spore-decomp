@@ -586,7 +586,7 @@ void operator delete(void* p, const char* pName, int flags, unsigned debugFlags,
 extern char g_matDesc[];                 // 0x1631058
 float g_xfInit[3];                // 0x1630df8
 float g_vec4[4] = { 1.0f, 1.0f, 1.0f, 1.0f };                   // 0x1539bc8
-extern "C" float DAT_01485720;                       // 0x1485720 (1.0f)
+extern "C" float DAT_01485720;                           // 0x1485720 (1.0f)
 extern float g_two;                       // 0x1470f1c (2.0f)
 float g_vec3[3];                   // 0x1630eb8
 extern char g_emptyBuckets[];             // 0x154df28
@@ -739,11 +739,11 @@ extern "C" IResSource*       __cdecl GraphicsSystem_0067dda0() throw(...);      
 extern "C" IResSource*       __cdecl GetResSourceB();         // 0x67dd40
 extern Matrix3_s0077_6730 g_identityB;              // 0x1630f38
 struct cRefObjBase {
-    virtual ~cRefObjBase() {}
+    virtual ~cRefObjBase();                 // 0x5725a0 (folded vptr reset)
     int refCount;
     cRefObjBase() : refCount(0) {}
 };
-struct cListenerBase { virtual ~cListenerBase() {} virtual void l0(); };
+struct cListenerBase { virtual ~cListenerBase(); virtual void l0(); };   // dtor 0x7c6190
 struct SlotVec {                 // fixed vector header at +0x10c
     SlotEntry** mpBegin; SlotEntry** mpEnd; SlotEntry** mpCap;
 };
@@ -801,7 +801,32 @@ struct cShaderPreviewA : cShaderBase {
     virtual void r0();
     virtual void l0();
 };
-struct cShaderPreviewB : cShaderBase {
+// The shader data members are members of the preview class itself: retail stores the final vptrs before the
+// ShConst ctor call (EH states 0 cRefObjBase, 1 cListenerBase, 2 slots), which no intermediate base can give.
+struct SlotVecC { SlotEntry** mpBegin; SlotEntry** mpEnd; SlotEntry** mpCap; SlotVecC() : mpBegin(0), mpEnd(0), mpCap(0) {} ~SlotVecC(); };   // dtor 0x7a41a0
+struct BKey { uint32_t key[2]; uint16_t mode; uint16_t pad; BKey() { key[0] = 0xffffffff; key[1] = 0xffffffff; mode = 0; } };
+struct BVec { float v[4]; BVec(float x, float y, float z, float w) { v[0] = x; v[1] = y; v[2] = z; v[3] = w; } explicit BVec(float f) { v[0] = f; v[1] = f; v[2] = f; v[3] = f; } float& operator[](int i) { return v[i]; } };
+struct BGapC {
+    struct BB : BKey { BVec vec; uint8_t flagA; uint8_t flagB; uint16_t pad2; BB() : vec(DAT_01485720) { flagA = 0; flagB = 0; } } b;
+};
+struct TexHashC : TexHash {
+    TexHashC() {
+mfLoad = DAT_01485720; mfGrow = g_two; mnCount = 0; mnRehash = 0; mnBuckets = 1; mpBuckets = g_emptyBuckets;
+    }
+};
+struct TexPtrVecC : TexPtrVec { TexPtrVecC() { mpBegin = 0; mpEnd = 0; mpCap = 0; } };
+struct cShaderPreviewB : cRefObjBase, cListenerBase {
+    ShConst  sh;                          // +0x0c
+    SlotVecC slots;                       // +0x10c
+    uint32_t pad118[2];
+    BGapC    g;                           // +0x120
+    TexHashC hash;                        // +0x140
+    TexPtrVecC texVec;                    // +0x160
+    cShaderBase* Base() { return (cShaderBase*)this; }
+    void BaseInit() { Base()->BaseInit(); }
+    bool LoadTexture(ResKey key) { return Base()->LoadTexture(key); }
+    void ClearTexVec() { Base()->ClearTexVec(); }
+    void ClearSlotVec() { Base()->ClearSlotVec(); }
     uint32_t pad16c[2];
     uint8_t  flag174;
     uint8_t  pad175[3];
@@ -1943,10 +1968,6 @@ cShaderPreviewA::cShaderPreviewA()
 // @ 0x00776920
 cShaderPreviewB::cShaderPreviewB()
 {
-    g.b.key[0] = 0xffffffff; g.b.key[1] = 0xffffffff;
-    g.b.mode = 0;
-    g.b.vec[0] = DAT_01485720; g.b.vec[1] = DAT_01485720; g.b.vec[2] = DAT_01485720; g.b.vec[3] = DAT_01485720;
-    g.b.flagA = 0; g.b.flagB = 0;
     flag174 = 0; res178 = 0; res17c = 0;
 }
 
@@ -2054,7 +2075,7 @@ void cShaderPreviewB::Draw(int unused, int unused2, cViewer** ppViewer, uint32_t
     cs->Dispatch();
     ActiveState::SetTexture(0, tex);
     g_rasterDelta |= 1;
-    FUN_00761f90(cs, g.b.vec, flags);
+    FUN_00761f90(cs, g.b.vec.v, flags);
     ((SP::cViewer*)(*ppViewer))->EndUpdate();
 }
 
