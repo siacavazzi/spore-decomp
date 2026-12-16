@@ -2,7 +2,7 @@
 # but not byte-exact. Format: <va> <diff-count> COMPLETE <reason incl. equiv verdict>
 #
 # Pre-existing complete helpers (migrated from the earlier pass):
-007acef0  132  COMPLETE 2x2 RGBA SWAR box filter; same register-assignment divergence as FUN_007ace40.
+007acef0  132  (W7d 12-16) regalloc: sibling 0x007ace40 shape (s2 first, destStride -= width*4 in place, the four loads p1/p0/q1/q0 into locals, (b | a) final) makes the body and size identical (171); left: cl assigns the dead param slots differently (retail d->dest slot, step->srcStride slot, n->src slot; ours d->src, step->dest, n->srcStride); dest-as-d and srcStride-as-step spellings compile the same
 007acfe0  240  COMPLETE DXT surface downsampling dispatcher; parameter/register assignment and the cold `return false` block order differ.
 007ad810  315  COMPLETE trymapblock; original uses an LTCG register ABI (c0 in eax, c1 in ecx; trymappixel takes the pixel in eax), written with all-stack cdecl args [equiv: UNSUPPORTED original reads eax at entry].
 #
