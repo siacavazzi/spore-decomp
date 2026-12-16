@@ -689,6 +689,8 @@ void* hkBinaryPackfileReader::getSectionDataByIndex(int sectionIndex, int offset
     return 0;
 }
 
+struct hkPtrSlot { int get() const; };   // 0x00FC8380 (folded *(int*)this getter)
+
 // @ 0x0112aab0
 hkResult hkBinaryPackfileReader::loadEntireFileInplace(void* data, int dataSize)
 {
@@ -706,16 +708,7 @@ hkResult hkBinaryPackfileReader::loadEntireFileInplace(void* data, int dataSize)
     m_header = header;
     m_sections = (header->m_numSections > 0) ? (hkPackfileSectionHeader*)((char*)header + 0x40) : (hkPackfileSectionHeader*)0;
 
-    int numSections = header->m_numSections;
-    int cap = m_sectionData.m_capacityAndFlags & 0x3fffffff;
-    if (cap < numSections)
-    {
-        int newCap = cap * 2;
-        if (numSections >= newCap)
-            newCap = numSections;
-        hkArrayUtil::_reserveExactly(&m_sectionData, newCap, 4);
-    }
-    m_sectionData.m_size = numSections;
+    m_sectionData.setSize(header->m_numSections);
 
     for (int s = 0; s < m_header->m_numSections; ++s)
     {
@@ -732,12 +725,13 @@ hkResult hkBinaryPackfileReader::loadEntireFileInplace(void* data, int dataSize)
     }
 
     int classNameSection = m_header->m_contentsClassNameSectionIndex;
-    if (classNameSection >= 0 && m_header->m_contentsClassNameSectionOffset >= 0 && m_header->m_fileVersion < 3)
+    int classNameOffset = m_header->m_contentsClassNameSectionOffset;
+    if (classNameSection >= 0 && classNameOffset >= 0 && m_header->m_fileVersion < 3)
     {
         // Old files store a pointer to the class name; convert it to a section-relative offset.
-        void* slot = getSectionDataByIndex(classNameSection, m_header->m_contentsClassNameSectionOffset);
-        uintptr_t namePtr = *(uintptr_t*)slot;                                  // 0x00FC8380: *(int*)p
-        m_header->m_contentsClassNameSectionOffset = (int)(namePtr - (uintptr_t)m_sectionData.m_data[classNameSection]);
+        void* slot = getSectionDataByIndex(classNameSection, classNameOffset);
+        int namePtr = ((hkPtrSlot*)slot)->get();                                // 0x00FC8380: *(int*)p
+        m_header->m_contentsClassNameSectionOffset = namePtr - (int)m_sectionData.m_data[classNameSection];
     }
     return fixupGlobalReferences();
 }
