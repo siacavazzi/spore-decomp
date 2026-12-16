@@ -3242,17 +3242,25 @@ struct ListWin14 {
 };
 Pair8* __cdecl LowerBoundPair14(Pair8* first, Pair8* last, const uint32_t* key, uint8_t flag);   // 0x005701b0
 
+// The id list the config manager fills: an eastl::vector<uint32_t> with its 8-byte allocator.
+struct ConfigIdVec20 : ConfigIdVec14 { uint32_t mAllocator[2]; };
+
 // @ 0x00603820
 void GraphicsTabF10::load_config_options(bool bDefaultsOnly, bool bUseDefaults)
 {
-  ConfigIdVec14 ids;
+  ConfigIdVec20 ids;
   ConfigManager_s0060_3820()->vt38(&ids);
-  if (g_151d5b4[0]) {
+  const uint32_t* pId = g_151d5b4;
+  if (*pId) {
     VecMap14* map = &mData;
-    for (const uint32_t* pId = g_151d5b4; *pId; ++pId) {
+    do {
       if (!bDefaultsOnly) {
-        Pair8* it = LowerBoundPair14(map->mpBegin, map->mpEnd, pId, map->mCompare);
-        if (it == map->mpEnd || *pId < it->first) it = map->mpEnd;
+        // vector_map::find through equal_range: [lo, lo + 1) when the key is present, else end
+        Pair8* const end = map->mpEnd;
+        Pair8* const lo = LowerBoundPair14(map->mpBegin, end, pId, map->mCompare);
+        Pair8* hi = lo;
+        if (lo != end && !(*pId < lo->first)) hi = lo + 1;
+        Pair8* it = (lo != hi) ? lo : end;
         if (it->second != 0xffffffffu) continue;
       }
       uint32_t* pFound = ids.mpEnd;
@@ -3266,7 +3274,7 @@ void GraphicsTabF10::load_config_options(bool bDefaultsOnly, bool bUseDefaults)
       else
         value = ConfigManager_s0060_3820()->vt34(*pId);
       map->FUN_00564a10(*pId) = value;
-    }
+    } while (*++pId);
   }
 }
 
