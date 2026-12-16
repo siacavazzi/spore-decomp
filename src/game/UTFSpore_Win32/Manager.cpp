@@ -1309,41 +1309,30 @@ EraseIter1c HashTable::DoErase1c(EraseIter1c i)
 }
 
 // @ 0x008e0fe0
-void* HashTable::eraseNode20(void* pOut, uint8* pNode, uint8** pBucket)
+EraseIter20 HashTable::DoErase20(EraseIter20 i)
 {
-    uint8* pNext = *reinterpret_cast<uint8**>(pNode + 0x18);
+    EraseIter20 iNext;
+    iNext.mpBucket = i.mpBucket;
+    iNext.mpNode = i.mpNode->mpNext;
+    while (iNext.mpNode == 0)
+        iNext.mpNode = *++iNext.mpBucket;
 
-    *static_cast<void**>(pOut) = pNext;
-    *reinterpret_cast<uint8***>(static_cast<uint8*>(pOut) + 4) = pBucket;
-
-    if (pNext == 0) {
-        uint8*** pSlot = reinterpret_cast<uint8***>(static_cast<uint8*>(pOut) + 4);
-        do {
-            *pSlot = *pSlot + 1;
-            pNext = **pSlot;
-        } while (pNext == 0);
-        *static_cast<void**>(pOut) = pNext;
-    }
-
-    uint8* pHead = *pBucket;
-    if (pHead == pNode) {
-        *pBucket = *reinterpret_cast<uint8**>(pNode + 0x18);
+    EraseNode20* pNode = i.mpNode;
+    EraseNode20* pNodeCurrent = *i.mpBucket;
+    if (pNodeCurrent == pNode) {
+        *i.mpBucket = pNodeCurrent->mpNext;
     } else {
-        uint8* pPrev = pHead;
-        uint8* pCur = *reinterpret_cast<uint8**>(pPrev + 0x18);
-        while (pCur != pNode) {
-            pPrev = pCur;
-            pCur = *reinterpret_cast<uint8**>(pPrev + 0x18);
+        EraseNode20* pNodeNext = pNodeCurrent->mpNext;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->mpNext;
         }
-        *reinterpret_cast<uint8**>(pPrev + 0x18) = *reinterpret_cast<uint8**>(pCur + 0x18);
+        pNodeCurrent->mpNext = pNodeNext->mpNext;
     }
-
-    void* pStrBegin = *reinterpret_cast<void**>(pNode + 8);
-    void* pStrEnd   = *reinterpret_cast<void**>(pNode + 0x10);
-    FreeWStringBuffer(pStrBegin, pStrEnd);
+    FreeWStringBuffer(pNode->mpBegin, pNode->mpCapacity);
     CoreFreeRaw(mpAllocator, pNode, 0x20);
     --mnElementCount;
-    return pOut;
+    return iNext;
 }
 
 // @ 0x008e1200
