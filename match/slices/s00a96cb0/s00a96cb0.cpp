@@ -26,6 +26,7 @@
 #include "types.h"
 #include <math.h>
 #include <xmmintrin.h>
+#include "sse_helpers.h"
 
 typedef uint32_t u32;
 typedef uint8_t  u8;
@@ -42,9 +43,10 @@ static __forceinline int RoundToInt(float f)
     return r;
 }
 
-static __forceinline int FloorToInt(float f)
+static __forceinline int FloorToIntSse(float f)
 {
-    int i = RoundToInt(f);
+    volatile float t = f;
+    int i = _mm_cvtss_si32(_mm_load_ss((float*)&t));
     int j = i - 1;
     return (f < (float)i) ? j : i;
 }
@@ -134,6 +136,18 @@ extern FixedAllocatorBase gParticleAlloc;             // 0x0167887c
 struct NodeOps {
     void Reset(cParticleNode* node);                  // 0x00a94b90 (this = emitter)
 };
+struct Vec3 {
+    float x, y, z;
+    Vec3 operator*(float s) const { Vec3 r; r.x = x * s; r.y = y * s; r.z = z * s; return r; }
+    Vec3& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    Vec3& operator-=(const Vec3& o) { x -= o.x; y -= o.y; z -= o.z; return *this; }
+};
+struct CurveVec {
+    float* mpBegin;
+    float* mpEnd;
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    float& operator[](unsigned int i) { return mpBegin[i]; }
+};
 struct ListOps {
     void Clear();                                     // 0x00a96c00 (this = emitter)
 };
@@ -160,6 +174,10 @@ static __forceinline cParticleNode* PopNode()
 }
 
 // ================================================================================
+static __forceinline bool FlagBit(u32 f, int n) { return ((u8)(f >> n) & 1) != 0; }
+static __forceinline const float& MinRef(const float& a, const float& b) { return (b < a) ? b : a; }
+extern const float gMaxSpawnStep;                     // 0x014586cc  1/15
+
 // @ 0x00a97830
 void cEmitter::Update(float dt)
 {    if (mInitialDelay > 0.0f) {
@@ -334,148 +352,194 @@ void cEmitter::SpawnB(float dt)
 }
 
 // ================================================================================
+static __forceinline cParticleNode* PopNodeA()
+{
+    for (;;) {
+        cParticleNode* node = (cParticleNode*)gParticleFreeList;
+        if (node) {
+            gParticleFreeList = (int*)node->mpNext;
+            node->mpPrev = 0;
+            node->mpNext = 0;
+            return node;
+        }
+        if (!gParticleAlloc.AddCore(node, (u32)node))
+            return node;
+    }
+}
+
+// The list clear (0x00a96c00) defined here so cl knows it leaves the FP and SSE registers alone.
+__declspec(noinline) void ListOps::Clear()
+{
+    cEmitter* e = (cEmitter*)this;
+    cParticleNode* end = (cParticleNode*)&e->mpListHead;
+    cParticleNode* n = end->mpNext;
+    while (n != end) {
+        cParticleNode* prev = n->mpPrev;
+        cParticleNode* next = n->mpNext;
+        prev->mpNext = next;
+        next->mpPrev = prev;
+        n->mpNext = 0;
+        n->mpPrev = 0;
+        --e->mListCount;
+        n->mpNext = (cParticleNode*)gParticleFreeList;
+        gParticleFreeList = (int*)n;
+        n = next;
+    }
+    for (n = end->mpNext; n != end; ) {
+        cParticleNode* next = n->mpNext;
+        n->mpPrev = 0;
+        n->mpNext = 0;
+        n = next;
+    }
+    end->mpNext = end;
+    end->mpPrev = end;
+}
+
 // @ 0x00a96cb0
 void cEmitter::SpawnA(float dt)
 {
-    float total = dt;
-    if (!(dt > 0.0f))
+    if (dt <= 0.0f)
         return;
     u32 flags = mDesc->mFlags;
     float rateScale = mRateScale;
-    if ((flags >> 4) & 1) {
+    if (FlagBit(flags, 4)) {
         rateScale = mScale * rateScale;
-    } else if ((flags >> 5) & 1) {
+    } else if (FlagBit(flags, 5)) {
         rateScale = mScale * mScale * rateScale;
-    } else if ((flags >> 6) & 1) {
+    } else if (FlagBit(flags, 6)) {
         rateScale = mScale * mScale * mScale * rateScale;
     }
-    float dx = mOriginX - mField104;
-    float dy = mOriginY - mField108;
-    float dz = mOriginZ - mField10c;
+    Vec3 delta;
+    delta.x = mOriginX - mField104;
+    delta.y = mOriginY - mField108;
+    delta.z = mOriginZ - mField10c;
     float spread = mDesc->mField7c;
     if (spread > 0.0f) {
-        float dist = sqrtf(dz * dz + (dy * dy + dx * dx));
+        float dist = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
         rateScale = (dist / dt * spread + 1.0f) * rateScale;
     }
     bool repeat = false;
+    float total = dt;
     do {
-        float step = (dt > (1.0f / 15.0f)) ? (1.0f / 15.0f) : dt;
+        float step = MinRef(dt, gMaxSpawnStep);
         int stepIdx = mStep + 1;
         double next = (double)step * mSpawnRate + mAccum;
         mAccum = next;
         if ((double)stepIdx < next) {
             mStep = stepIdx;
-            if ((mDesc->mFlags >> 9) & 1)
+            if (FlagBit(mDesc->mFlags, 9))
                 ((ListOps*)this)->Clear();
             cEmitterDesc* d = mDesc;
-            if (d->mLoopCount == 0 || mStep != (int)d->mLoopCount) {
-                if (d->mField20 >= 0.0f) {
-                    repeat = true;
-                    step = (float)((double)step - (mAccum - (double)mStep) * d->mField74);
-                    mAccum = (double)mStep;
-                }
-            } else {
-                if (((d->mFlags >> 2) & 1) == 0) {
-                    if ((d->mFlags >> 0xa) & 1)
+            if (d->mLoopCount > 0 && mStep == (int)d->mLoopCount) {
+                if (!FlagBit(d->mFlags, 2)) {
+                    if (FlagBit(d->mFlags, 0xa))
                         return;
                     ((void(__thiscall*)(void*, int))((void**)mpVtbl)[3])((char*)this + 4, 0);
                     return;
                 }
                 mStep = (int)d->mLoopCount - 1;
                 mAccum = (double)((float)d->mLoopCount - 1e-06f);
+            } else if (d->mField20 >= 0.0f) {
+                repeat = true;
+                step = (float)((double)step - (mAccum - (double)mStep) * d->mField74);
+                mAccum = (double)mStep;
             }
         }
-        cEmitterDesc* d = mDesc;
-        unsigned int span = (d->mCurveEnd - d->mpCurve) - 1;
+        CurveVec& curve = *(CurveVec*)&mDesc->mpCurve;
+        double t = mAccum - (double)mStep;
+        unsigned int span = curve.size() - 1;
         float sample;
         if (span == 0) {
-            sample = d->mpCurve[0];
+            sample = curve[0];
         } else {
-            float u = (float)((mAccum - (double)mStep) * (double)span);
-            int i = (int)u;
+            float u = (float)(t * (float)span);
+            int i = SseTruncToInt(u);
             float f = u - (float)i;
-            if (f <= 0.0f) {
-                sample = d->mpCurve[i];
+            if (f > 0.0f) {
+                float a = curve[i];
+                sample = (curve[i + 1] - a) * f + a;
             } else {
-                float a = d->mpCurve[i];
-                sample = (d->mpCurve[i + 1] - a) * f + a;
+                sample = curve[i];
             }
         }
         float carry = (sample * step) * rateScale + mCarry;
         mCarry = carry;
-        int count = FloorToInt(carry);
+        int count = SseFloorToInt(carry);
         mCarry = mCarry - (float)count;
         float remain = dt;
-        int i = 0;
-        if (0 < count) {
-            float per = step / (float)count;
+        float per = step / (float)count;
+        for (int i = 0; i < count; ++i, remain = remain - per) {
+            cParticleNode* node;
             do {
-                cParticleNode* node = PopNode();
-                ((NodeOps*)this)->Reset(node);
-                float frac = remain / total;
-                node->mPosX -= dx * frac;
-                node->mPosY -= dy * frac;
-                node->mPosZ -= dz * frac;
-                float age = node->mAge + remain;
-                node->mAge = age;
-                if (node->mLife <= age) {
-                    node->mpNext = (cParticleNode*)gParticleFreeList;
-                    gParticleFreeList = (int*)node;
-                } else {
-                    float oldVx = node->mVelX;
-                    float oldVy = node->mVelY;
-                    float oldVz = node->mVelZ;
-                    float nx = oldVx + mVelX * remain;
-                    float ny = oldVy + mVelY * remain;
-                    float nz = oldVz + mVelZ * remain;
-                    float damp = 1.0f - mDesc->mField108 * remain;
-                    nx *= damp;
-                    ny *= damp;
-                    nz *= damp;
-                    node->mVelX = nx;
-                    node->mVelY = ny;
-                    node->mVelZ = nz;
-                    float half = remain * 0.5f;
-                    node->mPosX += (nx + oldVx) * half;
-                    node->mPosY += (ny + oldVy) * half;
-                    node->mPosZ += (nz + oldVz) * half;
-                    cParticleNode* oldTail = (cParticleNode*)mpListTail;
-                    node->mpPrev = oldTail;
-                    node->mpNext = (cParticleNode*)&mpListHead;
-                    mpListTail = node;
-                    oldTail->mpNext = node;
-                    ++mListCount;
-                    if (node->mPosX < mMinX) mMinX = node->mPosX;
-                    if (mMaxX <= node->mPosX && node->mPosX != mMaxX) mMaxX = node->mPosX;
-                    if (node->mPosY < mMinY) mMinY = node->mPosY;
-                    if (mMaxY <= node->mPosY && node->mPosY != mMaxY) mMaxY = node->mPosY;
-                    if (node->mPosZ < mMinZ) mMinZ = node->mPosZ;
-                    if (mMaxZ <= node->mPosZ && node->mPosZ != mMaxZ) mMaxZ = node->mPosZ;
-                }
-                remain = remain - per;
-                ++i;
-            } while (i < count);
-            remain = dt;
+                node = (cParticleNode*)gParticleFreeList;
+                if (node)
+                    break;
+            } while (gParticleAlloc.AddCore(node, (u32)node));
+            if (node) {
+                gParticleFreeList = (int*)node->mpNext;
+                node->mpPrev = 0;
+                node->mpNext = 0;
+            }
+            ((NodeOps*)this)->Reset(node);
+            Vec3 off = delta;
+            off *= remain / total;
+            *(Vec3*)&node->mPosX -= off;
+            node->mAge += remain;
+            if (!(node->mAge >= node->mLife)) {
+                cParticleNode* tail = (cParticleNode*)mpListTail;
+                float oldVx = node->mVelX;
+                float oldVy = node->mVelY;
+                float oldVz = node->mVelZ;
+                float nx = oldVx + mVelX * remain;
+                float ny = oldVy + mVelY * remain;
+                float nz = oldVz + mVelZ * remain;
+                node->mVelX = nx;
+                node->mVelY = ny;
+                node->mVelZ = nz;
+                float damp = 1.0f - mDesc->mField108 * remain;
+                nx = damp * nx;
+                ny = damp * ny;
+                nz = damp * nz;
+                node->mVelX = nx;
+                node->mVelY = ny;
+                node->mVelZ = nz;
+                float half = remain * 0.5f;
+                node->mPosX += (nx + oldVx) * half;
+                node->mPosY += (ny + oldVy) * half;
+                node->mPosZ += (nz + oldVz) * half;
+                cParticleNode* end = (cParticleNode*)&mpListHead;
+                node->mpPrev = tail;
+                node->mpNext = end;
+                end->mpPrev = node;
+                node->mpPrev->mpNext = node;
+                ++mListCount;
+                if (mMinX > node->mPosX) mMinX = node->mPosX;
+                if (node->mPosX > mMaxX) mMaxX = node->mPosX;
+                if (mMinY > node->mPosY) mMinY = node->mPosY;
+                if (node->mPosY > mMaxY) mMaxY = node->mPosY;
+                if (mMinZ > node->mPosZ) mMinZ = node->mPosZ;
+                if (node->mPosZ > mMaxZ) mMaxZ = node->mPosZ;
+            } else {
+                node->mpNext = (cParticleNode*)gParticleFreeList;
+                gParticleFreeList = (int*)node;
+            }
         }
         dt = dt - step;
         if (repeat) {
-            double lo = mDesc->mField20;
-            double hi = mDesc->mField24;
+            float* range = &mDesc->mField20;
+            double lo = range[0];
+            double hi = range[1];
             double r = gRandomGlobal.RandomDouble();
             double v = r * (hi - lo) + lo;
-            if (v < hi) {
-                if (v < lo)
-                    v = lo;
-            } else {
+            if (v >= hi)
                 v = hi;
-            }
+            else if (v < lo)
+                v = lo;
             dt = (float)((double)dt - v);
-            if (dt < 0.0f) {
+            if (0.0f > dt) {
                 mInitialDelay = -dt;
                 return;
             }
         }
-        if (!(dt > 0.0f))
-            return;
-    } while (true);
+    } while (dt > 0.0f);
 }
