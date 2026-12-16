@@ -5644,7 +5644,7 @@ public:
 };
 }
 namespace SP {
-cPlanetModel_s00d8_9430* PlanetModel(Vec3_s00d8_9430* out, const Vec3_s00d8_9430* p);        // 0x00b3d350
+cPlanetModel_s00d8_9430* PlanetModel_00d89fb0();                                           // 0x00b3d350 SP::PlanetModel (no arguments)
 }
 namespace SP {
 inline void FreeOwnedBuffer_s00d8_9430(void* p)
@@ -13378,27 +13378,30 @@ bool FUN_00d89fb0(cSPCreatureBase_s00d8_9430* c, int, int, int, int, ReceiveItem
     int idx = node->mi10;
     st->mpGiver.Assign((cSPCreatureBase_s00d8_9430*)FUN_00d998d0_s00d8_9430(node, 0x1186577));
     st->mpObject.Assign(c->GetAt(idx));
+    cSPCreatureBase_s00d8_9430* g = st->mpGiver.mpObject;
     st->mTargetIndex = -1;
-    if (st->mpGiver.mpObject == 0 || st->mpObject.mpObject == 0 || idx == -1)
+    if (g == 0 || st->mpObject.mpObject == 0 || idx == -1)
         return false;
 
     st->mTargetIndex = c->mpE40[idx * 9];
 
     Loco_s00d8_9430* ll = &c->mLoco;
-    cSPCreatureBase_s00d8_9430* giver = st->mpGiver.mpObject;
-    float speed = ll->GetHeight() + giver->GetHeight();
+    float dist = ll->GetHeight();
+    dist += g->GetHeight();
 
+    cSPCreatureBase_s00d8_9430* giver = st->mpGiver.mpObject;
+    Vec3_s00d8_9430 surf;
     Vec3_s00d8_9430 forward;
     const Vec3_s00d8_9430* fwd = giver->GetForward(&forward);
-    Vec3_s00d8_9430 off(fwd->x * speed, fwd->y * speed, fwd->z * speed);
+    Vec3_s00d8_9430 off(fwd->x * dist, fwd->y * dist, fwd->z * dist);
     const Vec3_s00d8_9430* gp = giver->GetPosition();
     Vec3_s00d8_9430 spot(gp->x + off.x, gp->y + off.y, gp->z + off.z);
 
-    Vec3_s00d8_9430 surf;
-    cPlanetModel_s00d8_9430* planet = PlanetModel(&surf, &spot);
-    st->mDesiredPos = *planet->DirectionToSurfacePosition(&surf, &spot);
+    st->mDesiredPos = *PlanetModel_00d89fb0()->DirectionToSurfacePosition(&surf, &spot);
 
-    Vec3_s00d8_9430 facing(-fwd->x, -fwd->y, -fwd->z);
+    float speed = ll->GetHeight();
+    const Vec3_s00d8_9430* f2 = st->mpGiver.mpObject->GetForward(&surf);
+    Vec3_s00d8_9430 facing(-f2->x, -f2->y, -f2->z);
     c->MoveToPointAndFacingAtSpeed(2, &st->mDesiredPos, &facing, speed, g_1470f1c);
 
     st->mOverallReceiveTime = 0.0f;
