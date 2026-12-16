@@ -4884,28 +4884,41 @@ bool cContentValidationSummarizer::FindEntry(KeyOwner* owner, int type)
 }
 }  // namespace SP
 
-// @ 0x004385e0
 namespace SP {
+// eastl::find over the key vector, with the key's inline operator== (Key(): all zero, then the instance id set).
+struct Key_4385e0 {
+    uint32_t a, b, c;
+    Key_4385e0() : a(0), b(0), c(0) {}
+};
+inline bool operator==(const Key_4385e0& x, const Key_4385e0& y) { return x.a == y.a && x.b == y.b && x.c == y.c; }
+template<class It, class T> inline It find_4385e0(It first, It last, const T& value)
+{
+    It it = first;
+    while (it != last && !(*it == value))
+        ++it;
+    return it;
+}
+struct KeyVec_4385e0 {
+    Key_4385e0* mpBegin;
+    Key_4385e0* mpEnd;
+    Key_4385e0* begin() { return mpBegin; }
+    Key_4385e0* end() { return mpEnd; }
+};
+// @ 0x004385e0
 bool cContentValidationSummarizer::HasZeroKey(int type)
 {
-    TripleVec* v = 0;
+    KeyVec_4385e0* v = 0;
     switch (type) {
-    case 0x16: v = &vec864; break;
-    case 0x17: v = &vec774; break;
-    case 0x1A: v = &vec8dc; break;
-    case 0x1B: v = &vec954; break;
+    case 0x17: v = (KeyVec_4385e0*)&vec774; break;
+    case 0x16: v = (KeyVec_4385e0*)&vec864; break;
+    case 0x1B: v = (KeyVec_4385e0*)&vec954; break;
+    case 0x1A: v = (KeyVec_4385e0*)&vec8dc; break;
     }
     if (v != 0) {
-        Triple want;
+        Key_4385e0 want;
         want.a = 0x96B84350;
-        want.b = 0;
-        want.c = 0;
-        Triple* it;
-        for (it = v->begin; it != v->end; it++) {
-            bool eq = it->a == want.a && it->b == want.b && it->c == want.c;
-            if (eq) break;
-        }
-        if (it == v->end) return true;
+        if (find_4385e0(v->begin(), v->end(), want) == v->end())
+            return true;
     }
     return false;
 }
