@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00777b50  -  other: body written (link/bodies-13); bytes differ from retail, mostly EH state stores / register choice
+00777b50 - other: body complete (155-160 bytes vs 160). Retail keeps top in esi from the first load, compares each key against a zeroed edi (xor edi,edi; cmp di,dx, re-zeroed every iteration) with rec+8 derived before the test; cl keeps top in ecx/edx, aligns the pointer in esi and uses test dx,dx. Tried: for(;;) with key/next read before the break (155), next as a byte walker, g_1632bf0 = ++top, a static const short end key, !key, a signed short key: none produces the cmp-against-zero register. Still no EH involved (old note about EH states was wrong)
