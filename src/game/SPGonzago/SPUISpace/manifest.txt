@@ -106,3 +106,4 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_00b18e00@@YAPAXPAUVObj_00b18e00@@@Z  00b18e00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?HandleMessage@cToolWidgetListener_0107ab40@@QAE_NIPAX@Z  0107ab40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_010684b0@@YAPAPAUBlk28@@PAPAU1@UBlk28It@@1PAU1@@Z  010684b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01077f10@@YAPAPAUcScrollElem@@PAPAU1@UScrollIt@@1PAU1@@Z  01077f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
