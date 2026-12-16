@@ -43,7 +43,6 @@
 004a4840 875 complete; /Od frame slot layout (locals/temps hash order) not matched
 004a6f10 1696 SP::EditorUtils::DeleteInvalidBlocks: complete; same 53 ordered calls, frame 0x278 vs 0x30c (/Od name-hash slot order and declined-inline holes), Place() this-pointer evaluated before the by-value copies, message-param array indexing form
 004a96d0 327 complete flag/children walk; /Od inlined-flag + element temp slots differ
-004aa3c0 561 /Od; complete (EASTL vector::DoInsertValue). inlined copy_backward/uninitialized_copy tag and iterator slots not reproduced; equiv: UNSUPPORTED (only 4/104 inputs valid, 40.6% coverage; read/write/pool-limit faults) flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 004abaf0 106 complete cSPEditorModel::AddBlock; /Od frame packing only: original frame 0x28 with this/raw/last2/it/first/last/local in 7 named + 3 hole slots, ours packs 7 into 0x1c; equiv: PASS (212/400 valid inputs, 98.6% coverage, no mismatch) flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 004abc50 1665 complete cSPEditorModel::GetBestBlockPointBasedOnDistance; full point/box search reconstructed (sizes 2011 vs 2096), /Od frame slot order and Vector3 temp-copy flavours differ; equiv: PASS (325/400 valid inputs, 99.8% coverage, no mismatch; 325 call-trace differences tolerated as inlining) flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 0049c210 - frame: full body written from retail disassembly, behaviour-correct; local declaration order/frame size differs (quick-check frame-only difference is an assumption, not proven)
