@@ -2668,6 +2668,34 @@ void EVec::Insert_33da0(void* pos_, unsigned n, void* value_)
     for (char* q = pos; q != end; q += 4) *(uint32_t*)q = v;
 }
 
+struct Elem_c34060 { char mData[4]; };
+struct Cmp_c34060 { float x, y, z; Cmp_c34060(const Cmp_c34060& v) : x(v.x), y(v.y), z(v.z) {} };
+void FUN_00c33f30(Elem_c34060* first, Elem_c34060* last, int kRecursionCount, Cmp_c34060 compare); // 0x00c33f30 eastl::quick_sort_impl
+void FUN_00c31d50(Elem_c34060* first, Elem_c34060* last, Cmp_c34060 compare);   // 0x00c31d50 eastl::insertion_sort
+void FUN_00c31ed0(Elem_c34060* first, Elem_c34060* last, Cmp_c34060 compare);   // 0x00c31ed0 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_c34060(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x00c34060
+void Sort_c34060(Elem_c34060* first, Elem_c34060* last, Cmp_c34060 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_00c33f30(first, last, 2 * Log2_c34060(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_00c31d50(first, first + 28, compare);
+            FUN_00c31ed0(first + 28, last, compare);
+        }
+        else
+            FUN_00c31d50(first, last, compare);
+    }
+}
+
 // @ 0x00c34140
 void SP::cEmpire_s00c3_3ab0::Reset_34140()
 {
