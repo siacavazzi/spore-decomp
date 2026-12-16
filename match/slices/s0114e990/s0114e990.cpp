@@ -311,7 +311,7 @@ int __cdecl RawPuller2Process(RawPuller2* self, AudioProcessContext* ctx)
     if (!self->mpCallback)
         return 0;
 
-    const u32 ch = self->mbNumChannels;
+    u32 ch = self->mbNumChannels;
 
     if (self->mbRestart)
     {
@@ -330,15 +330,15 @@ int __cdecl RawPuller2Process(RawPuller2* self, AudioProcessContext* ctx)
     ctx->mNumSamples = (s32)self->muFrameCount;
     ctx->mfSampleRate = self->mfRate;
 
-    if (self->mpCallback(self->muFrameCount, g_mixScratch, ctx->mfResampleGain, self->mpContext))
-    {
-        for (u32 i = 0; i < ch; ++i)
-            memcpy(out->mpSamples + out->muStride * i,
-                   (f32*)g_mixScratch + self->muFrameCount * i,
-                   4 * self->muFrameCount);
-        return 1;
-    }
-    return 0;
+    if (!self->mpCallback(self->muFrameCount, g_mixScratch, ctx->mfResampleGain, self->mpContext))
+        return 0;
+
+    AudioChannelBuffer* dst = ctx->mpSrcBuffer;
+    for (u32 i = 0; i < ch; ++i)
+        memcpy(dst->mpSamples + dst->muStride * i,
+               (f32*)g_mixScratch + self->muFrameCount * i,
+               4 * self->muFrameCount);
+    return 1;
 }
 
 // =======================================================================================
