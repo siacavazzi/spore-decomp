@@ -668,27 +668,42 @@ int cSim::FUN_00f3b5e0(float x)
     return noun;
 }
 
+struct PlaceCfg { int mode; int b; int c; float d; unsigned flags; };
+struct PlaceBit { bool on; };
+struct PlaceBitC { bool on; PlaceBitC(bool b) : on(b) {} };
+struct PlaceVec { float x, y, z; };
+void     FUN_00eed720(CPlacement* p, int a1, PlaceCfg* cfg);
+PlaceVec* FUN_00eec2b0(PlaceVec* out, PlaceVec* pos, PlaceBitC bit, int* one, int a2);
+
 // @ 0x00f3b800
 void __stdcall FUN_00f3b800(CPlacement* p, int a1, int a2)
 {
-    int cfg[4] = { 2, 0, 1, 0 };
-    unsigned flag = 0;
-    FUN_00eed720(p, a1, cfg);
+    PlaceCfg cfg = { 2, 0, 1, 0.0f, 0 };
+    FUN_00eed720(p, a1, &cfg);
 
-    float x = p->x, y = p->y, z = p->z;
+    PlaceVec* pos = (PlaceVec*)&p->x;
+    float x = pos->x;
+    float inv = (float)(1.0 / sqrt((double)x * x + (double)pos->y * pos->y + (double)pos->z * pos->z));
+    PlaceVec n;
+    n.x = x * inv;
+    n.y = inv * pos->y;
+    n.z = inv * pos->z;
     float scale = p->f220;
-    float inv = 1.0f / sqrtf(x * x + y * y + z * z);
-    float nx = x * inv;
-    float ny = y * inv;
-    float nz = z * inv;
+    PlaceVec v;
+    v.x = n.x * scale;
+    v.y = n.y * scale;
+    v.z = n.z * scale;
 
     int one = 1;
-    float out[3];
-    float* r = FUN_00eec2b0(out, &p->x, (flag >> 4) & 1, &one, a2);
+    PlaceVec out;
+    PlaceVec& r = *FUN_00eec2b0(&out, pos, PlaceBitC((cfg.flags >> 4) & 1), &one, a2);
 
-    p->x = nx * scale + r[0];
-    p->y = r[1] + ny * scale;
-    p->z = r[2] + nz * scale;
+    float tx = v.x + r.x;
+    float ty = r.y + v.y;
+    float tz = r.z + v.z;
+    pos->x = tx;
+    pos->y = ty;
+    pos->z = tz;
     p->f209 = 1;
 }
 
