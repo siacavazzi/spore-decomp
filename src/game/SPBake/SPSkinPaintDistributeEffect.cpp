@@ -448,13 +448,25 @@ void cSPSkinPaintDistributeEffect::Start(void* a)
     mNeedsFirstTick = true;
 }
 
+// mEffectsList holds AutoRefCount<cIVisualEffect>: iterate it as such (operator-> per element).
+struct EffectRef_5313e0 {
+    cIVisualEffect* mpObject;
+    cIVisualEffect* operator->() const { return mpObject; }
+};
+struct EffectRefList_5313e0 {
+    EffectRef_5313e0* mpBegin;
+    EffectRef_5313e0* mpEnd;
+    EffectRef_5313e0* begin() { return mpBegin; }
+    EffectRef_5313e0* end() { return mpEnd; }
+};
 // @ 0x005313e0
 void cSPSkinPaintDistributeEffect::Stop(cIVisualEffect::tTransitionType immediate)
 {
-    GetPaintSystem();
-    for (cIVisualEffect** p = mEffectsList.mpBegin; p != mEffectsList.mpEnd; ++p)
-        (*p)->Stop(immediate);
-    mEffectsList.erase(mEffectsList.mpBegin, mEffectsList.mpEnd);
+    cPaintSystem* paint = GetPaintSystem();
+    for (EffectRef_5313e0* it = ((EffectRefList_5313e0&)mEffectsList).mpBegin;
+         it != ((EffectRefList_5313e0&)mEffectsList).end(); ++it)
+        (*it)->Stop(immediate);
+    mEffectsList.clear();
     mNeedsFirstTick = false;
 }
 
