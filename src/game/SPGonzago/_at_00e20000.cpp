@@ -1430,37 +1430,58 @@ void __fastcall FUN_00e20e80(SwModelPair* self)
   }
 }
 
+struct V3_e20f10 {
+  float x, y, z;
+  V3_e20f10() {}
+  V3_e20f10(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+  V3_e20f10(const V3_e20f10& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct ModelEntry_e20f10 { char pad0[8]; void*** mpRef; };          // mpRef -> {basis holder} -> +8 basis
+struct ModelWorld_e20f10 {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+  virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+  virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+  virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+  virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74();
+  virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+  virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4();
+  virtual ModelEntry_e20f10* FindModel(void* model, int flags);   // +0xa8
+};
+struct GonzagoApp_e20f10 { ModelWorld_e20f10* GetModelWorld(); };   // 0x006c10e0
+struct LookTransform_e20f10 : cSPTransform_s00e2_0860 {
+  LookTransform_e20f10() {
+    mFlags = 0;
+    mModCount = 0;
+    mTx = DAT_016ac208;
+    mTy = DAT_016ac20c;
+    mTz = DAT_016ac210;
+    mScale = 1.0f;
+    Matrix3_Assign(mRot, DAT_016ac214);
+  }
+  void Orient(const V3_e20f10* dir, const V3_e20f10* up);   // 0x006bac90
+  void Build(void* basis);                                  // 0x006b9440
+};
+static __forceinline V3_e20f10 operator*(const V3_e20f10& a, float s) { return V3_e20f10(a.x * s, a.y * s, a.z * s); }
+static __forceinline V3_e20f10 Normalized_e20f10(const V3_e20f10& v) {
+  float inv = 1.0f / (float)sqrt((double)v.x * v.x + (double)v.y * v.y + (double)v.z * v.z);
+  return V3_e20f10(v) * inv;
+}
+
 // @ 0x00e20f10
 void __cdecl FUN_00e20f10(void* model, float* dir)
 {
-  void* sys = ((void*(__thiscall*)(void*))FUN_006c10e0)(Canvas_0067cad0());   // Sound/Audio get
-  void* ob  = ((void*(__thiscall*)(void*, void*, int))(*(void***)sys)[0xa8 / 4])(sys, model, -1);
-  if (!ob)
-    return;
-  void** inner = *(void***)((char*)ob + 8);
-  void* basis = *(void**)((char*)*inner + 8);
-
-  float x = dir[0], y = dir[1], z = dir[2];
-  float inv = 1.0f / (float)sqrt((double)(x * x + y * y + z * z));
-
-  cSPTransform_s00e2_0860 xf;
-  xf.mFlags = 0;
-  xf.mModCount = 0;
-  xf.mTx = DAT_016ac208;
-  xf.mTy = DAT_016ac20c;
-  xf.mTz = DAT_016ac210;
-  xf.mScale = 1.0f;
-  Matrix3_Assign(xf.mRot, DAT_016ac214);           // Matrix3::Assign
-
-  float n[3];
-  n[0] = x * inv;
-  n[1] = y * inv;
-  n[2] = z * inv;
-
-  float pos[3];
-  pos[0] = 0.0f; pos[1] = 0.0f; pos[2] = 1.0f;
-  ((void(__thiscall*)(void*, void*, void*))FUN_006bac90)(&xf, n, pos);   // XForm2::SetB
-  ((void(__thiscall*)(void*, void*))FUN_006b9440)(&xf, basis);           // BasisM::Build
+  ModelEntry_e20f10* entry = ((GonzagoApp_e20f10*)Canvas_0067cad0())->GetModelWorld()->FindModel(model, -1);
+  if (entry) {
+    void* basis = (*entry->mpRef)[2];
+    V3_e20f10 n = Normalized_e20f10(*(V3_e20f10*)dir);
+    LookTransform_e20f10 xf;
+    V3_e20f10 up;
+    up.x = 0.0f;
+    up.y = 0.0f;
+    up.z = 1.0f;
+    xf.Orient(&n, &up);
+    xf.Build(basis);
+  }
 }
 
 // @ 0x00e21040
