@@ -1203,6 +1203,32 @@ cGridAccess* __thiscall cGridAccess::CopyConstruct(const SP::cGrid& src)
     return this;
 }
 
+// cGrid as eastl's uninitialized_copy constructs it: seven floats, the cell map (copied out of line),
+// the two mask pointers.
+struct GridCellsV_7030a0 {
+    char mBytes[0x20];
+    GridCellsV_7030a0(const GridCellsV_7030a0& src);   // 0x00702a10 (CellMap copy constructor)
+};
+struct GridV_7030a0 {
+    float mCellSize, mHalfCellSize, mInvCellSize, mCellRadius;
+    struct V3 { float x, y, z; V3(const V3& o) : x(o.x), y(o.y), z(o.z) {} } mCentre;
+    GridCellsV_7030a0 mCells;
+    unsigned char* mMask;
+    unsigned char* mChildMask;
+};
+inline void* operator new(unsigned int, GridV_7030a0* p) { return p; }
+inline void operator delete(void*, GridV_7030a0*) {}
+// eastl::generic_iterator<cGrid*> (by value; returned through a hidden pointer)
+struct GridIter_7030a0 {
+    GridV_7030a0* mIterator;
+    explicit GridIter_7030a0(GridV_7030a0* p) : mIterator(p) {}
+    GridIter_7030a0(const GridIter_7030a0& x) : mIterator(x.mIterator) {}
+    GridV_7030a0& operator*() const { return *mIterator; }
+    GridIter_7030a0& operator++() { ++mIterator; return *this; }
+};
+inline bool operator!=(const GridIter_7030a0& a, const GridIter_7030a0& b) { return a.mIterator != b.mIterator; }
+struct GridNotTrivialTag_7030a0 {};
+
 // @ 0x007030a0
 SP::cGrid* __cdecl GridUninitCopy(SP::cGrid** out, SP::cGrid* first, SP::cGrid* last, const SP::cGrid* dst)
 {
@@ -1232,13 +1258,11 @@ SP::cGrid* __cdecl GridUninitCopy(SP::cGrid** out, SP::cGrid* first, SP::cGrid* 
 }
 
 // @ 0x00703160
-void __cdecl GridFillN(SP::cGrid* dst, unsigned n, const SP::cGrid* value)
+void __cdecl GridFillN(GridIter_7030a0 first, unsigned n, const GridV_7030a0& value, GridNotTrivialTag_7030a0)
 {
-    for (; n != 0; n--) {
-        if (dst)
-            AsGridAccess(dst)->CopyConstruct(*value);
-        dst += 1;
-    }
+    GridIter_7030a0 currentDest(first);
+    for (; n > 0; --n, ++currentDest)
+        ::new (&*currentDest) GridV_7030a0(value);
 }
 
 // @ 0x007032e0
