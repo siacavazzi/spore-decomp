@@ -351,36 +351,45 @@ struct DistanceCompare {
     char FUN_00ac0730(int a, const int* b);   // 0x00ac0730 (thiscall, ret 8)
 };
 
-// @ 0x00b90b10
-void FUN_00b90b10(int param_1, int param_2, int param_3, int* param_4, DistanceCompare center)
-{
-    int iVar3;
-    while (iVar3 = param_3, param_2 < iVar3) {
-        param_3 = (iVar3 + -1) >> 1;
-        char cVar4 = center.FUN_00ac0730(*(int*)(param_1 + param_3 * 4), param_4);
-        if (cVar4 == '\0')
-            break;
-        int* piVar1 = *(int**)(param_1 + iVar3 * 4);
-        int* piVar2 = *(int**)(param_1 + param_3 * 4);
-        if (piVar2 != piVar1) {
-            if (piVar2 != 0)
-                ((void (__thiscall*)(int*))(*(void***)piVar2)[0xbc / 4])(piVar2);
-            *(int**)(param_1 + iVar3 * 4) = piVar2;
-            if (piVar1 != 0)
-                ((void (__thiscall*)(int*))(*(void***)piVar1)[0xc0 / 4])(piVar1);
+// heap elements are intrusive pointers (AddRef/Release at vtable +0xbc/+0xc0); the comparator is the
+// distance functor around a Vector3 whose copy ctor is memberwise
+struct HeapObj_00b90b10 { virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c(); virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c(); virtual void s70(); virtual void s74(); virtual void s78(); virtual void s7c(); virtual void s80(); virtual void s84(); virtual void s88(); virtual void s8c(); virtual void s90(); virtual void s94(); virtual void s98(); virtual void s9c(); virtual void sa0(); virtual void sa4(); virtual void sa8(); virtual void sac(); virtual void sb0(); virtual void sb4(); virtual void sb8(); virtual int AddRef(); virtual int Release(); };
+struct HeapRef_00b90b10 {
+    HeapObj_00b90b10* mpObject;
+    HeapRef_00b90b10(const HeapRef_00b90b10& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    operator HeapObj_00b90b10*() const { return mpObject; }
+    ~HeapRef_00b90b10() { if (mpObject) mpObject->Release(); }
+    HeapRef_00b90b10& operator=(const HeapRef_00b90b10& x) { return operator=(x.mpObject); }
+    HeapRef_00b90b10& operator=(HeapObj_00b90b10* pObject) {
+        if (pObject != mpObject) {
+            HeapObj_00b90b10* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
         }
+        return *this;
     }
-    int* piVar1 = *(int**)(param_1 + iVar3 * 4);
-    if (param_4 != piVar1) {
-        if (param_4 != 0)
-            ((void (__thiscall*)(int*))(*(void***)param_4)[0xbc / 4])(param_4);
-        *(int**)(param_1 + iVar3 * 4) = param_4;
-        if (piVar1 != 0)
-            ((void (__thiscall*)(int*))(*(void***)piVar1)[0xc0 / 4])(piVar1);
+};
+struct HeapPos_00b90b10 { float x, y, z; HeapPos_00b90b10(const HeapPos_00b90b10& v) : x(v.x), y(v.y), z(v.z) {} };
+struct HeapCmp_00b90b10 {
+    HeapPos_00b90b10 mPos;
+    bool operator()(HeapObj_00b90b10* a, HeapObj_00b90b10* b) {
+        return ((DistanceCompare*)this)->FUN_00ac0730((int)a, (const int*)b) != 0;
     }
-    if (param_4 != 0)
-        ((void (__thiscall*)(int*))(*(void***)param_4)[0xc0 / 4])(param_4);
+};
+// @ 0x00b90b10
+void FUN_00b90b10(HeapRef_00b90b10* first, int topPosition, int position, HeapRef_00b90b10 value, HeapCmp_00b90b10 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(*(first + parentPosition), value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
 }
+
 
 // @ 0x00b90bd0
 int* FUN_00b90bd0(int* param_1, int* param_2, int* param_3, char (*param_4)(int, int))
