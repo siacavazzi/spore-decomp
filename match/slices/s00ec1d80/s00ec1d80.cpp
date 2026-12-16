@@ -199,7 +199,7 @@ template <class T> inline const T& mmin(const T& a, const T& b) { return b < a ?
 
 // Index table of the behaviour ids, one per decider slot.
 // @ 0x00ec1d80
-uint32_t FUN_00ec1d80(cSPCreatureBase* c, int, uint32_t, int, float, PickupState* st)
+bool FUN_00ec1d80(cSPCreatureBase* c, int, uint32_t, int, float, PickupState* st)
 {
     if (st) {
         st->mState = 0;
@@ -224,25 +224,28 @@ uint32_t FUN_00ec1d80(cSPCreatureBase* c, int, uint32_t, int, float, PickupState
     loco->a_ec();
     if (st->mpTarget) {
         const Vec3* lp = loco->GetPosition();
-        Vec3 P(lp->x, lp->y, lp->z);
+        Vec3 P(*lp);
         const Vec3* tp = st->mpTarget->GetPosition();
-        float dz = tp->z - P.z;
-        float dy = tp->y - P.y;
-        float dx = tp->x - P.x;
         Vec3 n;
-        float inv = 1.0f / sqrtf(dx * dx + dy * dy + dz * dz + DAT_013ec4b8);
-        n.x = dx * inv;
-        n.y = dy * inv;
-        n.z = dz * inv;
-        Vec3 tmp;
-        const Vec3* fwd = loco->GetForward(&tmp);
-        float dot = fwd->z * n.z + fwd->y * n.y + fwd->x * n.x;
+        {
+            Vec3 d(tp->x - P.x, tp->y - P.y, tp->z - P.z);
+            float inv = 1.0f / sqrtf(d.x * d.x + d.y * d.y + d.z * d.z + DAT_013ec4b8);
+            n.x = inv * d.x;
+            n.y = inv * d.y;
+            n.z = inv * d.z;
+        }
+        float dot;
+        {
+            Vec3 tmp;
+            const Vec3* fwd = loco->GetForward(&tmp);
+            dot = fwd->z * n.z + fwd->y * n.y + fwd->x * n.x;
+        }
         if (DAT_013ec4b4 > dot) {
             c->MoveToPointAndFacingAtSpeed(2, &P, &n, 1.0f, DAT_01470f1c);
             c->FUN_00c14750(0);
         }
     }
-    return 1;
+    return true;
 }
 
 }   // namespace SP
