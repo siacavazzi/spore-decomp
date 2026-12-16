@@ -6192,37 +6192,54 @@ void __fastcall FUN_00cbc3c0(int s, int dummy, float p1, float p2, float p3, flo
 	}
 }
 
+struct PosSource_cbc7f0
+{
+	virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+	virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+	virtual void v20(); virtual void v24(); virtual void v28();
+	virtual float* GetPosition();  // +0x2c
+};
+struct V3_cbc7f0
+{
+	float x, y, z;
+	V3_cbc7f0() {}
+	V3_cbc7f0(float a, float b, float c) : x(a), y(b), z(c) {}
+	__forceinline V3_cbc7f0 Normalized() const
+	{
+		float inv = (float)(1.0 / sqrt((double)z * z + (double)y * y + (double)x * x + gF_013ec4b8));
+		return V3_cbc7f0(x * inv, y * inv, z * inv);
+	}
+};
+static __forceinline float Dot_cbc7f0(const V3_cbc7f0& a, const V3_cbc7f0& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+struct RefObj_cbc7f0
+{
+	virtual void v00();
+	virtual void Release();  // +0x04
+};
+
 // @ 0x00cbc7f0
 void __fastcall FUN_00cbc7f0(int s, int dummy, float p1, float p2, float p3, float p4, float p5, float p6)
 {
+	int** pEnd = (int**)(s + 0x5e0);
 	int* it = *(int**)(s + 0x5dc);
-	int* end = *(int**)(s + 0x5e0);
-	while (it != end)
+	while (it != *pEnd)
 	{
 		int obj = *it;
-		typedef float* (__fastcall *PosFn)(void*, int);
-		float* pos = (float*)((PosFn)(*(int*)(*(int*)(*(int*)(obj + 0x120)) + 0x2c)))((void*)(obj + 0x120), 0);
+		float* pos = ((PosSource_cbc7f0*)(obj + 0x120))->GetPosition();
 
-		float dx = pos[0] - p1;
-		float dy = pos[1] - p2;
-		float dz = pos[2] - p3;
-		float inv = 1.0f / sqrtf(dx * dx + (dy * dy + dz * dz) + 1e-8f);
-		float dot = (dx * inv) * p4 + p5 * (dy * inv) + p6 * (dz * inv);
-
-		if (dot > 0.0f)
+		V3_cbc7f0 d(pos[0] - p1, pos[1] - p2, pos[2] - p3);
+		if (Dot_cbc7f0(V3_cbc7f0(p4, p5, p6), d.Normalized()) > 0.0f)
 		{
 			int e = FUN_01021300_ret();
 			int r = FUN_00c30c80((void*)e);
-			FUN_00bdbc20((void*)obj, 0, r + 0x504);
+			((void (__thiscall*)(void*, int))&FUN_00bdbc20)((void*)obj, r + 0x504);
 
-			if (it + 1 < end)
-				do_copy(it + 1, end, it);
-			end = (int*)((char*)end - 4);
-			*(int**)(s + 0x5e0) = end;
-
-			int ref = *end;
+			if (it + 1 < *pEnd)
+				do_copy(it + 1, *pEnd, it);
+			--*pEnd;
+			RefObj_cbc7f0* ref = *(RefObj_cbc7f0**)*pEnd;
 			if (ref != 0)
-				(*(void (__fastcall**)(void*, int))(*(int*)ref + 4))((void*)ref, 0);
+				ref->Release();
 		}
 		else
 		{
