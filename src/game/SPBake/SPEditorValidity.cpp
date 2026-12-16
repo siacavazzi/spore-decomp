@@ -1221,6 +1221,7 @@ struct Obj {
     int f1;
     Obj(uint32_t a, uint32_t b) : f0(a), f1(b) {}
     bool Compare(const Key* k);
+    bool Match(const Key* k) const { return k->c == f0 && k->a == f1; }
 };
 struct Bits {
     uint32_t w[4];
@@ -1283,13 +1284,19 @@ struct Model_s004f_56f0 {
     char pad2[0x98 - 0x2c];
     LimbVec_s004f_56f0 mLimbs;                        // +0x98
     uint32_t GetSlot(int i) const { return slots[i]; }
+    uint32_t GetModelType() const { return modelType; }
 };
 struct ModelRef {
     Model_s004f_56f0* mp;
-    ModelRef() : mp(0) { if (mp) mp->AddRef_(); }
+    ModelRef() : mp(0) {}
     ~ModelRef() { if (mp) mp->Release(); }
     ModelRef* operator&();                 // 0x0041d870 (same shape)
 };
+struct KeyC_s004f_5c60 : Key {
+    KeyC_s004f_5c60(unsigned __int64 inst, uint32_t grp) { a = (int)inst; pad = 0xb1b104; c = grp; }
+};
+static __forceinline ModelRef* OutRef_s004f_5c60(ModelRef& r) { return &r; }
+static __forceinline PropListRef_s004f_56f0* OutCfg_s004f_5c60(PropListRef_s004f_56f0& c) { return &c; }
 struct ResourceManager {
     virtual void v0(); virtual void v1(); virtual void v2();
     virtual bool GetResource(const Key* key, ModelRef* out, int, int, int, int);   // +0x0c
@@ -1358,6 +1365,26 @@ inline Elem16_s004f_56f0* FindIfObj(Elem16_s004f_56f0* first, Elem16_s004f_56f0*
     return first;
 }
 inline Key* FindIfPred(Key* first, Key* last, KeyPred pred)
+{
+    while (first != last && !pred(first)) ++first;
+    return first;
+}
+inline Key* FindIfKey_s004f_5c60(Key* first, Key* last, Obj pred)
+{
+    while (first != last && !pred.Match(first)) ++first;
+    return first;
+}
+struct IdPred_s004f_5c60 {
+    uint32_t v;
+    IdPred_s004f_5c60(uint32_t x) : v(x) {}
+    bool operator()(const Key* k) const { return k->a == v; }
+};
+inline Elem16_s004f_56f0* FindElemV_s004f_5c60(Elem16_s004f_56f0* first, Elem16_s004f_56f0* last, IdPred_s004f_5c60 pred)
+{
+    while (first != last && !pred(first)) ++first;
+    return first;
+}
+inline Key* FindKeyV_s004f_5c60(Key* first, Key* last, IdPred_s004f_5c60 pred)
 {
     while (first != last && !pred(first)) ++first;
     return first;
@@ -3736,87 +3763,68 @@ extern "C" bool FUN_004f5720(Model_s004f_56f0* model, UIntVec* out) throw(...)
     return false;
 }
 
+// Local names were permuted by a search to reproduce the /Od stack-slot order (cl orders a scope's locals by name);
+// read them by their initialisers: cfg = model type, type = config list, v1/count = parts/paint keys,
+// k2 = use-slots flag, limbs/i = part/paint tables, limb = limb list, v2 = current limb, k1/flag = index/count.
 // @ 0x004f5c60
 bool GetListOfUnknownPartsAndPaints(const Key* modelKey, KeyVec* parts, KeyVec* paints)
 {
     ((::Vec12*)parts)->erase((T12*)parts->mpBegin, (T12*)parts->mpEnd);
     ((::Vec12*)paints)->erase((T12*)paints->mpBegin, (T12*)paints->mpEnd);
     ModelRef ref;
-    if (ResourceManager_Get()->GetResource(modelKey, &ref, 0, 0, 0, 0)) {
+    if (ResourceManager_Get()->GetResource(modelKey, OutRef_s004f_5c60(ref), 0, 0, 0, 0)) {
         Model_s004f_56f0* model = ref.mp;
         if (model) {
-            uint32_t type = model->modelType;
-            PropListRef_s004f_56f0 cfg;
+            uint32_t cfg = model->modelType;
+            PropListRef_s004f_56f0 type;
             if (model) {
-                PropertyManager_s004f_56f0* pm = (PropertyManager_s004f_56f0*)PropertyManager_Get();
-            if (pm->GetPropertyList(model->modelType, &cfg)) {
-                    uint32_t k1 = 0, k2 = 0;
-                    bool flag = false;
-                    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)cfg.mp, 0xf5cbe065, (unsigned int*)&k1);
-                    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)cfg.mp, 0x7a926123, (unsigned int*)&k2);
-                    GetBoolInline(cfg.mp, 0x300de90b, flag);
-                    Elem16Vec_s004f_56f0* v1 = g_Map1_s004f_56f0[k1];
-                    Elem16Vec_s004f_56f0* v2 = g_Map2_s004f_56f0[k2];
-                    if (((VectorU32*)v2)->empty() || ((VectorU32*)v1)->empty())
+                if (((PropertyManager_s004f_56f0*)PropertyManager_Get())->GetPropertyListV(SP::Editor::GetConfigFromModelType(model->GetModelType()), gEditorConfigGroup, OutCfg_s004f_5c60(type))) {
+                    uint32_t v1 = 0, count = 0;
+                    bool k2 = false;
+                    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)type.mp, 0xf5cbe065, (unsigned int*)&v1);
+                    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)type.mp, 0x7a926123, (unsigned int*)&count);
+                    GetBoolInline(type.mp, 0x300de90b, k2);
+                    Elem16Vec_s004f_56f0* limbs = g_Map1_s004f_56f0[v1];
+                    Elem16Vec_s004f_56f0* i = g_Map2_s004f_56f0[count];
+                    ScratchSlots<34>();
+                    if (((VectorU32*)i)->empty() || ((VectorU32*)limbs)->empty())
                         return false;
-                    LimbVec_s004f_56f0* limbs = &model->mLimbs;
-                    LimbEntry_s004f_56f0* limb = 0;
-                    int i = 0;
-                    int count = (int)(limbs->mpEnd - limbs->mpBegin);
-                    for (; i < count; i++) {
-                        limb = &limbs->mpBegin[i];
-                        Obj key(limb->group, limb->instance);
-                        Elem16_s004f_56f0* it = FindIfObj(v1->begin(), v1->end(), key);
-                        if (it == v1->end()) {
-                            Obj key2(limb->group, limb->instance);
-                            KeyPred pred;
-                            pred.f0 = key2.f0;
-                            pred.f1 = key2.f1;
-                            Key* p = FindIfPred(parts->begin(), parts->end(), pred);
-                            if (p == parts->end()) {
-                                Key k;
-                                k.a = limb->instance;
-                                k.pad = 0xb1b104;
-                                k.c = limb->group;
-                                ((::TripleVector_004e19a0*)parts)->push_back((*(Triple_004e19a0 const*)&(k)));
+                    LimbVec_s004f_56f0* limb = &model->mLimbs;
+                    LimbEntry_s004f_56f0* v2 = 0;
+                    int k1 = 0;
+                    int flag = (int)(limb->mpEnd - limb->mpBegin);
+                    for (; k1 < flag; k1++) {
+                        v2 = &limb->mpBegin[k1];
+                        if (FindIfObj(limbs->begin(), limbs->end(), Obj(v2->group, v2->instance)) == limbs->end()) {
+                            if (FindIfKey_s004f_5c60(parts->begin(), parts->end(), Obj(v2->group, v2->instance)) == parts->end()) {
+                                ((::TripleVector_004e19a0*)parts)->push_back((*(Triple_004e19a0 const*)&KeyC_s004f_5c60(v2->instance, v2->group)));
+                                ScratchSlots<2>();
                             }
                         }
                     }
-                    if (flag) {
+                    if (k2) {
                         for (int s = 0; s < 3; s++) {
                             if (model->slots[s] != 0) {
-                                uint32_t id = model->GetSlot(s);
-                                Elem16_s004f_56f0* it = FindElem_s004f_56f0(v2->begin(), v2->end(), id);
-                                if (it == v2->end()) {
-                                    uint32_t id2 = model->GetSlot(s);
-                                    if (FindKeyA(paints->begin(), paints->end(), id2) == paints->end()) {
-                                        Key k;
-                                        k.a = model->GetSlot(s);
-                                        k.pad = 0xb1b104;
-                                        k.c = kGroupEditorPaints;
-                                        ((::TripleVector_004e19a0*)paints)->push_back((*(Triple_004e19a0 const*)&(k)));
+                                if (FindElemV_s004f_5c60(i->begin(), i->end(), IdPred_s004f_5c60(model->GetSlot(s))) == i->end()) {
+                                    if (FindKeyV_s004f_5c60(paints->begin(), paints->end(), IdPred_s004f_5c60(model->GetSlot(s))) == paints->end()) {
+                                        ((::TripleVector_004e19a0*)paints)->push_back((*(Triple_004e19a0 const*)&KeyC_s004f_5c60(model->slots[s], kGroupEditorPaints)));
+                                ScratchSlots<2>();
                                     }
                                 }
                             }
                         }
                     } else {
-                        LimbVec_s004f_56f0* l2 = &model->mLimbs;
+                        LimbVec_s004f_56f0* sct = &model->mLimbs;
                         LimbEntry_s004f_56f0* e = 0;
                         int j = 0;
-                        int n2 = (int)(l2->mpEnd - l2->mpBegin);
-                        for (; j < n2; j++) {
-                            e = &l2->mpBegin[j];
+                        int l2 = (int)(sct->mpEnd - sct->mpBegin);
+                        for (; j < l2; j++) {
+                            e = &sct->mpBegin[j];
                             for (int m = 0; m < e->nIds; m++) {
-                                uint32_t id = e->GetId(m);
-                                Elem16_s004f_56f0* it = FindElem_s004f_56f0(v2->begin(), v2->end(), id);
-                                if (it == v2->end()) {
-                                    uint32_t id2 = e->GetId(m);
-                                    if (FindKeyA(paints->begin(), paints->end(), id2) == paints->end()) {
-                                        Key k;
-                                        k.a = e->GetId(m);
-                                        k.pad = 0xb1b104;
-                                        k.c = kGroupEditorPaints;
-                                        ((::TripleVector_004e19a0*)paints)->push_back((*(Triple_004e19a0 const*)&(k)));
+                                if (FindElemV_s004f_5c60(i->begin(), i->end(), IdPred_s004f_5c60(e->GetId(m))) == i->end()) {
+                                    if (FindKeyV_s004f_5c60(paints->begin(), paints->end(), IdPred_s004f_5c60(e->GetId(m))) == paints->end()) {
+                                        ((::TripleVector_004e19a0*)paints)->push_back((*(Triple_004e19a0 const*)&KeyC_s004f_5c60(e->ids[m], kGroupEditorPaints)));
+                                ScratchSlots<2>();
                                     }
                                 }
                             }
