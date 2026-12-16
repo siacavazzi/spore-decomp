@@ -17,16 +17,17 @@
 // unnamed callees (address in the comment)
 // ---------------------------------------------------------------------------
 void* GetManager();                                    // 0x67dcd0 EA::ResourceMan::GetManager
-void* __stdcall FUN_00b3d2a0(void* out, void* key, int one);  // 0xb3d2a0 SP::StarManager
+struct StarKeyHolder; struct cStarRecord;
+StarKeyHolder* FUN_00b3d2a0();                          // 0xb3d2a0 SP::StarManager (mov eax,[g])
 // the three-word resource key a planet model keeps (instance, type, group)
 struct cKey3 { uint32_t mInstance, mType, mGroup; };
 // the +0x130-flagged object of the star grid (cPlanetModel)
 struct cPlanetModel130 {
     cKey3* FUN_00b8dd60(cKey3* out);                   // 0x00b8dd60 (thiscall)
-    void   FUN_00b8dde0(void* pKey);                   // 0x00b8dde0 (thiscall)
+    void   FUN_00b8dde0(const cKey3& key, int one);    // 0x00b8dde0 (thiscall, ret 8)
 };
 struct StarKeyHolder {
-    void* FUN_00ba8010();                              // 0x00ba8010 (thiscall)
+    cKey3 FUN_00ba8010(cStarRecord* star);            // 0x00ba8010 (thiscall, hidden return, ret 8)
 };
 uint32_t __cdecl FUN_00bb9e00(void* star);             // 0x00bb9e00
 void* EAAllocate(unsigned size, const char* pool, int a, int b, int c, int d); // 0xf473a0
@@ -167,9 +168,7 @@ bool cStarManager::Measure(cStarRecord*)
         if (sum != &msg)
             msg.assign(sum->mpBegin, sum->mpEnd);
 
-        cKey3 slot;
-        void* holder = FUN_00b3d2a0(&slot, mStar, 1);
-        cur->FUN_00b8dde0(((StarKeyHolder*)holder)->FUN_00ba8010());
+        cur->FUN_00b8dde0(FUN_00b3d2a0()->FUN_00ba8010(mStar), 1);
     }
     return equal;
 }
