@@ -3,7 +3,6 @@
 0068b760 160 complete; difftest UNSUPPORTED (0/400 valid inputs; /O2 /MD /Gy /EHsc /TP /GS-)
 0068b880 85 complete; difftest FAIL (5/7 valid inputs; /O2 /MD /Gy /EHsc /TP /GS-)
 0068bda0 397 complete; difftest FAIL (5/12 valid inputs; /O2 /MD /Gy /EHsc /TP /GS-)
-0068bec0 83 frame: find/erase return iterators by value: CmdIter with a user copy ctor, `CmdInfoNode* node = (CmdInfoNode*)mCommandInfoMap.find(id).mpNode; if (node != anchor) { Walk(&node->mnID, 0, 0); erase(CmdIter(node)); return true; } return false;` gives retail's push-ecx frame, the by-value erase argument and the block layout (93 -> 85 bytes vs 87, 20 diff lines); left: retail reads find's result from its slot, not through the returned eax, keeps this in esi and node in edi, and homes erase's out temp in the dead `id` slot (ours reuses the find slot); prove REFUTED on the eax read (W8b 12-16)
 0068bf20 219 complete; difftest FAIL (5/6 valid inputs; /O2 /MD /Gy /EHsc /TP /GS-)
 0068c140 85 complete; difftest PASS (400 valid inputs, 97.1% coverage; /O2 /MD /Gy /EHsc /TP /GS-)
 0068c1b0 93 complete; difftest PASS (400 valid inputs, 97.3% coverage; /O2 /MD /Gy /EHsc /TP /GS-)

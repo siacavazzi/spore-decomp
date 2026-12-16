@@ -47,3 +47,4 @@
 ../src/game/SPGonzago/SPUITimeline.cpp  ?DoInsertValueImpl@TrackPointTree_e3b700@@QAE?AUiterator@1@PAUTrackPointNode_e3b700@@ABUTrackPointValue_e3b700@@_N@Z  00e3b700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?CollectCivilizationModelKeys@@YAXPAUKeyVector_s00e4_3270@@@Z  00e43710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e3f7a0@@YIMPAUcSPUILayoutManager_s00e3_eca0@@HI@Z  00e3f7a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?DoInsertValueImpl@TrackRectTree_e3b790@@QAE?AUiterator@1@PAUTrackRectNode_e3b790@@ABUTrackRectValue_e3b790@@_N@Z  00e3b790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

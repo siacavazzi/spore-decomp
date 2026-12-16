@@ -65,8 +65,6 @@ public:
     virtual void getSupportingVertex(const hkVector4& direction, hkCdVertex& supportingVertexOut) const;          // 9
     virtual void convertVertexIdsToVertices(const hkUint16* ids, int numIds, hkCdVertex* verticesOut) const;       // 10
     virtual void getFirstVertex(hkVector4& v) const;                                                               // 11
-    hkConvexShape() {}
-    hkConvexShape(float radius) : m_radius(radius) { m_userData = 0; }
     float m_radius;                                                                                                // +0x0c
     hkConvexShape() {}
     hkConvexShape(float radius) : m_radius(radius) {}

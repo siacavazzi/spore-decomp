@@ -156,6 +156,7 @@ struct LookupPtrVector {
 struct PendingSnapshot {
     unsigned        mAllocator;   // passed by value to AssignRange
     LookupPtrVector mVec;
+    unsigned        mPad18;       // +0x18, between the vector header and its buffer
     unsigned        mBuffer[64];
 };
 
@@ -163,10 +164,9 @@ struct PendingSnapshot {
 char __fastcall Fn00957c40(void* self)
 {
     PendingSnapshot snap;
-    snap.mVec.mpBegin = snap.mBuffer;
-    snap.mVec.mpEnd = snap.mBuffer;
-    snap.mVec.mpCapacity = snap.mBuffer + 64;
     snap.mVec.mpFixedBuffer = snap.mBuffer;
+    snap.mVec.mpBegin = snap.mVec.mpEnd = snap.mBuffer;
+    snap.mVec.mpCapacity = snap.mVec.mpBegin + 64;
     ((EA::Thread::Mutex*)self)->Lock((*(unsigned int const*)(g_14405d0)));
     ImageTable* table = (ImageTable*)self;
     if (table->begin != table->end) {

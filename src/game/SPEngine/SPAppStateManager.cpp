@@ -1412,6 +1412,14 @@ void __fastcall FUN_007e4550(cAppStateCmd* self, void* dummy, cArguments* args)
     ((cAppStateManagerOps*)self->mpState)->AddActionView(args, (RefObj*)m);
 }
 
+// cAppStateManager::cActionMessage as a temporary: AutoRefCount copy of the message + flag (AddRef +4, Release +8)
+struct ActionMsgTemp_7e45e0 {
+    RefObj* p;
+    int     flag;
+    ActionMsgTemp_7e45e0(RefObj* m, int f) : p(m) { p->r1(); flag = f; }
+    ~ActionMsgTemp_7e45e0() { if (p) p->r2(); }
+};
+
 // @ 0x007e45e0
 void __fastcall FUN_007e45e0(cAppStateCmd* self, void* dummy, cArguments* args)
 {
@@ -1419,7 +1427,11 @@ void __fastcall FUN_007e45e0(cAppStateCmd* self, void* dummy, cArguments* args)
     const char* const* av = args->MainArguments(1);
     BehaviorMessage* m = NewBehaviorMessage(0xe11333);
     SetMessageString8(m, 0, av[0]);
-    AddMessageInline((cAppStateManagerOps*)self->mpState, args, (RefObj*)m);
+    cAppStateManagerOps* mgr = (cAppStateManagerOps*)self->mpState;
+    if ((args && args->HasFlag("onExit")) || mgr->mOnExit)
+        ((AMMsgVec*)&mgr->mCurrentActions.mExitMessages)->push_back((const cActionMessage*)&ActionMsgTemp_7e45e0((RefObj*)m, 1));
+    else
+        ((AMMsgVec*)&mgr->mCurrentActions.mEntryMessages)->push_back((const cActionMessage*)&ActionMsgTemp_7e45e0((RefObj*)m, 1));
 }
 
 // @ 0x007e46f0

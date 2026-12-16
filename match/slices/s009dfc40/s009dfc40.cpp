@@ -83,6 +83,10 @@ struct Elem0CS {                                                      // size 0x
     uint8 c;
 };
 
+// 16-byte value member of Elem1C with its own member-wise assignment.
+struct Quad16 {
+    uint32 a, b, c, d;
+};
 struct IdBase {                                                       // the +0x04 subobject of Elem1C
     int id;
 };
@@ -92,16 +96,13 @@ struct IdBase {                                                       // the +0x
 struct Elem1C : IdBase {                                              // size 0x1c
     virtual void _never_called();
     float  f08;                        // +0x08
-    uint32 f0c, f10, f14, f18;         // +0x0c .. +0x1c
+    Quad16 f0c;                        // +0x0c .. +0x1c
     void    CopyFrom(const Elem1C& o); // 0x009dbed0 ret 4
     Elem1C& operator=(const Elem1C& o)
     {
         id  = ((IdBase*)&o)->id;
         f08 = o.f08;
         f0c = o.f0c;
-        f10 = o.f10;
-        f14 = o.f14;
-        f18 = o.f18;
         return *this;
     }
 };
@@ -407,37 +408,41 @@ void Vec58::DoInsertValue(Elem58* position, const Elem58& value)
 
 // ------------------------------------------------------------------ @ 0x009e0330
 
+template <class V, class T>
+static __forceinline void E1CDoInsertValue(V* self, T* position, const T& value)
+{
+    if (self->mpEnd != self->mpCapacity) {
+        const T* pValue = &value;
+        if (pValue >= position && pValue < self->mpEnd)
+            ++pValue;
+        if (self->mpEnd)
+            self->mpEnd->CopyFrom(*(self->mpEnd - 1));
+        CopyBackC(position, self->mpEnd - 1, self->mpEnd);
+        *position = *pValue;
+        ++self->mpEnd;
+    } else {
+        const uint32 nPrevSize = (uint32)(self->mpEnd - self->mpBegin);
+        const uint32 nNewSize = nPrevSize ? 2 * nPrevSize : 1;
+        T* const pNewData = nNewSize ? (T*)operator_new(nNewSize * sizeof(T), g_alloc_name_anim_gait, 0, 0,
+                                                        g_alloc_file_eastl, 0xd1) : 0;
+        T* const pBegin = self->mpBegin;
+        T* pNewEnd = UninitCopyC(pBegin, position, pNewData);
+        T* const pMid = pNewEnd;
+        if (pMid)
+            pMid->CopyFrom(value);
+        pNewEnd = UninitCopyC(position, self->mpEnd, pMid + 1);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
+            operator delete[](self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x009e0330
 void Vec1C::DoInsertValue(Elem1C* position, const Elem1C& value)
 {
-    if (mpEnd != mpCapacity) {
-        Elem1C* pv = (Elem1C*)&value;
-        if (pv >= position && pv < mpEnd)
-            ++pv;
-        if (mpEnd != 0)
-            mpEnd->CopyFrom(*(mpEnd - 1));
-        CopyBackC(position, mpEnd - 1, mpEnd);
-        *position = *pv;
-        ++mpEnd;
-        return;
-    }
-
-    uint32 n = (uint32)(mpEnd - mpBegin);
-    if (n == 0)
-        n = 1;
-    else
-        n = n * 2;
-    Elem1C* p = n ? (Elem1C*)operator_new(n * 0x1c, g_alloc_name_anim_gait, 0, 0,
-                                          g_alloc_file_eastl, 0xd1) : (Elem1C*)0;
-    Elem1C* i = UninitCopyC(mpBegin, position, p);
-    if (i != 0)
-        i->CopyFrom(value);
-    Elem1C* j = UninitCopyC(position, mpEnd, i + 1);
-    if (mpBegin && ((int*)mpBegin)[-1] != 0)
-        operator delete[](mpBegin);
-    mpEnd = j;
-    mpBegin = p;
-    mpCapacity = p + n;
+    E1CDoInsertValue(this, position, value);
 }
 
 // ------------------------------------------------------------------ @ 0x009e0480

@@ -547,16 +547,60 @@ struct SimulatorRecord {
     int m08;   // +0x08
 };
 
-struct GonzagoSimulator {
+struct SimString8 {     // eastl::string8 (0x10 with allocator)
+    char* begin;   // +0x00
+    char* end;     // +0x04
+    char* cap;     // +0x08
+    void* alloc;   // +0x0c
+    SimString8() : begin(g_emptyString), end(g_emptyString), cap(g_emptyString + 1) {}
+    ~SimString8() {
+        if ((int)(cap - begin) > 1 && begin)
+            operator_delete__(begin);
+    }
+    void assign(const char* first, const char* last);   // 0x00454cb0
+    SimString8& operator=(const SimString8& x) {
+        if (&x != this)
+            assign(x.begin, x.end);
+        return *this;
+    }
+};
+SimString8 ConvertToString8V(const WString16* src);   // 0x0093c570 (by-value view of EA::ConvertToString8)
+
+inline void* operator new(size_t, void* p) { return p; }
+inline void operator delete(void*, void*) {}
+struct SimThing {          // ref-counted helper built at 0x00760c00
+    void** vtbl;
+    SimThing();                               // 0x00760c00
+    void AddRecord(int a, int b, int c);      // 0x00760fd0
+    void AddRef() { ((void(__thiscall*)(void*))vtbl[0])(this); }
+    void Release() { ((void(__thiscall*)(void*))vtbl[1])(this); }
+};
+
+struct SimPlanet {
+    WString16* GetName();                     // 0x00c707e0
+};
+struct SimPlanetModel {
+    float GetValue();                         // 0x00b7e4d0
+};
+extern "C" char g_1462d70[];
+
+static inline long SimAtomicAdd(volatile long* p, long v) { return _InterlockedExchangeAdd(p, v) + v; }
+static inline long SimAtomicGet(volatile long* p) { return _InterlockedExchangeAdd(p, 0); }
+
+struct GonzagoSimBase {
     void**            vtbl;   // +0x00
     uint32_t          m04;    // +0x04
+    GonzagoSimBase() : m04(0) { vtbl = (void**)g_1462d70; }
+};
+struct GonzagoSimulator : GonzagoSimBase {
     float             m08;    // +0x08
     uint32_t          m0c;    // +0x0c
-    HkObject*         m10;    // +0x10
+    SimThing*         m10;    // +0x10
     RefCountedObject* m14;    // +0x14
-    EString8          m18;    // +0x18
-    uint32_t          m24;    // +0x24
+    SimString8        m18;    // +0x18
     uint32_t          m28;    // +0x28
+
+    GonzagoSimulator() : m10(0), m14(0) {}
 };
 
 // @ 0x00b60110
@@ -567,24 +611,13 @@ void SimulatorCommand::FUN_00b60110(EA::ArgScript::cArguments*)
     if (FUN_00b5b800() == 0x01654c00u)
         return;
 
-    GonzagoSimulator* sim = (GonzagoSimulator*)operator_new(0x2c, "Simulator", 0, 0, 0, 0);
-    if (sim) {
-        sim->m04 = 0;
-        sim->vtbl = (void**)0x01462d70;
-        sim->m10 = 0;
-        sim->m14 = 0;
-        sim->m18.begin = g_emptyString;
-        sim->m18.end = g_emptyString;
-        sim->m18.cap = g_emptyString + 1;
+    GonzagoSimulator* sim = new (operator_new(0x2c, "Simulator", 0, 0, 0, 0)) GonzagoSimulator;
+    if (sim)
         ((void(__thiscall*)(void*))sim->vtbl[1])(sim);
-    } else {
-        sim = 0;
-    }
 
-    void* mem = operator_new(0x20, "Simulator", 0, 0, 0, 0);
-    HkObject* thing = mem ? ((HkObject*(__thiscall*)(void*))0x00760c00)(mem) : 0;
+    SimThing* thing = new (operator_new(0x20, "Simulator", 0, 0, 0, 0)) SimThing;
     if (thing)
-        ((void(__thiscall*)(void*))thing->vtbl[0])(thing);
+        thing->AddRef();
 
     void* sing = FUN_0067dd50();
     int count = ((int(__thiscall*)(void*))(((void***)sing)[0][0x68 / 4]))(sing);
@@ -594,47 +627,40 @@ void SimulatorCommand::FUN_00b60110(EA::ArgScript::cArguments*)
             (SimulatorRecord*)((void*(__thiscall*)(void*, int))(((void***)sing)[0][0x70 / 4]))(sing, i);
         int kind = rec->m04;
         if (kind == 7 || kind == 8 || kind == 10)
-            ((void(__thiscall*)(void*, int, int, int))0x00760fd0)(thing, rec->m00, rec->m04, rec->m08);
+            thing->AddRecord(rec->m00, kind, rec->m08);
     }
 
-    void* planet = FUN_01021260();
-    WString16* planetName = ((WString16*(__thiscall*)(void*))0x00c707e0)(planet);
+    sim->m18 = ConvertToString8V(((SimPlanet*)FUN_01021260())->GetName());
 
-    EString8 tmp;
-    EA::ConvertToString8(&tmp, planetName);
-    if (&tmp != &sim->m18)
-        ((void(__thiscall*)(EString8*, char*, char*))0x00454cb0)(&sim->m18, tmp.begin, tmp.end);
-    if ((int)(tmp.cap - tmp.begin) > 1 && tmp.begin)
-        operator_delete__(tmp.begin);
-
-    void* model = FUN_00b3d350();
-    float value = ((float(__thiscall*)(void*))0x00b7e4d0)(model);
-    sim->m08 = value;
+    sim->m08 = ((SimPlanetModel*)FUN_00b3d350())->GetValue();
     sim->m0c = 1;
     sim->m28 = 0;
 
     RefCountedObject* ref = sim->m14;
     if (ref) {
-        int prev = _InterlockedExchangeAdd((volatile long*)&ref->mRefCount, -1);
+        volatile long* rc = (volatile long*)&ref->mRefCount;
         sim->m14 = 0;
-        if (prev - 1 < 1)
-            _InterlockedExchangeAdd((volatile long*)&ref->mRefCount, 1);
+        SimAtomicAdd(rc, -1);
+        if (SimAtomicGet(rc) < 1)
+            SimAtomicAdd(rc, 1);
+        else
+            SimAtomicGet(rc);
     }
 
-    HkObject* old = sim->m10;
+    SimThing* old = sim->m10;
     if (thing != old) {
         if (thing)
-            ((void(__thiscall*)(void*))thing->vtbl[0])(thing);
+            thing->AddRef();
         sim->m10 = thing;
         if (old)
-            ((void(__thiscall*)(void*))old->vtbl[1])(old);
+            old->Release();
     }
 
     void* mgr = FUN_0067ddb0();
     ((void(__thiscall*)(void*, void*, int))(((void***)mgr)[0][0x34 / 4]))(mgr, sim, 0x80);
 
     if (thing)
-        ((void(__thiscall*)(void*))thing->vtbl[1])(thing);
+        thing->Release();
     ((void(__thiscall*)(void*))sim->vtbl[2])(sim);
 }
 

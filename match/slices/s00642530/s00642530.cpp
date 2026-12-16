@@ -184,8 +184,7 @@ int Hub::PendingCount() {
 }
 
 // @ 0x643080
-void KTree::erase(Iter* out, Iter pos) {
-    KNode* n = (KNode*)pos.n;
+void KTree::erase(Iter* out, KNode* n) {
     --size;
     RBNode* nx = eastl::RBTreeIncrement(n);
     eastl::RBTreeErase(n, &anchor);
@@ -309,9 +308,6 @@ void KVMap::DoInsertValueHint(Iter* out, Iter pos, const KV* kv, Tag tag) {
     out->n = it.n;
 }
 
-static __forceinline Key3 MakeKey3_643500(uint32_t a, uint32_t b, uint32_t c) {
-    Key3 k; k.a = a; k.b = b; k.c = c; return k;
-}
 // @ 0x643500
 struct HubB {
     bool OnMessage(uint32_t id, const uint32_t* m);
@@ -322,20 +318,20 @@ bool HubB::OnMessage(uint32_t id, const uint32_t* m) {
     Key3 key;
     key.c = m[4]; key.b = b; key.a = m[6];
     KTree* t = &AT(KTree, 0xa10);
-    Iter it = t->find(key);
-    if (it.n != (RBNode*)&AT(char, 0xa14)) {
-        t->erase(&it, it);
-        return false;
+    {
+        Iter it = t->find(key);
+        if (it.n != (RBNode*)&AT(char, 0xa14)) {
+            t->erase(&it, it);
+            return false;
+        }
     }
     PoolList* l = &AT(PoolList, 0x88);
-    LNode* sentinel = (LNode*)l;
-    for (LNode* p = l->next; p != sentinel; p = p->next) {
-        RCObj* o = p->val.mp;
-        if (o && p->key.a == key.a && p->key.b == b && p->key.c == key.c) {
+    for (LIter it2(l->next); it2 != LIter((LNode*)l); ++it2) {
+        RCObj* o = it2->val.mp;
+        if (o && key.a == it2->key.a && it2->key.b == b && key.c == it2->key.c) {
             o->v19();
             o->v2();
-            LNode* r;
-            LIter pi; pi.n = p; l->erase(&r, pi);
+            LIter r = l->erase(it2);
         }
     }
     return false;
@@ -349,8 +345,7 @@ void Hub::Remove(const Key3* k) {
         KNode* n = (KNode*)it.n;
         n->val.mp->v2();
         Iter r;
-        Iter pos; pos.n = n;
-        t.erase(&r, pos);
+        t.erase(&r, n);
         return;
     }
     PoolList& l = AT(PoolList, 0x8c);

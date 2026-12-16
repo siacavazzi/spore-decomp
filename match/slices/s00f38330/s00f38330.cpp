@@ -789,6 +789,22 @@ char SpaceObj::f38d90(int msg, void* d)
 // ===========================================================================
 // 0x00f38e80 -- initialise the large-asset-view UI
 // ===========================================================================
+struct PanelVt {   // the child's +0x1c slot as a real virtual (retail keeps &vt[7] across the window lookup)
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void SetWindow(int nWindow, int nColumns);   // +0x1c
+};
+
+struct ChildRef {   // AutoRefCount-style holder of one new panel
+    void* mp;
+    explicit ChildRef(void* p) : mp(p) { AddRefObj(mp); }
+    ~ChildRef() { if (mp != 0) ReleaseObj(mp); }
+};
+
+// 0x00f385d0 again: retail calls the panel ctor out of line here (but inlines it in 0x00f39080),
+// so this caller goes through an undefined same-ABI declaration.
+SetiPanel* __fastcall SetiPanelCtorCall(SetiPanel* p);   // = FUN_00f385d0 (0x00f385d0)
+
 // @ 0x00f38e80
 char SpaceObj::f38e80(int* win)
 {
@@ -806,9 +822,8 @@ char SpaceObj::f38e80(int* win)
         void* pLayoutNew = pMem ? ((cSPUILayout*)pMem)->ctor() : 0;
         AssignObj(&p->mpLayout, pLayoutNew, 0x04, 0x08);
 
-        cSPUILayout* pLayout = (cSPUILayout*)p->mpLayout;
-        if (!pLayout->Init(kpAssetLayoutKey, 0, knUIKeyFlags)) {
-            pLayout->Shutdown(1);
+        if (!((cSPUILayout*)p->mpLayout)->Init(kpAssetLayoutKey, 0, knUIKeyFlags)) {
+            ((cSPUILayout*)p->mpLayout)->Shutdown(1);
             void* pOld = p->mpLayout;
             if (pOld != 0) {
                 p->mpLayout = 0;
@@ -817,32 +832,32 @@ char SpaceObj::f38e80(int* win)
             return 0;
         }
 
-        pLayout->SetParentWin(p->mpParentWin, 1, knUIKeyFlags);
+        ((cSPUILayout*)p->mpLayout)->SetParentWin(p->mpParentWin, 1, knUIKeyFlags);
 
+        cAutoRefVec& children = p->mChildren;
         int nID = 0x7c3ebe0;
-        for (int i = 4; i != 0; --i, ++nID) {
+        int n = 4;
+        do {
+            {
             void* pMemChild = operator_new(0x2c, kpUIAllocName, 0, 0, 0, 0);
-            void* pChild = pMemChild ? (void*)FUN_00f385d0((SetiPanel*)pMemChild) : 0;
+            void* pChild = pMemChild ? (void*)SetiPanelCtorCall((SetiPanel*)pMemChild) : 0;
             int nColumns = (nID == 0x7c3ebe1 || nID == 0x7c3ebe3) ? 5 : 9;
-            void* pWindow = pLayout->FindWindowByID(nID, 1);
-            Slot<TV2ii>(pChild, 0x1c)(pChild, (int)pWindow, nColumns);
-            AddRefObj(pChild);
-
-            if (p->mChildren.mpEnd != p->mChildren.mpCap) {
-                void** pSlot = p->mChildren.mpEnd;
-                p->mChildren.mpEnd = pSlot + 1;
+            cSPUILayout* pLayout = (cSPUILayout*)p->mpLayout;
+            ((PanelVt*)pChild)->SetWindow((int)pLayout->FindWindowByID(nID, 1), nColumns);
+            ChildRef child(pChild);
+            if (children.mpEnd < children.mpCap) {
+                void** pSlot = children.mpEnd;
+                children.mpEnd = pSlot + 1;
                 if (pSlot != 0) {
                     *pSlot = pChild;
                     AddRefObj(pChild);
                 }
             } else {
-                void* pTemp = pChild;
-                AddRefObj(pChild);
-                p->mChildren.DoInsertPtr(p->mChildren.mpEnd, (const void**)&pTemp);
+                children.DoInsertPtr(children.mpEnd, (const void**)&child.mp);
             }
-            if (pChild != 0)
-                ReleaseObj(pChild);
-        }
+            }
+            ++nID;
+        } while (--n);
     }
 
     void* pServer = MessageServer();

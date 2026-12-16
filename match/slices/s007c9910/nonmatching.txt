@@ -1,5 +1,5 @@
 # va  diff-bytes  reason
 007c9fa0  158 eastl vector DoAssignFromIterator: allocator-grow + relocate call schedule differs
 007ca1c0  1474 cConfigManager::Initialize complete (parser setup, Options.txt, per-option property lists); block layout, register allocation and frame slots differ
-007c99e0  367/422  Vec4::InsertOne complete (EASTL intrusive-ptr insert: construct-at-end + copy_backward 0x42f5b0 + addref/release; grow = EA_New + memcpy prefix/suffix). [equiv: UNSUPPORTED, 0/400 valid inputs; fault(read) harness artifact]
+007c99e0  367/422  Vec4::InsertOne complete (EASTL intrusive-ptr insert: construct-at-end + copy_backward 0x42f5b0 + addref/release; grow = EA_New + memcpy prefix/suffix). [equiv: UNSUPPORTED, 0/400 valid inputs; fault(read) harness artifact] | regalloc (W6f, 198 -> 89 lines): ARPtrDoInsertValue template (AutoRefCount element with its own copy ctor/operator=, 0x42f5b0 copy_backward, memcpy relocation, fixed buffer at +0x10 not freed); left: this sits in edi where retail uses ebx (and the swap ripples through), and n*4 is computed in a new register. The sibling 0x007c9dc0 matches with the same template (queue/0x007c9dc0)
 007c9bc0  431/501  Vec4::InsertN complete (free-space check, in-place shift vs uninitialized-fill + displace 0x4e8ee0, grow = EA_New + memcpy + UninitFill 0x42ed50). [equiv: WEAK, 177 valid, 15.6% coverage]

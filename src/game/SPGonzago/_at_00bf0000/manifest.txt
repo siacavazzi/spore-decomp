@@ -61,3 +61,4 @@
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FillTreeItems@@YAXPAUTreeItemRecord@@0PBU1@@Z  00bf6e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf6ee0@AI@@QAEXXZ  00bf6ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf2ce0@@YAXPAVcIObjectDatabaseOStream@SP@@PAH@Z  00bf2ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf04c0@CStub@@QAEXE@Z  00bf04c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

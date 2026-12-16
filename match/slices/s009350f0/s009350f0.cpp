@@ -361,20 +361,25 @@ namespace EA { namespace Process {
 bool OpenFile(const wchar_t* path) {
     WString temp(path);
     unsigned result = 0;
+    ShellExecuteWPtr fn;
     gShell32Module = LoadLibraryW(L"shell32.dll");
-    if (gShell32Module)
-        gShellExecuteWPtr = (ShellExecuteWPtr)GetProcAddress(gShell32Module, "ShellExecuteW");
-    if (gShellExecuteWPtr) {
+    if (gShell32Module) {
+        fn = (ShellExecuteWPtr)GetProcAddress(gShell32Module, "ShellExecuteW");
+        gShellExecuteWPtr = fn;
+    } else
+        fn = gShellExecuteWPtr;
+    if (fn) {
         if (temp.find(L"http://", 0) == 0) {
             temp.insert(temp.mpBegin, L"url:");
             result = gShellExecuteWPtr(0, L"open", temp.mpBegin, 0, 0, 1);
         } else {
-            result = gShellExecuteWPtr(0, L"open", path, 0, 0, 1);
+            result = fn(0, L"open", path, 0, 0, 1);
         }
     }
+    bool ok = result > 0x20;
     if (gShell32Module)
         FreeLibrary(gShell32Module);
-    return result > 0x20;
+    return ok;
 }
 
 // @ 0x00935f80

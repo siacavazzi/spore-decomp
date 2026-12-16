@@ -1,4 +1,3 @@
-# va  diff-bytes  reason
 0070ec80  999   SP::cMaterialManager::Init; timer branch simplified
 0070f0d0  500   SP::cMaterialManager::WriteShaders; in-place path omitted
 0070fb00  999   frame: now the full EASTL DoInsertValues (temp AddRef copy with EH dtor, pEnd cached, MMRefUninitCopy/MMRefFillN called through casts that add the by-value tag, memcpy relocation in the grow path); left: cl keeps 2 locals where retail has 1 (retail puts the hidden-return temp in the dead n slot and pushes position as the tag), n lives in edx not ebp (W6c)

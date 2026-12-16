@@ -451,6 +451,18 @@ void __cdecl FUN_00eca920(int param_1)
 
 extern float g_1485720;   // 0x01485720, 1.0f
 
+// The region's window, as this helper calls it: slot 0x34 returns its area rectangle, slot 0x64 scrolls it.
+struct RegionWindow_eca9c0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30();
+    virtual const float* GetArea();                                  // +0x34
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
+    virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60();
+    virtual void SetScroll(float x, float y);                        // +0x64
+};
+
 // @ 0x00eca9c0
 // Allocate/activate a region slot and select it.
 void __cdecl FUN_00eca9c0(void)
@@ -458,14 +470,11 @@ void __cdecl FUN_00eca9c0(void)
     *(Region**)(g_16c7584 + 0x14c) = (Region*)FUN_00ec6d00();
 
     if (*(int*)(g_16c7584 + 0x14c) != 0) {
-        Region* r = *(Region**)(g_16c7584 + 0x14c);
         (*(Region**)(g_16c7584 + 0x14c))->index = *(int*)(g_16c7584 + 0x144) - 1;
-
-        void* w = r->window;
-        float* iv = (float*)((TF0)((*(void***)w)[0x34 / 4]))(w);
-        void* w2 = r->window;
+        Region* r = *(Region**)(g_16c7584 + 0x14c);
+        const float* iv = ((RegionWindow_eca9c0*)r->window)->GetArea();
         float d = (iv[3] - iv[1] - g_1485720) * r->index;
-        ((TFff)((*(void***)w2)[0x64 / 4]))(w2, 0.0f, d);
+        ((RegionWindow_eca9c0*)(*(Region**)(g_16c7584 + 0x14c))->window)->SetScroll(0.0f, d);
 
         ((Region*)*(void**)(g_16c7584 + 0x14c))->args[0] = 0;
         ((Region*)*(void**)(g_16c7584 + 0x14c))->args[1] = -1;

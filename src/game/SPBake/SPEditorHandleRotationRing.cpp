@@ -142,18 +142,16 @@ struct BitSet {
         }
     }
     bool test(int i) const { return (mWord[i / 32] & (1u << (i % 32))) != 0; }
-    uint32_t& Word(uint32_t n) { return mWord[n >> 5]; }
-    void setw(uint32_t n, bool value)
+    uint32_t GetWord(uint32_t n) const { return mWord[n >> 5]; }
+    bool testw(uint32_t n) const
     {
-        if (n < N) {
-            if (value)
-                Word(n) |= 1u << (n % 32);
-            else
-                Word(n) &= ~(1u << (n % 32));
-        }
+        if (n < N)
+            return (GetWord(n) & (1u << (n % 32))) != 0;
+        return false;
     }
 };
 template <> inline uint32_t& BitSet<32>::Word(uint32_t) { return mWord[0]; }
+template <> inline uint32_t BitSet<32>::GetWord(uint32_t) const { return mWord[0]; }
 
 // Retail cMWModel has 64-bit mGroups (+0x44..+0x4b), shifting mColor..mBoundingBox by +4B.
 struct RetailMWModel {
@@ -455,14 +453,13 @@ void RetailEditorHandle::SetState(int state, bool animate)
 namespace SP {
 bool RetailEditorHandle::IsFlagSet()
 {
-    if (mModel == 0)
-        return false;
-    if (mOverdrawModel == 0)
-        return mModel->mFlags.test(0);
-    bool visible = mModel->mFlags.test(0);
-    if (!visible && !mOverdrawModel->mFlags.test(0))
-        return false;
-    return true;
+    if (mModel != 0) {
+        if (mOverdrawModel != 0)
+            return mModel->mFlags.testw(0) || mOverdrawModel->mFlags.testw(0);
+        else
+            return mModel->mFlags.testw(0);
+    }
+    return false;
 }
 }  // namespace SP
 

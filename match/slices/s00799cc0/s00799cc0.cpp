@@ -390,45 +390,52 @@ int *FUN_0079a710(int *param_1, int *param_2, int *param_3, int param_4)
     return param_1;
 }
 
-// eastl::vector<8-byte pair> (0x14 bytes incl. allocator) and its uninitialized_copy (0x0079a800)
-struct Pair8_0079a800 { int a; int b; };
-struct Vec8_0079a800 {
-    Pair8_0079a800* mpBegin;
-    Pair8_0079a800* mpEnd;
-    Pair8_0079a800* mpCapacity;
-    int mAllocator[2];
-    Vec8_0079a800(const Vec8_0079a800& x);
+struct VVElem8 {
+    int a, b;
+    VVElem8(const VVElem8& x) : a(x.a), b(x.b) {}
 };
-#include <new>
-template <class T> inline T* UninitCopy_0079a800(const T* first, const T* last, T* dest)
-{
-    for (; first != last; ++first, ++dest)
-        ::new((void*)dest) T(*first);
-    return dest;
-}
-__forceinline Vec8_0079a800::Vec8_0079a800(const Vec8_0079a800& x)
-{
-    int n = (int)(x.mpEnd - x.mpBegin);
-    Pair8_0079a800* p = n ? (Pair8_0079a800*)FUN_00f473a0(n * 8, "Graphics", 0, 0, ALLOC_PATH, 0xd1) : 0;
-    mpBegin = p;
-    mpEnd = p;
-    mpCapacity = p + n;
-    mpEnd = UninitCopy_0079a800(x.mpBegin, x.mpEnd, p);
-}
-struct VecIt_0079a800 {
-    Vec8_0079a800* p;
-    VecIt_0079a800(const VecIt_0079a800& x) : p(x.p) {}
-    Vec8_0079a800& operator*() const { return *p; }
+template <class T> struct VVGenIt {
+    T* p;
+    VVGenIt(T* q) : p(q) {}
+    T& operator*() const { return *p; }
+    VVGenIt& operator++() { ++p; return *this; }
+    bool operator!=(const VVGenIt& o) const { return p != o.p; }
+    T* base() const { return p; }
 };
-
+template <class I, class O> inline O VVUninitCopy(I first, I last, O dest)
+{
+    O cur(dest);
+    for (; first != last; ++first, ++cur)
+        ::new(&*cur) VVElem8(*first);
+    return cur;
+}
+inline VVElem8* VVCopyPtr(const VVElem8* first, const VVElem8* last, VVElem8* dest)
+{
+    return VVUninitCopy(VVGenIt<const VVElem8>(first), VVGenIt<const VVElem8>(last), VVGenIt<VVElem8>(dest)).base();
+}
+// eastl::VectorBase / vector<VVElem8> (allocator "Graphics"), 0x14 bytes.
+struct VVVecBase {
+    VVElem8* mpBegin; VVElem8* mpEnd; VVElem8* mpCapacity; int mAllocator[2];
+    VVElem8* DoAllocate(int n) { return n ? (VVElem8*)FUN_00f473a0(n * 8, "Graphics", 0, 0, ALLOC_PATH, 0xd1) : 0; }
+    VVVecBase(int n) { mpBegin = DoAllocate(n); mpEnd = mpBegin; mpCapacity = mpBegin + n; }
+};
+struct VVVec : VVVecBase {
+    int size() const { return (int)(mpEnd - mpBegin); }
+    VVVec(const VVVec& x) : VVVecBase(x.size()) { mpEnd = VVCopyPtr(x.mpBegin, x.mpEnd, mpBegin); }
+};
+struct VVIt {
+    VVVec* p;
+    VVIt(VVVec* q) : p(q) {}
+    VVVec& operator*() const { return *p; }
+    VVIt& operator++() { ++p; return *this; }
+    bool operator!=(const VVIt& o) const { return p != o.p; }
+};
 // @ 0x0079a800
-VecIt_0079a800 FUN_0079a800(VecIt_0079a800 first, VecIt_0079a800 last, VecIt_0079a800 dest)
+VVIt FUN_0079a800(VVIt first, VVIt last, VVIt dest)
 {
-    VecIt_0079a800 cur(dest);
-    for (; first.p != last.p; ++first.p, ++cur.p) {
-        Vec8_0079a800* src = first.p;
-        ::new((void*)&*cur) Vec8_0079a800(*src);
-    }
+    VVIt cur(dest);
+    for (; first != last; ++first, ++cur)
+        ::new(&*cur) VVVec(*first);
     return cur;
 }
 

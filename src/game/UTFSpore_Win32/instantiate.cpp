@@ -1304,6 +1304,106 @@ void AlignedPairVector2<T, A>::DoInsertValue(T* position, const T& value)
 // @ 0x00476440 ?DoInsertValue@?$AlignedPairVector2@UU8Pair@@$01@@QAEXPAUU8Pair@@ABU2@@Z
 template void AlignedPairVector2<U8Pair, 2>::DoInsertValue(U8Pair*, const U8Pair&);
 
+// The 16-byte float quad vector (4-aligned): element copy-constructs float by float; the two range
+// copies are 0x00476950 (front) and 0x0047c1c0 (back).
+struct F16Quad {
+    float a, b, c, d;
+    F16Quad(const F16Quad& o) : a(o.a), b(o.b), c(o.c), d(o.d) {}
+};
+extern "C" F16Quad* __cdecl FUN_00476950(F16Quad* first, F16Quad* last, F16Quad* dest) throw(...);  // 0x00476950
+extern "C" F16Quad* __cdecl FUN_0047c1c0(F16Quad* first, F16Quad* last, F16Quad* dest) throw(...);  // 0x0047c1c0
+// the trailing (empty, trivially destructible) walk over the source range
+inline void WalkQuads(F16Quad* first, F16Quad* last, F16Quad* dest)
+{
+    const bool bHasTrivialDestructor = false;
+    F16Quad* f;
+    F16Quad* d = dest;
+    for (f = first; f != last; ++f, ++d) {
+    }
+}
+// eastl::uninitialized_copy for the back half: picks the non-trivial path, then the out-of-line copy
+inline F16Quad* UninitCopyQuad(F16Quad* first, F16Quad* last, F16Quad* dest)
+{
+    const bool bHasTrivialCopy = false;
+    F16Quad* result = FUN_0047c1c0(first, last, dest);
+    ScratchSlots_00476000<1>();
+    WalkQuads(first, last, dest);
+    return result;
+}
+template<class T, int A>
+struct AlignedQuadVector : AlignedPairVector<T, A> {
+    void DoInsertValue(T* position, const T& value);
+};
+template<class T, int A>
+void AlignedQuadVector<T, A>::DoInsertValue(T* position, const T& value)
+{
+    if (this->mpEnd != this->mpCapacity) {
+        const T* pValue = &value;
+        if (pValue >= position && pValue < this->mpEnd)
+            ++pValue;
+        ::new(static_cast<void*>(this->mpEnd)) T(*(this->mpEnd - 1));
+        PairCopyBackward(position, this->mpEnd - 1, this->mpEnd);
+        *position = *pValue;
+        ++this->mpEnd;
+    } else {
+        const uint nPrevSize = static_cast<uint>(this->mpEnd - this->mpBegin);
+        const uint nNewSize = this->GetNewCapacity(nPrevSize);
+        T* const pNewData = this->DoAllocate(nNewSize);
+        T* pNewEnd = FUN_00476950(this->mpBegin, position, pNewData);
+        ::new(static_cast<void*>(pNewEnd)) T(value);
+        ++pNewEnd;
+        ScratchSlots_00476000<8>();
+        pNewEnd = UninitCopyQuad(position, this->mpEnd, pNewEnd);
+        this->DoFree(this->mpBegin, static_cast<uint>(this->mpCapacity - this->mpBegin));
+        this->mpBegin = pNewData;
+        this->mpEnd = pNewEnd;
+        this->mpCapacity = pNewData + nNewSize;
+    }
+}
+// @ 0x00476680 ?DoInsertValue@?$AlignedQuadVector@UF16Quad@@$03@@QAEXPAUF16Quad@@ABU2@@Z
+template void AlignedQuadVector<F16Quad, 4>::DoInsertValue(F16Quad*, const F16Quad&);
+
+// The 64-byte block vector (4-aligned): out-of-line copy constructor 0x0045dca0, trivial assignment
+// (rep movsd), both range copies through 0x0047a9a0.
+struct Q64Block {
+    unsigned int q[16];
+    Q64Block(const Q64Block& o) { Copy(o); }
+    void Copy(const Q64Block& src);                                                                // 0x0045dca0
+};
+extern "C" Q64Block* __cdecl FUN_0047a9a0(Q64Block* first, Q64Block* last, Q64Block* dest) throw(...);  // 0x0047a9a0
+template<class T, int A>
+struct AlignedBlockVector : AlignedPairVector<T, A> {
+    void DoInsertValue(T* position, const T& value);
+};
+template<class T, int A>
+void AlignedBlockVector<T, A>::DoInsertValue(T* position, const T& value)
+{
+    if (this->mpEnd != this->mpCapacity) {
+        const T* pValue = &value;
+        if (pValue >= position && pValue < this->mpEnd)
+            ++pValue;
+        ::new(static_cast<void*>(this->mpEnd)) T(*(this->mpEnd - 1));
+        PairCopyBackward(position, this->mpEnd - 1, this->mpEnd);
+        *position = *pValue;
+        ++this->mpEnd;
+    } else {
+        const uint nPrevSize = static_cast<uint>(this->mpEnd - this->mpBegin);
+        const uint nNewSize = this->GetNewCapacity(nPrevSize);
+        T* const pNewData = this->DoAllocate(nNewSize);
+        T* pNewEnd = FUN_0047a9a0(this->mpBegin, position, pNewData);
+        ::new(static_cast<void*>(pNewEnd)) T(value);
+        ++pNewEnd;
+        pNewEnd = FUN_0047a9a0(position, this->mpEnd, pNewEnd);
+        ScratchSlots_00476000<34>();
+        this->DoFree(this->mpBegin, static_cast<uint>(this->mpCapacity - this->mpBegin));
+        this->mpBegin = pNewData;
+        this->mpEnd = pNewEnd;
+        this->mpCapacity = pNewData + nNewSize;
+    }
+}
+// @ 0x00476ae0 ?DoInsertValue@?$AlignedBlockVector@UQ64Block@@$03@@QAEXPAUQ64Block@@ABU2@@Z
+template void AlignedBlockVector<Q64Block, 4>::DoInsertValue(Q64Block*, const Q64Block&);
+
 struct FloatPair_004763a0 {
     float x, y;
     FloatPair_004763a0(const FloatPair_004763a0& o) : x(o.x), y(o.y) {}

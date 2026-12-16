@@ -420,17 +420,16 @@ float ScoreFacing(Wnd* a, Wnd* b)
 // @ 0x00f084b0
 bool IsCounterValid(RecDB* a, int counter)
 {
-    int dayNo = counter / 1000 - 1;
     int slots = (a->daysEnd - a->days) / 0x4e0;
-    if (slots > dayNo) {
-        int slot = counter % 1000;
-        Day* day = (Day*)(a->days + dayNo * 0x4e0);
-        if ((day->alt.end - day->alt.begin) / 0x44 > slot) {
-            Rec* r = (Rec*)(day->alt.begin + slot * 0x44);
-            return r->sub.Flags() != 0;
-        }
-    }
-    return false;
+    int dayNo = counter / 1000 - 1;
+    if (slots <= dayNo)
+        return false;
+    Day* day = (Day*)(a->days + dayNo * 0x4e0);
+    int slot = counter - (dayNo + 1) * 1000;
+    if ((day->alt.end - day->alt.begin) / 0x44 <= slot)
+        return false;
+    Rec* r = (Rec*)(day->alt.begin + slot * 0x44);
+    return r->sub.Flags() != 0;
 }
 
 

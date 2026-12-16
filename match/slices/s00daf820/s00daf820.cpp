@@ -325,12 +325,12 @@ char SP_TRIBE_DESTROY_TOOL_Activate(cCreature* a1, void* a2, void* a3, void* a4,
     void* r = FUN_00d998d0(play, 0x4f396a66);
     if (a6->m08.mpRef == 0 && a6->m04.mpRef == 0 && r != 0)
         a6->m04 = (IWin*)((cTribe*)r)->pv43();
-    cTribe* s;
+    cSpat34* s;
     if (a6->m08.mpRef != 0)
     {
         RefAssign((void**)&a6->m0c.mpRef, ((cTribe*)a6->m08.mpRef)->FUN_00c9d9e0());
         a1->pv33(a6->m08.mpRef != 0 ? (void*)&((cTribe*)a6->m08.mpRef)->m120 : 0, 1, 1);
-        s = (cTribe*)a6->m08.mpRef;
+        s = &((cTribe*)a6->m08.mpRef)->m34;
     }
     else
     {
@@ -338,9 +338,9 @@ char SP_TRIBE_DESTROY_TOOL_Activate(cCreature* a1, void* a2, void* a3, void* a4,
             return 0;
         RefAssign((void**)&a6->m0c.mpRef, ((cTribe*)a6->m04.mpRef)->pv22());
         a1->pv33(a6->m04.mpRef != 0 ? (void*)&((cTribe*)a6->m04.mpRef)->m120 : 0, 1, 1);
-        s = (cTribe*)a6->m04.mpRef;
+        s = &((cTribe*)a6->m04.mpRef)->m34;
     }
-    a6->m10 = *s->m34.pv11();
+    a6->m10 = *s->pv11();
     a6->m1c = -1;
     a6->m2c = 0.0f;
     a6->m30 = 1;

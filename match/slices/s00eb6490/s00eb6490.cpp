@@ -255,6 +255,7 @@ cGameCinematicsCameraController* cGameCinematicsCameraController::Construct(void
 	mPitchSpline.mValues.mpBegin = 0;      mPitchSpline.mValues.mpEnd = 0;      mPitchSpline.mValues.mpCapacity = 0;
 	mPitchSpline.mSlopes.mpBegin = 0;      mPitchSpline.mSlopes.mpEnd = 0;      mPitchSpline.mSlopes.mpCapacity = 0;
 	mDirectionSpline.mTimes.mpBegin = 0;   mDirectionSpline.mTimes.mpEnd = 0;   mDirectionSpline.mTimes.mpCapacity = 0;
+	float k700 = g_142eae0;
 	mDirectionSpline.mValues.mpBegin = 0;  mDirectionSpline.mValues.mpEnd = 0;  mDirectionSpline.mValues.mpCapacity = 0;
 	mDirectionSpline.mSlopes.mpBegin = 0;  mDirectionSpline.mSlopes.mpEnd = 0;  mDirectionSpline.mSlopes.mpCapacity = 0;
 	mOrientationSpline.mTimes.mpBegin = 0; mOrientationSpline.mTimes.mpEnd = 0; mOrientationSpline.mTimes.mpCapacity = 0;
@@ -264,13 +265,10 @@ cGameCinematicsCameraController* cGameCinematicsCameraController::Construct(void
 	mTrackSpline.mValues.mpBegin = 0;      mTrackSpline.mValues.mpEnd = 0;      mTrackSpline.mValues.mpCapacity = 0;
 	mTrackSpline.mSlopes.mpBegin = 0;      mTrackSpline.mSlopes.mpEnd = 0;      mTrackSpline.mSlopes.mpCapacity = 0;
 
-	mf2E8 = g_142eae0;
+	mf2E8 = k700;
 	mf2EC = g_13f1f04;
 
-	RBNodeBase* pBase = (RBNodeBase*)&mTree.mAnchor;
-	pBase->mpNodeLeft = 0;
-	pBase->mpNodeParent = 0;
-	pBase->mColor = 0;
+	*(RBNodeBase*)&mTree.mAnchor = RBNodeBase();
 	mTree.mAnchor.mpNodeLeft = &mTree.mAnchor;
 	mTree.mAnchor.mpNodeRight = &mTree.mAnchor;
 	mTree.mAnchor.mpNodeParent = 0;

@@ -2,4 +2,4 @@
 0114fab0 576 /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast  diff 870 UNSUPPORTED (equiv: 0/400 inputs valid; discards budget=148, fault(read)=120, fault(write)=58)
 0114ff00 71 /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast  diff 199 PASS (equiv: 400 valid inputs, 100.0% coverage)
 0114ffd0 12 /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast  diff 289 PASS (equiv: 399 valid inputs, 100.0% coverage)
-011501f0 371 /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast  diff 489 PASS (equiv: 400 valid inputs, 100.0% coverage)
+011501f0 371 /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast  diff 489 PASS (equiv: 400 valid inputs, 100.0% coverage) | regalloc (W6f): rewritten without goto to 139 diff lines: u3 stays 3 except the third sector, the p4 test is against a double 1e-10, min as (y > x) ? x : y, two separate p1 > 1 selects; left: retail keeps b1 in bl / u3 in cl / out in edx with esi pushed late (ours dl/bl/ecx with esi+edi pushed up front), and the p5[1]/p5[2] swap tail is shared by both branches in retail (ours forwards the stored values)

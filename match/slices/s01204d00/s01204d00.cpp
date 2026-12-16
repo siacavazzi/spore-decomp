@@ -406,6 +406,24 @@ inline unsigned int RwAlignUp(unsigned int value, unsigned int alignment)
     return (value + alignment - 1) & ~(alignment - 1);
 }
 
+// 0x012055f0 FUN_012055f0 old-shape definition (kept: its presence in this unit is what gives 0x01205670, which
+// calls it, retail's register allocation; the ResourceDescriptor model below is the closer note for 0x012055f0)
+__declspec(noinline) unsigned int* FUN_012055f0(unsigned int* pool, int w, int h, int depth, int self, int a2, int a5) {
+    (void)self; (void)a2; (void)a5;
+    pool[1] = 1;
+    pool[3] = 1;
+    pool[0] = 0;
+    pool[2] = 0;
+    pool[5] = 1;
+    pool[4] = 0;
+    pool[7] = 1;
+    pool[6] = 0;
+    pool[0] = (int)((((uint)(h + 7) >> 3) + 0x14 + (uint)(w + h) * 4) * 4 + 0xf & 0xfffffff0u)
+              + depth * 0x20 + 0x30;
+    pool[1] = 0x10;
+    return pool;
+}
+
 // @ 0x012055f0
 RwResourceDescriptor FUN_012055f0(int w, int h, int depth)
 {

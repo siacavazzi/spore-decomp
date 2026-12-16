@@ -515,13 +515,13 @@ void fnt_FDEF(fnt_Ctx* ctx)
 // @ 0x008af1d0
 void fnt_LOOPCALL(fnt_Ctx* ctx)
 {
+    int16 count;
     fnt_FuncDef* fd = &ctx->state->funcs[*--ctx->stackTop];
     int32 base = ctx->state->codeBase[fd->opIdx];
     int32 start = fd->offset + base;
     int32 end = fd->length + fd->offset + base;
-    int16 count = (int16)(*--ctx->stackTop - 1);
     PF_FNT_RANGE func = ctx->moveZP;
-    for (; count >= 0; --count)
+    for (count = (int16)(*--ctx->stackTop - 1); count >= 0; --count)
         func(ctx, start, end);
 }
 

@@ -415,45 +415,53 @@ void __cdecl FillSlots20N(Slot20* dest, unsigned n, const Slot20* src, Slot20* u
 
 // ===========================================================================
 // 0x00a6aaa0
+extern "C" __declspec(dllimport) void* __cdecl memmove(void* dst, const void* src, unsigned n);   // 0x013cc480
+struct T8FillIt { T8* mpCurrent; T8FillIt() : mpCurrent(0) {} };
+T8FillIt __cdecl T8UninitFillN(T8* dest, unsigned n, const T8& value);   // 0x00594290 (sret iterator)
+void     __cdecl T8FillRange(T8* first, T8* last, const T8& value);     // 0x00594260
+static __forceinline T8* T8UCopy(T8* first, T8* last, T8* dest)
+{
+    return (T8*)SporeMemcpy(dest, first, (unsigned)((char*)last - (char*)first)) + (last - first);
+}
+static __forceinline void T8CopyBack(T8* first, T8* last, T8* resultEnd)
+{
+    memmove(resultEnd - (last - first), first, (unsigned)((char*)last - (char*)first));
+}
+
 // @ 0x00a6aaa0
 void Vec8::insert_n(T8* pos, unsigned count, const T8* value)
 {
-    unsigned avail = (unsigned)(((char*)cap - (char*)e) >> 3);
-    if (avail < count) {
-        unsigned oldCnt = (unsigned)(((char*)e - (char*)b) >> 3);
-        unsigned newCap = oldCnt != 0 ? oldCnt * 2 : 1;
-        if (newCap < oldCnt + count)
-            newCap = oldCnt + count;
-        T8* buf = (T8*)operator_new(newCap * 8, kEastlTag, 0, 0, kEastlAllocFile, 0xd1);
-        char* p = (char*)SporeMemcpy(buf, b, (unsigned)((char*)pos - (char*)b));
-        char* mid = p + ((unsigned)((char*)pos - (char*)b) >> 3) * 8;
-        void* out;
-        Fill8Impl(&out, mid, count, value);
-        unsigned tail = (unsigned)((char*)e - (char*)pos);
-        char* tailDst = (char*)SporeMemcpy(mid + count * 8, pos, tail);
-        if (b != 0 && *(int*)((char*)b - 4) != 0)
-            operator_delete__(b);
-        b = buf;
-        e = (T8*)(tailDst + (tail >> 3) * 8);
-        cap = buf + newCap;
-    } else if (count != 0) {
-        T8 local = *value;
-        unsigned after = (unsigned)(((char*)e - (char*)pos) >> 3);
-        char* oldEnd = (char*)e;
-        if (count < after) {
-            char* src = oldEnd - count * 8;
-            SporeMemcpy(e, src, count * 8);
-            g_pMemmove(oldEnd - (src - (char*)pos), pos, (unsigned)(src - (char*)pos));
-            e = (T8*)(oldEnd + count * 8);
-            Fill8Range(pos, (char*)pos + count * 8, &local);
-        } else {
-            void* out;
-            Fill8Impl(&out, oldEnd, count - after, &local);
-            char* mid = oldEnd + (count - after) * 8;
-            SporeMemcpy(mid, pos, (unsigned)(oldEnd - (char*)pos));
-            e = (T8*)(mid + after * 8);
-            Fill8Range(pos, oldEnd, &local);
+    if (count <= (unsigned)(cap - e)) {
+        if (count > 0) {
+            const T8 temp = *value;
+            const unsigned nExtra = (unsigned)(e - pos);
+            T8* const pEnd = e;
+            if (count < nExtra) {
+                T8UCopy(pEnd - count, pEnd, pEnd);
+                e += count;
+                T8CopyBack(pos, pEnd - count, pEnd);
+                T8FillRange(pos, pos + count, temp);
+            } else {
+                T8UninitFillN(pEnd, count - nExtra, temp);
+                e += count - nExtra;
+                T8UCopy(pos, pEnd, e);
+                e += nExtra;
+                T8FillRange(pos, pEnd, temp);
+            }
         }
+    } else {
+        const unsigned nPrevSize = (unsigned)(e - b);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + count ? nGrowSize : nPrevSize + count;
+        T8* const pNewData = nNewSize ? (T8*)operator_new(nNewSize * 8, kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
+        T8* pNewEnd = T8UCopy(b, pos, pNewData);
+        T8UninitFillN(pNewEnd, count, *value);
+        pNewEnd = T8UCopy(pos, e, pNewEnd + count);
+        if (b && *(int*)((char*)b - 4) != 0)
+            operator_delete__(b);
+        b = pNewData;
+        e = pNewEnd;
+        cap = pNewData + nNewSize;
     }
 }
 

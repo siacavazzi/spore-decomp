@@ -634,9 +634,10 @@ bool EA::UTFWinExtras::WinXHTML::DoMessage(EA::UTFWin::Message const& msg)
         ? static_cast<float>(state->mScrollbars[1].mScrollbar->GetValue())
         : 0.0f;
     if (pos.x != state->mScrollPosX || pos.y != state->mScrollPosY) {
+        WindowIface* __restrict cw = state->mContentWindow;
         state->mScrollPosX = pos.x;
         state->mScrollPosY = pos.y;
-        state->mContentWindow->SetPosition(-pos.x, -pos.y);
+        cw->SetPosition(-pos.x, -pos.y);
         state->AsWindowIface()->Invalidate();
     }
     return true;

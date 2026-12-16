@@ -41,7 +41,9 @@ struct Obj1175ca0  { Obj1175ca0*  Init(); };             // 0x1175ca0
 // ---------------------------------------------------------------------------
 struct BusVec2 { float x, y; BusVec2() {} };
 struct BusVec4 { BusVec2 xy; float z, w; BusVec4() {} };
+struct Int3 { int v[3]; };
 struct Bus {
+    Int3  Get3V();                                       // 0x1175d50  (by-value view of Get3)
     int   ReadA(int* out, int n);                        // 0x1175da0  ret 8
     int   ReadB(int** ppOut, int n);                     // 0x1175f80  ret 8
     void  Write(int pos, int bytes, int samples);        // 0x1175f50  ret 0xc
@@ -96,7 +98,7 @@ struct Patch {                  // argument block of the initialisers
 };
 
 // Entry points installed into +0x00 / +0x04 below (defined further down).
-int  Reader_Pull_116b4b0(Reader* r, int n, int* buf);
+int  Reader_Pull_116b4b0(Reader* r, int n, int unused, int* buf);
 void Reader_Close_116b6a0(Reader* r);
 int  Reader_Pull_116b740(Reader* r, int n, int* buf);
 void Reader_Close_116b7a0(Reader* r);
@@ -192,58 +194,59 @@ void Reader::FilterTransform(u32 ch, float* out, const float* in)
 // 0x0116b4b0  reader pull (the plain, unlooped variant)
 // ===========================================================================
 // @ 0x0116b4b0
-int Reader_Pull_116b4b0(Reader* r, int n, int* buf)
+int Reader_Pull_116b4b0(Reader* r, int n, int unused, int* buf)
 {
+    int* out = buf;
+    int left = n;
     int total = 0;
     if (r->f28 != 0) {
         F_0113f8f0(r->f24, r->f38, r->f28);
         r->f28 = 0;
     }
-    while (n > 0) {
-        int scratch[4];
-        int got = ((Bus*)r->f34)->ReadA(scratch, n);
-        r->f2c += (u16)got;
+    while (left > 0) {
+        int got = ((Bus*)r->f34)->ReadA((int*)&out, left);
+        *(u16*)&r->f2c += (u16)got;
         r->f28 += got;
         total += got;
-        buf += got;
-        if (got >= n) {
-            n -= got;
-            continue;
-        }
-        n -= got;
+        out += got;
+        if (got < left) {
+        left -= got;
         int avail;
         r->f1c = F_0113f780(r->f24, r->f38, &r->f20, &avail);
         if (r->f1c == 0) {
-            if (n > 0 && r->f28 != 0)
-                SNDMEMI_alloc(buf, n * 4);
+            if (left > 0 && r->f28 != 0)
+                SNDMEMI_alloc(out, left * 4);
             r->f20 = 0;
             return total;
         }
-        r->f2c = 0;
-        Bus* bus = (Bus*)r->f34;
-        float f[3];
-        int   flag;
-        if (r->f30 > 1) {
-            bus->Get3(f);
+        *(u16*)&r->f2c = 0;
+        Int3 f;
+        if (r->f30 <= 1) {
             if (avail == 0) {
-                f[1] = 0.0f;
-                f[2] = 1.0f;
+                f = ((Bus*)r->f34)->Get3V();
+                f.v[2] = 1;
             } else {
-                f[2] = 0.0f;
+                f = ((Bus*)r->f34)->Get3V();
+                f.v[2] = 0;
             }
-            flag = 1;
+            ((Bus*)r->f34)->Put(&f, 0);
+            ((Bus*)r->f34)->Num(0);
         } else {
-            bus->Get3(f);
             if (avail == 0) {
-                f[1] = 1.0f;
+                f = ((Bus*)r->f34)->Get3V();
+                f.v[1] = 0;
+                f.v[2] = 1;
             } else {
-                f[1] = 0.0f;
+                f = ((Bus*)r->f34)->Get3V();
+                f.v[2] = 0;
             }
-            flag = 0;
+            ((Bus*)r->f34)->Put(&f, 0);
+            ((Bus*)r->f34)->Num(1);
         }
-        bus->Put(f, 0);
-        bus->Num(flag);
-        bus->Write(r->f1c + 1, r->f20 * 4, r->f20);
+        ((Bus*)r->f34)->Set(r->f1c + 1, r->f20 * 4, r->f20);
+        } else {
+            left -= got;
+        }
     }
     return total;
 }
@@ -267,7 +270,7 @@ void Reader_Close_116b6a0(Reader* r)
 // @ 0x0116b6c0
 void Reader_Init_116b6c0(Reader* r, Patch* p)
 {
-    r->pfnRead  = &Reader_Pull_116b4b0;
+    r->pfnRead  = (int (*)(Reader*, int, int*))&Reader_Pull_116b4b0;
     r->f24      = FUN_01158b90(F_01140a00(p->f18));
     r->f38      = (u8)F_01140a20(p->f18);
     r->f1c      = 0;

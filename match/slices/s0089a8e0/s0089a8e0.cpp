@@ -13,55 +13,65 @@ struct u32vector {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
-    uint32_t* mpPool;
+    uint32_t mAllocator;    // +0x0c
+    uint32_t* mpPool;       // +0x10 inline buffer
 
     void insert(uint32_t* pos, uint n, const uint32_t& value);
 };
+
+static __forceinline uint32_t* VUCopy(uint32_t* first, uint32_t* last, uint32_t* dest)
+{
+    return (uint32_t*)FUN_011e0744(dest, first, (uint)((char*)last - (char*)first)) + (last - first);
+}
+static __forceinline void VCopyBack(uint32_t* first, uint32_t* last, uint32_t* resultEnd)
+{
+    memmove(resultEnd - (last - first), first, (uint)((char*)last - (char*)first));
+}
+static __forceinline void VFill(uint32_t* first, uint32_t* last, const uint32_t& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+static __forceinline void VFillN(uint32_t* dest, uint n, const uint32_t& value)
+{
+    const uint32_t temp = value;
+    for (; n > 0; --n, ++dest)
+        *dest = temp;
+}
 
 // @ 0x0089a8e0
 void u32vector::insert(uint32_t* pos, uint n, const uint32_t& value)
 {
     if (n <= (uint)(mpCapacity - mpEnd)) {
         if (n > 0) {
-            uint32_t temp = value;
-            uint32_t* oldEnd = mpEnd;
-            uint elemsAfter = (uint)(oldEnd - pos);
-            if (n < elemsAfter) {
-                uint32_t* src = oldEnd - n;
-                FUN_011e0744(oldEnd, src, (uint)((char*)oldEnd - (char*)src));
+            const uint32_t temp = value;
+            const uint nExtra = (uint)(mpEnd - pos);
+            uint32_t* const end = mpEnd;
+            if (n < nExtra) {
+                VUCopy(end - n, end, end);
                 mpEnd += n;
-                memmove(oldEnd - (src - pos), pos, (uint)((char*)src - (char*)pos));
-                for (uint32_t* p = pos; p != pos + n; ++p)
-                    *p = temp;
+                VCopyBack(pos, end - n, end);
+                VFill(pos, pos + n, temp);
             } else {
-                uint extra = n - elemsAfter;
-                for (uint i = 0; i < extra; ++i)
-                    oldEnd[i] = temp;
-                mpEnd += extra;
-                FUN_011e0744(mpEnd, pos, (uint)((char*)oldEnd - (char*)pos));
-                mpEnd += elemsAfter;
-                for (uint32_t* p = pos; p != oldEnd; ++p)
-                    *p = temp;
+                VFillN(end, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                VUCopy(pos, end, mpEnd);
+                mpEnd += nExtra;
+                VFill(pos, end, temp);
             }
         }
-        return;
+    } else {
+        const uint nPrevSize = (uint)(mpEnd - mpBegin);
+        const uint nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const uint nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        uint32_t* const pNewData = nNewSize ? (uint32_t*)FUN_00f473a0(nNewSize * 4, g_13f2150, 0, 0, g_13ebb38, 0xd1) : 0;
+        uint32_t* pNewEnd = VUCopy(mpBegin, pos, pNewData);
+        VFillN(pNewEnd, n, value);
+        pNewEnd = VUCopy(pos, mpEnd, pNewEnd + n);
+        if (mpBegin && mpBegin != mpPool)
+            FUN_00f47380(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-
-    uint size = (uint)(mpEnd - mpBegin);
-    uint grow = (size > 0) ? size * 2 : 1;
-    uint newCap = (grow > size + n) ? grow : size + n;
-    uint32_t* newBegin = 0;
-    if (newCap)
-        newBegin = (uint32_t*)FUN_00f473a0(newCap * 4, g_13f2150, 0, 0, g_13ebb38, 0xd1);
-    uint32_t* d = (uint32_t*)FUN_011e0744(newBegin, mpBegin, (uint)((char*)pos - (char*)mpBegin))
-                  + (pos - mpBegin);
-    for (uint i = 0; i < n; ++i)
-        d[i] = value;
-    uint32_t* newEnd = (uint32_t*)FUN_011e0744(d + n, pos, (uint)((char*)mpEnd - (char*)pos))
-                       + (mpEnd - pos);
-    if (mpBegin && mpBegin != mpPool)
-        FUN_00f47380(mpBegin);
-    mpBegin = newBegin;
-    mpEnd = newEnd;
-    mpCapacity = newBegin + newCap;
 }

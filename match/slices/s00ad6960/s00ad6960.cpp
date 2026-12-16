@@ -307,7 +307,8 @@ void CArgCmd2::FUN_00ad6bc0(void* a)
     }
     if (SpecFlag(c->mSpec.mFlags, 2)) s->mFacingState = 0;
     else if (SpecFlag(c->mSpec.mFlags, 3)) s->mFacingState = 1;
-    else s->mFacingState = (uint8_t)~(uint8_t)((uint32_t)c->mSpec.mFlags >> 4) & 1 | 2;
+    else if (SpecFlag(c->mSpec.mFlags, 4)) s->mFacingState = 2;
+    else s->mFacingState = 3;
 
     void* pm = operator_new6(0x40, "Simulator", 0, 0, 0, 0);
     CBehavMsg* m = pm ? BehavMsgInit((CBehavMsg*)pm) : 0;

@@ -214,23 +214,34 @@ AchievementNotifier::AchievementNotifier()
   *(float*)(t + 0x28) = z;
 }
 
+struct ANChild { virtual void v0(); virtual void Release(); };   // child windows: Release at vtable+4
+// EA::Thread::AtomicInt32-style counter: every operation is its own interlocked add on the address.
+struct ANAtomic {
+  volatile long mValue;
+  long Add(long v) { return _InterlockedExchangeAdd(&mValue, v) + v; }
+  long GetValue() { return _InterlockedExchangeAdd(&mValue, 0); }
+};
+static __forceinline void ANReleaseRef(ANAtomic* c)
+{
+  c->Add(-1);
+  if (c->GetValue() < 1) c->Add(1);
+  else c->GetValue();
+}
+
 // @ 0x005fdbb0
 AchievementNotifier::~AchievementNotifier()
 {
   char* t = (char*)this;
-  *(void**)(t + 0x00) = &vt_13fa158;
-  *(void**)(t + 0x08) = &vt_13fa148;
-  *(void**)(t + 0x0c) = &vt_13fa12c;
+  *(void* volatile*)(t + 0x00) = &vt_13fa158;
+  *(void* volatile*)(t + 0x08) = &vt_13fa148;
+  *(void* volatile*)(t + 0x0c) = &vt_13fa12c;
 
-  void* p = *(void**)(t + 0x60);
-  if (p) ((FnV0)VTSLOT(p, 0x04))(p, 0);
-  p = *(void**)(t + 0x5c);
-  if (p) ((FnV0)VTSLOT(p, 0x04))(p, 0);
-  p = *(void**)(t + 0x58);
-  if (p) ((FnV0)VTSLOT(p, 0x04))(p, 0);
+  if (ANChild* c = *(ANChild* volatile*)(t + 0x60)) c->Release();
+  if (ANChild* c = *(ANChild**)(t + 0x5c)) c->Release();
+  if (ANChild* c = *(ANChild**)(t + 0x58)) c->Release();
 
   void* img = *(void**)(t + 0x48);
-  if (img) ReleaseRef((volatile long*)((char*)img + 8));
+  if (img) ANReleaseRef((ANAtomic*)((char*)img + 8));
 
   void* bp = *(void**)(t + 0x30);
   if (bp && *(int*)((char*)bp - 4) != 0) operator delete(bp);

@@ -39,7 +39,8 @@ inline bool VCallB(void* o, int off) {
 inline void VCallV(void* o, int off) {
     ((void(__thiscall*)(void*))(*(void**)((char*)*(void**)o + off)))(o);
 }
-void* f_5701b0(void* a, void* b, void* c, unsigned d); // hash find
+struct VecMap8Compare { bool operator()(const unsigned& a, const unsigned& b) const { return a < b; } };
+void* f_5701b0(void* a, void* b, void* c, VecMap8Compare d); // lower_bound
 void  f_50e200(void* p);                              // hash free node
 void  f_56f3e0(void* a, void* b);                     // hash lookup
 extern "C" void* FUN_008ac360(int n, void* p) throw(...);                       // allocate raw
@@ -69,10 +70,19 @@ struct Vec8 {
     void* Emplace(void* pos, void* value);
 };
 // A Vec8 used as a sorted map: the lower bound of a key is found with f_5701b0, a missing key is inserted.
+// eastl::pair<iterator, bool> as returned by vector_map::insert.
+struct VecMap8InsertResult {
+    void* first;
+    bool second;
+    VecMap8InsertResult(void* const& f, const bool& s) : first(f), second(s) {}
+};
+inline bool VecMap8Less(const unsigned& a, const unsigned& b) { return a < b; }
 struct VecMap8 : Vec8 {
     void* mUnused10;                // +0x10
-    unsigned char mFlag14;          // +0x14
-    void** __thiscall FindInsert(void** out, unsigned* key);   // 0x007fd090
+    VecMap8Compare mCompare;        // +0x14
+    void* begin_() { return b; }
+    void* end_() { return e; }
+    VecMap8InsertResult __thiscall FindInsert(unsigned* key);   // 0x007fd090
 };
 // ---- items of slice s007fc880 end
 
@@ -290,17 +300,12 @@ extern "C" void RefCountRelease(void* p) throw(...)
 }
 
 // @ 0x007fd090
-void** __thiscall VecMap8::FindInsert(void** out, unsigned* key)
+VecMap8InsertResult __thiscall VecMap8::FindInsert(unsigned* key)
 {
-    unsigned* found = (unsigned*)f_5701b0(b, e, key, mFlag14);
-    if (found == (unsigned*)e || *key < *found) {
-        *out = Emplace(found, key);
-        *((unsigned char*)out + 4) = 1;
-    } else {
-        *out = found;
-        *((unsigned char*)out + 4) = 0;
-    }
-    return out;
+    void* found = f_5701b0(begin_(), end_(), key, mCompare);
+    if (found != end_() && !mCompare(*key, *(unsigned*)found))
+        return VecMap8InsertResult(found, false);
+    return VecMap8InsertResult(Emplace(found, key), true);
 }
 
 // @ 0x007fd140
@@ -316,7 +321,7 @@ extern "C" void RefCountAdd(void* p) throw(...)
         void* v = p;
         int cc = c;
         unsigned char res[8];
-        ((VecMap8*)0)->FindInsert((void**)res, (unsigned*)&v);
+        ((VecMap8*)0)->FindInsert((unsigned*)&v);
         VCallV(p, 0);
     } else {
         *(int*)((char*)n + 4) = *(int*)((char*)n + 4) + 1;

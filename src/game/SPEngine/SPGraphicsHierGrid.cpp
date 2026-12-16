@@ -1539,31 +1539,38 @@ bool SP::cHierGrid::Shutdown()
     return true;
 }
 
+// Resize's fill value: cGrid::cGrid() has no retail body, so the value is built field by field in place and
+// destroyed through the out-of-line ~cGrid (0x00702ff0); an automatic object so the insert gets its EH state.
+struct GridFill_704140 {
+    __declspec(align(4)) char mStorage[sizeof(SP::cGrid)];
+    SP::cGrid& Get() { return *reinterpret_cast<SP::cGrid*>(mStorage); }
+    GridFill_704140()
+    {
+        SP::cGrid& v = Get();
+        v.mCellSize = 0.0f;
+        v.mHalfCellSize = 0.0f;
+        v.mInvCellSize = 0.0f;
+        v.mCellRadius = 0.0f;
+        v.mCentreOrigin.x = 0.0f;
+        v.mCentreOrigin.y = 0.0f;
+        v.mCentreOrigin.z = 0.0f;
+        v.mCells.mRehashPolicy.mfMaxLoadFactor = 1.0f;
+        v.mCells.mRehashPolicy.mfGrowthFactor = 2.0f;
+        v.mCells.mnBucketCount = 1;
+        v.mCells.mpBucketArray = reinterpret_cast<CellNode**>(gEmptyBucket);
+        v.mCells.mnElementCount = 0;
+        v.mCells.mRehashPolicy.mnNextResize = 0;
+        v.mMask = 0;
+        v.mChildMask = 0;
+    }
+    ~GridFill_704140() { Get().~cGrid(); }
+};
+
 // @ 0x00704140
 void __thiscall GridVector::Resize(unsigned n)
 {
-    unsigned have = static_cast<unsigned>(mpEnd - mpBegin);
-    if (n > have) {
-        // cGrid::cGrid() is not in retail: Resize builds its fill value in place, field by field.
-        __declspec(align(4)) char valueStorage[sizeof(SP::cGrid)];
-        SP::cGrid& value = *reinterpret_cast<SP::cGrid*>(valueStorage);
-        value.mCellSize = 0.0f;
-        value.mHalfCellSize = 0.0f;
-        value.mInvCellSize = 0.0f;
-        value.mCellRadius = 0.0f;
-        value.mCentreOrigin.x = 0.0f;
-        value.mCentreOrigin.y = 0.0f;
-        value.mCentreOrigin.z = 0.0f;
-        value.mCells.mRehashPolicy.mfMaxLoadFactor = 1.0f;
-        value.mCells.mRehashPolicy.mfGrowthFactor = 2.0f;
-        value.mCells.mpBucketArray = reinterpret_cast<CellNode**>(gEmptyBucket);
-        value.mCells.mnBucketCount = 1;
-        value.mCells.mnElementCount = 0;
-        value.mCells.mRehashPolicy.mnNextResize = 0;
-        value.mMask = 0;
-        value.mChildMask = 0;
-        Insert(mpEnd, n - have, &value);
-        value.~cGrid();
+    if (n > static_cast<unsigned>(mpEnd - mpBegin)) {
+        Insert(mpEnd, n - static_cast<unsigned>(mpEnd - mpBegin), &GridFill_704140().Get());
     } else {
         Erase(mpBegin + n, mpEnd);
     }

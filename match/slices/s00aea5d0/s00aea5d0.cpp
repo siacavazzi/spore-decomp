@@ -386,8 +386,8 @@ void SpaceTool::RemoveByPtrAndUpdate(void* p) {
   void** end = mVec.mpEnd;
   for (void** it = mVec.mpBegin; it != end; ++it) {
     if (p == *it) {
-      SP_EventLog()->RemoveEvent(EI(*it, 0x14), 0);
-      SP_StarMap()->RemoveVisual(EI(*it, 0x10), 1);
+      { int id = EI(*it, 0x14); SP_EventLog()->RemoveEvent(id, 0); }
+      { int id = EI(*it, 0x10); SP_StarMap()->RemoveVisual(id, 1); }
       if (it + 1 < mVec.mpEnd)
         eastl_copy_impl(it + 1, mVec.mpEnd, it);
       mVec.mpEnd--;

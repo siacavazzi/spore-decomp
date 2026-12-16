@@ -60,13 +60,22 @@ struct KNode : RBNode { Key3 key; RCRef val; };
 struct KTree {
     uint32_t first; RBNode anchor; uint32_t size; uint32_t alloc;
     Iter find(const Key3& k);   // 0x00a21dc0 (equiv t2)
+    void erase(Iter* out, KNode* n);
     void erase(Iter* out, Iter pos);
     void DoNuke(KNode* n);
 };
 
 // ---- list with fixed pool ----
 struct LNode { LNode* next; LNode* prev; Key3 key; RCRef val; };
-struct LIter { LNode* n; LIter() {} LIter(const LIter& o) : n(o.n) {} };
+struct LIter {
+    LNode* n;
+    LIter() {}
+    LIter(const LIter& o) : n(o.n) {}
+    explicit LIter(LNode* p) : n(p) {}
+    LIter& operator++() { n = n->next; return *this; }
+    bool operator!=(const LIter& o) const { return n != o.n; }
+    LNode* operator->() const { return n; }
+};
 struct fixed_pool_base { void* mpHead; void* init(void*, size_t, size_t, size_t, size_t); };
 struct PoolList {
     LNode* next; LNode* prev; fixed_pool_base pool;
@@ -76,6 +85,7 @@ struct PoolList {
     void clearList();
     int size();
     void erase(LNode** out, LIter pos);
+    LIter erase(LIter pos);   // eastl list::erase(iterator): the same function as erase(LNode**, LIter) above
 };
 
 struct MsgServer {

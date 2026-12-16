@@ -147,13 +147,14 @@ float* QuaternionFromFacingAndUp(float* out, const float* facing, const float* u
 void FUN_00e6f850(cEntity* cell, const float* p, float f18, float f40, uint32 hash, int last,
                   float dt)
 {
-    float dy = p[1] - cell->mY;
-    float dx = p[0] - cell->mX;
-    float dz = p[2] - cell->mZ;
-    float inv = 1.0f / sqrtf(dy * dy + dx * dx + dz * dz + kEpsilon);
-    float tx = inv * dx;
-    float ty = inv * dy;
-    float tz = inv * dz;
+    float d[3];
+    d[1] = p[1] - cell->mY;
+    d[0] = p[0] - cell->mX;
+    d[2] = p[2] - cell->mZ;
+    float inv = 1.0f / sqrtf(d[1] * d[1] + d[0] * d[0] + d[2] * d[2] + kEpsilon);
+    float tx = inv * d[0];
+    float ty = inv * d[1];
+    float tz = inv * d[2];
     float target[3];
     target[0] = cell->mX - tx * kTen;
     target[1] = cell->mY - ty * kTen;

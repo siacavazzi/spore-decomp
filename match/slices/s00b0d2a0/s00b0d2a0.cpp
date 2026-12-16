@@ -892,35 +892,46 @@ void SlotVec::PushDefault()
 // ===========================================================================
 // 0x00b0e400 -- add agent to the +0x24 vector if not already present.
 // ===========================================================================
+inline void* operator new(unsigned int, void* p) { return p; }
+// eastl::intrusive_ptr<Agent> as AddAgent uses it: AddRef is slot 0x60, Release slot 0x5c.
+struct AgentPtr {
+    void* mp;
+    AgentPtr(void* p) : mp(p) { if (mp) ((void(__fastcall*)(void*))(*(void***)mp)[0x60 / 4])(mp); }
+    AgentPtr(const AgentPtr& x) : mp(x.mp) { if (mp) ((void(__fastcall*)(void*))(*(void***)mp)[0x60 / 4])(mp); }
+    ~AgentPtr() { if (mp) ((void(__fastcall*)(void*))(*(void***)mp)[0x5c / 4])(mp); }
+};
+struct AgentPtrVec {
+    AgentPtr* mpBegin; AgentPtr* mpEnd; AgentPtr* mpCap;
+    void GrowOne(AgentPtr* at, const AgentPtr* val);    // 0x00b0df20
+    void push_back(const AgentPtr& v)
+    {
+        if (mpEnd < mpCap) {
+            AgentPtr* p = mpEnd++;
+            if (p)
+                new (p) AgentPtr(v);
+        } else {
+            GrowOne(mpEnd, &v);
+        }
+    }
+};
+
+// eastl::find over the intrusive_ptr vector
+inline AgentPtr* FindAgent(AgentPtr* first, AgentPtr* last, void* const& v)
+{
+    for (; first != last; ++first)
+        if (first->mp == v)
+            break;
+    return first;
+}
+
 // @ 0x00b0e400
 bool cSkinner::AddAgent(void* agent)
 {
-    AgentVec* vec = (AgentVec*)((char*)this + 0x24);
-    void** it = vec->mpBegin;
-    void** end = vec->mpEnd;
-    for (; it != end; ++it) {
-        if (*it == agent)
-            return false;
-    }
-
-    if (agent != 0)
-        ((void(__fastcall*)(void*))(*(void***)agent)[0x60 / 4])(agent);
-
-    void** p = vec->mpEnd;
-    if (p < vec->mpCap) {
-        vec->mpEnd = p + 1;
-        if (p != 0) {
-            *p = agent;
-            if (agent == 0)
-                return true;
-            ((void(__fastcall*)(void*))(*(void***)agent)[0x60 / 4])(agent);
-        }
-    } else {
-        ((VecGrowStub*)vec)->GrowOne(p, &agent);
-    }
-
-    if (agent != 0)
-        ((void(__fastcall*)(void*))(*(void***)agent)[0x5c / 4])(agent);
+    AgentPtrVec* vec = (AgentPtrVec*)((char*)this + 0x24);
+    if (FindAgent(vec->mpBegin, vec->mpEnd, agent) != vec->mpEnd)
+        return false;
+    AgentPtr p(agent);
+    vec->push_back(p);
     return true;
 }
 

@@ -336,37 +336,35 @@ float PlaneSurface::DistanceFromPlaneSurface(const float* p, int c, int d)
 // @ 0x00a7cfb0
 // Push a point onto a spherical shell of radius param_3 around the origin, writing the
 // outward direction into param_4; returns true when the point was moved.
+struct ShellV3 {
+  float x, y, z;
+  ShellV3(float a, float b, float c) : x(a), y(b), z(c) {}
+};
+
 bool __stdcall ClampToShell(void* unused, float* p, float radius, float* dir)   // ret 0x10
 {
-  float x = p[0] - kNegPoint8;
-  float y = p[1];
-  float z = p[2] + kEps6;
-  float r = sqrtf(z * z + y * y + x * x);
-  float rr = radius + kOne;
+  float d[3];
+  d[0] = p[0] - kNegPoint8;
+  d[1] = p[1];
+  d[2] = p[2] + kEps6;
+  float r = (float)sqrt((double)d[2] * d[2] + (double)d[1] * d[1] + (double)d[0] * d[0]);
+  radius = radius + kOne;
   bool moved = false;
-  if (r < rr) {
+  if (radius > r) {
     float inv = kOne / r;
-    dir[0] = inv * x;
-    dir[1] = y * inv;
-    dir[2] = z * inv;
-    p[0] = dir[0] * rr - kPoint8;
-    p[1] = dir[1] * rr;
-    p[2] = dir[2] * rr;
+    *(ShellV3*)dir = ShellV3(inv * d[0], d[1] * inv, d[2] * inv);
+    *(ShellV3*)p = ShellV3(dir[0] * radius - kPoint8, dir[1] * radius, dir[2] * radius);
     moved = true;
   }
 
-  x = p[0] - kPoint8;
-  y = p[1];
-  z = p[2] + kEps6;
-  r = sqrtf(z * z + y * y + x * x);
-  if (r < rr) {
+  d[0] = p[0] - kPoint8;
+  d[1] = p[1];
+  d[2] = p[2] + kEps6;
+  r = (float)sqrt((double)d[2] * d[2] + (double)d[1] * d[1] + (double)d[0] * d[0]);
+  if (radius > r) {
     float inv = kOne / r;
-    dir[0] = inv * x;
-    dir[1] = y * inv;
-    dir[2] = z * inv;
-    p[0] = dir[0] * rr + kPoint8;
-    p[1] = dir[1] * rr;
-    p[2] = dir[2] * rr;
+    *(ShellV3*)dir = ShellV3(inv * d[0], d[1] * inv, d[2] * inv);
+    *(ShellV3*)p = ShellV3(dir[0] * radius + kPoint8, dir[1] * radius, dir[2] * radius);
     return true;
   }
   return moved;

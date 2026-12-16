@@ -211,8 +211,10 @@ Float3* __stdcall FUN_00b34610(Float3* out, int flag)
 
 static inline const float& MinRef790(const float& a, const float& b) { return (b < a) ? b : a; }
 
+struct F3R { float x, y, z; F3R(const Float3& s) : x(s.x), y(s.y), z(s.z) {} };
+
 // @ 0x00b34790
-Float3* __stdcall FUN_00b34790(Float3* out, int flag, Float3 delta)
+F3R __stdcall FUN_00b34790(int flag, Float3 delta)
 {
     void* app = SP_App();
     void* mgr = ((IUnk*)app)->v50();
@@ -238,15 +240,9 @@ Float3* __stdcall FUN_00b34790(Float3* out, int flag, Float3 delta)
                 tmp = *pm->SnapB(&hit, &tmp, 0);
             }
         }
-        out->x = tmp.x;
-        out->y = tmp.y;
-        out->z = tmp.z;
-        return out;
+        return F3R(tmp);
     } else {
-        out->x = g_kvec.x;
-        out->y = g_kvec.y;
-        out->z = g_kvec.z;
-        return out;
+        return F3R(g_kvec);
     }
 }
 
