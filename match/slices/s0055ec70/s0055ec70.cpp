@@ -237,7 +237,8 @@ public:
     static uint64_t GetStopwatchCycle() {
         LargeInteger li;
         QueryPerformanceCounter(&li);
-        return (uint64_t)li.QuadPart;
+        uint64_t cycle = li.QuadPart;
+        return cycle;
     }
 };
 class LimitStopwatch : public Stopwatch {
@@ -253,6 +254,13 @@ namespace idx {
 
 struct input_iterator_tag {};
 struct true_type {};
+struct IdHead { uint32_t v; };
+struct Key3 {                                  // ResourceKey {instance, type, group} with a value-initialised head
+    IdHead a; uint32_t b, c;
+    Key3() : a(), b(0), c(0) {}
+};
+struct GroupId { uint32_t v; GroupId(uint32_t x) : v(x) {} };
+inline const size_t& max(const size_t& a, const size_t& b) { return (a < b) ? b : a; }
 
 template<typename Container>
 struct insert_iterator {
@@ -280,12 +288,20 @@ struct rbtree_iterator {
     eastl::rbtree_node_base* mpNode;
     rbtree_iterator(const eastl::rbtree_node_base* pNode);         // 0x00566c50
     rbtree_iterator(const rbtree_iterator& x) : mpNode(x.mpNode) {}
-    V& operator*() const;                                          // 0x00564f50
+    V& Deref() const;                                              // 0x00564f50
+    V& operator*() const { return Deref(); }
     rbtree_iterator& operator++();                                 // 0x00422c50
     bool operator!=(const rbtree_iterator& x) const { return mpNode != x.mpNode; }
 };
+struct key_iterator {                          // rbtree_iterator<ResourceKey>, trivially copied
+    eastl::rbtree_node_base* mpNode;
+    key_iterator(const eastl::rbtree_node_base* pNode);             // 0x00566c50
+    ResourceKey& Deref() const;                                    // 0x00564f50
+    ResourceKey& operator*() const { return Deref(); }
+    bool operator!=(const key_iterator& x) const { return mpNode != x.mpNode; }
+};
 struct KeySet {
-    typedef rbtree_iterator<ResourceKey> iterator;
+    typedef key_iterator iterator;
     typedef eastl::rbtree_node_base node_type;
     uint32_t mCompare;
     eastl::rbtree_node_base mAnchor;
@@ -293,14 +309,25 @@ struct KeySet {
     uint32_t mAllocator;
     iterator begin() { return iterator(mAnchor.mpNodeLeft); }
     bool empty() const { return mnSize == 0; }
-    size_t size() const { return mnSize; }
+    int size() const { return (int)mnSize; }
     void DoNuke(node_type* pNode);                                 // 0x004e8a30
     void reset();                                                  // 0x004b5a20
     void clear() { DoNuke((node_type*)mAnchor.mpNodeParent); reset(); }
     eastl::pair<iterator, bool> DoInsertValue(const ResourceKey& value, true_type);   // 0x004290c0
     eastl::pair<iterator, bool> insert(const ResourceKey& value) { return DoInsertValue(value, true_type()); }
-    size_t erase(const ResourceKey& key);                          // 0x005648c0
-    iterator erase(iterator position);                             // 0x00566510
+    iterator find(const ResourceKey& key);                         // 0x00422b00
+    iterator end() { return iterator(&mAnchor); }
+    size_t erase(const ResourceKey& key)                           // 0x005648c0: declined inline, called
+    {
+        const iterator it(find(key));
+        if (it != end()) {
+            DoErase(it);
+            return 1;
+        }
+        return 0;
+    }
+    iterator DoErase(iterator position);                           // 0x00566510
+    iterator erase(iterator position) { return DoErase(position); }
 };
 // map<uint32_t, ValueMap<T>> parameter tables: only clear() is used here.
 struct ParamMap {
@@ -350,7 +377,7 @@ struct KeyList : public eastl::KeyVectorBase<ResourceKey> {
     KeyList(const eastl::allocator& a = eastl::allocator());       // 0x00540470
     ~KeyList() { eastl::destruct(mpBegin, mpEnd); }
     ResourceKey* begin() { return mpBegin; }
-    ResourceKey* end() { return mpEnd; }
+    ResourceKey* end() { ScratchSlots<2>(); return mpEnd; }
 };
 
 struct IKeyLister {
@@ -363,6 +390,7 @@ struct IKeyLister {
 extern IKeyLister* gSaveDatabase;                                  // 0x015e3f00
 
 struct cJob {
+    enum { kStateIndexing = 1 };
     uint32_t pad00[0x18 / 4];
     int mnState;                                                   // +0x18
     void Release();                                                // 0x00690120
@@ -375,9 +403,55 @@ struct cJobManager {
 };
 cJobManager* JobManager();                                         // 0x0068f4d0
 
+template<typename T1, typename T2>
+struct pair {
+    T1 first; T2 second;
+};
+struct GroupIDSet {                                                // eastl::vector_set<uint32_t>
+    typedef uint32_t* iterator;
+    typedef uint32_t value_type;
+    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t mAllocator; uint32_t mCompare;
+    iterator begin() { return mpBegin; }
+    iterator end() { return mpEnd; }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    bool empty() const;                                            // 0x00526430
+    pair<iterator, iterator> equal_range(const uint32_t& k);       // 0x00555980
+    iterator erase(iterator first, iterator last);                 // 0x004769b0
+    iterator find(const uint32_t& k) {
+        const pair<iterator, iterator> pairIts = equal_range(k);
+        if (pairIts.first != pairIts.second)
+            return pairIts.first;
+        return end();
+    }
+    void clear() { ScratchSlots<4>(); erase(mpBegin, mpEnd); }   // the declined erase(first, last) frame
+};
+struct AssetList {                                                 // eastl::vector<cSPObjectTemplateDB::AssetInfo>
+    void* mpBegin; void* mpEnd; void* mpCapacity; uint32_t mAllocator[2];
+    void* erase(void* first, void* last);                          // 0x005660e0
+    void clear() { erase(mpBegin, mpEnd); }
+    void reserve(size_t n);                                        // 0x00564720
+};
+// A check whose body is empty in this build: retail still stores its argument to a temp.
+inline void CheckJob(cJob* pJob) {}
+struct JobPtr {                                                    // IntrusivePtr<cJob>
+    cJob* mpObject;
+    cJob* get() const { return mpObject; }
+    cJob* operator->() const { return mpObject; }
+    __forceinline operator cJob*() const { return mpObject; }
+    cJob** operator&() {
+        if (mpObject) {
+            cJob* const pTemp = mpObject;
+            mpObject = 0;
+            pTemp->Release();
+        }
+        return &mpObject;
+    }
+};
+
 }
 
-namespace eastl { void sort(ResourceKey* first, ResourceKey* last); }   // 0x004f6b70
+namespace eastl { void SortKeys(ResourceKey* first, ResourceKey* last); }   // 0x004f6b70 eastl::sort
+namespace eastl { inline void sort(ResourceKey* first, ResourceKey* last) { SortKeys(first, last); } }
 
 namespace SP {
 
@@ -395,10 +469,10 @@ public:
     virtual bool IndexAsset(const ResourceKey& key);               // +0x70
 
     uint32_t pad04[(0x14 - 0x04) / 4];
-    eastl::vector<cSPObjectTemplateDB::AssetInfo, eastl::sp_vector_allocator> mAssetList;  // +0x14
+    idx::AssetList mAssetList;                                     // +0x14
     uint32_t pad28[(0x40 - 0x28) / 4];
     bool mbIndexComplete;                                          // +0x40
-    IntrusivePtr<idx::cJob> mpIndexJob;                            // +0x44
+    idx::JobPtr mpIndexJob;                                        // +0x44
     idx::KeySet mPendingKeys;                                      // +0x48
     uint32_t pad64[(0xf4 - 0x64) / 4];
     idx::ParamMap mIntParameters;                                  // +0xf4
@@ -407,7 +481,7 @@ public:
     idx::IDMap mClassifierTable;                                   // +0x1ec
     idx::IDMap mSummarizerTable;                                   // +0x208
     uint32_t pad224;
-    eastl::vector_set<uint32_t> mIndexGroupIDs;                    // +0x228
+    idx::GroupIDSet mIndexGroupIDs;                                // +0x228
 
     bool GroupsChanged();                                          // 0x0055dfe0
     bool IsKeyIncluded(const ResourceKey& key);                    // 0x0055cff0
@@ -417,9 +491,9 @@ public:
 
 // @ 0x0055ec70
 bool cSPObjectTemplateDBIndex::RebuildIndex(bool bForce, bool bAddMissing) {
-    bool result = true;
-    EA::LimitStopwatch stopwatch(5);
-    stopwatch.SetTimeLimit(5, true);
+    bool stopwatch = true;
+    EA::LimitStopwatch typeFilter(5);
+    typeFilter.SetTimeLimit(5, true);
 
     if (GroupsChanged() || bForce) {
         idx::copy(mClassifierTable.key_begin(), mClassifierTable.key_end(),
@@ -430,22 +504,19 @@ bool cSPObjectTemplateDBIndex::RebuildIndex(bool bForce, bool bAddMissing) {
     mPendingKeys.clear();
 
     if (!mIndexGroupIDs.empty() && !bAddMissing) {
-        idx::KeyList keys;
-        idx::GroupFilter filter(mIndexGroupIDs.begin(), mIndexGroupIDs.size());
-        ((idx::IKeyLister*)EA::ResourceMan::GetManager())->GetResourceKeyList(keys, &filter, 0);
-        eastl::sort(keys.begin(), keys.end());
-        ResourceKey lastKey;
-        lastKey.mInstanceID = 0;
-        lastKey.mTypeID = 0;
-        lastKey.mGroupID = 0;
-        for (ResourceKey* it = keys.mpBegin, *itEnd = keys.mpEnd; it != itEnd; ++it) {
-            if (it->mGroupID == 0)
-                continue;
-            if (it->mGroupID == lastKey.mGroupID && it->mInstanceID == lastKey.mInstanceID)
-                continue;
-            lastKey = *it;
-            lastKey.mTypeID = SP::EditorEntityToResourceType(ModelTypeFromGroupID(it->mGroupID), 1);
-            mPendingKeys.insert(lastKey);
+        idx::KeyList it;
+        idx::GroupFilter keys(mIndexGroupIDs.begin(), mIndexGroupIDs.size());
+        ((idx::IKeyLister*)EA::ResourceMan::GetManager())->GetResourceKeyList(it, &keys, 0);
+        eastl::sort(it.begin(), it.end());
+        idx::Key3 filter;
+        ResourceKey* itEnd = it.mpBegin;
+        ResourceKey* lastKey = it.mpEnd;
+        for (; itEnd != lastKey; ++itEnd) {
+            if (itEnd->mGroupID != 0 && (itEnd->mGroupID != filter.c || itEnd->mInstanceID != filter.a.v)) {
+                filter = *(const idx::Key3*)itEnd;
+                filter.b = SP::EditorEntityToResourceType((idx::GroupId(itEnd->mGroupID).v >> 16) & 0xff, 1);
+                mPendingKeys.insert(*(const ResourceKey*)&filter);
+            }
         }
     }
 
@@ -454,47 +525,43 @@ bool cSPObjectTemplateDBIndex::RebuildIndex(bool bForce, bool bAddMissing) {
     mFloatParameters.clear();
 
     eastl::key_vector<ResourceKey> savedKeys;
-    idx::TypeFilter typeFilter(0x2d5c9af);
-    if (idx::gSaveDatabase && idx::gSaveDatabase->GetResourceKeyList(savedKeys, &typeFilter, 0)) {
-        size_t pendingCount = mPendingKeys.size();
-        size_t savedCount = savedKeys.size();
-        size_t reserveCount = (savedCount < pendingCount) ? pendingCount : savedCount;
+    idx::TypeFilter result(0x2d5c9af);
+    if (idx::gSaveDatabase && idx::gSaveDatabase->GetResourceKeyList(savedKeys, &result, 0)) {
+        size_t reserveCount = idx::max(savedKeys.size(), mPendingKeys.size());
         reserveCount = (reserveCount >> 3) + reserveCount;
         mAssetList.reserve(reserveCount);
-        for (ResourceKey* it = savedKeys.mpBegin, *itEnd = savedKeys.mpEnd; it != itEnd; ++it) {
-            const ResourceKey& savedKey = *it;
-            ResourceKey key;
-            key.mInstanceID = 0;
-            key.mTypeID = 0;
-            key.mGroupID = 0;
-            key = savedKey;
-            key.mTypeID = SP::EditorEntityToResourceType(ModelTypeFromGroupID(savedKey.mGroupID), 1);
-            bool bIncluded = true;
-            if (mIndexGroupIDs.find(key.mTypeID) == mIndexGroupIDs.end()) {
-                mPendingKeys.erase(key);
-                bIncluded = IsKeyIncluded(savedKey);
+        for (ResourceKey* sit = savedKeys.mpBegin, *sitEnd = savedKeys.mpEnd; sit != sitEnd; ++sit) {
+            const ResourceKey& savedKey = *sit;
+            ResourceKey bIncluded;
+            bIncluded.mInstanceID = 0;
+            bIncluded.mTypeID = 0;
+            bIncluded.mGroupID = 0;
+            bIncluded = savedKey;
+            bIncluded.mTypeID = SP::EditorEntityToResourceType((idx::GroupId(savedKey.mGroupID).v >> 16) & 0xff, 1);
+            bool key = true;
+            if (mIndexGroupIDs.find(bIncluded.mTypeID) == mIndexGroupIDs.end()) {
+                mPendingKeys.erase(bIncluded);
+                key = IsKeyIncluded(savedKey);
             } else if (bAddMissing) {
-                mPendingKeys.insert(key);
+                mPendingKeys.insert(bIncluded);
             }
-            result = result && bIncluded;
+            stopwatch = stopwatch && key;
         }
     }
 
-    while (!mPendingKeys.empty()) {
-        if (!bForce && stopwatch.IsTimeUp())
-            break;
-        const ResourceKey& key = *mPendingKeys.begin();
-        result = IndexAsset(key) && result;
+    while (!mPendingKeys.empty() && (bForce || !typeFilter.IsTimeUp())) {
+        const ResourceKey& pendKey = *mPendingKeys.begin();
+        stopwatch = IndexAsset(pendKey) && stopwatch;
         mPendingKeys.erase(mPendingKeys.begin());
     }
 
     if (!mPendingKeys.empty()) {
-        idx::cJobManager* pJobManager = idx::JobManager();
-        if (!pJobManager->CreateJob(&mpIndexJob))
+        if (!idx::JobManager()->CreateJob(&mpIndexJob))
             return false;
-        mpIndexJob.mpObject->mnState = 1;
-        mpIndexJob.mpObject->SetOwner(this);
-        mpIndexJob.mpObject->Start();
+        idx::CheckJob(mpIndexJob.get());
+        mpIndexJob->mnState = idx::cJob::kStateIndexing;
+        mpIndexJob->SetOwner(this);
+        mpIndexJob->Start();
         return false;
     }
 
@@ -503,7 +570,7 @@ bool cSPObjectTemplateDBIndex::RebuildIndex(bool bForce, bool bAddMissing) {
         OnIndexComplete();
     }
     mbIndexComplete = true;
-    return result;
+    return stopwatch;
 }
 
 }
