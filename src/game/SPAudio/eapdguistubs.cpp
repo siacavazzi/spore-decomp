@@ -201,7 +201,7 @@ static void toggle_output(Toggle* x)
 
     uint32_t sym = x->mSym.mHash;
     if (sym != sGuiEmptySymbol.mHash && sym != x->mSymTo.mHash)
-        pd_send_float(sym, reinterpret_cast<uint32_t>(x->mSym.mpName), v);
+        pd_send_float(x->mSym, v);
 }
 
 // @ 0x00a60e70
