@@ -1215,52 +1215,102 @@ void Vec12I::insert(T12* position, T12* first, T12* last)
     }
 }
 
+// eastl's DoInsertFromIterator helpers for P2, as retail's /Od body inlines them
+namespace p2_5107d0 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct false_type_ { false_type_() {} };
+struct has_trivial_relocate_ : false_type_ { has_trivial_relocate_() {} };
+struct GenericIterator {   // eastl::generic_iterator<P2*>
+    P2* mIterator;
+    explicit GenericIterator(P2* const& x) : mIterator(x) {}
+};
+GenericIterator UninitCopyImpl(GenericIterator first, GenericIterator last, GenericIterator result, false_type_);  // 0x00479c00
+P2* UninitCopyPtr(P2* first, P2* last, P2* dest);    // 0x004763a0
+P2* UninitCopy(P2* first, P2* last, P2* dest);       // 0x00476290
+inline void uninitialized_copy(P2* first, P2* last, P2* result)
+{
+    const GenericIterator i(UninitCopyImpl(GenericIterator(first), GenericIterator(last), GenericIterator(result), has_trivial_relocate_()));
+}
+struct copy_backward_impl {
+    static P2* do_copy(P2* first, P2* last, P2* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+inline void copy_backward(P2* first, P2* last, P2* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy(first, last, dest);
+}
+struct copy_impl {
+    static P2* do_copy(P2* first, P2* last, P2* result)
+    {
+        for (; first != last; ++result, ++first)
+            *result = *first;
+        return result;
+    }
+};
+inline void copy(P2* first, P2* last, P2* result)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_impl::do_copy(first, last, result);
+}
+inline void advance(P2*& i, uint32_t n) { i += n; }
+inline void FreeBlock(void* p, uint32_t)
+{
+    void* pBlock = p;
+    operator delete[](pBlock);
+}
+inline void DoFree(P2* p, uint32_t n)
+{
+    if (p && ((uint32_t*)p)[-1])
+        FreeBlock(p, n * sizeof(P2));
+}
+}  // namespace p2_5107d0
+
 // @ 0x005107d0
 void Vec8I::insert(P2* position, P2* first, P2* last, ForwardIteratorTag_s0051_07d0 tag)
 {
-    (void)tag;
     if (first != last) {
         const uint32_t n = (uint32_t)(last - first);
-        if ((uint32_t)(mpCapacity - mpEnd) < n) {
+        if (n <= (uint32_t)(mpCapacity - mpEnd)) {
+            const uint32_t nExtra = (uint32_t)(mpEnd - position);
+            P2* const pEnd = mpEnd;
+            if (n < nExtra) {
+                p2_5107d0::ScratchSlots<1>();
+                p2_5107d0::uninitialized_copy(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                p2_5107d0::copy_backward(position, pEnd - n, pEnd);
+                p2_5107d0::copy(first, last, position);
+            } else {
+                P2* iTemp = first;
+                p2_5107d0::advance(iTemp, nExtra);
+                p2_5107d0::UninitCopy(iTemp, last, mpEnd);
+                mpEnd += n - nExtra;
+                p2_5107d0::UninitCopy(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                p2_5107d0::ScratchSlots<25>();
+                p2_5107d0::copy_backward(first, iTemp, position + nExtra);
+            }
+        } else {
             const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
             const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-            const uint32_t nNewSize = (nPrevSize + n < nGrowSize) ? nGrowSize : (nPrevSize + n);
+            const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
             P2* const pNewData = nNewSize ? (P2*)EASTL_Allocate(&mAlloc, nNewSize * sizeof(P2), 4, 0) : 0;
-            P2* pNewEnd = (P2*)UninitCopy8Destruct((E8*)mpBegin, (E8*)position, (E8*)pNewData);
-            pNewEnd = (P2*)Copy8Range(first, last, pNewEnd);
-            pNewEnd = (P2*)UninitCopy8Destruct((E8*)position, (E8*)mpEnd, (E8*)pNewEnd);
-            if (mpBegin && ((uint32_t*)mpBegin)[-1]) {
-                void* q = mpBegin;
-                operator delete[](q);
-            }
+            P2* pNewEnd = p2_5107d0::UninitCopyPtr(mpBegin, position, pNewData);
+            pNewEnd = p2_5107d0::UninitCopy(first, last, pNewEnd);
+            pNewEnd = p2_5107d0::UninitCopyPtr(position, mpEnd, pNewEnd);
+            p2_5107d0::ScratchSlots<28>();
+            p2_5107d0::DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
             mpBegin = pNewData;
             mpEnd = pNewEnd;
             mpCapacity = pNewData + nNewSize;
-        } else {
-            const uint32_t nExtra = (uint32_t)(mpEnd - position);
-            P2* const pOldEnd = mpEnd;
-            if (n < nExtra) {
-                P2* pMoved;
-                Shift8Out((P8**)&pMoved, (P8*)(pOldEnd - n), (P8*)pOldEnd, (P8*)pOldEnd);
-                mpEnd += n;
-                for (P2* d = pOldEnd, *s = pOldEnd - n; s != position; ) {
-                    --s;
-                    --d;
-                    *d = *s;
-                }
-                for (P2* d = position, *s = first; s != last; ++s, ++d)
-                    *d = *s;
-            } else {
-                P2* pTail = (P2*)Copy8Range(first + nExtra, last, mpEnd);
-                mpEnd = pTail;
-                pTail = (P2*)Copy8Range(position, pOldEnd, mpEnd);
-                mpEnd = pTail;
-                for (P2* d = position + nExtra, *s = first + nExtra; s != first; ) {
-                    --s;
-                    --d;
-                    *d = *s;
-                }
-            }
         }
     }
 }
