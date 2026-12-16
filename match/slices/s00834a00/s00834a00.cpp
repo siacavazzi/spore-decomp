@@ -421,10 +421,7 @@ bool TextZoomProc::OnMessage(u32 sender, u32 msg) {
 // ---------------------------------------------------------------------------
 bool TextZoomName::SetTargetWindow(ZoomWin* src, ZoomWin* parent, ZoomWin* props, u32 param,
                                    Key3 key) {
-    if (src == 0) {
-        return false;
-    }
-    if (src->v10()->v10() == 0) {
+    if (src == 0 || src->v10()->v10() == 0) {
         return false;
     }
     if (winB == src && (key.instance != g_164f240.instance || key.type != g_164f240.type ||
