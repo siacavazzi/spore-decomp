@@ -1998,21 +1998,75 @@ void cStarMap::FilterHelperVisited(uint32_t filter)
     operator_delete__(visited.mpBegin);
 }
 
+struct PvEffect_01046160 {
+    virtual void AddRef();                                          // +0x00
+    virtual void Release();                                         // +0x04
+    virtual void Init(int a);                                       // +0x08
+};
+struct PvRef_01046160 {
+    PvEffect_01046160* p;
+    PvRef_01046160() : p(0) {}
+    PvRef_01046160(const PvRef_01046160& o) : p(o.p) { if (p) p->AddRef(); }
+    ~PvRef_01046160() { if (p) p->Release(); }
+    void reset() { if (p) { PvEffect_01046160* t = p; p = 0; t->Release(); } }
+};
+struct PvValue_01046160 {
+    PvRef_01046160 effect;
+    uint32_t id;
+    uint32_t param;
+    uint32_t one;
+    uint8_t  flags;
+    PvValue_01046160(uint32_t i, uint32_t k) { id = i; param = k; flags = 0; one = 1; }
+};
+struct PvPair_01046160 {
+    uint32_t key;
+    PvValue_01046160 value;
+    PvPair_01046160(uint32_t k, const PvValue_01046160& v) : key(k), value(v) {}
+};
+struct PvFlag_01046160 { uint8_t v; };
+struct PvMap_01046160 {
+    void DoInsertValueImpl(void** ret, const PvPair_01046160* p, PvFlag_01046160 b);  // 0x01045490
+};
+struct PvMgr_01046160 {
+    virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3();
+    virtual void p4(); virtual void p5(); virtual void p6(); virtual void p7();
+    virtual void p8(); virtual void p9(); virtual void p10();
+    virtual bool Create(uint32_t hash, int a, PvEffect_01046160** out);  // +0x2c
+};
+PvMgr_01046160* PvEffectsManager_01046160();                        // 0x0067ddd0
+struct PvItem_01046160 { char pad[0x70]; uint32_t key; };           // +0x70
+struct PvVec_01046160 {
+    PvEffect_01046160** mFirst;
+    PvEffect_01046160** mLast;
+    PvEffect_01046160** mEnd;
+    PvVec_01046160() : mFirst(0), mLast(0), mEnd(0) {}
+};
+struct PvSrc_01046160 { void* GetCities(); };                       // 0x005c65e0
+PvSrc_01046160* PvPlayer_01046160();                                // 0x01021240  mov eax,[[0x16dda8c]+8]; ret
+struct PvStarMgr_01046160 {
+    void Query(void* cities, PropReq* req, PvVec_01046160* out);    // 0x00bb1080
+};
+PvStarMgr_01046160* PvStarManager_01046160();                       // 0x00b3d2a0
+struct PvView_01046160 {
+    char pad[0x58];
+    PvMap_01046160 mObjectVisuals;                                  // +0x58
+    char pad5c[0x74 - 0x5c];
+    uint32_t mVisualCount;                                          // +0x74
+    bool FUN_01044bf0(void* obj);                                   // 0x01044bf0
+    void FUN_01045200(PvRef_01046160* e, uint32_t key);             // 0x01045200
+};
 // @ 0x01046160
 void cPropView::Pump_01046160(uint32_t key)
 {
-    void* w = FUN_01002bd0();
-    void* g = ((void*(__thiscall*)(void*))FUN_00a1ad60)(w);
+    PvView_01046160* self = (PvView_01046160*)this;
+    void* g = ((void*(__thiscall*)(void*))FUN_00a1ad60)(FUN_01002bd0());
     if (g == 0)
         return;
     if (!((bool(__thiscall*)(void*, uint32_t))VF(g, 0x74))(g, 0x016e01a8u))
         return;
 
-    VecPtr  vec;                                       // esp+0x2c
-    PropReq req;                                       // esp+0x58
-    vec.mFirst = 0;
-    vec.mLast  = 0;
-    vec.mEnd   = 0;
+    PvVec_01046160 vec;
+    PropReq req;
     req.mField04 = 0x3f;
     req.mField08 = 0;
     req.mField10 = g_13eb1bc;
@@ -2022,87 +2076,33 @@ void cPropView::Pump_01046160(uint32_t key)
     req.mField0c = g_13eb1bc;
     req.mField10 = ((float(__thiscall*)(void*))FUN_00ffbfd0)(FUN_00ffbe50());
 
-    void* r = FUN_01021240(&req, &vec);
-    void* s = ((void*(__thiscall*)(void*))FUN_005c65e0)(r);
-    void* t = FUN_00b3d2a0(s);
-    ((void(__thiscall*)(void*))FUN_00bb1080)(t);
+    PvStarManager_01046160()->Query(PvPlayer_01046160()->GetCities(), &req, &vec);
 
-    void** it  = vec.mFirst;
-    void** end = vec.mLast;
-    if (it == end)
-        goto done;
-
-    for (; it != end; ++it) {
-        void*     obj = *it;
-        cMatItem* mi  = (cMatItem*)obj;
-        cHandle   h;
-
-        mField74++;
-        h.mpObj    = 0;
-        h.mField04 = mField74;
-        h.mField08 = key;
-        h.mField0c = 1;
-        h.mField10 = 0;
-
-        if (key != 0x166521a5 && key != 0x70930c64 && key != 0xc3f6ca28) {
-            if (((bool(__thiscall*)(void*, void*))FUN_01044bf0)(this, obj))
-                goto keep;
-            if (h.mpObj != 0) {
-                void* p = h.mpObj;
-                ((void(__thiscall*)(void*))VF(p, 4))(p);
-            }
+    for (PvEffect_01046160** it = vec.mFirst, **end = vec.mLast; it != end; ++it) {
+        uint32_t id = self->mVisualCount;
+        PvItem_01046160* obj = (PvItem_01046160*)*it;
+        self->mVisualCount = id + 1;
+        PvValue_01046160 h(id, key);
+        uint32_t m70 = obj->key;
+        if (key != 0x166521a5 && key != 0x70930c64 && key != 0xc3f6ca28 && !self->FUN_01044bf0(obj))
             continue;
-        }
-
-    keep:
-        h.mField10 |= 2;
-        void* d = FUN_0067ddd0();
-        if (h.mpObj != 0) {
-            void* p = h.mpObj;
-            h.mpObj = 0;
-            ((void(__thiscall*)(void*))VF(p, 4))(p);
-        }
-        bool ok = ((bool(__thiscall*)(void*, uint32_t, int, void*))VF(d, 0x2c))
-                      (d, 0x28684c04u, 0, &h);
-        if (!ok) {
-            if (h.mpObj != 0) {
-                void* p = h.mpObj;
-                ((void(__thiscall*)(void*))VF(p, 4))(p);
-            }
-            continue;
-        }
-        {
-            void* p = h.mpObj;
-            ((void(__thiscall*)(void*, int))VF(p, 8))(p, 0);
-        }
-        FUN_01045200(this, &h, mi->mpField70);
-        {
-            cHandle h2 = h;
-            if (h2.mpObj != 0) {
-                void* p = h2.mpObj;
-                ((void(__thiscall*)(void*))VF(p, 0))(p);
-            }
-        }
-        FUN_01045490(&mPad58, &h, &h, 0);
-        if (h.mpObj != 0) {
-            void* p = h.mpObj;
-            ((void(__thiscall*)(void*))VF(p, 4))(p);
+        h.flags |= 2;
+        PvMgr_01046160* mgr = PvEffectsManager_01046160();
+        h.effect.reset();
+        if (mgr->Create(0x28684c04, 0, &h.effect.p)) {
+            h.effect.p->Init(0);
+            self->FUN_01045200(&h.effect, m70);
+            PvPair_01046160 pr(m70, h);
+            void* ret;
+            PvFlag_01046160 f;
+            f.v = 0;
+            self->mObjectVisuals.DoInsertValueImpl(&ret, &pr, f);
         }
     }
-
-done:
-    {
-        void** b = vec.mFirst;
-        void** e = vec.mLast;
-        while (b < e) {
-            void* p = *b;
-            if (p != 0)
-                ((void(__thiscall*)(void*))VF(p, 4))(p);
-            ++b;
-        }
-        if (vec.mFirst != 0 && ((cVecHdr*)vec.mFirst - 1)->mPool != 0)
-            FUN_00f47380(vec.mFirst);
-    }
+    for (PvEffect_01046160** p = vec.mFirst; p < vec.mLast; ++p)
+        if (*p) (*p)->Release();
+    if (vec.mFirst && ((cVecHdr*)vec.mFirst - 1)->mPool)
+        FUN_00f47380(vec.mFirst);
 }
 
 // @ 0x010463b0
