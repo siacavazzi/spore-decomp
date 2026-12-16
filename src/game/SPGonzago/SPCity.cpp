@@ -5858,9 +5858,7 @@ char __fastcall FUN_00bd8f60(cCity* ecx_this, void* edx)
             break;
         }
         cCombatCarrier* o = *it;
-        if (o->i290 > 0 || o->mSlot120.Test() != 0) {
-            r = true;
-        }
+        r = o->i290 > 0 || o->mSlot120.Test() != 0;
         ++it;
     }
     cCombatCarrier** it2 = ecx_this->mBeg354;
@@ -5870,9 +5868,7 @@ char __fastcall FUN_00bd8f60(cCity* ecx_this, void* edx)
             break;
         }
         cCombatCarrier* o = *it2;
-        if (o->i684 > 0 || o->mSlot588.Test() != 0) {
-            r = true;
-        }
+        r = o->i684 > 0 || o->mSlot588.Test() != 0;
         ++it2;
     }
     return r;
