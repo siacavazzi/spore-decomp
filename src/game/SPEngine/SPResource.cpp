@@ -240,11 +240,49 @@ bool __fastcall FUN_006abee0(char* self)
     return true;
 }
 
+// A ticket reader/writer spin lock: mWord counts readers in steps of 2 with bit 0 as the
+// writer flag; mNextTicket/mServing order writers; mSpinCount pauses before yielding.
+struct cTicketSpinLockTime { int64_t mTime; };
+extern const cTicketSpinLockTime kTicketSpinYield;      // 0x014093b0
+void TicketSpinSleep(const cTicketSpinLockTime& t);     // 0x00921df0
+struct cTicketAtomic {                                  // EA::Thread::AtomicInt32
+    volatile long mValue;
+    long GetValue() const { return mValue; }
+    long Add(long n) { return _InterlockedExchangeAdd(&mValue, n) + n; }
+};
+struct cTicketSpinLock {
+    cTicketAtomic mWord;                                // +0x00
+    cTicketAtomic mNextTicket;                          // +0x04
+    cTicketAtomic mServing;                             // +0x08
+    int mSpinCount;                                     // +0x0c
+    void ReadLock();
+};
+
 // @ 0x006abf20
-void FUN_006abf20(void* self)
+// Waits until no writer is queued, registers as a reader, then waits out an active writer.
+void cTicketSpinLock::ReadLock()
 {
-    // TODO(partial): spin-wait / atomic retire queue.
-    (void)self;
+    int spin = mSpinCount;
+    while (mNextTicket.GetValue() != mServing.GetValue()) {
+        if (spin > 0) {
+            --spin;
+            _mm_pause();
+        } else {
+            spin = mSpinCount;
+            TicketSpinSleep(kTicketSpinYield);
+        }
+    }
+    mWord.Add(2);
+    spin = mSpinCount;
+    while ((mWord.GetValue() & 1) != 0) {
+        if (spin > 0) {
+            --spin;
+            _mm_pause();
+        } else {
+            spin = mSpinCount;
+            TicketSpinSleep(kTicketSpinYield);
+        }
+    }
 }
 
 // @ 0x006abfa0
