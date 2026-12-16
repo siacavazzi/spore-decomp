@@ -147,3 +147,4 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?Rehash@HTable28@@QAEXI@Z  00a22220  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?Rehash@HTable20@@QAEXI@Z  00a22370  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?DoErase@PHTable@@QAE?AUPHIter_a23db0@@U2@@Z  00a23db0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?DoErase@ETable@@QAE?AUEIter_a27660@@U2@@Z  00a27660  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
