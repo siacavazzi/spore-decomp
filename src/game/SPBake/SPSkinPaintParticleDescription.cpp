@@ -1119,55 +1119,94 @@ EA::ArgScript::PaintVarModifier::PaintVarModifier()
 {
 }
 
+// eastl's DoInsertValues helpers for PaintEvalEntry, as retail's /Od body inlines them
+namespace pe_53cd80 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct false_type_ { false_type_() {} };
+struct has_trivial_relocate_ : false_type_ { has_trivial_relocate_() {} };
+struct GenericIterator {   // eastl::generic_iterator<PaintEvalEntry*>
+    PaintEvalEntry* mIterator;
+    explicit GenericIterator(PaintEvalEntry* const& x) : mIterator(x) {}
+};
+GenericIterator UninitCopyImpl(GenericIterator first, GenericIterator last, GenericIterator result, false_type_);  // 0x0053d1a0
+void UninitFillNImpl(GenericIterator first, uint32_t n, const PaintEvalEntry& value, false_type_);                // 0x0053d230
+PaintEvalEntry* UninitCopyPtr(PaintEvalEntry* first, PaintEvalEntry* last, PaintEvalEntry* dest);                 // 0x0047b3d0
+inline void uninitialized_copy(PaintEvalEntry* first, PaintEvalEntry* last, PaintEvalEntry* result)
+{
+    const GenericIterator i(UninitCopyImpl(GenericIterator(first), GenericIterator(last), GenericIterator(result), has_trivial_relocate_()));
+}
+inline void uninitialized_fill_n_ptr(PaintEvalEntry* first, uint32_t n, const PaintEvalEntry& value)
+{
+    UninitFillNImpl(GenericIterator(first), n, value, has_trivial_relocate_());
+}
+struct copy_backward_impl {
+    static PaintEvalEntry* do_copy(PaintEvalEntry* first, PaintEvalEntry* last, PaintEvalEntry* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+inline void CopyBackward(PaintEvalEntry* first, PaintEvalEntry* last, PaintEvalEntry* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy(first, last, dest);
+}
+inline void fill(PaintEvalEntry* first, PaintEvalEntry* last, const PaintEvalEntry& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+inline void FreeBlock(void* p, uint32_t)
+{
+    void* pBlock = p;
+    operator delete[](pBlock);
+}
+inline void DoFree(PaintEvalEntry* p, uint32_t n)
+{
+    if (p && ((uint32_t*)p)[-1])
+        FreeBlock(p, n * sizeof(PaintEvalEntry));
+}
+}  // namespace pe_53cd80
+
 // @ 0x0053cd80
 void PaintEntryVector::insert(PaintEvalEntry* position, uint32_t n, const PaintEvalEntry& value)
 {
-    if (n <= static_cast<uint32_t>(mpCapacity - mpEnd)) {
-        if (n != 0) {
-            PaintEvalEntry saved(value);
-            uint32_t tail = static_cast<uint32_t>(mpEnd - position);
-            PaintEvalEntry* oldEnd = mpEnd;
-            if (n < tail) {
-                PaintEvalEntry* out;
-                UninitCopyEntries(&out, mpEnd - n, mpEnd, mpEnd, 0);
-                mpEnd = mpEnd + n;
-                PaintEvalEntry* src = oldEnd - n;
-                PaintEvalEntry* dst = oldEnd;
-                while (src != position) {
-                    --src;
-                    --dst;
-                    *dst = *src;
-                }
-                for (PaintEvalEntry* p = position; p != position + n; ++p)
-                    *p = saved;
+    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const PaintEvalEntry temp = value;
+            const uint32_t nExtra = (uint32_t)(mpEnd - position);
+            PaintEvalEntry* const pEnd = mpEnd;
+            if (n < nExtra) {
+                pe_53cd80::uninitialized_copy(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                pe_53cd80::CopyBackward(position, pEnd - n, pEnd);
+                pe_53cd80::fill(position, position + n, temp);
             } else {
-                UninitFillEntries(mpEnd, static_cast<int>(n - tail), &saved, 0);
-                mpEnd = mpEnd + (n - tail);
-                FUN_00537240(position, oldEnd, mpEnd);
-                mpEnd = mpEnd + tail;
-                for (PaintEvalEntry* p = position; p != oldEnd; ++p)
-                    *p = saved;
+                pe_53cd80::uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                FUN_00537240(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                pe_53cd80::ScratchSlots<11>();
+                pe_53cd80::fill(position, pEnd, temp);
             }
         }
     } else {
-        uint32_t oldSize = static_cast<uint32_t>(mpEnd - mpBegin);
-        uint32_t newCapacity = oldSize > 0 ? oldSize * 2 : 1;
-        if (newCapacity <= oldSize + n)
-            newCapacity = oldSize + n;
-        PaintEvalEntry* newBegin = newCapacity
-            ? static_cast<PaintEvalEntry*>(EASTL_Allocate(&mAllocator, newCapacity * sizeof(PaintEvalEntry), 4, 0))
-            : 0;
-        PaintEvalEntry* next = static_cast<PaintEvalEntry*>(CopyRange(mpBegin, position, newBegin));
-        UninitFillEntries(next, static_cast<int>(n), &value, 0);
-        next = static_cast<PaintEvalEntry*>(CopyRange(position, mpEnd, next + n));
-        if (mpBegin) {
-            uint32_t* header = static_cast<uint32_t*>(static_cast<void*>(mpBegin)) - 1;
-            if (*header != 0)
-                operator delete[](mpBegin);
-        }
-        mpBegin = newBegin;
-        mpEnd = next;
-        mpCapacity = newBegin + newCapacity;
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+        PaintEvalEntry* const pNewData = nNewSize ? (PaintEvalEntry*)EASTL_Allocate(&mAllocator, nNewSize * sizeof(PaintEvalEntry), 4, 0) : 0;
+        PaintEvalEntry* pNewEnd = pe_53cd80::UninitCopyPtr(mpBegin, position, pNewData);
+        pe_53cd80::ScratchSlots<8>();
+        pe_53cd80::uninitialized_fill_n_ptr(pNewEnd, n, value);
+        pNewEnd = pe_53cd80::UninitCopyPtr(position, mpEnd, pNewEnd + n);
+        pe_53cd80::ScratchSlots<8>();
+        pe_53cd80::DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
 
