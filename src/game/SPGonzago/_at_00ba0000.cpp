@@ -3250,24 +3250,22 @@ void CursorProvider::UpdateEntry(uint key, int a, int b, int c, int d, int e, in
     }
 }
 
+// a 12-byte heap element compared through a function pointer taking element pointers
+struct Elem_ba6800 { int a, b, c; };
+typedef char (__cdecl *Cmp_ba6800)(const Elem_ba6800*, const Elem_ba6800*);
 // @ 0x00ba6800
-void FUN_00ba6800(void* base, int lo, int hi, int a4, int a5, int a6, char (__cdecl *cmp)(void*, void*))
+void FUN_00ba6800(Elem_ba6800* first, int topPosition, int position, Elem_ba6800 value, Cmp_ba6800 compare)
 {
-  while (lo < hi) {
-    int parent = (hi - 1) >> 1;
-    char* p = (char*)base + parent * 0xc;
-    if (!cmp(p, &a4)) break;
-    char* cur = (char*)base + hi * 0xc;
-    *(int*)(cur + 0) = *(int*)(p + 0);
-    *(int*)(cur + 4) = *(int*)(p + 4);
-    *(int*)(cur + 8) = *(int*)(p + 8);
-    hi = parent;
-  }
-  char* dst = (char*)base + hi * 0xc;
-  *(int*)(dst + 0) = a4;
-  *(int*)(dst + 4) = a5;
-  *(int*)(dst + 8) = a6;
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(first + parentPosition, &value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
 }
+
 
 // @ 0x00ba6880
 StarSearchCriteria::StarSearchCriteria()
