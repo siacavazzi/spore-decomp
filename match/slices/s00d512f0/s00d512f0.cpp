@@ -21,6 +21,7 @@ extern "C" char g_1582f88[];
 
 #include "types.h"
 #include <intrin.h>
+#include <math.h>
 
 namespace RT
 {
@@ -798,6 +799,17 @@ void SeaMonsterEvent::TriggerEvent(u32 arg)
     } while (p != pEnd);
 }
 
+struct Hb_d51950 { const void* Pos_c6acc0(); };            // 0x00c6acc0
+struct Av_d51950 { Hb_d51950* Get_c04590(); };            // 0x00c04590
+extern "C" void* __cdecl PlaceNew_d51950(const void* pos, u32 info, int one, Hb_d51950* h, int zero, int one2);  // 0x00c099e0
+
+struct F3_d51950 {
+    float x, y, z;
+    F3_d51950() {}
+    F3_d51950(float a, float b, float c) : x(a), y(b), z(c) {}
+    F3_d51950 operator+(const F3_d51950& o) const { return F3_d51950(x + o.x, y + o.y, z + o.z); }
+    F3_d51950 operator-() const { return F3_d51950(-x, -y, -z); }
+};
 // @ 0x00d51950
 void Method1950()
 {
@@ -811,10 +823,8 @@ void Method1950()
 
     if (dm->mp14 == 0)
     {
-        void* a = ((void*(__thiscall*)(void*, int, int))0x00c04590)(avatar, 0, 1);
-        void* b = ((void*(__thiscall*)(void*, u32, int))0x00c04590)(avatar, *(u32*)((char*)avatar + 0xb20), 1);
-        void* pos = ((void*(__thiscall*)(void*))0x00c6acc0)(b);
-        void* mate = ((void*(__cdecl*)(void*))0x00c099e0)(pos);
+        Av_d51950* av = (Av_d51950*)avatar;
+        void* mate = PlaceNew_d51950(av->Get_c04590()->Pos_c6acc0(), *(u32*)((char*)avatar + 0xb20), 1, av->Get_c04590(), 0, 1);
         void* old = dm->mp14;
         if (mate != old)
         {
@@ -826,31 +836,17 @@ void Method1950()
         }
     }
 
-    float scale = ((float(__thiscall*)(void*))VTC((char*)dm->mp14 + 0xc0, 0x74))((char*)dm->mp14 + 0xc0);
-    scale = scale * 2.0f + *(float*)0x1471064;
+    float r = ((float(__thiscall*)(void*))VTC((char*)dm->mp14 + 0xc0, 0x74))((char*)dm->mp14 + 0xc0);
+    float scale = r + r + 0.5f;
 
-    float off[3];
-    off[0] = v[0] * scale;
-    off[1] = v[1] * scale;
-    off[2] = v[2] * scale;
+    F3_d51950 off(v[0] * scale, v[1] * scale, v[2] * scale);
 
     void* asub = (char*)avatar + 0xc0;
-    const RT::Vec3* ap = ((const RT::Vec3*(__thiscall*)(void*))VTC(asub, 0x2c))(asub);
-    float p2[3];
-    p2[0] = ap->x + off[0];
-    p2[1] = ap->y + off[1];
-    p2[2] = ap->z + off[2];
-
+    const F3_d51950* ap = ((const F3_d51950*(__thiscall*)(void*))VTC(asub, 0x2c))(asub);
     float snapped[3];
-    ::GetPlanetModel()->SnapB(snapped, p2, 0);
-
-    float neg[3];
-    neg[0] = -v[0];
-    neg[1] = -v[1];
-    neg[2] = -v[2];
-
+    ::GetPlanetModel()->SnapB(snapped, &(*ap + off), 0);
     float orient[3];
-    ::GetPlanetModel()->BuildSurfaceOrientation2(orient, snapped, neg);
+    ::GetPlanetModel()->BuildSurfaceOrientation2(orient, snapped, &-*(F3_d51950*)v);
 
     void* msub = (char*)dm->mp14 + 0xc0;
     ((void(__thiscall*)(void*, const float*, const float*))VTC(msub, 0x44))(msub, snapped, orient);
