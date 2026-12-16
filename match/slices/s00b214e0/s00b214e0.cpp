@@ -6,7 +6,7 @@ extern "C" void __cdecl EAFree(void* p);       // 0x00f47380
 extern "C" char g_13ebb38[];   // 0x013ebb38 eastl allocator.h path
 extern "C" char g_13f09b4[];   // 0x013f09b4 "Simulator"
 
-struct String8 { char* mpBegin; char* mpEnd; char* mpCap; };
+struct String8 { char* mpBegin; char* mpEnd; char* mpCap; int mAllocator; };
 struct MapNode { char pad[0x20]; int mId; };
 struct MapStrFind {
     void Find(MapNode** out, String8* key);   // 0x00b20930 (ret 8)
@@ -14,29 +14,38 @@ struct MapStrFind {
 extern "C" MapStrFind g_1568530;               // 0x01568530 the by-name map
 extern "C" MapNode g_1568534;                  // 0x01568534 its end sentinel
 
+static __forceinline char* CopyChars(const char* src, const char* srcEnd, char* dst)
+{
+    memcpy(dst, src, (size_t)(srcEnd - src));
+    return dst + (srcEnd - src);
+}
+
 // @ 0x00b214e0
 extern "C" int __cdecl FUN_00b214e0(const char* name)
 {
     const char* end = name + strlen(name);
     unsigned int len = (unsigned int)(end - name);
     String8 s;
+    MapNode* it;
+    char* pBegin;
+    char* pCap;
     unsigned int n = len + 1;
     if (n > 1) {
-        s.mpBegin = (char*)EAAllocate(n, g_13f09b4, 0, 0, g_13ebb38, 0xd1);
-        s.mpCap = s.mpBegin + n;
+        pBegin = (char*)EAAllocate(n, g_13f09b4, 0, 0, g_13ebb38, 0xd1);
+        pCap = pBegin + n;
     } else {
-        s.mpBegin = (char*)0x1667bac;     // retail's empty-string storage is a plain constant here
-        s.mpCap = (char*)0x1667bad;
+        pBegin = (char*)0x1667bac;     // retail's empty-string storage is a plain constant here
+        pCap = (char*)0x1667bad;
     }
-    s.mpEnd = s.mpBegin;
-    memcpy(s.mpBegin, name, end - name);
-    s.mpEnd = s.mpBegin + (end - name);
-    *s.mpEnd = 0;
-    MapNode* it;
+    s.mpBegin = pBegin;
+    s.mpCap = pCap;
+    char* pEnd = CopyChars(name, end, pBegin);
+    s.mpEnd = pEnd;
+    *pEnd = 0;
     g_1568530.Find(&it, &s);
-    if (s.mpCap - s.mpBegin > 1 && s.mpBegin)
-        EAFree(s.mpBegin);
-    if (it == &g_1568534)
-        return -1;
-    return it->mId;
+    if (pCap - pBegin > 1 && pBegin)
+        EAFree(pBegin);
+    if (it != &g_1568534)
+        return it->mId;
+    return -1;
 }
