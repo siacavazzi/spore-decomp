@@ -574,6 +574,44 @@ extern float gF_0156f530, gF_0156f534, gF_0156f538;
 }
 namespace SP {
 struct PtrVec { void** mpBegin; void** mpEnd; void** mpCapacity; };
+struct Placeable_bede60 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90();
+    virtual void SetTransform(void* v);  // +0x94
+};
+struct PropPtr_bede60 {
+    void* p;
+    PropPtr_bede60() : p(0) {}
+    ~PropPtr_bede60() { if (p) ((void(__thiscall*)(void*))(*(void***)p)[1])(p); }
+    PropPtr_bede60& operator=(void* v) { void* o = p; p = v; if (o) ((void(__thiscall*)(void*))(*(void***)o)[1])(o); return *this; }
+};
+struct FixedPtrVec_bede60 {   // eastl::fixed_vector<intrusive_ptr<T>, 32>
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    void*  mAlloc0;
+    void*  mpPoolBegin;
+    void*  mAlloc8;
+    void*  mBuffer[32];
+    FixedPtrVec_bede60() { mpBegin = mpEnd = (void**)mBuffer; mpCapacity = (void**)mBuffer + 32; mpPoolBegin = mBuffer; }
+    static void DestroyValues(void** first, void** last) {
+        for (; first < last; ++first)
+            if (*first) ((void(__thiscall*)(void*))(*(void***)*first)[1])(*first);
+    }
+    ~FixedPtrVec_bede60() {
+        DestroyValues(mpBegin, mpEnd);
+        if (mpBegin && mpBegin != (void**)mpPoolBegin)
+            ::operator delete(mpBegin);
+    }
+};
 }
 // ---- items of slice s00bed920 end
 
@@ -1720,6 +1758,12 @@ CityWalls* CityWalls::ctor()
 }
 }  // namespace SP
 
+static inline bool GetPropList_bede60(SP::PropManager* mgr, int id, int group, SP::PropPtr_bede60& out)
+{
+    out = 0;
+    return mgr->Resolve(id, group, &out.p);
+}
+
 // @ 0x00bede60
 namespace SP {
 void CityWalls::FUN_00bede60(int style)
@@ -1731,25 +1775,20 @@ void CityWalls::FUN_00bede60(int style)
     if ((int)((char*)field_124.mpEnd - (char*)field_124.mpBegin) / 0xc != 4)
         ((D_004548d0*)&field_124)->FUN_004548d0(4);
 
-    void* propObj = 0;
-    PropManager* mgr = (PropManager*)SP::PropertyManager();
-    if (propObj) {
-        void* p = propObj; propObj = 0;
-        ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
-    }
-    if (mgr->Resolve(style, 0x2e4b4cc, &propObj)) {
+    PropPtr_bede60 propObj;
+    if (GetPropList_bede60((PropManager*)SP::PropertyManager(), style, 0x2e4b4cc, propObj)) {
         mStyle = style;
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x44449ba, (EA::ResourceMan::Key*)&mDockSlots.mpBegin[0]);
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x44449bb, (EA::ResourceMan::Key*)&mDockSlots.mpBegin[1]);
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x44449bc, (EA::ResourceMan::Key*)&mDockSlots.mpBegin[2]);
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x44449bd, (EA::ResourceMan::Key*)&mDockSlots.mpBegin[3]);
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x653e65e, (EA::ResourceMan::Key*)&field_124.mpBegin[0]);
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x653e66a, (EA::ResourceMan::Key*)&field_124.mpBegin[1]);
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x653e65e, (EA::ResourceMan::Key*)&field_124.mpBegin[2]);
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x653e66a, (EA::ResourceMan::Key*)&field_124.mpBegin[3]);
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x44449be, (EA::ResourceMan::Key*)&field_138);
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x4d83d74, (EA::ResourceMan::Key*)&field_144);
-        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x44449bf, (EA::ResourceMan::Key*)&field_150);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propObj.p, 0x44449ba, (EA::ResourceMan::Key*)&mDockSlots.mpBegin[0]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propObj.p, 0x44449bb, (EA::ResourceMan::Key*)&mDockSlots.mpBegin[1]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propObj.p, 0x44449bc, (EA::ResourceMan::Key*)&mDockSlots.mpBegin[2]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propObj.p, 0x44449bd, (EA::ResourceMan::Key*)&mDockSlots.mpBegin[3]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propObj.p, 0x653e65e, (EA::ResourceMan::Key*)&field_124.mpBegin[0]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propObj.p, 0x653e66a, (EA::ResourceMan::Key*)&field_124.mpBegin[1]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propObj.p, 0x653e65e, (EA::ResourceMan::Key*)&field_124.mpBegin[2]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propObj.p, 0x653e66a, (EA::ResourceMan::Key*)&field_124.mpBegin[3]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propObj.p, 0x44449be, (EA::ResourceMan::Key*)&field_138);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propObj.p, 0x4d83d74, (EA::ResourceMan::Key*)&field_144);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propObj.p, 0x44449bf, (EA::ResourceMan::Key*)&field_150);
 
         for (int o = 0; o < 0x30; o += 0xc) {
             *(uint32_t*)((char*)mDockSlots.mpBegin + o + 8) = 0x40828100;
@@ -1762,34 +1801,18 @@ void CityWalls::FUN_00bede60(int style)
             FUN_00bec790(field_254);
 
         // gather the city's combatants and hand each one the dock/gate transform vectors
-        uint8_t listbuf[0x80];
-        PtrVec list;
-        list.mpBegin = (void**)listbuf;
-        list.mpEnd = (void**)listbuf;
-        list.mpCapacity = (void**)(listbuf + 0x80);
+        FixedPtrVec_bede60 list;
         ((City*)(field_264))->FUN_00be5700(&list);
 
         for (void** it = list.mpBegin; it != list.mpEnd; ++it) {
             void* item = *it;
             if (item) ((void(__thiscall*)(void*))(*(void***)item)[0])(item);
-            if (((Combatant*)((char*)item + 0x588))->GetDamageState() == 2)
-                ((void(__thiscall*)(void*, void*))(*(void***)((char*)item + 0x34))[0x94 / 4])(
-                    (char*)item + 0x34, &field_150);
+            if (((Combatant*)((char*)item + 0x588))->GetDamageState() != 2)
+                ((Placeable_bede60*)((char*)item + 0x34))->SetTransform(&field_138);
             else
-                ((void(__thiscall*)(void*, void*))(*(void***)((char*)item + 0x34))[0x94 / 4])(
-                    (char*)item + 0x34, &field_138);
+                ((Placeable_bede60*)((char*)item + 0x34))->SetTransform(&field_150);
             ((void(__thiscall*)(void*))(*(void***)item)[1])(item);
         }
-        for (void** it = list.mpBegin; it != list.mpEnd; ++it) {
-            void* item = *it;
-            if (item) ((void(__thiscall*)(void*))(*(void***)item)[1])(item);
-        }
-        if (list.mpBegin && list.mpBegin != (void**)listbuf)
-            ::operator delete(list.mpBegin);
-    }
-    if (propObj) {
-        void* p = propObj; propObj = 0;
-        ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
     }
 }
 }  // namespace SP
