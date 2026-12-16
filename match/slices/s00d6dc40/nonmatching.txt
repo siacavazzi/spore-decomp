@@ -1,1 +1,1 @@
-00d6ded0 30 regalloc: retail keeps &self->mHandle in ebx (lea before the GetLeaderSpot call) and pushes ebx in the prologue; ours spills it later
+00d6ded0 30 regalloc: W5c 12-16: the ebx hold of &self->mHandle is insensitive to operand order, hoisting the address local above the noun test, a stim local, and /GS-, /EHsc, /Ob2 flag sets (all 25 lines); retail also forms the final call's spatial args with lea (edi/esi kept) where ours uses add. retail keeps &self->mHandle in ebx (lea before the GetLeaderSpot call) and pushes ebx in the prologue; ours spills it later
