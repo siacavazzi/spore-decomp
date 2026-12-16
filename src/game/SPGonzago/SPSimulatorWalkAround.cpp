@@ -40,7 +40,6 @@ typedef signed   int   i32;
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned long long u64;
-void* __stdcall SP_NounManager(int p);                  // 0x00b3d300 (ret 4)
 void* __cdecl   FUN_00b3d3c0();                         // 0x00b3d3c0
 void* __cdecl   FUN_00b3d230(int id);                   // 0x00b3d230 (ret 4)
 void* __cdecl   SP_NounManager();                       // 0x00b3d300 (no args)
@@ -53,7 +52,8 @@ void*  __cdecl  FUN_00c0ee60_dummy();
 extern "C" void*  __cdecl  SpaceGameGet(int a) throw(...);                 // 0x01002bd0 (ret 4)
 extern "C" void   __cdecl  FUN_00b76d20(void* a, float f, int b, int c, int d) throw(...); // 0x00b76d20 (ret 0x14)
 void   __cdecl   FUN_00aea5d0(void* end, void* val);    // 0x00aea5d0 (ret 8)
-void   __cdecl   FUN_00b22930(void* noun);              // 0x00b22930 (ret 4)
+struct WalkNouns_b3d300 { void FUN_00b22930(void* noun); };   // 0x00b22930 (thiscall on NounManager, ret 4)
+struct WalkGame_b3d3c0 { void EnterMode(uint32_t mode); };   // 0x00b72640 (thiscall, 1 arg)
 void*  __cdecl   FUN_00c04590();                        // 0x00c04590
 struct Mat3 {
 };
@@ -361,10 +361,8 @@ void cSPSimulatorWalkAround::FUN_01016950()
     if (p0 != 0)
         PostSoundMessage(p0, 1);
     if (mpAvatar != 0) {
-        if (FUN_00b3d3c0() != 0) {
-            void* a = ((void*(__stdcall*)(int))FUN_00b3d3c0)(0x1654c05);
-            (**(void(__thiscall**)(void*))(*(void***)a + 0))(a);
-        }
+        if (FUN_00b3d3c0() != 0)
+            ((WalkGame_b3d3c0*)FUN_00b3d3c0())->EnterMode(0x1654c05);
     }
     if (mpAvatar != 0) {
         if (FUN_00c0ee60_dummy() != 0) {
@@ -466,13 +464,9 @@ void cSPSimulatorWalkAround::FUN_01016ad0()
                         ((AvatarHandle*)m)->mFloat_80 = (float)((2.0 - (double)e2 * 0.001) * 0.5);
                     } else {
                         (**(void(__thiscall**)(void*, int))(*(void***)o + 0x27))(o, 0);
-                        if (FUN_00b3d3c0() != 0) {
-                            void* a = ((void*(__stdcall*)(int))FUN_00b3d3c0)(0x1654c05);
-                            (**(void(__thiscall**)(void*))(*(void***)a + 0))(a);
-                        }
-                        void* u = FUN_00c04590();
-                        void* u2 = SP_NounManager((int)u);
-                        FUN_00b22930(u2);
+                        if (FUN_00b3d3c0() != 0)
+                            ((WalkGame_b3d3c0*)FUN_00b3d3c0())->EnterMode(0x1654c05);
+                        ((WalkNouns_b3d300*)SP_NounManager())->FUN_00b22930(FUN_00c04590());
                         void* pi = mpAvatar;
                         if (pi != 0) {
                             mpAvatar = 0;
