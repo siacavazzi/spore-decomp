@@ -897,16 +897,56 @@ struct MaterialManagerImpl {
     void RegisterMaterial(uint32_t key, int nFlags, const uint32_t* flags, uint32_t nTex, void** texRes);
     bool ReadExternalReferences(ResourceDatabaseStub* db);
 };
-struct MaterialInternal {
-    uint8_t mPresent;
-    uint8_t mAlign[3];
-    void* mpState;
-    uint8_t mReserved8[0x18 - 0x08];
-    uint32_t mKey;
+// SP::cMaterialInternal as the hash_map value: a header and a fixed_vector<_, 5> of 4-byte entries
+struct MIFixedVec {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    uint32_t  mAllocName;
+    uint32_t* mpPoolBegin;
+    uint32_t  mBuffer[5];
+    MIFixedVec() { mpPoolBegin = mBuffer; mpEnd = mpPoolBegin; mpBegin = mpPoolBegin; mpCapacity = mpPoolBegin + 5; }
+    ~MIFixedVec()
+    {
+        DestroyRange(mpBegin, mpEnd);
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+    void DestroyRange(uint32_t* first, uint32_t* last) throw();   // 0x0070f520
 };
+struct MaterialInternal {
+    uint8_t  mPresent;
+    uint8_t  mPad[0x13];
+    uint32_t mRefs;
+    uint32_t mIndex;
+    uint32_t mFlags;
+    MIFixedVec mEntries;
+    MaterialInternal() : mIndex(0xffffffff), mFlags(0) { mPresent = 0; mRefs = 1; }
+};
+struct MIPair {
+    uint32_t first;
+    MaterialInternal second;
+    MIPair(const uint32_t& k, const MaterialInternal& v);   // 0x00712850
+};
+struct MINode { MIPair mValue; MINode* mpNext; };
+struct MIIt {
+    MINode* mpNode; MINode** mpBucket;
+    MIIt() : mpNode(0), mpBucket(0) {}
+    explicit MIIt(MINode** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    bool operator!=(const MIIt& x) const { return mpNode != x.mpNode; }
+};
+struct MIInsertResult { MIIt first; bool second; };
+struct MITrue {};
 struct MatMap2 {
-    uint8_t mData[0x40];
+    uint32_t mAlloc;
+    MINode** mpBucketArray;
+    uint32_t mnBucketCount;
+    uint8_t  mData[0x40 - 0x0c];
     MaterialInternal& operator[](const uint32_t& key);
+    MIIt find(const uint32_t& key);                                     // 0x0070f690
+    MIInsertResult DoInsertValue(const MIPair& value, MITrue);          // 0x00712920
+    MIInsertResult insert(const MIPair& value) { return DoInsertValue(value, MITrue()); }
+    MIIt end() { return MIIt(mpBucketArray + mnBucketCount); }
 };
 
 // @ 0x006e54d0
@@ -2903,15 +2943,10 @@ State2850* State2850::CopyFrom2(const State2850& a, const State2850& b)
 // @ 0x007129e0
 MaterialInternal& MatMap2::operator[](const uint32_t& key)
 {
-    void* it[2];
-    ((HtFind70f690*)this)->find(it, &key);
-    if (it[0] != 0)
-        return *(MaterialInternal*)it[0];
-    struct Pair { const uint32_t first; MaterialInternal second; };
-    Pair value = { key, MaterialInternal() };
-    uint8_t out[12];
-    HashtableInsert(this, out, &value, 0);
-    return *(MaterialInternal*)*(uint32_t*)out;
+    const MIIt it = find(key);
+    if (it != end())
+        return it.mpNode->mValue.second;
+    return (*insert(MIPair(key, MaterialInternal())).first.mpNode).mValue.second;
 }
 
 // @ 0x00712b20
