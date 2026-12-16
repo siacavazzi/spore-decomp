@@ -61,6 +61,14 @@ VecRec* __cdecl CopyBackward(const VecRec* first, const VecRec* last, VecRec* ds
 VecRec* __cdecl CopyForward(const VecRec* first, const VecRec* last, VecRec* dst);  // 0x80b340
 void* __cdecl UninitCopyOut(void* out, const VecRec* first, const VecRec* last,
                             VecRec* dst);                                           // 0x80b970
+// The same function as eastl declares it: the copied-to iterator comes back by value (hidden return slot), and the
+// trailing argument is an empty tag struct passed by value.
+struct RecPtrIter_80b970 { VecRec* mpIterator; RecPtrIter_80b970(VecRec* p) : mpIterator(p) {} };
+struct RecCopyTag_80b970 {};
+extern const char kEaAllocFile[];             // 0x013ebb38 EASTL allocator.h
+extern const char kRecVecAllocName_80ba40[];  // 0x013f6b3c the vector's allocator name
+RecPtrIter_80b970 __cdecl UninitCopyTagged(const VecRec* first, const VecRec* last, VecRec* dst,
+                                           RecCopyTag_80b970 tag);                 // 0x80b970
 void __cdecl FUN_0080b170(Win* w, char animate, float a, float b, float c);         // 0x80b170
 void* __cdecl GameAlloc(unsigned int size, const char* name, int a, int b,
                         const char* file, int line);                                // 0xf473a0
@@ -298,10 +306,11 @@ void RecVec::Insert(VecRec* pos, const VecRec* value)
 VecRec* RecVec::AllocCopyRange(int count, const VecRec* first, const VecRec* last)
 {
     VecRec* mem = count != 0
-        ? (VecRec*)GameAlloc((unsigned int)count * 0x34, (const char*)0x13f6b3c, 0, 0,
-                             (const char*)0x13ebb38, 0xd1)
+        ? (VecRec*)GameAlloc((unsigned int)count * 0x34, kRecVecAllocName_80ba40, 0, 0,
+                             kEaAllocFile, 0xd1)
         : 0;
-    UninitCopyOut(&first, first, last, mem);
+    RecCopyTag_80b970 tag;
+    UninitCopyTagged(first, last, mem, tag);
     return mem;
 }
 
