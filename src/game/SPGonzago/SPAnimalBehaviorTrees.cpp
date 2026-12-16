@@ -11254,6 +11254,8 @@ bool __cdecl FUN_00d84dc0(cSPCreatureBase_s00d8_4c50* pCreature, uint32_t, uint3
     return bResult;
 }
 
+// the target delta is built in a stack Vector3 by its 3-float ctor; the x87 length sums z*z + (y*y + x*x)
+struct Delta3_d84ec0 { float x, y, z; Delta3_d84ec0(float a, float b, float c) : x(a), y(b), z(c) {} };
 // @ 0x00d84ec0
 bool __cdecl FUN_00d84ec0(cSPCreatureBase_s00d8_4c50* pCreature)
 {
@@ -11266,17 +11268,15 @@ bool __cdecl FUN_00d84ec0(cSPCreatureBase_s00d8_4c50* pCreature)
     Vector3* pA = pCreature->mLoco.v2c();
     Vector3* pB = ((cSpatialHolder*)pOther)->v2c();
 
-    float fDx = pB->x - pA->x;
-    float fDy = pB->y - pA->y;
-    float fDz = pB->z - pA->z;
+    const Delta3_d84ec0 d(pB->x - pA->x, pB->y - pA->y, pB->z - pA->z);
 
-    float fLen = sqrtf(fDx * fDx + fDy * fDy + fDz * fDz + g_kEps);
+    float fLen = sqrtf(d.z * d.z + (d.y * d.y + d.x * d.x) + g_kEps);
     float fInv = 1.0f / fLen;
 
     Vector3 vDir;
-    vDir.x = fInv * fDx;
-    vDir.y = fInv * fDy;
-    vDir.z = fInv * fDz;
+    vDir.x = fInv * d.x;
+    vDir.y = fInv * d.y;
+    vDir.z = fInv * d.z;
 
     pCreature->MoveToPointAndFacingAtSpeed(2, pCreature->mLoco.v2c(), &vDir, 1.0f, g_kTwo);
 
