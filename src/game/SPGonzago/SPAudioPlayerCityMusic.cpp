@@ -2019,23 +2019,47 @@ void FUN_00eae9b0(IReader* reader, int* v)
     reader->v1c();
 }
 
+// The float vector 0x00eaea80 fills, with eastl's clear() and push_back() inlined; reserve and the
+// grow-at-end insert are its out-of-line members (0x00eade60, 0x00eae430).
+extern "C" void* __cdecl memcpy_thunk_eaea80(void*, const void*, unsigned int);  // 0x011e0744
+struct cFloatVecRd_eaea80 {
+    float* mpBegin;
+    float* mpEnd;
+    float* mpCapacity;
+    void reserve(unsigned n);                                   // 0x00eade60
+    void DoInsertValueEnd(float* pos, const float* pValue);     // 0x00eae430
+    __forceinline float* erase(float* first, float* last)
+    {
+        memcpy_thunk_eaea80(first, last, (unsigned)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+    __forceinline void push_back(const float& value)
+    {
+        if (mpEnd < mpCapacity) {
+            float* const p = mpEnd++;
+            if (p) *p = value;
+        } else {
+            DoInsertValueEnd(mpEnd, &value);
+        }
+    }
+};
+
 // @ 0x00eaea80
-void FUN_00eaea80(IReader* reader, int* v)
+void FUN_00eaea80(IReader* reader, int* pv)
 {
-    FUN_11e0744_memcpy((void*)v[0], (void*)v[1], 0);
-    v[1] += -((int)(v[1] - v[0]) >> 2) * 4;
-    int count = 0;
-    IStream* s = reader->v20()->s18();
-    EA::IO::ReadInt32((EA::IO::IStream*)s, &count, 1, 0);
-    ((cIntVec*)v)->FUN_00eade60(count);
-    for (unsigned i = 0; i < (unsigned)count; ++i) {
-        IStream* s2 = reader->v20()->s18();
-        float val = 0.0f;
+    cFloatVecRd_eaea80* const v = (cFloatVecRd_eaea80*)pv;
+    v->clear();
+    unsigned count = 0;
+    IStream* const s = reader->v20()->s18();
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)&count, 1, 0);
+    v->reserve(count);
+    for (unsigned i = 0; i < count; ++i) {
+        IStream* const s2 = reader->v20()->s18();
+        float val;
         EA::IO::ReadInt32((EA::IO::IStream*)s2, (int*)&val, 1, 0);
-        if ((float*)v[1] < (float*)v[2])
-            *(float*)v[1] = val, v[1] += 4;
-        else
-            ((cIntVec*)v)->FUN_00eae430((int*)v[1], (int*)&val);
+        v->push_back(val);
     }
     reader->v1c();
 }
