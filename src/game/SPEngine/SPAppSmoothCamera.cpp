@@ -569,11 +569,12 @@ bool cSmoothCameraController::HandleRequest(unsigned int id)
         return true;
     case 0x0101b527: {
         float f = mZoomLevels.mpBegin[mCurrentZoomLevel];
-        float d = ConstrainDistanceAlongCurve(f - (f + kFlagellaTurnSpeed) * mKeyboardZoomScale * g_13ef580);
+        float target = f - (f + 10.0f) * mKeyboardZoomScale * g_13ef580;
+        float d = ConstrainDistanceAlongCurve(target);
         mContinuousZoomDistance = d;
-        unsigned int n = (unsigned int)(mZoomLevels.mpEnd - mZoomLevels.mpBegin) - 1;
+        unsigned int n = mZoomLevels.size() - 1;
         unsigned int i = 0;
-        while (i < n && !(d >= mZoomLevels.mpBegin[i]))
+        while (i < n && !(mContinuousZoomDistance >= mZoomLevels[i]))
             i++;
         SetCurrentZoomLevel(i);
         return true;
