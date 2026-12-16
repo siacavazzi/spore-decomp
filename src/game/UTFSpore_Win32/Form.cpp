@@ -725,33 +725,31 @@ unsigned __cdecl Style::BlendColor(unsigned c, unsigned d)
 
 // @ 0x008fbac0
 namespace Style {
+static __forceinline unsigned int StrHash_8fbac0(const unsigned short* p)
+{
+    // eastl::hash<const char16_t*>: FNV-1
+    unsigned int c, result = 2166136261U;
+    while ((c = *p++) != 0)
+        result = (result * 16777619) ^ c;
+    return result;
+}
 void CounterMap::DoRehash(unsigned int nNewBucketCount)
 {
-    unsigned int nSize = nNewBucketCount * 4;
-    node** pBucketArray = (node**)operator new[](nSize + 4, "EASTL", 0, 0,
+    node** const pBucketArray = (node**)operator new[]((nNewBucketCount + 1) * sizeof(node*), "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0xd1);
-    FUN_011e073e(pBucketArray, 0, nSize);
-    *(node**)((char*)pBucketArray + nSize) = (node*)(unsigned int)~0;
-    unsigned int i = 0;
-    if (mnBucketCount != 0) {
-        do {
-            node* pNode = mpBucketArray[i];
-            while (pNode) {
-                const unsigned short* c = (const unsigned short*)pNode->key;
-                unsigned int h = 0x811c9dc5u;
-                unsigned int ch;
-                while ((ch = *c++) != 0)
-                    h = (h * 0x1000193u) ^ ch;
-                mpBucketArray[i] = pNode->mpNext;
-                pNode->mpNext = pBucketArray[h % nNewBucketCount];
-                pBucketArray[h % nNewBucketCount] = pNode;
-                pNode = mpBucketArray[i];
-            }
-            ++i;
-        } while (i < mnBucketCount);
+    FUN_011e073e(pBucketArray, 0, nNewBucketCount * sizeof(node*));
+    pBucketArray[nNewBucketCount] = (node*)(unsigned int)~0;
+    for (unsigned int i = 0; i < mnBucketCount; ++i) {
+        node* pNode;
+        while ((pNode = mpBucketArray[i]) != 0) {
+            const unsigned int nNewBucketIndex = StrHash_8fbac0((const unsigned short*)pNode->key) % nNewBucketCount;
+            mpBucketArray[i] = pNode->mpNext;
+            pNode->mpNext = pBucketArray[nNewBucketIndex];
+            pBucketArray[nNewBucketIndex] = pNode;
+        }
     }
-    if (mnBucketCount >= 2)
+    if (mnBucketCount > 1)
         operator delete[](mpBucketArray);
     mpBucketArray = pBucketArray;
     mnBucketCount = nNewBucketCount;
