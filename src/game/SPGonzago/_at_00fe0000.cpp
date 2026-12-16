@@ -1512,17 +1512,15 @@ static NOINLINE float* Brush_f86d0(Brush_s00fe_8630* self, float angle, float* o
     float t = sqrtf((1.0f - self->f3c) /
                     (1.0f - (self->f3c * ca) * ca)) * self->f24;
     float sa = sinf(angle);
-    float a = t * ca;
     float b = t * sa;
-    float x = self->f44 * a;
-    float y = self->f48 * a;
-    float z = self->f4c * a;
-    float u = self->f50 * b;
-    float v = self->f54 * b;
-    float w = self->f58 * b;
-    out[0] = u + x - self->f5c;
-    out[1] = v + y - self->f60;
-    out[2] = w + z - self->f64;
+    float a = t * ca;
+    struct V3 { float x, y, z; };
+    V3 p = { self->f44 * a, self->f48 * a, self->f4c * a };
+    V3 q = { self->f50 * b, self->f54 * b, self->f58 * b };
+    V3 r = { q.x + p.x - self->f5c, q.y + p.y - self->f60, q.z + p.z - self->f64 };
+    out[0] = r.x;
+    out[1] = r.y;
+    out[2] = r.z;
     return out;
 }
 
