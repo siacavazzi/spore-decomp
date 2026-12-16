@@ -395,36 +395,39 @@ void Ser68::FUN_006805c0(char** pVec, IOStream* pStream) {
 
 // ================================================================ vector copy ctor
 extern char gEastlAllocator;                                   // 0x013ebb38
-void FUN_00680420(Rec48**, const Rec48*, const Rec48*, Rec48*, const void*);   // 0x00680420
 
-struct VecOps {
+// eastl::vector<Rec48> copy constructor: the base (VectorBase(n)) allocates, then uninitialized_copy_impl
+// (0x00680420, returns a generic_iterator by value, false_type tag) fills it; the base's destructor frees the
+// storage if the copy throws.
+struct RecIt48 {
+  Rec48* p;
+  RecIt48(Rec48* x) : p(x) {}
+};
+struct FalseType48 {};
+RecIt48 FUN_00680420(RecIt48 first, RecIt48 last, RecIt48 dest, FalseType48);   // 0x00680420
+
+struct VecBase48C {
   Rec48* mpBegin;   // +0
   Rec48* mpEnd;     // +4
   Rec48* mpCap;     // +8
-  VecOps* CopyCtor(const Vec48* src);
+  VecBase48C(unsigned n) {
+    mpBegin = n ? (Rec48*)EAAlloc(n * 0x48, "App", 0, 0, &gEastlAllocator, 0xd1) : 0;
+    mpEnd = mpBegin;
+    mpCap = mpBegin + n;
+  }
+  ~VecBase48C();
+};
+struct VecCopy48 : VecBase48C {
+  VecCopy48(const Vec48& x);
 };
 
 // @ 0x00680a50
-VecOps* VecOps::CopyCtor(const Vec48* src) {
-  int n = (int)((char*)src->mpEnd - (char*)src->mpBegin) / 0x48;
-  Rec48* p;
-  if (n != 0) {
-    p = (Rec48*)EAAlloc((unsigned)(n * 0x48), "App", 0, 0, &gEastlAllocator, 0xd1);
-  } else {
-    p = 0;
-  }
-  mpBegin = p;
-  mpEnd = p;
-  mpCap = p + n;
-  Rec48* end;
-  try {
-    FUN_00680420(&end, src->mpBegin, src->mpEnd, p, src);
-  } catch (...) {
-    EAFree(mpBegin);
-    throw;
-  }
-  mpEnd = end;
-  return this;
+VecCopy48::VecCopy48(const Vec48& x)
+  : VecBase48C((unsigned)(x.mpEnd - x.mpBegin))
+{
+  FalseType48 tag;
+  RecIt48 r = FUN_00680420(RecIt48(x.mpBegin), RecIt48(x.mpEnd), RecIt48(mpBegin), tag);
+  mpEnd = r.p;
 }
 
 // ================================================================ cheat name map
