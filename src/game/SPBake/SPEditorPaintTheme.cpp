@@ -1253,51 +1253,95 @@ void SP::cSPEditorPaintThemeRetail::Apply(SP::cSPEditorBlock* block, SP::cProper
     }
 }
 
+namespace {
+// eastl::vector<int> as used by Apply: inline dtor walks the (trivial) elements, then frees the buffer.
+struct RegionVec_4b31d0 {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    uint32_t mAllocator[2];   // sp_vector_allocator (name, flags)
+    RegionVec_4b31d0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~RegionVec_4b31d0()
+    {
+        for (int* p = mpBegin; p < mpEnd; ++p)
+            ;
+        DoFree();
+    }
+    void DoFree();   // 0x00425990
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct Range_4b31d0 { PaintMapEntry* a; PaintMapEntry* b; };
+// the block's fixed_vector_map<int, tSPEditorPaint>: find() through equal_range
+struct PaintMap_4b31d0 {
+    PaintMapEntry* mpBegin;
+    PaintMapEntry* mpEnd;
+    void EqualRange(Range_4b31d0* out, const int* key);   // 0x004553b0
+    PaintMapEntry* end() const { PaintMapEntry* e = mpEnd; return e; }
+    void find(PaintMapEntry*& out, const int& key)
+    {
+        Range_4b31d0 r;
+        EqualRange(&r, &key);
+        ScratchSlots<3>();
+        if (r.a != r.b)
+            out = r.a;
+        else
+            out = end();
+    }
+};
+struct BlockInst_4b31d0 {
+    uint32_t mInstance;
+    operator uint32_t() const { return mInstance; }
+};
+}
+void Sub_4B8180_4b31d0(SP::tSPEditorPaint paint, SP::cIModelWorld* world, SP::cMWModel* model, int region);   // 0x004b8180
+struct BlockPaint_4b31d0 { void ApplyRegionPaint(SP::tSPEditorPaint* paint, int region); };                   // 0x00440c40
+
 // @ 0x004b31d0
 void SP::cSPEditorPaintThemeRetail::Apply(SP::cMWModel* model, SP::cIModelWorld* world,
                                           SP::cPropertyList* propList, SP::cSPEditorBlock* block)
 {
-    int maskCount = 0;
-    uint8_t* maskFlags = 0;
+    uint8_t* maskFlags;
+    int maskCount;
+    maskFlags = 0;
+    maskCount = 0;
     if (propList != 0)
         FUN_006a0760(propList, 0xf21a7bdc, &maskCount, &maskFlags);
-    if (model == 0 || world == 0)
-        return;
-    eastl::vector<int, eastl::sp_vector_allocator> regions;
-    regions.mpBegin = 0;
-    regions.mpEnd = 0;
-    regions.mpCapacity = 0;
-    CollectModelPaintRegions(model, world, &regions, -1);
-    int regionCount = static_cast<int>(regions.mpEnd - regions.mpBegin);
-    for (int i = 0; i < regionCount; i++) {
-        int region = regions.mpBegin[i];
-        if (maskFlags != 0 && !(region < maskCount && maskFlags[region] != 0))
-            continue;
-        SP::tSPEditorPaint paint;
-        InitEditorPaint(&paint);
-        uint32_t blockInstance = 0;
-        if (block != 0)
-            blockInstance = block->mInstance;
-        if (!GetBestPaint(&paint, region, blockInstance))
-            continue;
-        if (block == 0) {
-            CopyEditorPaint(&paint, &paint);
-            ApplyRegionSkinPaint();
-        } else {
-            if (paint.mPaint == 0) {
-                // Retail mPaintMap is at +0x4c8 (SP/cSPEditorBlock.h has dev offset 0x3ec).
-                PaintRegionMap* blockPaintMap = (PaintRegionMap*)((char*)block + 0x4c8);
-                PaintMapEntry* iterA = 0;
-                PaintMapEntry* iterB = 0;
-                FindPaintRegionEntry(&iterA, &region);
-                PaintMapEntry* found = (iterA == iterB) ? blockPaintMap->mEntries.mpEnd : iterA;
-                if (found != blockPaintMap->mEntries.mpEnd)
-                    paint.mPaint = found->mPaint.mPaint;
+    if (model != 0 && world != 0) {
+        RegionVec_4b31d0 regions;
+        CollectModelPaintRegions(model, world, &regions, -1);
+        {
+        int i = 0;
+        {
+        int count = regions.size();
+        for (; i < count; i++) {
+            int region = regions.mpBegin[i];
+            if (maskFlags == 0 || (maskFlags != 0 && region < maskCount && maskFlags[region] != 0)) {
+                SP::tSPEditorPaint paint;
+                ScratchSlots<3>();
+                if (GetBestPaint(&paint, region, block ? (uint32_t)*(BlockInst_4b31d0*)((char*)block + 0x1c) : 0)) {
+                    if (block != 0) {
+                        if (paint.mPaint == 0) {
+                            PaintMap_4b31d0* cn = (PaintMap_4b31d0*)((char*)block + 0x4c8);
+                            PaintMapEntry* pvib;
+                            SP::tSPEditorPaint* yi;
+                            cn->find(pvib, region);
+                            if (pvib != cn->end()) {
+                                yi = &pvib->mPaint;
+                                paint.mPaint = yi->mPaint;
+                            }
+                        }
+                        ((BlockPaint_4b31d0*)block)->ApplyRegionPaint(&paint, region);
+                    } else {
+                        Sub_4B8180_4b31d0(paint, world, model, region);
+                    }
+                }
             }
-            ApplyBlockRegionPaint(&paint, region);
         }
+        }
+        }
+        ScratchSlots<4>();
     }
-    FreeVectorBuffer(&regions);
+    ScratchSlots<3>();
 }
 
 // ---- 0x004b33e0 / 0x004b3660 types ----
