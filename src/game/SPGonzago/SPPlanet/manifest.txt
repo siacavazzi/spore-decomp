@@ -124,3 +124,4 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?sort_heap_range2@@YAXPAPAX0UHeapPos@@@Z  00b03ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?RandomRange@@YAMXZ  00b00000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?SetObjectValue@@YAXPAVcValueHost@@@Z  00b002e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ??0Simulator_cTreeData@@QAE@XZ  00b01770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
