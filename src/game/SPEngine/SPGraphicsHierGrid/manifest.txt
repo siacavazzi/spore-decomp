@@ -21,3 +21,4 @@
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?CullCellList@cHierGrid@SP@@QAE_NAAVcFrustumCull@2@IIH@Z  007011d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?GridDestroyRange@@YAPAUcGrid@SP@@PAU12@00@Z  007032e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?GridUninitCopy@@YA?AUGridIter_7030a0@@U1@00UGridNotTrivialTag_7030a0@@@Z  007030a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?DoErase@CellMap@?A0x0fc03cbf@@QAE?AUCellIter_7028e0@2@U32@@Z  007028e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
