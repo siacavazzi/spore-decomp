@@ -196,9 +196,19 @@ template<> void sp_vector<cPaintVarEvalList::Entry>::push_back(const cPaintVarEv
 // @ 0x00537130
 template<> void sp_vector<cPaintVarEvalList::Modifier>::push_back(const cPaintVarEvalList::Modifier& v) { (void)v; }
 // @ 0x004547f0
-template<> void sp_vector<float>::push_back(const float& v) { (void)v; }
+// Declared inline (eastl): at /Od /Ob1 cl keeps the call to 0x4547f0 but reserves this body's locals in the
+// caller's frame, which is what sizes cPaintComparePositionCommand::Execute's frame (same for resize below).
+template<> inline void sp_vector<float>::push_back(const float& v)
+{
+    if (mpEnd < mpCapacity) {
+        float* p = mpEnd++;
+        *p = v;
+    } else {
+        FUN_005375d0((float*)mpEnd, 1, v);
+    }
+}
 // @ 0x005370b0
-template<> void sp_vector<cPaintVarEvalList::Modifier>::resize(size_t n, const cPaintVarEvalList::Modifier& v)
+template<> inline void sp_vector<cPaintVarEvalList::Modifier>::resize(size_t n, const cPaintVarEvalList::Modifier& v)
 {
     if (n > size()) {
         insert(mpEnd, n - size(), v);
@@ -400,14 +410,16 @@ void cPaintAddVariableCommand::Execute(cArguments& args)
 // @ 0x00536910
 void cPaintComparePositionCommand::Execute(cArguments& args)
 {
-    const char** argv = args.MainArguments(3);
-    cSPVector3 v = mParser->GetVector(argv[0]);
-    float f1 = mParser->GetFloat(argv[1]);
-    float f2 = mParser->GetFloat(argv[2]);
-    cPaintVarEvalList* list = mState->mpEvalList;
-    if ((list->mModifiers.size() == 0 || list->mModifiers[0].mModType >= 0xfd) &&
-        (list->mModifiers.size() <= 1 || list->mModifiers[1].mModType >= 0xfe)) {
-        if (list->mModifiers.size() < 2) {
+    const char** a = args.MainArguments(3);
+    cSPVector3 position = mParser->GetVector(a[0]);
+    float lo = mParser->GetFloat(a[1]);
+    float r1 = mParser->GetFloat(a[2]);
+    cPaintVarEvalList* pList = mState->mpEvalList;
+    if ((pList->mModifiers.size() > 0 && pList->mModifiers[0].mModType < 0xfd) ||
+        (pList->mModifiers.size() > 1 && pList->mModifiers[1].mModType < 0xfe))
+        do { return; } while (0);
+    {
+        if (pList->mModifiers.size() < 2) {
             cPaintVarEvalList::Modifier tmp;
             tmp.mVec.x = gPaintVec[0];
             tmp.mVec.y = gPaintVec[1];
@@ -415,18 +427,18 @@ void cPaintComparePositionCommand::Execute(cArguments& args)
             tmp.mModType = 0xff;
             tmp.mVarModIdx = 0;
             tmp.mCurveOffset = 0;
-            list->mModifiers.resize(2, tmp);
+            pList->mModifiers.resize(2, tmp);
         }
         cPaintVarEvalList::Modifier mod;
-        mod.mVec.x = v.x;
-        mod.mVec.y = v.y;
-        mod.mVec.z = v.z;
+        mod.mVec.x = position.x;
+        mod.mVec.y = position.y;
+        mod.mVec.z = position.z;
         mod.mModType = 0xfd;
         mod.mVarModIdx = 2;
-        mod.mCurveOffset = (uint16_t)list->mCurveData.size();
-        list->mModifiers[0] = mod;
-        list->mCurveData.push_back(f1);
-        list->mCurveData.push_back(f2);
+        mod.mCurveOffset = (uint16_t)pList->mCurveData.size();
+        pList->mModifiers[0] = mod;
+        pList->mCurveData.push_back(lo);
+        pList->mCurveData.push_back(r1);
     }
 }
 
@@ -437,8 +449,10 @@ void cPaintCompareNormalCommand::Execute(cArguments& args)
     cSPVector3 v0 = mParser->GetVector(argv[0]);
     cSPVector3 v1 = mParser->GetVector(argv[1]);
     cPaintVarEvalList* list = mState->mpEvalList;
-    if ((list->mModifiers.size() == 0 || list->mModifiers[0].mModType >= 0xfd) &&
-        (list->mModifiers.size() <= 1 || list->mModifiers[1].mModType >= 0xfe)) {
+    if ((list->mModifiers.size() > 0 && list->mModifiers[0].mModType < 0xfd) ||
+        (list->mModifiers.size() > 1 && list->mModifiers[1].mModType < 0xfe))
+        do { return; } while (0);
+    {
         if (list->mModifiers.size() < 2) {
             cPaintVarEvalList::Modifier tmp;
             tmp.mVec.x = gPaintVec[0];
