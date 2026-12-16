@@ -654,20 +654,33 @@ void cSplitModelKernelDirectionCommand::Execute(EA::ArgScript::cArguments& args)
     }
 }
 
+// A default kernel description built as a temporary: its base destructor only resets the vtable pointer, which is
+// dead on the normal path (retail keeps only the EH state for it; the unwind calls the folded base dtor 0x005725f0).
+extern "C" char kRefBaseVtable_13ef094[];             // 0x013ef094
+static inline void SetVtbl_007e0e30(const void*& slot, const void* v) { slot = v; }
+struct EmptyKernelDesc_007e0e30 {
+    const void* mpVtbl;                 // +0x0
+    int mRefCount;                      // +0x4
+    cSafeDynamicKernelStorage mData;    // +0x8
+    EmptyKernelDesc_007e0e30()
+    {
+        mRefCount = 0;
+        mpVtbl = kMapDescriptionVtable;
+        mData.mKernelType = -1;
+        mData.mKernelData.raw = 0;
+        mData.mKernelDataVariation.raw = 0;
+    }
+    ~EmptyKernelDesc_007e0e30() { SetVtbl_007e0e30(mpVtbl, kRefBaseVtable_13ef094); }
+};
+
 // @ 0x007e0e30
 void cSplitModelKernelEffectCommand::Execute(EA::ArgScript::cArguments& args)
 {
     int count;
     const char* const* argv = args.MainArguments(&count, 1, 3);
-    const char* start = argv[0];
-    const char* end = start;
-    while (*end) ++end;
-    mName.assign(start, end);
-    cSafeDynamicKernelStorage emptyStorage;
-    emptyStorage.mKernelType = -1;
-    emptyStorage.mKernelData.raw = 0;
-    emptyStorage.mKernelDataVariation.raw = 0;
-    mData = emptyStorage;
+    const char* name = argv[0];
+    mName.assign(name, name + strlen(name));
+    mData = EmptyKernelDesc_007e0e30().mData;
     if (count > 1) {
         cSplitModelKernelDescription* inherited = static_cast<cSplitModelKernelDescription*>(
             ((void*)((EA::Swarm::cEffectsParser_s00a6_dfc0*)mpEffectsParser)->GetInheritedB((int)(argv), count, (void*)(0x10))));

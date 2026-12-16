@@ -1989,13 +1989,12 @@ int cSPPaletteCategoryUI_s005c_1d70::GetChunkIndexForPackID(uint32_t packID)
 {
   int index = 0;
   int i = 0;
-  eastl::sp_vector<PackInfo*>* packs = &PackageManager()->GetPacks();
-  int numPacks = (int)(packs->mpEnd - packs->mpBegin);
+  eastl::sp_vector<PackInfo*>& packs = PackageManager()->GetPacks();
+  int numPacks = (int)packs.size();
   for (; i < numPacks; i++) {
-    PackInfo* pack = packs->mpBegin[i];
-    if (packID == pack->mPackID)
+    if (packID == packs[i]->mPackID)
       return index;
-    if (((SP::cSPPaletteCategory_s005c_0c00*)mData)->CountPagesInCategory(pack->mPackID) > 0)
+    if (((SP::cSPPaletteCategory_s005c_0c00*)mData)->CountPagesInCategory(packs[i]->mPackID) > 0)
       index++;
   }
   return -1;

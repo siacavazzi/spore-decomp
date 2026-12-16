@@ -351,6 +351,7 @@ struct AudioHashTable {
     void hashFind(AudioHashIterator* out, const void* pKey);             // 0x00b41b30
     void find(AudioHashIterator* out, const void* pKey);                 // 0x00645ed0
     void insert(AudioHashIterator* out, const void* value, uint32_t extra); // 0x00a43bd0
+    void insertValue(AudioHashIterator* out, const struct SoundPair_a44e80& value, struct TrueTag_a44e80 tag); // 0x00a43bd0
     void insertSymbol(AudioHashIterator* out, const void* value, bool flag); // 0x00a26ce0
     AudioHashIterator erase(AudioHashIterator it);                       // 0x00a443c0
     AudioHashIterator* eraseTo(AudioHashIterator* out, AudioHashIterator it); // 0x00a443c0
@@ -1980,24 +1981,60 @@ bool HandlerRC::HandleMessage(uint32_t msgId, int* pData)
     return SystemHandleMessage(msgId, pData);
 }
 
+// The curve map's mapped value (0x24 bytes, 4-packed) and its value_type, as RegisterCurve builds them: a
+// default value, then a pair copied from it; the value's destructor releases the held object.
+#pragma pack(push, 4)
+struct SoundMapped_a44e80 {
+    uint32_t        mReserved00;
+    uint32_t        mField04;
+    uint32_t        mReserved08;
+    double          mField0c;
+    float           mRate;
+    float           mField18;
+    float           mField1c;
+    RefCountedBase* mpObject;
+    SoundMapped_a44e80()
+        : mField04(0), mField0c(0.0), mRate(g_fSoundMapRate), mField18(0.0f), mField1c(0.0f), mpObject(0) {}
+    SoundMapped_a44e80(const SoundMapped_a44e80& o)
+        : mField04(o.mField04), mField0c(o.mField0c), mRate(o.mRate), mField18(o.mField18), mField1c(o.mField1c),
+          mpObject(o.mpObject)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ~SoundMapped_a44e80()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct SoundPair_a44e80 {
+    uint32_t           first;
+    SoundMapped_a44e80 second;
+    SoundPair_a44e80(uint32_t k, const SoundMapped_a44e80& v) : first(k), second(v) {}
+};
+#pragma pack(pop)
+struct TrueTag_a44e80 {};
+// the table's end() iterator: the node the end bucket holds, and the end bucket
+static inline AudioHashIterator EndIterator_a44e80(AudioHashTable& t)
+{
+    AudioHashIterator e;
+    void** b = (void**)t.mpBucketArray + t.mnBucketCount;
+    e.mpNode = *b;
+    e.mpBucket = b;
+    return e;
+}
+
 // @ 0x00a44e80
 void cAudioSystem::RegisterCurve(uint32_t key)
 {
     AudioHashTable& t = mCurves;
     AudioHashIterator it;
     t.hashFind(&it, &key);
-    if (it.mpNode == t.mpBucketArray[t.mnBucketCount]) {
-        SoundMapValue v;
-        v.mKey     = key;
-        v.mField08 = 0;
-        v.mField10 = 0.0;
-        v.mField18 = g_fSoundMapRate;
-        v.mField1c = 0.0f;
-        v.mField20 = 0.0f;
-        v.mpObject = 0;
-        t.insert(&it, &v, key & 0xffffff00);
-        if (v.mpObject)
-            v.mpObject->Release();
+    if (it.mpNode == EndIterator_a44e80(t).mpNode) {
+        SoundMapped_a44e80 v;
+        TrueTag_a44e80 tag = TrueTag_a44e80();
+        t.insertValue(&it, SoundPair_a44e80(key, v), tag);
     }
 }
 

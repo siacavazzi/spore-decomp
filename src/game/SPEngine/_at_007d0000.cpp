@@ -458,22 +458,24 @@ struct cSplitInstanceList {
     { mDataArray.mpBegin = 0; mDataArray.mpEnd = 0; mDataArray.mpCapacity = 0; }
 
     __forceinline cSplitInstanceList(const cSplitInstanceList& x);  // inline deep copy
+    // placement form with its matching delete: the fill loop's construct gets an EH state (retail 0x007d68f0)
+    static void* operator new(size_t, void* p) throw() { return p; }
+    static void  operator delete(void*, void*) throw() {}
     int insert(const cSplitInstance_s007d_67e0& value);              // @ 0x0079ff40 (defined in slice s007d4a40)
     ~cSplitInstanceList();                                // inline element teardown
 };
 __forceinline cSplitInstanceList::cSplitInstanceList(const cSplitInstanceList& x) {
     mNextFree = x.mNextFree;
-    const size_type nBytes = (size_type)((char*)x.mDataArray.mpEnd - (char*)x.mDataArray.mpBegin);
-    const size_type nCount = nBytes / sizeof(cElement);
+    const size_type nCount = (size_type)(x.mDataArray.mpEnd - x.mDataArray.mpBegin);
     cElement* buf = nCount
         ? (cElement*)operator new[](nCount * sizeof(cElement), ALLOC_NAME, 0, 0, ALLOC_FILE, 0xd1)
         : 0;
     mDataArray.mpBegin = buf;
     mDataArray.mpEnd = buf;
     mDataArray.mpCapacity = buf + nCount;
-    cElement* cur = buf;
-    UninitCopyElements(&cur, x.mDataArray.mpBegin, x.mDataArray.mpEnd, buf);
-    mDataArray.mpEnd = cur;
+    Elem78False tag;
+    mDataArray.mpEnd = (cElement*)UninitCopyElem78(Elem78Iter((char*)x.mDataArray.mpBegin), Elem78Iter((char*)x.mDataArray.mpEnd),
+                                                   Elem78Iter((char*)buf), tag).mIterator;
     mExtra = x.mExtra;
 }
 inline cSplitInstanceList::~cSplitInstanceList() {
@@ -1332,8 +1334,10 @@ cSplitInstanceList** CopyConstructToPtr(cSplitInstanceList** pDest, const cSplit
 // @ 0x007d68f0
 void FillConstructN(cSplitInstanceList* dest, size_type n, const cSplitInstanceList* value)
 {
-    for (; n != 0; --n, ++dest)
-        ::new (dest) cSplitInstanceList(*value);
+    for (; n > 0; --n, ++dest) {
+        void* p = dest;
+        new (p) cSplitInstanceList(*value);
+    }
 }
 
 // @ 0x007d69f0

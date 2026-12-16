@@ -7196,7 +7196,8 @@ struct LookupDB_s0056_2c00 {
 namespace SP {
 bool FUN_00562c00(void* this_, void* out, ConstraintArg_s0056_2c00 constraint)
 {
-    ConstraintCursor_s0056_2c00 cur(&constraint);
+    const ConstraintArg_s0056_2c00* pc = &constraint;
+    ConstraintCursor_s0056_2c00 cur(pc);
     {
         U32Vec* list = &((LookupDB_s0056_2c00*)this_)->mIndices;
         list->erase(list->mpBegin, list->mpEnd);
@@ -7233,7 +7234,8 @@ bool FUN_00562d50(void* this_, void* a)
 namespace SP {
 bool FUN_00562de0(void* this_, void* out, ConstraintArg_s0056_2c00 constraint)
 {
-    ConstraintCursor_s0056_2c00 cur(&constraint);
+    const ConstraintArg_s0056_2c00* pc = &constraint;
+    ConstraintCursor_s0056_2c00 cur(pc);
     {
         U32Vec* list = &((LookupDB_s0056_2c00*)this_)->mIndices;
         list->erase(list->mpBegin, list->mpEnd);

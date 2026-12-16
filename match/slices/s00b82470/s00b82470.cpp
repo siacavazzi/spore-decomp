@@ -410,27 +410,28 @@ float cPlanetModel::SurfaceDistance(const Vec3* p, const Vec3* dir)
 // @ 0x00b82fc0
 int cPlanetModel::ClassifyPoint(const Vec3* dir)
 {
+    int result = 0;
+    Vec3 tmp;
+    float dist;
     cTerrainMapSet* m = mpISphere->GetMapSet();
     if (mpISphere != 0 && m != 0) {
         float h = m->GetHeightAt(dir);
         float f = m->mWaterHeight * m->mMaxHeight + m->mRadius - h;
         if (f > 0.0f && f > kTiny) {
             if (f < kTwo) {
-                float dist = 0.0f;
-                Vec3 tmp;
+                dist = 0.0f;
                 FUN_00b7f060(&tmp, dir, &dist);
                 if (dist < kFive)
-                    return 3;
+                    return result + 3;
             }
-            return 2;
+            return result + 2;
         }
     }
-    float dist = 0.0f;
-    Vec3 tmp;
+    dist = 0.0f;
     FUN_00b7f060(&tmp, dir, &dist);
     if (dist > kFive)
         return 1;
-    return 0;
+    return result;
 }
 
 template <class T> static inline const T& MinRef(const T& a, const T& b) { return (b < a) ? b : a; }

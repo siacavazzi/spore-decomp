@@ -168,15 +168,15 @@ struct GmePtrVec {
     GmePtr* mpBegin;
     GmePtr* mpEnd;
     GmePtr* mpCapacity;
+    int     mAllocator[2];
     GmePtrVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~GmePtrVec();                                      // 0x0041eb80
     void DoInsertValue(GmePtr* pos, const GmePtr& v);  // 0x00424430
     void push_back(const GmePtr& v)
     {
-        if (mpEnd < mpCapacity) {
-            ::new ((void*)mpEnd) GmePtr(v);
-            ++mpEnd;
-        } else
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) GmePtr(v);
+        else
             DoInsertValue(mpEnd, v);
     }
 };
@@ -509,7 +509,7 @@ FixedBoolVector::FixedBoolVector(unsigned count, int value)
 }
 
 // @ 0x0072d5a0
-extern "C" int __cdecl FUN_0072d5a0(GmeModel* obj, void* extent, void* arr, void* leaf, void* kd)
+int __cdecl FUN_0072d5a0(GmeModel* obj, void* extent, void* arr, void* leaf, void* kd)
 {
     GmePtrVec meshes;
     meshes.push_back(GmePtr(obj));

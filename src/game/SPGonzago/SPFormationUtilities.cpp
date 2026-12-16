@@ -1032,6 +1032,14 @@ bool DistCtx::IsCloser(int a, int b) const
   return da < db;
 }
 
+static inline void Normalize_afaec0(cSPVector3_s00af_ab70& r, const cSPVector3_s00af_ab70& v)
+{
+    float inv = 1.0f / (float)sqrt((double)(v.mX * v.mX + v.mY * v.mY + v.mZ * v.mZ) + g_fEps);
+    float x = v.mX * inv, y = v.mY * inv, z = v.mZ * inv;
+    r.mX = x;
+    r.mY = y;
+    r.mZ = z;
+}
 // @ 0x00afaec0
 void SP::cActionCircle_s00af_ab70::ProjectSlotsOntoPlanet()
 {
@@ -1039,20 +1047,13 @@ void SP::cActionCircle_s00af_ab70::ProjectSlotsOntoPlanet()
   if (!model) return;
   int n = (int)(mSlots.mpEnd - mSlots.mpBegin);
   for (int i = 0; i < n; i++) {
-    tSlot* s = mSlots.mpBegin + i;
-    cSPVector3_s00af_ab70 local;
-    local.mX = s->mPos.mX;
-    local.mY = s->mPos.mY;
-    local.mZ = s->mPos.mZ;
-    float inv = 1.0f / (float)sqrt(
-        (double)((local.mX * local.mX + local.mY * local.mY) + local.mZ * local.mZ) + g_fEps);
-    local.mX = local.mX * inv;
-    local.mY = local.mY * inv;
-    local.mZ = local.mZ * inv;
-    float radius = ((::cPlanetModel_s00b7_ea80*)model)->GetRadiusAt((unsigned int)(&local)) + mAltitude;
-    s->mPos.mX = local.mX * radius;
-    s->mPos.mY = local.mY * radius;
-    s->mPos.mZ = local.mZ * radius;
+    cSPVector3_s00af_ab70 dir;
+    Normalize_afaec0(dir, mSlots.mpBegin[i].mPos);
+    float radius = ((::cPlanetModel_s00b7_ea80*)model)->GetRadiusAt((unsigned int)(&dir)) + mAltitude;
+    cSPVector3_s00af_ab70& out = mSlots.mpBegin[i].mPos;
+    out.mX = dir.mX * radius;
+    out.mY = dir.mY * radius;
+    out.mZ = dir.mZ * radius;
   }
 }
 
