@@ -1,5 +1,5 @@
 # va  diff-bytes  reason
-00e51ee0 202 construct an effect spawn descriptor: complete (all field stores + default vectors); parameter/register schedule differs
+00e51ee0 202 regalloc: W4 12-15: the current source stores p8 and p9 to the wrong fields; retail has +0x3c = p8 (int) and +0x40 = p9 (float). A typed EffectSpawn struct with offset-ordered stores, Vec3/Vec4 struct copies (int moves), and gCellGame re-read for each of Head() and Find() reproduces the body (202 B -> 74 lines, 250 vs 258). Left: retail loads p11, p12 and p13 into edi, ebx and ebp before the Head() call and picks the default vector (`mov edi, gVec`) after Find(), so they look like the parameters of an inlined callee. Reassigning the params (`if (!p11) p11 = gVec`), copying them into locals before the calls, and const-reference selects before the calls are no better (74-108)
 00e52060 1325 register-convention (eax=count, esi=this reproduced), remaining diffs are register allocation and stack-slot order; body complete, size 2150 equals original
 00e54d10 8 layer tail-jump; complete. difftest: UNSUPPORTED (0/400 valid)
 00e558c0 631 fluid-sample + reflect force: complete; x87 sqrt/SSE shuffle schedule differs
