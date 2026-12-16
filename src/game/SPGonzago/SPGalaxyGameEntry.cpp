@@ -19511,6 +19511,15 @@ void* ElemA::CopyCtor(void* o)
     return s;
 }
 
+// eastl::generic_iterator view of 0x00dfeaa0: returned through a hidden pointer, tag by value.
+struct Iter238_dff330 {
+    char* mIterator;
+    Iter238_dff330() {}
+    explicit Iter238_dff330(char* p) : mIterator(p) {}
+};
+struct Tag238_dff330 { Tag238_dff330() {} };
+Iter238_dff330 __cdecl UninitCopy238_dff330(Iter238_dff330 first, Iter238_dff330 last, Iter238_dff330 dest,
+                                            Tag238_dff330);  // 0x00dfeaa0
 // @ 0x00dff330
 V238* V238::Assign(V238* other)
 {
@@ -19531,10 +19540,10 @@ V238* V238::Assign(V238* other)
         uint32_t nHave = (uint32_t)(((char*)mpEnd - sBeg) / 0x238);
         if (nOther > nHave) {
             FUN_00dfe9a0(oBeg, oBeg + nHave * 0x238, sBeg);
-            FUN_00dfeaa0((void**)&other,
-                         (char*)other->mpBegin +
-                             (((char*)mpEnd - (char*)mpBegin) / 0x238) * 0x238,
-                         other->mpEnd, mpEnd, other);
+            UninitCopy238_dff330(Iter238_dff330((char*)other->mpBegin +
+                                                (((char*)mpEnd - (char*)mpBegin) / 0x238) * 0x238),
+                                 Iter238_dff330((char*)other->mpEnd), Iter238_dff330((char*)mpEnd),
+                                 Tag238_dff330());
         } else {
             void* e = FUN_00dfe9a0(oBeg, oEnd, sBeg);
             DestroyRange(e, mpEnd);
@@ -19563,6 +19572,8 @@ extern "C" void** UninitCopy27e8(void** dstp, It27e8 first, It27e8 last, int val
     return dstp;
 }
 
+Iter238_dff330 __cdecl UninitCopy534_dff650(Iter238_dff330 first, Iter238_dff330 last, Iter238_dff330 dest,
+                                            Tag238_dff330);  // 0x00dff460 (generic_iterator view)
 // @ 0x00dff650
 V534* V534::Assign(V534* other)
 {
@@ -19583,10 +19594,10 @@ V534* V534::Assign(V534* other)
         uint32_t nHave = (uint32_t)(((char*)mpEnd - sBeg) / 0x534);
         if (nOther > nHave) {
             FUN_00dff270(oBeg, oBeg + nHave * 0x534, sBeg);
-            FUN_00dff460((void**)&other,
-                         (char*)other->mpBegin +
-                             (((char*)mpEnd - (char*)mpBegin) / 0x534) * 0x534,
-                         other->mpEnd, mpEnd, other);
+            UninitCopy534_dff650(Iter238_dff330((char*)other->mpBegin +
+                                                (((char*)mpEnd - (char*)mpBegin) / 0x534) * 0x534),
+                                 Iter238_dff330((char*)other->mpEnd), Iter238_dff330((char*)mpEnd),
+                                 Tag238_dff330());
         } else {
             void* e = FUN_00dff270(oBeg, oEnd, sBeg);
             DestroyRange(e, mpEnd);
