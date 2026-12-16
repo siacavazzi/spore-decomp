@@ -7149,8 +7149,28 @@ static __forceinline uint32_t AudioEventValue() {   // audio system event tag
     AudioSys_s00df_e460* p = (AudioSys_s00df_e460*)FUN_00a206f0();
     return p ? p->EventId() : 0;
 }
-struct Elem27e8 { char pad[0x78]; void* mp; };   // vector member at +0x78
-Elem27e8* __stdcall DestroyRange27e8(Elem27e8* first, Elem27e8* last);  // 0x00dfe910 (defined below; used by a stub's inline body)
+struct Obj4e0_dfe910 { char raw[0x4e0]; void Destroy(); };          // dtor 0x00dfbba0
+struct Obj58_dfe910 { char raw[0x58]; void Destroy(); };             // dtor 0x00f280f0
+struct Vec4e0_dfe910 {                               // eastl::vector<0x4e0-byte element>
+    Obj4e0_dfe910* mpBegin;
+    Obj4e0_dfe910* mpEnd;
+    void Destruct()
+    {
+        Obj4e0_dfe910* const e = mpEnd;
+        for (Obj4e0_dfe910* p = mpBegin; p < e; ++p)
+            p->Destroy();
+        if (mpBegin != 0 && *((int*)mpBegin - 1) != 0)
+            EA_Free(mpBegin);
+    }
+};
+struct Elem27e8 {
+    char pad[0x78];
+    Vec4e0_dfe910 mVec;                              // +0x78
+    char pad80[0x2790 - 0x80];
+    Obj58_dfe910 mTail;                              // +0x2790
+    void Destruct() { mTail.Destroy(); mVec.Destruct(); }
+};
+void __stdcall DestroyRange27e8(Elem27e8* first, Elem27e8* last);  // 0x00dfe910 (defined below)
 struct VecAny {
     void* mpBegin;                                   // +0x00
     void* mpEnd;                                     // +0x04
@@ -19150,25 +19170,11 @@ char cSPUISpace::DoMessage(int nUnused, GGUIMsg* msg)
 }
 
 // @ 0x00dfe910
-Elem27e8* __stdcall DestroyRange27e8(Elem27e8* first, Elem27e8* last)
+// eastl destruct-range: each element's destructor runs its members' destructors in reverse order.
+void __stdcall DestroyRange27e8(Elem27e8* first, Elem27e8* last)
 {
-    Elem27e8* result = first;
-    while (first < last) {
-        FUN_00f280f0((char*)first + 0x78 + 0x2718, 0);
-        void** begin = *(void***)((char*)first + 0x78);
-        void** end = *(void***)((char*)first + 0x7c);
-        while (begin < end) {
-            FUN_00dfbba0(begin, 0);
-            begin = (void**)((char*)begin + 0x4e0);
-        }
-        void* p = *(void**)((char*)first + 0x78);
-        result = (Elem27e8*)p;
-        if (p != 0 && *((int*)p - 1) != 0) {
-            EA_Free(p);
-        }
-        first = (Elem27e8*)((char*)first + 0x27e8);
-    }
-    return result;
+    for (Elem27e8* p = first; p < last; ++p)
+        p->Destruct();
 }
 
 // @ 0x00dfeaa0
