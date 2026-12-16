@@ -1523,14 +1523,16 @@ void cJobManagerExt::WaitForJobUnderLock(MutexScopedLock* lock, cJobData* job)
 // @ 0x00692330
 bool cJobManager::CancelJob(cJobData& job, bool wait)
 {
+    bool result = false;
     MutexScopedLock lock(&mMutex);
     cJobManagerExt* ext = static_cast<cJobManagerExt*>(this);
-    bool result = false;
-    switch (job.mStatus & 7) {
+    switch (job.mStatus) {
     case SP::kJobStatusSuspended:
     case SP::kJobStatusWaiting:
     case SP::kJobStatusReady:
         FailJob(job);
+        // fall through: a failed job also reports success
+    case SP::kJobStatusFailed:
         result = true;
         break;
     case SP::kJobStatusRunning:
@@ -1544,7 +1546,6 @@ bool cJobManager::CancelJob(cJobData& job, bool wait)
         if (wait)
             ext->WaitForJobUnderLock(&lock, &job);
         break;
-    case SP::kJobStatusFailed:
     default:
         break;
     }
