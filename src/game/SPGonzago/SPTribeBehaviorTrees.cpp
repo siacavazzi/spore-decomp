@@ -4709,12 +4709,11 @@ struct Loc74 {
 static void InitLoc74(Loc74* loc)
 {
     loc->m00 = 0; loc->m04 = 0; loc->m08 = 0;
-    loc->pad0c = 0;
-    loc->f10 = k169f3b8; loc->f18 = k169f3bc; loc->f1c = k169f3c0;
+    loc->f14 = k169f3b8; loc->f18 = k169f3bc; loc->f1c = k169f3c0;
     loc->f20 = k1485720;
     loc->pad24 = 0;
     loc->b4c = 0;
-    loc->f50 = 0.0f; loc->f54 = 0.0f; loc->f58 = 0.0f; loc->f5c = 0.0f;
+    loc->f50 = 0.0f; loc->f54 = 0.0f; loc->f58 = 0.0f; *(uint32_t*)&loc->f5c = 0;
     loc->f60 = k1470f1c; loc->f64 = k13ec4b4; loc->f68 = k147c218; loc->f6c = 0.0f; loc->i70 = 0;
 }
 // ---- items of slice s00db10d0 end
@@ -10617,7 +10616,7 @@ int __cdecl FUN_00db1790(Citizen_s00db_10d0* c, float lim, int, int, int, StEat*
 }
 
 // @ 0x00db1c10
-int __cdecl FUN_00db1c10(Citizen_s00db_10d0* c, int, int, int, int, StEat* st)
+char __cdecl FUN_00db1c10(Citizen_s00db_10d0* c, int, int, int, int, StEat* st)
 {
     ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x48601c0, -1, 0);
     Loc74 loc;
