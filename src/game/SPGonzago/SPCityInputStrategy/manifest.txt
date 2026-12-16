@@ -23,3 +23,4 @@
 ../src/game/SPGonzago/SPCityInputStrategy.cpp  ?FUN_00cf1280@@YAPAPAXPAPAX00UCityElemCompare@@@Z  00cf1280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityInputStrategy.cpp  ?FUN_00cf2330@SP@@YIXPAX0@Z  00cf2330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityInputStrategy.cpp  ?FUN_00cf1380@@YAXPAUHeapRef_00cf1380@@HHU1@UHeapCmp_00cf1380@@@Z  00cf1380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityInputStrategy.cpp  ?FUN_00cf1ca0@SP@@YAXPAUHeapRef_cf1ca0@@HHHU2@UHeapCmp_cf1ca0@@@Z  00cf1ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
