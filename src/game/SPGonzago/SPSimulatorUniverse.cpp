@@ -1509,9 +1509,66 @@ void FUN_01011030(void)
 void FUN_01011120(void)
 {}
 
+void FUN_01011350(void); // 0x01011350, the old view for the callers
+struct V3_1011350 {
+    float x, y, z;
+    V3_1011350(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_1011350(const V3_1011350& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_1011350 operator-(const V3_1011350& v) const { return V3_1011350(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_1011350 {
+    virtual void AddRef();
+    virtual void Release();
+    struct Pos_1011350* GetOwner() const;   // 0x00b8de30
+};
+struct Pos_1011350 {
+    const V3_1011350& GetPosition() const;   // 0x005c65e0
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_1011350 {
+    Obj_1011350* mpObject;
+    Ref_1011350(const Ref_1011350& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_1011350() { if (mpObject) mpObject->Release(); }
+    Ref_1011350& operator=(const Ref_1011350& x) { return operator=(x.mpObject); }
+    Ref_1011350& operator=(Obj_1011350* pObject) {
+        if (pObject != mpObject) {
+            Obj_1011350* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_1011350*() const { return mpObject; }
+};
+// orders objects by their squared distance from a point
+struct Cmp_1011350 {
+    V3_1011350 mP;
+    bool operator()(Obj_1011350* a, Obj_1011350* b) const
+    {
+        const V3_1011350 da(a->GetOwner()->GetPosition() - mP);
+        const V3_1011350 db(b->GetOwner()->GetPosition() - mP);
+        return da.SquaredLength() < db.SquaredLength();
+    }
+};
+void FUN_00b2af00(int* a, int* b);   // 0x00b2af00 eastl::iter_swap over intrusive pointers
 // @ 0x01011350
-void FUN_01011350(void)
-{}
+Ref_1011350* GetPartition_1011350(Ref_1011350* first, Ref_1011350* last, Ref_1011350 pivotValue, Cmp_1011350 compare)
+{
+    // eastl::get_partition
+    for (; ; ++first) {
+        while (compare(*first, pivotValue))
+            ++first;
+        --last;
+        while (compare(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
+        FUN_00b2af00((int*)first, (int*)last);
+    }
+}
 
 // @ 0x01012f30  (source in match/slices/s01012f30/s01012f30.cpp)
 namespace eastl {
