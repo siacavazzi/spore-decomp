@@ -537,28 +537,27 @@ u32* Median3(u32* a, u32* b, u32* c)
     return b;
 }
 
+u32* SiftUp(u32* base, int lower, int pos, u32 k0, u32 k1, u32 k2, u32 k3, u32 k4, u32 k5); // 0x006c2a00, the old view for the caller below
+// the 24-byte heap element: two 64-bit keys compared in order, then two payload words
+struct Elem_6c2a00 {
+    unsigned __int64 mKey0;
+    unsigned __int64 mKey1;
+    u32 mData0, mData1;
+    bool operator<(const Elem_6c2a00& x) const { return mKey0 < x.mKey0 || (mKey0 == x.mKey0 && mKey1 < x.mKey1); }
+};
 // @ 0x006c2a00
-u32* SiftUp(u32* base, int lower, int pos, u32 k0, u32 k1, u32 k2, u32 k3, u32 k4, u32 k5)
+void FUN_006c2a00(Elem_6c2a00* first, int topPosition, int position, Elem_6c2a00 value)
 {
-// The key is compared through the macro that holds its dwords in scalars (as InsertionSort6 does), so it
-    // stays in its four argument slots instead of a local copy.
-    int i = pos;
-    int parent = (i - 1) >> 1;
-    while (i > lower) {
-        u32* p = base + parent * 6;
-        if (!LESS6(k0, k1, k2, k3, p))
-            break;
-        u32* d = base + i * 6;
-        d[0] = p[0]; d[1] = p[1]; d[2] = p[2];
-        d[3] = p[3]; d[4] = p[4]; d[5] = p[5];
-        i = parent;
-        parent = (i - 1) >> 1;
+    // eastl::promote_heap (eastl::less)
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && (*(first + parentPosition) < value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
     }
-    u32* d = base + i * 6;
-    d[0] = k0; d[1] = k1; d[2] = k2;
-    d[3] = k3; d[4] = k4; d[5] = k5;
-    return d;
+    *(first + position) = value;
 }
+
 
 // @ 0x006c2ad0
 Rec16* Rec16::CopyFrom(const Rec16* src)
