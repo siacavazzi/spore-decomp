@@ -4042,6 +4042,10 @@ cIter cHash30::Insert(void* keyPtr, void* arg2)
     return out;
 }
 
+// eastl::generic_iterator / false_type views for the uninitialized_copy_impl call below
+struct It3c { void* p; It3c(void* q) : p(q) {} };
+struct FalseType3c {};
+It3c Uninit3c(It3c first, It3c last, It3c dest, FalseType3c);   // 0x00b3f260 (uninitialized_copy_impl)
 // @ 0x00b45c10
 void* cVec3c::InitCopy(const cVec3c* src)
 {
@@ -4054,9 +4058,9 @@ void* cVec3c::InitCopy(const cVec3c* src)
     mBegin = mem;
     mEnd   = mem;
 
-    void** out = (void**)&src;
-    FUN_00b3f260(out, src->mBegin, src->mEnd, mem, (void*)src);
-    mEnd = *out;
+    FalseType3c tag;
+    It3c r = Uninit3c(It3c(src->mBegin), It3c(src->mEnd), It3c(mBegin), tag);
+    mEnd = r.p;
 
     return this;
 }
