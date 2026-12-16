@@ -2865,19 +2865,19 @@ void b09::GridView::ComputeCardLayoutParameters()
         return;
 
     if (FUN_00401030() && FUN_00401030()->mpProps) {
-        PropOwner* owner = FUN_00401030();
-        mOriginX = FUN_004e1c70(owner->mpProps, 0xce9d3dfau, g_f1486110);
-        PropOwner* owner2 = FUN_00401030();
-        mStepY = FUN_004e1c70(owner2->mpProps, 0x419d8685u, g_13eb95c);
-        PropOwner* owner3 = FUN_00401030();
-        mExtra = FUN_004e1c70(owner3->mpProps, 0xf0de9b7fu, 0.0f);
+        void* p1 = FUN_00401030()->mpProps;
+        mOriginX = FUN_004e1c70(p1, 0xce9d3dfau, g_f1486110);
+        void* p2 = FUN_00401030()->mpProps;
+        mStepY = FUN_004e1c70(p2, 0x419d8685u, g_13eb95c);
+        void* p3 = FUN_00401030()->mpProps;
+        mExtra = FUN_004e1c70(p3, 0xf0de9b7fu, 0.0f);
     }
     mOriginY = mStepY;
 
     float* area = mpWinFeedHeader->GetArea();
-    float x0 = area[0];
-    float x1 = area[2];
-    float span = x1 - x0;
+    float r[4];                               // a copy of the area: cl then loads l before r, as retail does
+    r[0] = area[0]; r[1] = area[1]; r[2] = area[2]; r[3] = area[3];
+    float span = r[2] - r[0];
     mColumns = (int)(span / mCellW);
     if (mColumns <= 0)
         mColumns = 1;
