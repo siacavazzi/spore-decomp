@@ -1110,12 +1110,13 @@ struct SimSingleton_s0100_a7c0 {
     void  ShutdownEntries();           // 0x00ae5930
     void  Rebuild();                   // 0x00c2e4e0
 };
+void*       __cdecl FUN_00b3d2a0(int32_t key);                            // 0x00b3d2a0
 struct SortObj {
     void* SortGroups();                          // 0x00b8de30
     void  SortBanners(int32_t a, int32_t b);     // 0x00bb9b00
 };
 struct BannerRoot {
-    void* GetSort();                   // 0x00ba6dc0
+    void* GetSort(int32_t key);        // 0x00ba6dc0
 };
 struct SpaceTool {
     void* GetData();                   // 0x00ff3f00
@@ -1148,7 +1149,6 @@ void*   __cdecl FUN_00f473a0(size_t n, const char* name, int32_t a, int32_t b, i
 TriggerMgr* __cdecl FUN_00b3d4d0(void);                                   // 0x00b3d4d0
 NounMgr*    __cdecl FUN_00b3d300_s0100_a7c0(void);                                   // 0x00b3d300
 namespace SP { ToolMgr*    __cdecl GameModeManager(void); } // 0x00b3d320
-void*       __cdecl FUN_00b3d2a0(int32_t key);                            // 0x00b3d2a0
 namespace SP { void*       __cdecl StarManager(int32_t key); }
 void*       __cdecl FUN_00b3d390(void);                                   // 0x00b3d390
 void*       __cdecl FUN_00b3d3b0(void);                                   // 0x00b3d3b0
@@ -4912,86 +4912,99 @@ void cSPSimulatorSpaceGame::PlanetContextDeactivate()
     FUN_00b3d4d0()->Notify();
 }
 
+// the embassy record: a two-base object (vptrs at +0 and +4); the second base's copy does not copy +8
+struct EmbHeadX { void* m00; };
+struct EmbBaseX {
+    void*   m04;
+    int32_t m08;
+    EmbBaseX() { m04 = (void*)0x13ec458; m08 = 0; }
+    EmbBaseX(const EmbBaseX&) { m04 = (void*)0x13ec458; m08 = 0; }
+};
+struct EmbElemX : EmbHeadX, EmbBaseX {
+    int32_t m0C;        // key
+    int32_t m10;        // scaled value
+    EmbElemX() { m00 = (void*)0x1495400; m04 = (void*)0x149bad8; m10 = 1000; }
+    EmbElemX(const EmbElemX& o) : EmbBaseX(o)
+    {
+        m00 = (void*)0x1495400; m04 = (void*)0x149bad8; m0C = o.m0C; m10 = o.m10;
+    }
+};
+struct EmbVecX {
+    EmbElemX* mpBegin; EmbElemX* mpEnd; EmbElemX* mpCapacity;
+    void PushSlow(EmbElemX* end, const EmbElemX* value);           // 0x01009c60
+};
+struct EmbPropList {
+    virtual void v0();
+    virtual void Release();                                       // +0x04
+    virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8();
+    virtual bool GetProperty(uint32_t id, Prop** out);            // +0x24
+};
+struct EmbPropMgr {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10();
+    virtual void GetPropertyList(uint32_t a, uint32_t b, EmbPropList** out);  // +0x2c
+};
+struct EmbPropPtr {
+    EmbPropList* p;
+    EmbPropPtr() : p(0) {}
+    ~EmbPropPtr() { if (p) p->Release(); }
+    EmbPropList** AsOut() { if (p) { EmbPropList* t = p; p = 0; t->Release(); } return &p; }
+};
+static inline void EmbGetInt(EmbPropList* list, uint32_t id, int32_t& value)
+{
+    Prop* prop;
+    if (list && list->GetProperty(id, &prop) && prop->m12 == 9)
+        value = *prop->GetInt();
+}
 // @ 0x0100aec0
 void CSporeSim::SyncEmbassy(void* mission)
 {
-    EmbHolder* m = (EmbHolder*)mission;
-
-    void* found = ((::cStarRecordRef_s00ce_6950*)m->mp13C)->GetCommContext();
-
-    EmbElem elem;
-    elem.m00 = (void*)0x1495400;
-    elem.m04 = (void*)0x149bad8;
-    elem.m08 = 0;
-    elem.m0C = (int32_t)(size_t)found;
-    elem.m10 = 1000;
-
-    void* propMgr = SP::PropertyManager();
-    void* propObj = 0;
-    ((void(__thiscall*)(void*, int32_t, int32_t, void**))(
-        *((char**)*(void**)propMgr + 0x2c / 4)))(propMgr, 0x249e8357, 0x2ae0c7e, &propObj);
-
-    int32_t kind = ((::VPlanet*)mission)->FUN_00c70e00();
     int32_t value = 1000;
-    void*   prop = 0;
-    bool    got = false;
+    EmbElemX elem;
+    elem.m0C = (int32_t)(size_t)((::cStarRecordRef_s00ce_6950*)((EmbHolder*)mission)->mp13C)->GetCommContext();
 
-    switch (kind) {
+    EmbPropPtr propObj;
+    EmbPropMgr* pm = (EmbPropMgr*)SP_PropertyManager();
+    pm->GetPropertyList(0x249e8357, 0x2ae0c7e, propObj.AsOut());
+
+    switch (((::VPlanet*)mission)->FUN_00c70e00()) {
     case 1:
-        if (propObj != 0)
-            got = vcallProp(propObj, 0x24, 0xa9856bd1, &prop);
+        EmbGetInt(propObj.p, 0xa9856bd1, value);
+        elem.m10 = value * 1000;
         break;
     case 2:
-        if (propObj != 0)
-            got = vcallProp(propObj, 0x24, 0x897907de, &prop);
+        EmbGetInt(propObj.p, 0x897907de, value);
+        elem.m10 = value * 1000;
         break;
     case 4:
-        if (propObj != 0)
-            got = vcallProp(propObj, 0x24, 0xcf99dc04, &prop);
-        break;
-    default:
+        EmbGetInt(propObj.p, 0xcf99dc04, value);
+        elem.m10 = value * 1000;
         break;
     }
 
-    if (got && prop != 0 && ((Prop*)prop)->m12 == 9)
-        value = *((EA::Variant*)prop)->GetInt();
-
-    elem.m10 = value * 1000;
-
-    EmbVec* v = (EmbVec*)((char*)this + 0xdc);
-    int32_t count = (int32_t)((v->mpEnd - v->mpBegin) / 0x14);
+    EmbVecX* v = (EmbVecX*)((char*)this + 0xdc);
+    int32_t count = (int32_t)(v->mpEnd - v->mpBegin);
     for (int32_t i = 0; i < count; ++i) {
-        if (v->mpBegin[i].m0C == elem.m0C) {
-            vrelease(propObj);
+        if (v->mpBegin[i].m0C == elem.m0C)
             return;
-        }
     }
 
-    {
-        BannerRoot* br = (BannerRoot*)FUN_00b3d2a0(elem.m0C);
-        SortObj* sort = (SortObj*)br->GetSort();
-        if (sort != 0) {
-            void* s2 = ((void*)((::cBioElemSort*)sort)->SortBanners());
-            if (s2 != 0)
-                ((SortObj*)s2)->SortBanners(8, 1);
-        }
+    SortObj* sort = (SortObj*)((BannerRoot*)FUN_00b3d2a0())->GetSort(elem.m0C);
+    if (sort != 0) {
+        SortObj* s2 = (SortObj*)sort->SortGroups();
+        if (s2 != 0)
+            s2->SortBanners(8, 1);
     }
 
     if (v->mpEnd < v->mpCapacity) {
-        EmbElem* slot = v->mpEnd++;
-        if (slot != 0) {
-            slot->m04 = (void*)0x13ec458;
-            slot->m08 = 0;
-            slot->m00 = (void*)0x1495400;
-            slot->m04 = (void*)0x149bad8;
-            slot->m0C = elem.m0C;
-            slot->m10 = elem.m10;
-        }
+        EmbElemX* slot = v->mpEnd++;
+        if (slot != 0)
+            new (slot) EmbElemX(elem);
     } else {
         v->PushSlow(v->mpEnd, &elem);
     }
-
-    vrelease(propObj);
 }
 
 // @ 0x0100b0a0
