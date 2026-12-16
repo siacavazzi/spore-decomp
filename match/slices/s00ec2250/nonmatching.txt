@@ -1,4 +1,4 @@
 00ec2250
 00ec28f0
-00ec2a70
+00ec2a70  -  frame: 161 diff lines with /fp:fast (203 without; retail does the vector subtractions in SSE and the squares and fsqrt in x87, which only /fp:fast gives); semantic fixes: the anim position is stored into the state (MoveState +0 is a Vec3), the facing is (surface point - own position) normalised and the move target is the own position, both normalisations are one inline Normalized() with 1.0 / sqrt(double); left: retail frame 0x30 vs ours 0x48 (retail reuses the temp slots; the facing is built in a temp and copied to its own slot with integer moves), and the anim position copy goes x87 x / SSE y,z in retail; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ec2f30
