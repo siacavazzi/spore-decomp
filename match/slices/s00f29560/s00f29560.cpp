@@ -269,15 +269,28 @@ bool __cdecl PopulateRec188List(ListUI* ui, const char* name, Vec2<Rec188>* v)
     bool ok = true;
     if (v->mpBegin != v->mpEnd)
     {
-        const eastl::basic_string<wchar_t> s(name ? EA::ConvertToString16(name, -1) : eastl::basic_string<wchar_t>());
-        const wchar_t* const pBegin = s.mpBegin;
-        ui->BeginList(pBegin == s.mpEnd ? L"list" : pBegin);
+        BasicStringKey_w08 s = name ? EA::ConvertToString16(name, -1) : eastl::basic_string<wchar_t>();
+        ListUI* writer = *(ListUI* volatile*)&ui;
+        const wchar_t* nm = s.mpBegin;
+        _ReadWriteBarrier();
 
+        if (nm != s.mpEnd)
+            writer->BeginList(nm);
+        else
+            writer->BeginList(L"list");
+
+        Rec188* it = v->mpBegin;
         Rec188* const end = v->mpEnd;
-        for (Rec188* it = v->mpBegin; it != end; ++it)
-            ok = ok && FUN_00f28680(ui, 0, it);
+        for (; it != end; ++it)
+            ok = ok && FUN_00f28680(writer, 0, it);
 
-        ui->EndList(pBegin == s.mpEnd ? L"list" : pBegin);
+        if (nm != s.mpEnd)
+            writer->EndList(nm);
+        else
+            writer->EndList(L"list");
+
+        if ((s.mpCapacity - nm) > 1 && nm)
+            operator_delete_array((void*)nm);
     }
     return ok;
 }
