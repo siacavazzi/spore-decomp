@@ -2773,7 +2773,9 @@ namespace SP {
 void* __cdecl FUN_00b3d260();                     // 0xb3d260  SP::BehaviorManager()
 }
 namespace SP {
-void* __cdecl FUN_00b3d480(void* a);              // 0xb3d480
+struct cMgr480_s00c9_5ee0 { bool FUN_00acd410(void* cr); };   // 0x00acd410 (thiscall, ret 4)
+struct cNounMgr_s00c9_5ee0 { void FUN_00b225d0(void* cr); };   // 0x00b225d0 RemoveNoun (thiscall, ret 4)
+cMgr480_s00c9_5ee0* __cdecl FUN_00b3d480();      // 0xb3d480 (no arguments: mov eax,[g]; ret)
 }
 namespace SP {
 void* __cdecl FUN_00b20c60(void* nounMgr, uint ci);// 0xb20c60  cGameNounManager::CreateNoun
@@ -6734,29 +6736,53 @@ void SP::cTribe_s00c9_5980::AddExistingCreatureInternal(void* pCreature)
     }
 }
 
+struct cCreature_s00c9_5ee0 {
+    bool IsLeader();                                // 0x00c232d0
+    void FUN_00c22ee0(int a);                       // 0x00c22ee0
+};
+struct cTribeView_s00c9_5ee0 {
+    cCreature_s00c9_5ee0* PickAPeon();              // 0x00c8f310
+    void FUN_00c00660(void* a);                     // 0x00c00660
+    void RemoveToolSlot(void* key);                 // 0x00c95150
+    void RemoveRefObject(void* key);                // 0x00c950f0
+};
+struct cSpatialView_s00c9_5ee0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void Deactivate();  // +0x34
+};
+struct cBehaviorMgr_s00c9_5ee0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void Remove(cSpatialView_s00c9_5ee0* p);   // +0x3c
+};
+
 // @ 0x00c95ee0
 void SP::cTribe_s00c9_5980::RemoveCreature(void* pCreature, uchar bRemove)
 {
+    cTribeView_s00c9_5ee0* self = (cTribeView_s00c9_5ee0*)this;
     uchar packing = mbPacking_334;
-    if (packing != 0 && mnCount_338 != 0) --mnCount_338;
+    if (packing != 0 && (uint)mnCount_338 > 0) --mnCount_338;
 
-    void* cr = pCreature;
+    cCreature_s00c9_5ee0* cr = (cCreature_s00c9_5ee0*)pCreature;
     if (!cr) {
         if (packing != 0) return;
-        cr = (void*)FUN_00c8f310();
+        cr = self->PickAPeon();
         if (!cr) return;
     }
 
-    if (FUN_00c232d0()) {
-        FUN_00c00660((void*)0);
+    if (cr->IsLeader()) {
+        self->FUN_00c00660((void*)0);
     }
 
-    void* spatial = (void*)((uchar*)cr + 0x58);
     if (bRemove) {
-        void* bm = (void*)FUN_00b3d260();
-        ((void(__thiscall*)(void*, void*))vc(bm, 0x3c))(bm, spatial);
+        cSpatialView_s00c9_5ee0* spatial = cr ? (cSpatialView_s00c9_5ee0*)((uchar*)cr + 0x58) : 0;
+        ((cBehaviorMgr_s00c9_5ee0*)FUN_00b3d260())->Remove(spatial);
     } else {
-        ((void(__thiscall*)(void*))vc(spatial, 0x34))(spatial);
+        ((cSpatialView_s00c9_5ee0*)((uchar*)cr + 0x58))->Deactivate();
     }
 
     uchar hadInteraction = ((uchar*)cr)[0xb5e];
@@ -6766,18 +6792,20 @@ void SP::cTribe_s00c9_5980::RemoveCreature(void* pCreature, uchar bRemove)
         ((void(__thiscall*)(void*))vc(cr, 0x8c))(cr);
     }
 
-    FUN_00c95150(cr);
-    FUN_00c950f0(cr);
+    self->RemoveToolSlot(cr);
+    self->RemoveRefObject(cr);
 
     if (bRemove) {
+        // the RemoveNoun call is written twice; cl tail-merges the copies and hoists the
+        // shared `push esi` above the 0xb67 test, as in retail
         if (((uchar*)cr)[0xb67]) {
-            void* nm = (void*)FUN_00b3d480(cr);
-            if ((bool)(uint)(size_t)FUN_00acd410(nm)) return;
+            if (FUN_00b3d480()->FUN_00acd410(cr)) return;
+            ((cNounMgr_s00c9_5ee0*)FUN_00b3d300())->FUN_00b225d0(cr);
+        } else {
+            ((cNounMgr_s00c9_5ee0*)FUN_00b3d300())->FUN_00b225d0(cr);
         }
-        void* nm = (void*)FUN_00b3d300();
-        FUN_00b225d0(nm, cr);
     } else {
-        FUN_00c22ee0(cr);
+        cr->FUN_00c22ee0(0);
     }
 }
 
