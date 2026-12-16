@@ -856,8 +856,7 @@ bool FUN_00d62d90(cSPCreatureBase_s00d626d0* self, int, int, int, int, Behaviour
     s00d626d0_sp::PlanetModel()->DirectionToSurfacePosition(&surf, &target);
     ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&surf), (Vec3f*)(&dir), 1.0f, 2.0f);
 
-    uint32_t* pFlags = ((uint32_t*)((Spatial*)&self->mLoco)->GetContext());
-    *pFlags |= 2;
+    ((uint32_t*)((Spatial*)&self->mLoco)->GetContext())[0x70 / 4] |= 2;
 
     ((SP::cSPCreatureBase*)self)->SetForcedIdleAnimation(0x341b7b33);
 
