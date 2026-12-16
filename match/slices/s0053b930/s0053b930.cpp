@@ -346,8 +346,7 @@ void PaintVarModifierCommand::Execute(EA::ArgScript::cArguments& args)
     case 5: {
         if (count < 2) {
             do { } while (0);   // engine-side assertion stubbed out in release
-        }
-        if (count > 2) {
+        } else if (count > 2) {
             do { } while (0);   // engine-side assertion stubbed out in release
         }
         cSPVector3 vec;
