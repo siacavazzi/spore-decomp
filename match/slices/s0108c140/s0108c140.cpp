@@ -81,11 +81,7 @@ class hkPhantom : public hkWorldObject { public:  // size 0x70
 	hkArray<hkPhantomOverlapListener*> m_overlapListeners;   // +0x58
 	hkArray<void*> m_phantomListeners;                       // +0x64
 	hkPhantom() {}
-	__forceinline hkPhantom(hkFinishLoadedObjectFlag f) : hkWorldObject(f)
-	{
-		m_overlapListeners.m_data = 0; m_overlapListeners.m_size = 0; m_overlapListeners.m_capacityAndFlags = (int)0x80000000;
-		m_phantomListeners.m_data = 0; m_phantomListeners.m_size = 0; m_phantomListeners.m_capacityAndFlags = (int)0x80000000;
-	}
+	__forceinline hkPhantom(hkFinishLoadedObjectFlag f) : hkWorldObject(f) {}   // the listener arrays' own ctors empty them
 	virtual ~hkPhantom();                                                           // 0x0108E550
 	virtual hkPhantomType getType() const = 0;                                      // 4
 	virtual void calcAabb(hkAabb& out) = 0;                                         // 5
@@ -150,10 +146,7 @@ class __declspec(align(16)) hkSimpleShapePhantom : public hkShapePhantom { publi
 	hkArray<hkCollisionDetail> m_collisionDetails;   // +0x120
 
 	hkSimpleShapePhantom(const hkShape* shape, const hkTransform& transform, hkUint32 collisionFilterInfo);   // 0x0108C750
-	__forceinline hkSimpleShapePhantom(hkFinishLoadedObjectFlag f) : hkShapePhantom(f)
-	{
-		m_collisionDetails.m_data = 0; m_collisionDetails.m_size = 0; m_collisionDetails.m_capacityAndFlags = (int)0x80000000;
-	}
+	__forceinline hkSimpleShapePhantom(hkFinishLoadedObjectFlag f) : hkShapePhantom(f) {}   // m_collisionDetails' ctor empties it
 	virtual ~hkSimpleShapePhantom();                                                         // 0x0108C790 / scalar deleting 0x0108C9D0
 	virtual hkPhantomType getType() const { return HK_PHANTOM_SIMPLE_SHAPE; }                  // 4, 0x01154720
 	virtual void calcStatistics(hkStatisticsCollector* c) const;                              // 0x0108C670
