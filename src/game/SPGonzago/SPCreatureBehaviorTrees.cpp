@@ -2906,19 +2906,31 @@ void Fd9ed10(int* first, int* last, CompareFn cmp)
 }
 
 // @ 0x00d9edf0
-void Fd9edf0(int* first, int* last, CompareFn cmp)
+// the 0x20-byte heap element: a key word, two float triples and a float; each part is copied member by member
+// into adjust_heap's by-value argument
+struct HeapVec3_d9edf0 {
+    float x, y, z;
+    HeapVec3_d9edf0(const HeapVec3_d9edf0& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct HeapElem_d9edf0 {
+    int             mKey;     // +0x00
+    HeapVec3_d9edf0 mP;       // +0x04
+    HeapVec3_d9edf0 mQ;       // +0x10
+    float           mW;       // +0x1c
+};
+void Fd9d9a0(HeapElem_d9edf0* first, int topPosition, int heapSize, int position, HeapElem_d9edf0 value, CompareFn cmp);   // 0x00d9d9a0
+
+void Fd9edf0(int* firstArg, int* lastArg, CompareFn cmp)
 {
-    int n = (last - first) >> 5;
-    if (n < 2)
-        return;
-    int hole = ((n - 2) >> 1) + 1;
-    int* e = (int*)((char*)first + (hole - 1) * 0x20 + 0x20);
-    do {
-        --hole;
-        Fd9d9a0(first, hole, n, hole, e[-0xb], e[-0xa], e[-9], e[-8],
-                 e[-7], e[-6], e[-5], e[-4], cmp);
-        e -= 8;
-    } while (hole != 0);
+    HeapElem_d9edf0* first = (HeapElem_d9edf0*)firstArg;
+    const int heapSize = (int)((HeapElem_d9edf0*)lastArg - first);
+    if (heapSize >= 2) {
+        int parentPosition = ((heapSize - 2) >> 1) + 1;
+        do {
+            --parentPosition;
+            Fd9d9a0(first, parentPosition, heapSize, parentPosition, first[parentPosition], cmp);
+        } while (parentPosition != 0);
+    }
 }
 
 // @ 0x00d9ee70
