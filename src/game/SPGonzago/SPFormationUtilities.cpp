@@ -1168,24 +1168,16 @@ extern "C" void SortSlotsByDistanceB(int* begin, int* end, float x, float y, flo
 // @ 0x00afb430
 extern "C" int* MedianOfThree_00afb430(int* a, int* b, int* c, DistCtx ctx) throw(...)
 {
-  const cActionCircle_s00af_ab70::tSlot* sa = &ctx.mCircle->mSlots.mpBegin[*a];
-  float dza = ctx.mP.mZ - sa->mPos.mZ;
-  float dya = ctx.mP.mY - sa->mPos.mY;
-  float dxa = ctx.mP.mX - sa->mPos.mX;
-  float da = (dza * dza + dya * dya) + dxa * dxa;
-  const cActionCircle_s00af_ab70::tSlot* sb = &ctx.mCircle->mSlots.mpBegin[*b];
-  float dzb = ctx.mP.mZ - sb->mPos.mZ;
-  float dyb = ctx.mP.mY - sb->mPos.mY;
-  float dxb = ctx.mP.mX - sb->mPos.mX;
-  float db = (dzb * dzb + dyb * dyb) + dxb * dxb;
-  if (db <= da) {
-    if (ctx.IsCloser(*a, *c)) return a;
-    if (ctx.IsCloser(*b, *c)) return c;
-    return b;
+  const float da = SlotDist2(ctx.mP, ctx.mCircle->mSlots.mpBegin[*a].mPos);
+  const float db = SlotDist2(ctx.mP, ctx.mCircle->mSlots.mpBegin[*b].mPos);
+  if (da < db) {
+    if (ctx.IsCloser(*b, *c)) return b;
+    if (ctx.IsCloser(*a, *c)) return c;
+    return a;
   }
-  if (ctx.IsCloser(*b, *c)) return b;
-  if (ctx.IsCloser(*a, *c)) return c;
-  return a;
+  if (ctx.IsCloser(*a, *c)) return a;
+  if (ctx.IsCloser(*b, *c)) return c;
+  return b;
 }
 
 // @ 0x00afb540
