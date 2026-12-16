@@ -683,3 +683,32 @@ cAbilityRecord* AssignRange(cAbilityRecord* pSrcBegin, cAbilityRecord* pSrcEnd,
 
 // @ 0x00b2afb0 SP::cTerrainDistributeInfo::~cTerrainDistributeInfo
 // Compiler-generated SP::cTerrainDistributeInfo destructor.
+
+struct Elem_b2d3a0 { char mData[4]; };
+struct Cmp_b2d3a0 { float x, y, z; Cmp_b2d3a0(const Cmp_b2d3a0& v) : x(v.x), y(v.y), z(v.z) {} };
+void FUN_00b2cb10(Elem_b2d3a0* first, Elem_b2d3a0* last, int kRecursionCount, Cmp_b2d3a0 compare); // 0x00b2cb10 eastl::quick_sort_impl
+void FUN_00b2a920(Elem_b2d3a0* first, Elem_b2d3a0* last, Cmp_b2d3a0 compare);   // 0x00b2a920 eastl::insertion_sort
+void FUN_00b2aab0(Elem_b2d3a0* first, Elem_b2d3a0* last, Cmp_b2d3a0 compare);   // 0x00b2aab0 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_b2d3a0(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x00b2d3a0
+void Sort_b2d3a0(Elem_b2d3a0* first, Elem_b2d3a0* last, Cmp_b2d3a0 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_00b2cb10(first, last, 2 * Log2_b2d3a0(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_00b2a920(first, first + 28, compare);
+            FUN_00b2aab0(first + 28, last, compare);
+        }
+        else
+            FUN_00b2a920(first, last, compare);
+    }
+}
+
