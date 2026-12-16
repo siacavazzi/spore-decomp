@@ -390,6 +390,22 @@ void ReleaseEffectField(SP::tMarkerNode* n) {
     ((IEffect*)n->mpModel)->Release();
 }
 
+struct AtomicI32 {
+  volatile long mValue;
+  long Add(long d) { return _InterlockedExchangeAdd(&mValue, d); }
+  long Get() { return _InterlockedExchangeAdd(&mValue, 0); }
+};
+void IntrusiveRelease2(void* p) {
+  if (p == 0)
+    return;
+  AtomicI32* c = (AtomicI32*)((char*)p + 8);
+  c->Add(-1);
+  if (c->Get() < 1)
+    c->Add(1);
+  else
+    c->Get();
+}
+
 void __stdcall StartEffect(float* position, float* quaternion);  // 0x00ae4810
 SP::tMarkerNode* DestroyMarkerNodeRange(SP::tMarkerNode* first,
                                         SP::tMarkerNode* last,
@@ -851,15 +867,12 @@ namespace {
 SP::tMarkerNode* DestroyMarkerNodeRange(SP::tMarkerNode* first,
                                         SP::tMarkerNode* last,
                                         SP::tMarkerNode* out) {
-  if (first == last)
-    return out;
-  do {
-    IntrusiveRelease(first->mEffect.mpPtr);
-    if (first->mpModel != 0)
-      ((IEffect*)first->mpModel)->Release();
-    first++;
-    out++;
-  } while (first != last);
+  for (; first != last; ++first, ++out) {
+    IntrusiveRelease2(first->mEffect.mpPtr);
+    IEffect* m = (IEffect*)first->mpModel;
+    if (m != 0)
+      m->Release();
+  }
   return out;
 }
 
