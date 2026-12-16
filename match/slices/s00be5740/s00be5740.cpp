@@ -22,6 +22,15 @@ typedef          long long s64;
 #include <math.h>
 
 struct Vec3 { float x, y, z; };
+// The +0x34 locator sub-object of a noun: vtable slot 0x2c returns its world position.
+struct cLocator34 {
+  virtual void l00(); virtual void l04(); virtual void l08(); virtual void l0c();
+  virtual void l10(); virtual void l14(); virtual void l18(); virtual void l1c();
+  virtual void l20(); virtual void l24(); virtual void l28();
+  virtual const Vec3& GetPosition();          // 0x2c
+};
+struct cLocatorNoun { u32 pad00[13]; cLocator34 mLocator; };   // locator at +0x34
+static inline float Vec3SqLen(const Vec3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 
 // ---------------------------------------------------------------------------
 // Global objects / constants read with a direct absolute reference.
@@ -60,6 +69,11 @@ struct cGameNounManager {
 void* __cdecl FUN_00f67d90_ctx();                              // cTerrainEditor::GetCurrentTerrainSphere
 void* __cdecl GetCameraCtl(void* a, void* b, u32 c);           // 0x00b3d280
 void* __cdecl PlanetModel(void* a, void* b, void* c);          // 0x00b3d350
+struct cAudioSys {
+  virtual void a00(); virtual void a04(); virtual void a08(); virtual void a0c();
+  virtual void a10(); virtual void a14(); virtual void a18(); virtual void a1c();
+  virtual void* GetContext();                  // 0x20
+};
 void* __cdecl AudioGetSystemAT();                              // 0x00a206f0
 void  __cdecl Start3dSoundByName(void* id, void* ctx,
                                  float x, float y, float z);   // 0x00571f80
@@ -161,7 +175,7 @@ struct cRaidBeh {
   cActionCircle circle450;                    // 0x450
   cActionCircle circle4b4;                    // 0x4b4
   u8     b518;                                // 0x518
-  u32    pad519[35];                          // 0x519 .. 0x5a3
+  u8     pad519[3];                           // 0x519 .. 0x51b
   Vec3   v51c;                                // 0x51c
   u32    pad528[20];                          // 0x528 .. 0x577
   u32    p578;                                // 0x578
@@ -301,11 +315,15 @@ struct cSPSimulatorSpaceGame {
 // Free helpers used by these functions.
 // ---------------------------------------------------------------------------
 void* __cdecl FUN_00b3d300_terrain();          // SP::NounManager chain entry
-void* __cdecl FUN_00b3d350_planet(void* a, void* b, void* c);   // 0x00b3d350
-void  __cdecl FUN_00b7f250(void* planet, void* basis, void* dir);  // BuildSurfaceOrientation2
-void  __cdecl FUN_00b12dd0(void* cam, void* m, u32 f);          // 0x00b12dd0
-void  __cdecl FUN_00b10760(void* cam, float a, float b);        // cTerrainCameraController::FUN_00b10760
-void* __cdecl FUN_00b3d280_camera(void* a, void* b, u32 c);     // GetCameraCtl (0x00b3d280)
+struct cPlanetModelMgr {
+  void FUN_00b7f250(void* out, const Vec3* origin, const Vec3* dir);   // 0x00b7f250 BuildSurfaceOrientation2
+};
+struct cCameraMgr {
+  void FUN_00b12dd0(const Vec3* target, void* orient, u32 f);           // 0x00b12dd0
+  void FUN_00b10760(float a, float b, float c);                         // 0x00b10760 cTerrainCameraController
+};
+cPlanetModelMgr* __cdecl FUN_00b3d350_planet();                         // 0x00b3d350 (no arguments)
+cCameraMgr* __cdecl FUN_00b3d280_camera();                              // 0x00b3d280 GetCameraCtl (no arguments)
 void* __cdecl FUN_00bf2100_sim(void* sim, u32 id);              // SpaceTelemetry_Add (0x00bf2100)
 void  __cdecl FUN_00bddda0(void* a, u32 b, void* c, u32 d, u32 e, u32 f);  // CCity (0x00bddda0)
 u32   __cdecl FUN_00c9e6d0(u32 a, u32 b);                       // 0x00c9e6d0
@@ -475,10 +493,6 @@ void cRaidBeh::FUN_00be5be0(s32 stage, u32 arg)
   switch (stage) {
   case 0: case 1: case 3: case 4: case 6: case 7: case 9: case 10: case 11:
     FUN_00bdc1a0((u32)stage, arg);
-    /* falls through */
-  default:
-    if (stage != 2 && stage != 5 && stage != 8)
-      goto sound;
     break;
   case 2:
     FUN_00be41b0();
@@ -491,48 +505,38 @@ void cRaidBeh::FUN_00be5be0(s32 stage, u32 arg)
     break;
   }
 
+  if (stage == 2 || stage == 5 || stage == 8)
   {
-    cNoun* builder = p320;
-    cSub34* sub = (cSub34*)((u8*)builder + 0x34);
-    void* (__thiscall* getter)(cSub34*) =
-        *(void* (__thiscall**)(cSub34*))(((u8*)*(void**)sub) + 0x2c);
-    float* p = (float*)getter(sub);
+    const Vec3& origin = v51c;
+    const float* p = &((cLocatorNoun*)p320)->mLocator.GetPosition().x;
 
     Vec3 dir;
-    dir.x = p[0] - v51c.x;
-    dir.y = p[1] - v51c.y;
-    dir.z = p[2] - v51c.z;
+    dir.x = p[0] - origin.x;
+    dir.y = p[1] - origin.y;
+    dir.z = p[2] - origin.z;
 
-    float inv = 1.0f / sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z +
-                              gF_13ec4b8);
+    float inv = 1.0f / sqrtf(Vec3SqLen(dir) + gF_13ec4b8);
     Vec3 unit;
     unit.x = dir.x * inv;
     unit.y = dir.y * inv;
     unit.z = dir.z * inv;
 
-    void* basis[4];
-    void* planet = FUN_00b3d350_planet(&unit, &v51c, &dir);
-    FUN_00b7f250(planet, basis, &unit);
-
-    FUN_00b12dd0(FUN_00b3d280_camera(&v51c, basis, 1), basis, 1);
-
-    float pitch = gF_156e15c * (float)gD_14688e0;
-    FUN_00b10760(FUN_00b3d280_camera(0, 0, 0), pitch, gF_13f1160);
+    void* orient[4];
+    FUN_00b3d350_planet()->FUN_00b7f250(orient, &origin, &unit);
+    FUN_00b3d280_camera()->FUN_00b12dd0(&origin, orient, 1);
+    FUN_00b3d280_camera()->FUN_00b10760(0.0f, gF_156e15c * gD_14688e0, gF_13f1160);
   }
 
-sound:
   if (gSoundByStage[stage] != 0) {
-    cNoun* builder = p320;
-    cSub34* sub = (cSub34*)((u8*)builder + 0x34);
-    void* (__thiscall* getter)(cSub34*) =
-        *(void* (__thiscall**)(cSub34*))(((u8*)*(void**)sub) + 0x2c);
-    float* p = (float*)getter(sub);
+    const Vec3& src = ((cLocatorNoun*)p320)->mLocator.GetPosition();
+    Vec3 pos;
+    pos.x = src.x;
+    pos.y = src.y;
+    pos.z = src.z;
 
-    u32 ctx = 0;
-    void* at = AudioGetSystemAT();
-    if (at != 0)
-      ctx = (u32)((cNoun*)at)->v0c(0);
-    Start3dSoundByName((void*)gSoundByStage[stage], (void*)ctx, p[0], p[1], p[2]);
+    cAudioSys* at = (cAudioSys*)AudioGetSystemAT();
+    void* ctx = at ? at->GetContext() : 0;
+    Start3dSoundByName((void*)gSoundByStage[stage], ctx, pos.x, pos.y, pos.z);
   }
 }
 
