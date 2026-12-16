@@ -1929,21 +1929,40 @@ void InsertPlanetSorted(cAutoRef* pBegin, cAutoRef* pEnd, cPointerCompare pCompa
     }
 }
 
-// @ 0x01022e50
-void SiftPlanetHeap(cAutoRef* pBegin, cAutoRef* pEnd, int32_t nLowBound, int32_t nIndex, cRefCounted* pValue, cPointerCompare pCompare)
-{
-    int32_t nParent = (nIndex - 1) >> 1;
-    while (nIndex > nLowBound) {
-        if (pCompare(pValue, pBegin[nParent].mpObject) == 0)
-            break;
-        pBegin[nIndex].Assign(pBegin[nParent].mpObject);
-        nIndex = nParent;
-        nParent = (nIndex - 1) >> 1;
+void SiftPlanetHeap(cAutoRef* pBegin, cAutoRef* pEnd, int32_t nLowBound, int32_t nIndex, cRefCounted* pValue, cPointerCompare pCompare); // 0x01022e50, the old view for the callers
+// heap elements are intrusive pointers (AddRef/Release at vtable +0x0/+0x4) that convert to the
+// compare function's argument type, so the elements convert at the call
+struct HeapObj_01022e50 { virtual int AddRef(); virtual int Release(); };
+struct HeapRef_01022e50 {
+    HeapObj_01022e50* mpObject;
+    HeapRef_01022e50(const HeapRef_01022e50& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~HeapRef_01022e50() { if (mpObject) mpObject->Release(); }
+    operator void*() const { return (void*)mpObject; }
+    HeapRef_01022e50& operator=(const HeapRef_01022e50& x) { return operator=(x.mpObject); }
+    HeapRef_01022e50& operator=(HeapObj_01022e50* pObject) {
+        if (pObject != mpObject) {
+            HeapObj_01022e50* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
     }
-    pBegin[nIndex].Assign(pValue);
-    if (pValue != nullptr)
-        pValue->Release();
+};
+typedef int (*HeapCmp_01022e50)(void*, void*);
+// @ 0x01022e50
+void FUN_01022e50(HeapRef_01022e50* first, int topPosition, int position, HeapRef_01022e50 value, HeapCmp_01022e50 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(*(first + parentPosition), value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
 }
+
 
 // @ 0x01022f00
 int32_t CompareCityDistance(cCivData* pLhs, cCivData* pRhs)
