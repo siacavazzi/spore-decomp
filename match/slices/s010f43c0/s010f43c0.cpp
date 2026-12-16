@@ -637,9 +637,13 @@ void hk3AxisSweep::shiftBroadPhase(const hkVector4& delta, hkVector4& effectiveD
     m_offsetLow.w += shift.w;
 
     _ReadWriteBarrier();
-    m_offsetHigh.x = hkOne / m_scale.x + m_offsetLow.x;
-    m_offsetHigh.y = hkOne / m_scale.y + m_offsetLow.y;
-    m_offsetHigh.z = hkOne / m_scale.z + m_offsetLow.z;
+    hkVector4 inv;
+    inv.x = hkOne / m_scale.x;
+    inv.y = hkOne / m_scale.y;
+    inv.z = hkOne / m_scale.z;
+    m_offsetHigh.x = inv.x + m_offsetLow.x;
+    m_offsetHigh.y = inv.y + m_offsetLow.y;
+    m_offsetHigh.z = inv.z + m_offsetLow.z;
     m_offsetHigh.w = m_offsetLow.w;
 
     effectiveDelta.x = -shift.x;
