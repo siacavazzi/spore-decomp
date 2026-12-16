@@ -476,15 +476,15 @@ void hkCachingShapePhantom::getClosestPoints(hkCdPointCollector& collector)
 // @ 0x01097700
 void hkCachingShapePhantom::getPenetrations(hkCdBodyPairCollector& collector)
 {
-    const hkCollisionInput input = *m_world->m_collisionInput;
-    int i = m_collisionDetails.m_size;
-    do
+    const hkCollisionInput* in = m_world->m_collisionInput;
+    const hkCollisionInput input = *in;
+    for (int i = m_collisionDetails.m_size - 1; i >= 0; --i)
     {
-        --i;
-        if (i < 0)
+        hkCollisionDetail& detail = m_collisionDetails.m_data[i];
+        detail.m_agent->getPenetrations(m_collidable, *detail.m_collidable, input, collector);
+        if (collector.m_earlyOut)
             return;
-        m_collisionDetails.m_data[i].m_agent->getPenetrations(m_collidable, *m_collisionDetails.m_data[i].m_collidable, input, collector);
-    } while (!collector.m_earlyOut);
+    }
 }
 
 // @ 0x01097780
