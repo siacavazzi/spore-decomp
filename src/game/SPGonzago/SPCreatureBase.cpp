@@ -9297,14 +9297,12 @@ void Simulator_cCreatureBase::ResetCombatants()
 // @ 0x00c0f510
 bool Simulator_cCreatureBase::IsSlotEmpty(uint32_t nIndex)
 {
-    int nCount = (int)(mpSlotsEnd - mpSlotsBegin);
+    struct SlotRange { cCombatantSlot* b; cCombatantSlot* e; };   // size() through the vector, not the fields
+    SlotRange* r = (SlotRange*)&mpSlotsBegin;
     bool bEmpty = true;
-    if (nIndex < (uint32_t)nCount) {
+    if (nIndex < (uint32_t)(r->e - r->b)) {
         cCombatantSlot* pSlot = &mpSlotsBegin[nIndex];
-        if (pSlot->mpCombatant != nullptr)
-            bEmpty = false;
-        if (pSlot->mSecondaryKey != 0)
-            bEmpty = false;
+        bEmpty = pSlot->mpCombatant == nullptr && pSlot->mSecondaryKey == 0;
     }
     return bEmpty;
 }
