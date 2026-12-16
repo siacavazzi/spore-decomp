@@ -18396,33 +18396,55 @@ void BlobAC0::dtor()
     if (v && *(int*)(v - 4) != 0) operator_delete((void*)v);
 }
 
-// @ 0x00dfcb00
-Vec44& Vec44::assignFrom(const Vec44& o)
+// Vec44's operator= as eastl writes it, over a typed 0x44-byte element. 0x00dfb8e0 is uninitialized_copy_impl(
+// generic_iterator first, last, result, tag), returning a generic_iterator through a hidden slot.
+struct Elem44_dfcb00 { char mData[0x44]; };
+struct Tag_dfcb00 {};
+template <typename It> struct GenIter_dfcb00 {
+    It mIterator;
+    GenIter_dfcb00() : mIterator(It()) {}
+    explicit GenIter_dfcb00(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+GenIter_dfcb00<Elem44_dfcb00*> __cdecl UninitCopy_dfcb00(GenIter_dfcb00<const Elem44_dfcb00*> first, GenIter_dfcb00<const Elem44_dfcb00*> last,
+                                                        GenIter_dfcb00<Elem44_dfcb00*> result, Tag_dfcb00 tag);
+static __forceinline Elem44_dfcb00* UninitCopyNoTag_dfcb00(const Elem44_dfcb00* first, const Elem44_dfcb00* last, Elem44_dfcb00* result)
 {
-    if ((void*)&o == (void*)this)
-        return *this;
-    unsigned n = (unsigned)((char*)o.mpEnd - (char*)o.mpBegin) / 0x44;
-    unsigned c = (unsigned)((char*)mpCap - (char*)mpBegin) / 0x44;
-    if (c < n) {
-        void* p = FUN_00dfc1e0(this, 0, n, o.mpBegin, o.mpEnd);
-        FUN_00dfaaf0(this, 0, mpBegin, mpEnd);
-        if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-            operator_delete(mpBegin);
-        mpBegin = p;
-        mpCap   = (char*)p + n * 0x44;
-    } else {
-        unsigned sz = (unsigned)((char*)mpEnd - (char*)mpBegin) / 0x44;
-        if (sz < n) {
-            CopyAssignD(o.mpBegin, (char*)o.mpBegin + sz * 0x44, mpBegin);
-            void* srcEnd = o.mpEnd;
-            UninitCopyD(&srcEnd, (char*)o.mpBegin + sz * 0x44, o.mpEnd, mpEnd,
-                        o.mpEnd);
+    Tag_dfcb00 tag;
+    const GenIter_dfcb00<Elem44_dfcb00*> i(UninitCopy_dfcb00(GenIter_dfcb00<const Elem44_dfcb00*>(first), GenIter_dfcb00<const Elem44_dfcb00*>(last),
+                                                            GenIter_dfcb00<Elem44_dfcb00*>(result), tag));
+    return i.base();
+}
+Elem44_dfcb00* __cdecl Copy_dfcb00(const Elem44_dfcb00* first, const Elem44_dfcb00* last, Elem44_dfcb00* result);   // 0x00dfb930
+struct Vec44_dfcb00 {
+    Elem44_dfcb00* mpBegin;
+    Elem44_dfcb00* mpEnd;
+    Elem44_dfcb00* mpCapacity;
+    Elem44_dfcb00* DoRealloc(unsigned n, const Elem44_dfcb00* first, const Elem44_dfcb00* last);   // 0x00dfc1e0
+    void DoDestroyValues(Elem44_dfcb00* first, Elem44_dfcb00* last);                               // 0x00dfaaf0
+    Vec44_dfcb00& operator=(const Vec44_dfcb00& x);
+};
+// @ 0x00dfcb00 ??4Vec44_dfcb00@@QAEAAU0@ABU0@@Z
+Vec44_dfcb00& Vec44_dfcb00::operator=(const Vec44_dfcb00& x)
+{
+    if (&x != this) {
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        if (n > (unsigned)(mpCapacity - mpBegin)) {
+            Elem44_dfcb00* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
+            DoDestroyValues(mpBegin, mpEnd);
+            if (mpBegin && ((int*)mpBegin)[-1] != 0)
+                operator delete[](mpBegin);
+            mpBegin = pNewData;
+            mpCapacity = mpBegin + n;
+        } else if (n > (unsigned)(mpEnd - mpBegin)) {
+            Copy_dfcb00(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            UninitCopyNoTag_dfcb00(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
         } else {
-            void* dst = CopyAssignD(o.mpBegin, o.mpEnd, mpBegin);
-            FUN_00dfaaf0(this, 0, dst, mpEnd);
+            Elem44_dfcb00* const position = Copy_dfcb00(x.mpBegin, x.mpEnd, mpBegin);
+            DoDestroyValues(position, mpEnd);
         }
+        mpEnd = mpBegin + n;
     }
-    mpEnd = (char*)mpBegin + n * 0x44;
     return *this;
 }
 
