@@ -220,14 +220,23 @@ void* EAAllocate(unsigned size, const char* name, unsigned a, unsigned b, const 
 void  operator delete[](void* p) throw();                                                              // 0x00f47380
 Cell* CopyCells(Cell* first, Cell* last, Cell* dest);                                                  // 0x00d72bb0
 
+struct CellIt_d73090 {
+    Cell* p;
+    __forceinline CellIt_d73090(Cell* q) : p(q) {}
+    __forceinline CellIt_d73090(const CellIt_d73090& o) : p(o.p) {}
+};
+static __forceinline CellIt_d73090 CopyCells_d73090(CellIt_d73090 first, CellIt_d73090 last, CellIt_d73090 result)
+{
+    for (; first.p != last.p; ++result.p, ++first.p)
+        *result.p = *first.p;
+    return result;
+}
+
 // @ 0x00d73090
 Cell* CellVector::erase(Cell* first, Cell* last)
 {
-    Cell* end = mpEnd;
-    Cell* dst = first;
-    for (Cell* src = last; src != end; ++src)
-        *dst++ = *src;
-    mpEnd -= last - first;
+    CopyCells_d73090(CellIt_d73090(last), CellIt_d73090(mpEnd), CellIt_d73090(first));
+    mpEnd -= (last - first);
     return first;
 }
 
