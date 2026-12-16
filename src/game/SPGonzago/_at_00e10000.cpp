@@ -1516,10 +1516,12 @@ void FUN_00e1dc70()
     gTradeUI.Activate();
 }
 
+struct Caption12_e1dc80 { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mPad[1]; };
 // @ 0x00e1dc80
 void cUITradingActivity::SetMission(void* pMission, int32_t nReason)
 {
-    ((SP::cGameTimeManager*)SP::GameTimeManager())->DecPauseGate(0x4bf38a7);
+    SP::cGameTimeManager* pTime = (SP::cGameTimeManager*)SP::GameTimeManager();
+    pTime->DecPauseGate(0x4bf38a7);
 
     if (nReason == 1) {
         IWindow* pWindow = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x7d4c4be, 1));
@@ -1535,31 +1537,38 @@ void cUITradingActivity::SetMission(void* pMission, int32_t nReason)
                 void* pList = nullptr;
                 FUN_005bf3a0(&key, g_15a51d8, &pList, nullptr);
 
-                cCaption_e1dc80 caption;
-                caption.mpBegin = nullptr;
-                caption.mpEnd = nullptr;
-                caption.mpCapacity = nullptr;
-                ((cWString*)&caption)->RangeInitialize(pCard->GetCaption());
-                FUN_00eebf90(pList, &caption);
-                if (((int)caption.mpCapacity - (int)caption.mpBegin & ~1) > 2 && caption.mpBegin != nullptr)
-                    operator delete[](caption.mpBegin);
+                {
+                    const wchar_t* pText = (const wchar_t*)pCard->GetCaption();
+                    Caption12_e1dc80 caption;
+                    caption.mpBegin = nullptr;
+                    caption.mpEnd = nullptr;
+                    caption.mpCapacity = nullptr;
+                    ((cWString*)&caption)->RangeInitialize(pText);
+                    FUN_00eebf90(pList, &caption);
+                    if (((int)caption.mpCapacity - (int)caption.mpBegin & ~1) > 2 && caption.mpBegin != nullptr)
+                        operator delete[](caption.mpBegin);
+                }
 
                 ((cMessageServer_e1dc80*)SP::MessageServer())->Post(0x73e46f6, &key, 0);
                 ((void (__thiscall*)(void*, void*))FUN_00c30fa0)(SP::GetPlayerEmpire(), &key);
                 FUN_00ba5650(&key, 8);
 
-                Range3_e1dc80 rangeA = { 0, 0, 0 };
-                Range3_e1dc80 rangeB = { 0, 0, 0 };
-                Range3_e1dc80 rangeC = { 0, 0, 0 };
-                FUN_00e39ab0(0xbbc2a4ef, 0, &rangeC, &rangeB, 0, 0, &rangeA, &key);
+                {
+                    Range3_e1dc80 rangeA = { 0, 0, 0 };
+                    Range3_e1dc80 rangeB = { 0, 0, 0 };
+                    Range3_e1dc80 rangeC = { 0, 0, 0 };
+                    FUN_00e39ab0(0xbbc2a4ef, 0, &rangeC, &rangeB, 0, 0, &rangeA, &key);
+                }
                 if (pList != nullptr)
                     ((cRefCountedList_e1dc80*)pList)->Release();
             }
         }
     }
 
-    for (int i = 0; i < 3; ++i) {
-        IWindow* pWindow = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(gaTradingWindowIds[i], 1));
+    cSPUILayout_s00e1_d020* pLayout = &mLayout;
+    for (uint32_t nOffset = 0; nOffset < 3 * sizeof(uint32_t); nOffset += sizeof(uint32_t)) {
+        IWindow* pWindow = ((IWindow*)((cSPUILayout*)pLayout)->FindWindowByID(
+            *(const uint32_t*)((size_t)(const void*)gaTradingWindowIds + nOffset), 1));
         if (pWindow != nullptr)
             pWindow->OnActivate(Owner());
     }
