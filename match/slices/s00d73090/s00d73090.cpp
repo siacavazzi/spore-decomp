@@ -622,19 +622,14 @@ void SP::cTribeGameBehaviorFish::PreAction_A()
 // @ 0x00d73ca0
 bool SP::cTribeGameBehaviorFish::PreAction_B(void* agentRaw)
 {
-    cSPCreatureCitizen* citizen;
-    if (agentRaw == 0) {
-        citizen = 0;
-    } else {
-        citizen = (cSPCreatureCitizen*)((AgentObj*)agentRaw)->Cast(0x4f176642);
-        if (citizen != 0) {
-            cTribe* tribe = citizen->GetTribe();
-            if (tribe != 0) {
-                if (!((cWindow*)tribe)->Initialize())
-                    return false;
-                if (mpTribe == 0)
-                    ((AutoRefCount*)&mpTribe)->Assign(tribe);
-            }
+    cSPCreatureCitizen* citizen = agentRaw ? (cSPCreatureCitizen*)((AgentObj*)agentRaw)->Cast(0x4f176642) : 0;
+    if (citizen != 0) {
+        cTribe* tribe = citizen->GetTribe();
+        if (tribe != 0) {
+            if (!((cWindow*)tribe)->Initialize())
+                return false;
+            if (mpTribe == 0)
+                ((AutoRefCount*)&mpTribe)->Assign(tribe);
         }
     }
 
@@ -648,21 +643,21 @@ bool SP::cTribeGameBehaviorFish::PreAction_B(void* agentRaw)
 
     if (!haveAgent) {
         cTribeFishLocation* loc;
+        Vector3 pos;
         void* pending = ((cOrderManager*)citizen->mpOrderManager)->FirstPending();
         if (pending != 0 && *(int*)pending == 1 &&
             *(short*)((char*)pending + 0x4b) != 0) {
-            Vector3 pos = *((cOrderNodePos*)((char*)pending + 0x39))->AgentOrderNodePos();
+            const Vector3* np = ((cOrderNodePos*)((char*)pending + 0x39))->AgentOrderNodePos();
+            pos.x = np->x; pos.y = np->y; pos.z = np->z;
             void* mem = EAAllocate(0x38, "Simulator/Tribe Fish Location", 0, 0, 0, 0);
             loc = mem != 0 ? ((cTribeFishLocation*)mem)->Init(&pos, 0.0f, DAT_01473c70) : 0;
         } else {
-            Vector3* pos = ((cLocoStub*)((char*)citizen + 0xc0))->GetPosition();
-            int spot = HotSpotGetClosest(pos, DAT_013ec5b4);
+            int spot = HotSpotGetClosest(((cLocoStub*)((char*)citizen + 0xc0))->GetPosition(), DAT_013ec5b4);
             if (spot == -1)
                 return false;
-            Vector3 hit;
-            HotSpotGetPos(&hit, spot);
+            HotSpotGetPos(&pos, spot);
             void* mem = EAAllocate(0x38, "Simulator/Tribe Fish Location", 0, 0, 0, 0);
-            loc = mem != 0 ? ((cTribeFishLocation*)mem)->Init(&hit, 0.0f, DAT_01473c70) : 0;
+            loc = mem != 0 ? ((cTribeFishLocation*)mem)->Init(&pos, 0.0f, DAT_01473c70) : 0;
         }
         SetAgent(loc);                                       // vtbl0 +0x5c
     }
@@ -674,9 +669,8 @@ bool SP::cTribeGameBehaviorFish::PreAction_B(void* agentRaw)
         void** key = &citizen->mAgentKey;
         mAgentInfoMap.FindOrAdd((uint32_t*)&key)->mState = 0;
 
-        key = &citizen->mAgentKey;
-        uint8_t flag = citizen->GetFlagB64();
-        mAgentInfoMap.FindOrAdd((uint32_t*)&key)->mFlag_2a = flag;
+        void** key2 = &citizen->mAgentKey;
+        mAgentInfoMap.FindOrAdd((uint32_t*)&key2)->mFlag_2a = citizen->GetFlagB64();
 
         citizen->mFlagB64 = 0;
         if (((cEngSub34*)((char*)citizen + 0x34))->Handle() == 0)
