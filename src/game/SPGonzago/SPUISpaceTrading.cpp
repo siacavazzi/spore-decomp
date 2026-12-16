@@ -119,7 +119,7 @@ PAD(27);
 PAD(28);
     virtual void Slot74(float w, float h);         // +0x74
     PAD(30);
-    virtual void SetFlag(unsigned flag, int value);// +0x7c
+    virtual void SetFlag(unsigned flag, bool value);// +0x7c
     virtual void Slot80(void* a);                  // +0x80
 PAD(33);
 PAD(34);
@@ -1365,14 +1365,16 @@ void cSPUISpaceTrading::Fn10763C0()
 
             bool flag = true;
             int kind = ((SP::cSPSpaceTrading_s0103_b3e0*)SP::SpaceTrading())->ModifyTrade(1, mField124, (cSpaceInventoryItem*)((cSpaceInventoryItem*)((cSpaceInventoryItem*)item)), 1);
-            if (kind - 1 == 0 || kind - 2 == 0 || kind - 3 == 0) {
-                flag = false;
+            switch (kind) {
+            case 1: flag = false; break;
+            case 2: flag = false; break;
+            case 3: flag = false; break;
             }
 
             IWindow* w1 = ((IWindow*)((cSPUILayout*)mLayout)->FindWindowByID(0x4c19a88, 1));
             w1->SetFlag(1, 1);
-            void* key;
-            SetImageFromKey((tIWindow*)w1, (unsigned int*)(item->Slot30(&key)));
+            uint32_t key[3];
+            SetImageFromKey((tIWindow*)w1, (unsigned int*)(item->Slot30(key)));
 
             UpdateMidPanel();
 
