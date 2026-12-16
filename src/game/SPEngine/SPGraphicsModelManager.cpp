@@ -5310,35 +5310,54 @@ void Stub00747920::F()
     }
 }
 
-// @ 0x00747980
-void FUN_00747980(int* d, int* entry)
-{
-    RCObj* o = (RCObj*)entry[1];
-    if (o) (*(void(__thiscall**)(RCObj*))(*(void**)o))(o);
-    if (d[1] <= (int)((unsigned)(d[9] - *d) >> 2) + 1)
-        DequeInsert(d, 0, 1, 1);
-    void* blk = operator_new(0xe0, "Graphics", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    *(void**)(d[9] + 4) = blk;
-    int* slot = (int*)d[6];
-    if (slot) {
-        RCObj* o2 = (RCObj*)entry[1];
-        slot[0] = entry[0];
-        slot[1] = (int)o2;
-        if (o2) (*(void(__thiscall**)(RCObj*))(*(void**)o2))(o2);
-        slot[2] = entry[2];
-        slot[3] = entry[3];
-        slot[4] = entry[4];
-        slot[5] = entry[5];
-        slot[6] = entry[6];
+// eastl::deque<LoadQueueEntry, 8>: the entry holds an intrusive reference at +4 (AddRef slot 0, Release slot 1)
+struct LQRef {
+    RCObj* mp;
+    LQRef(const LQRef& x) : mp(x.mp) { if (mp) mp->s0(); }
+    ~LQRef() { if (mp) mp->s1(); }
+};
+struct LQEntry {
+    int   mKey;
+    LQRef mObj;
+    int   m08, m0C, m10, m14, m18;
+};
+struct LQDeque {
+    LQEntry** mpPtrArray;
+    unsigned  mnPtrArraySize;
+    struct Iterator {
+        LQEntry*  mpCurrent;
+        LQEntry*  mpBegin;
+        LQEntry*  mpEnd;
+        LQEntry** mpCurrentArrayPtr;
+        void SetSubarray(LQEntry** pCurrentArrayPtr)
+        {
+            mpCurrentArrayPtr = pCurrentArrayPtr;
+            mpBegin = *pCurrentArrayPtr;
+            mpEnd = mpBegin + 8;
+        }
+    };
+    Iterator mItBegin;
+    Iterator mItEnd;
+    void DoReallocPtrArray(unsigned nAdditionalCapacity, int allocationSide);   // 0x007457a0
+    LQEntry* DoAllocateSubarray()
+    {
+        return (LQEntry*)operator_new(8 * sizeof(LQEntry), "Graphics", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     }
-    int m = d[9];
-    d[9] = m + 4;
-    int nb = *(int*)(m + 4);
-    d[7] = nb;
-    d[8] = nb + 0xe0;
-    d[6] = d[7];
-    RelObj(o);
+    void DoFreeSubarray(LQEntry* p);
+    void DoPushBack(const LQEntry& value);
+};
+
+// @ 0x00747980 ?DoPushBack@LQDeque@@QAEXABULQEntry@@@Z
+void LQDeque::DoPushBack(const LQEntry& value)
+{
+    LQEntry valueSaved(value);
+    if ((int)((mItEnd.mpCurrentArrayPtr - mpPtrArray) + 1) >= (int)mnPtrArraySize)
+        DoReallocPtrArray(1, 1);
+    mItEnd.mpCurrentArrayPtr[1] = DoAllocateSubarray();
+    ::new ((void*)mItEnd.mpCurrent) LQEntry(valueSaved);
+    mItEnd.SetSubarray(mItEnd.mpCurrentArrayPtr + 1);
+    mItEnd.mpCurrent = mItEnd.mpBegin;
 }
 
 // 0x00747ac0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00747ac0/s00747ac0.cpp
