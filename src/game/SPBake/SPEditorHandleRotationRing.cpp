@@ -79,6 +79,7 @@ struct TransformF {
     const Matrix3F& GetRotation() const { return mRotation; }
     void SetRotation(const Matrix3F& m) { mRotation = m; mFlags |= 2; mModificationCount++; }
     void SetScale(float s) { mScale = s; mModificationCount++; }
+    void SetScaleR(const float& s) { mScale = s; mModificationCount++; }
     void SetTranslation(const Vector3F& v) { mTranslation = v; mFlags |= 4; mModificationCount++; }
     float GetScale() const { return mScale; }
 };
@@ -125,6 +126,16 @@ struct BitSet {
                 *pWord &= ~(1u << (n % 32));
         }
     }
+    uint32_t& Word(uint32_t n) { return mWord[n >> 5]; }
+    __forceinline void setw(uint32_t n, bool value)
+    {
+        if (n < N) {
+            if (value)
+                Word(n) |= 1u << (n % 32);
+            else
+                Word(n) &= ~(1u << (n % 32));
+        }
+    }
     bool test(int i) const { return (mWord[i / 32] & (1u << (i % 32))) != 0; }
 };
 
@@ -144,6 +155,7 @@ struct RetailMWModel {
     void AddRef() { mRefCount = mRefCount + 1; }
     void Release();
     TransformF& GetTransform() { return mTransform; }
+    void SetScale(float s) { GetTransform().SetScaleR(s); }
 };
 
 template <class T>
@@ -636,19 +648,19 @@ void RetailRotationRing::Resume(IModelManager* modelMgr, RetailEditorBlock* bloc
     if (mIsHiddenHandle)
         CalculateBallOffset();
     if (mModel) {
-        mModel->mGroups.set(modelMgr->GetGroupFlag(0x31390732, 0), true);
-        mModel->GetTransform().SetScale(0.5f);
+        mModel->mGroups.setw(modelMgr->GetGroupFlag(0x31390732, 0), true);
+        mModel->SetScale(0.5f);
         mModel->mColor = kModelColor;
-        RetailModelWorld* world = mBlock->mModelWorld;
+        RetailModelWorld* world = mBlock->GetModelWorld();
         if (world->GetAnimCount(mModel, 0) == 1)
             world->GetAnimIDs(mModel, &mAnimID, 0);
         else
             mActLikeBall = false;
-        float startTime = 0.0f;
-        float endTime = 0.0f;
-        world->GetAnimRange(mModel, mAnimID, &startTime, &endTime, 0);
-        float initTime = (endTime - startTime) * 0.1f + startTime;
-        world->SetAnimTime(mModel, mAnimID, initTime, 0);
+        float begin = 0.0f;
+        float end = 0.0f;
+        world->GetAnimRange(mModel, mAnimID, &begin, &end, 0);
+        float mid = (end - begin) * 0.1f + begin;
+        world->SetAnimTime(mModel, mAnimID, mid, 0);
     } else {
         mActLikeBall = false;
     }
