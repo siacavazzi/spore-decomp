@@ -26,7 +26,7 @@
 006ae3f0 ?FUN_006ae3f0@@YAXXZ  # FUN_006ae3f0 migrated from s006ad5c0 (verbatim, slice spelling)
 006ae4c0 ?Get@Self@@QAE_NPAPAX@Z  # Self::Get migrated from s006ad5c0 (verbatim, slice spelling)
 006ae510 ?FUN_006ae510@@YIPAXPAX0@Z  # FUN_006ae510 migrated from s006ad5c0 (verbatim, slice spelling)
-006ae590 ?FUN_006ae590@@YAXXZ  # FUN_006ae590 migrated from s006ad5c0 (verbatim, slice spelling)
+006ae590 ?erase@PoolTree_6ae590@@QAE?AUiterator@1@U21@@Z  # rbtree<fixed pool>::erase(iterator) (FUN_006ae590, migrated from s006ad5c0)
 006ae600 ?DoNukeSubtree@RBTree@@QAEXPAURBNode@@@Z  # RBTree::DoNukeSubtree migrated from s006ad5c0 (verbatim, slice spelling)
 006ae660 ?FUN_006ae660@@YIPAXPAX0@Z  # FUN_006ae660 migrated from s006ad5c0 (verbatim, slice spelling)
 006ae880 ?FUN_006ae880@@YAXXZ  # FUN_006ae880 migrated from s006ad5c0 (verbatim, slice spelling)
