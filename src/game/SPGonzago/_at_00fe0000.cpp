@@ -10,6 +10,7 @@ extern "C" char g_14943d0[];
 extern "C" char g_14948a4[];
 char gBrushVarListTable[0xec];
 
+#include "sse_helpers.h"
 #include "game/types.h"
 #include "SP/cISerializableObject.h"
 #include "SP/cIObjectDatabaseOStream.h"
@@ -921,19 +922,17 @@ void __cdecl RefreshNumbers_72b0()
     void* layout = *(void**)((char*)FUN_010666a0() + 0x258);
 
     float sum = FUN_004d12a0(FUN_00c028b0(prof, 1)) + *(float*)((char*)prof + 0x56c);
-    int n = (int)sum;
-    if ((float)n < sum)
-        n += 1;
+    int n = SseCeilToInt(sum);
 
     {
         void* w = ((MC*)layout)->f_008105b0(0x797ec68u, 1);
-        char buf[0x40];
+        wchar_t buf[0x40];
         FUN_00881ea0((double)n, buf, 0x40, 0);
         ((void(__thiscall*)(void*, void*))VF(w, 0x80))(w, buf);
     }
     {
         void* w = ((MC*)layout)->f_008105b0(0x7fdbb88u, 1);
-        char buf[0x40];
+        wchar_t buf[0x40];
         FUN_00881ea0((double)*(float*)((char*)prof + 0x66c), buf, 0x40, 0);
         ((void(__thiscall*)(void*, void*))VF(w, 0x80))(w, buf);
     }
