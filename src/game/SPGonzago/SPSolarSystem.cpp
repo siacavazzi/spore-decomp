@@ -1319,51 +1319,79 @@ Elem38* Elem38Vector::erase(Elem38* first, Elem38* last)
     return first;
 }
 
+// eastl's DoInsertValue helpers for the 0x38-byte record, as retail's /Od body inlines them
+namespace r56_423960 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct E38 {   // the record with its out-of-line copy ctor and assignment
+    char d[0x38];
+    E38(const E38& o);              // 0x0040ce80
+    E38& operator=(const E38& o);   // 0x00537dc0
+};
+E38* __cdecl UninitCopyPtr(E38* first, E38* last, E38* dest);   // 0x00429ce0
+struct copy_backward_impl {
+    static E38* do_copy(E38* first, E38* last, E38* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+inline void CopyBackward(E38* first, E38* last, E38* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy(first, last, dest);
+}
+inline void FreeBlock(void* p, uint32_t)
+{
+    void* pBlock = p;
+    operator delete[](pBlock);
+}
+inline void DoFree(E38* p, uint32_t n)
+{
+    if (p && ((uint32_t*)p)[-1])
+        FreeBlock(p, n * sizeof(E38));
+}
+struct VecE38 { E38* mpBegin; E38* mpEnd; E38* mpCapacity; Allocator mAllocator; };
+}  // namespace r56_423960
+
 // @ 0x00423960
+// eastl vector<0x38-byte record>::DoInsertValue(position, value)
+#define position ((r56_423960::E38*)pos)
+#define mpBegin ((r56_423960::VecE38*)this)->mpBegin
+#define mpEnd ((r56_423960::VecE38*)this)->mpEnd
+#define mpCapacity ((r56_423960::VecE38*)this)->mpCapacity
 void Record56Vector::DoInsertValue(Record56* pos, const Record56* value)
 {
-    if (mEnd != mCapacity)
-    {
-        const Record56* v = value;
-        if (v >= pos && v < mEnd)
-            ++v;
-
-        Record56* slot = mEnd;
-        if (slot)
-            slot->CopyConstruct(mEnd - 1);
-
-        Record56* dst = mEnd;
-        Record56* src = mEnd - 1;
-        while (src != pos)
-        {
-            --src;
-            --dst;
-            dst->Assign(src);
-        }
-        pos->Assign(v);
-        ++mEnd;
-    }
-    else
-    {
-        int count = (int)(mEnd - mBegin);
-        uint32_t newCount = count ? count * 2 : 1;
-        Record56* newBuf = newCount ? (Record56*)EASTL_Allocate(&mAllocator, newCount * sizeof(Record56), 4, 0) : 0;
-
-        Record56* ins = UninitializedCopyRecords(mBegin, pos, newBuf);
-        if (ins)
-            ins->CopyConstruct(value);
-        ins = ins + 1;
-        Record56* newEnd = UninitializedCopyRecords(pos, mEnd, ins);
-
-        int oldCapacity = (int)(mCapacity - mBegin);
-        (void)oldCapacity;
-        if (mBegin && ((uint32_t*)mBegin)[-1])
-            operator delete[](mBegin);
-        mBegin = newBuf;
-        mEnd = newEnd;
-        mCapacity = newBuf + newCount;
+    using r56_423960::E38;
+    if (mpEnd != mpCapacity) {
+        const E38* pValue = (const E38*)value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        ::new((void*)mpEnd) E38(*(mpEnd - 1));
+        r56_423960::ScratchSlots<2>();
+        r56_423960::CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        E38* const pNewData = nNewSize ? (E38*)EASTL_Allocate(&((r56_423960::VecE38*)this)->mAllocator, nNewSize * sizeof(E38), 4, 0) : 0;
+        E38* pNewEnd = r56_423960::UninitCopyPtr(mpBegin, position, pNewData);
+        ::new((void*)pNewEnd) E38(*(const E38*)value);
+        pNewEnd = r56_423960::UninitCopyPtr(position, mpEnd, ++pNewEnd);
+        r56_423960::ScratchSlots<28>();
+        r56_423960::DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
+#undef position
+#undef mpBegin
+#undef mpEnd
+#undef mpCapacity
 
 // @ 0x00423be0
 ByteBuffer::ByteBuffer(uint32_t n, const Allocator*)
