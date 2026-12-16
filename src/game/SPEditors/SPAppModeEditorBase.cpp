@@ -12251,12 +12251,13 @@ void cAppModeEditorBase_5820a0::FUN_005820a0()
     vec.clear();
     if (mpBlock) {
         v = (uint)mpBlock;
-        vec.push_back(v);
+        mBlocks.push_back(v);
         mAnchor = (mFlags & 2) ? -1 : mSavedAnchor;
         if (mpModel->UsingSymmetry()) {
-            v = mpBlock->mPaired;
-            if (v)
-                vec.push_back(v);
+            if (mpBlock->mPaired) {
+                v = mpBlock->mPaired;
+                mBlocks.push_back(v);
+            }
         }
         unsigned f = mFlags;
         if (!(f & 0x10)) {
@@ -12266,7 +12267,7 @@ void cAppModeEditorBase_5820a0::FUN_005820a0()
                 vec.clear();
                 for (int i = 0, cnt = mpModel->GetBlockCount(); i < cnt; i++) {
                     v = (uint)mpModel->GetBlock(i);
-                    vec.push_back(v);
+                    mBlocks.push_back(v);
                 }
             }
         }
