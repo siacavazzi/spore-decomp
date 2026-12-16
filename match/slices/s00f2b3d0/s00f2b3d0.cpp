@@ -259,10 +259,11 @@ void AssetSet::FUN_00f2b790()
 {
     PtrVec v; v.b = 0; v.e = 0; v.c = 0;
     Collect(&v, 0x20004, 0);
-    if (v.b != v.e) {
-        uint32_t n = (uint32_t)(v.e - v.b);
+    Ref** const base = v.b;
+    if (base != v.e) {
+        uint32_t n = (uint32_t)(v.e - base);
         for (uint32_t i = 0; i < n; i++) {
-            Ref* r = v.b[i];
+            Ref* r = base[i];
             if ((r->idLo & r->idHi) != 0xffffffff) {
                 Key k; k.a = 0; k.b = 0; k.c = 0;
                 if (!GetDirHolder()->dir->HasLocal(r->idLo, r->idHi)) {
