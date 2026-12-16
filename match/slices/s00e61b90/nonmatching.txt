@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00e61b90 - other: lifted by a tool (vs2005-cpp il2c_lift), not read against the original yet, and not counted as equivalent; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+00e61b90  -  other: takes arguments in eax (position, edi) and edx (pointer, read as [edx]) besides the two stack args, so it is a static/LTCG custom-convention callee (codegen.md 6.3/11.4); the lifted body reads an uninitialised v_aedx and __readfsdword(0xef0) for them. Needs a same-TU static helper with a stand-in caller before any lever; lifted source is SAME SHAPE, 444 vs 499 bytes. Not attempted further.
