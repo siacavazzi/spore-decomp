@@ -68,9 +68,12 @@
 ../src/game/SPGonzago/SPPlayer.cpp  ?GetWarFlag8@cPlayer_s00c7_b120@SP@@QAE_NI@Z  00c7a7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?GetWarFlag10@cPlayer_s00c7_b120@SP@@QAE_NI@Z  00c7a830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?GetWarFlag20@cPlayer_s00c7_b120@SP@@QAE_NI@Z  00c7a890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlayer.cpp  ?Construct@cResourceKeySet@@QAEPAV1@II@Z  00c785e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlayer.cpp  ?Construct@cResourceKeyTable@@QAEPAV1@II@Z  00c786b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlayer.cpp  ?Construct@cUInt32Map@@QAEPAV1@II@Z  00c78790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlayer.cpp  ?Read_00c777e0@@YAXPAVISerializerStream_s00c7_7380@@PAVcHashtableHeader@@@Z  00c777e0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?Read_00c78020@@YA_NPAVISerializerStream_s00c7_7380@@PAVcHashtableHeader@@@Z  00c78020  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?RemoveEmbassyFromPlanet@cPlayer_s00c7_7380@SP@@QAEXPAX@Z  00c77450  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPGonzago/SPPlayer.cpp  ?Read_00c777e0@@YAXPAVISerializerStream_s00c7_7380@@PAVcHashtableHeader@@@Z  00c777e0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?FUN_00c7ba90@cPlayer_s00c7_b120@SP@@QAEXH@Z  00c7ba90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?Rehash@cHashTableA@@QAEXI@Z  00c76440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?FUN_00c77250@@YAPAUCElemTimer@@PBU1@0PAU1@@Z  00c77250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

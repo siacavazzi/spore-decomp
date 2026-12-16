@@ -3425,7 +3425,7 @@ struct StraightLoco {
 extern Vector3 gStraightDir; // 0x0169a9e8
 
 // @ 0x00cb5090
-void __stdcall f00cb5090(Vector3* self)
+void __stdcall f00cb5090(Vector3* __restrict self)
 {
     StraightLoco* obj = *(StraightLoco**)((char*)self + 0x14);
     obj->GetPosition();
@@ -5093,6 +5093,7 @@ void* cCulturalProjectile_s00cb_7e50::FUN_00cb8dd0()
     mpVehicle = (IVtblObject*)zero;
     mpTarget = (IVtblObject*)zero;
     mpTool = (cSPSpaceToolData_s00cb_7e50*)zero;
+    _ReadWriteBarrier();
     mField528 = 0xffffffff;
     mbExplode = (uint8_t)zero;
     mbSpin = (uint8_t)zero;

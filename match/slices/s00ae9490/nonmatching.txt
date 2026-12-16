@@ -8,7 +8,6 @@
                Equiv WEAK, 26.1% coverage, no behavioural mismatch.
                stream object: 398/400 inputs fault on read).  No behavioural mismatch seen.
                source range is not a mapped E12 array).
-00ae98d0  86  move_backward: complete.  Equiv UNSUPPORTED (all inputs fault, as above).
                fault on read before reaching the body).
                differ.  Equiv WEAK 26.8% coverage.
 00ae9f50 386  other: SpaceTool::OnShutdown0 149 -> 35 diff lines (W11f): SlotMessage ctor (id first, volatile vptr 0x13eb90c, _InterlockedExchange ref, vptr 0x13eb844, flags), mp20 cached after the ctor, else-arm city count as an inline, named MessageServer local before the post, RecordEvent2(0x1e5e7302, audio) arg order (was swapped), eastl string allocator word (m74 at +0x74), empty()/c_str()/clear() inlines. Left: cl jump-threads the three `isZeroType ? a : b` data selects (stores sunk into one zero arm, no mp20 reload) where retail keeps three selects and tests bl each time; tried bool/char/int flag.

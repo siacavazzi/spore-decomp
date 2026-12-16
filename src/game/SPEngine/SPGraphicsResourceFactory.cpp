@@ -2217,15 +2217,18 @@ void AsyncLoader::WrapDf0(int)
         b334 = 1;
 }
 
-// eastl's iterator for the destination range, passed by value: its parameter slot stays put
-struct Rec7cPtr_s00765230 { Rec7c* p; };
+struct Rec7cIter_00765 {
+    Rec7c* p;
+    Rec7cIter_00765& operator++() { ++p; return *this; }
+    Rec7c& operator*() const { return *p; }
+};
 // @ 0x00765230
-extern "C" void __cdecl UninitializedFillRec7c(Rec7cPtr_s00765230 first, unsigned count, const Rec7c& value) throw(...)
+extern "C" void __cdecl UninitializedFillRec7c(Rec7cIter_00765 first, unsigned n, const Rec7c& a) throw(...)
 {
-    Rec7c* cur = first.p;
-    for (; count > 0; --count, cur = (Rec7c*)((char*)cur + 0x7c)) {
-        void* where = cur;
-        new (where) Rec7c(value);
+    Rec7cIter_00765 cur = first;
+    for (; n > 0; --n, ++cur) {
+        void* v = &*cur;
+        new (v) Rec7c(a);
     }
 }
 

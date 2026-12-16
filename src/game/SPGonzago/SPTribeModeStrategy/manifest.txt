@@ -73,6 +73,7 @@
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?DestroyRange@Vec16@SP@@QAEPAUElem16_s00cd_8e70@2@PAU32@0@Z  00cd9440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cd5200@@YAXXZ  00cd5200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?TribeModeStrategy@SP@@YAPAXXZ  00cd40b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?Init@TribeSub@SP@@QAEPAU12@HH@Z  00cd91e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cdb000@@YAXPAVcIObjectDatabaseIStream@SP@@PAX@Z  00cdb000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cdb8b0@@YAMXZ  00cdb8b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cd9660@SP@@YAXPAUSeenOwner_cd9660@1@@Z  00cd9660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

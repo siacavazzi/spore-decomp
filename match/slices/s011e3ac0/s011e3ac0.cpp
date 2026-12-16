@@ -373,20 +373,24 @@ int Arena_FUN_011e4970(int param_1, int param_2)
     return param_2;
 }
 
-// Size/alignment pair (RW resource descriptor), default {0, 1}.
-struct ArenaSizeAlign {
-    int size;
-    int align;
-    ArenaSizeAlign() { align = 1; size = 0; }
+struct BaseDesc_011e49d0 {
+    unsigned size;
+    unsigned alignment;
+    BaseDesc_011e49d0() : size(0), alignment(1) {}
+    BaseDesc_011e49d0(const unsigned& s, const unsigned& a) : size(s), alignment(a) {}
 };
-struct ArenaResourceSizes {
-    ArenaSizeAlign r[4];
+struct Desc_011e49d0 {
+    BaseDesc_011e49d0 base[4];
+    Desc_011e49d0() {}
+    Desc_011e49d0(const unsigned& size, const unsigned& alignment)
+    {
+        base[0] = BaseDesc_011e49d0(size, alignment);
+    }
 };
-
 // @ 0x011e49d0
-RwResourceDescriptor Arena_FUN_011e49d0(int count)
+Desc_011e49d0 Arena_FUN_011e49d0(int count)
 {
-    return ArenaSectionManifest_GetResourceDescriptor(count);
+    return Desc_011e49d0(count * 4 + 0xc, 4);
 }
 
 // ---------------------------------------------------------------- arena loading

@@ -530,41 +530,39 @@ int __thiscall FeedbackMgr::ClassifyById(unsigned id)
 }
 
 // ------------------------------------------------------------------ hashtable find
-struct HashKey2 { uint k0, k1; };
-struct HashNode2 { uint k0, k1; char pad08[0x10]; HashNode2* mpNext; };   // +0x18 next
-// eastl hashtable iterator: built in a stack temporary, copied to the hidden return slot.
-struct HashIter2 {
-    HashNode2* mpNode;
-    HashNode2** mpBucket;
-    HashIter2(HashNode2* n, HashNode2** b) : mpNode(n), mpBucket(b) {}
-    explicit HashIter2(HashNode2** b) : mpNode(*b), mpBucket(b) {}
-    HashIter2(const HashIter2& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+// eastl::hashtable iterator: the node and its bucket
+struct HashTableIter {
+    void*  mpNode;
+    void** mpBucket;
+    HashTableIter(void* pNode, void** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    HashTableIter(void** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    HashTableIter(const HashTableIter& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
 };
 struct HashTable {
     char pad0[4];
-    HashNode2** mBuckets;   // +0x04
-    uint   mCount;          // +0x08
-    HashIter2 find(const HashKey2& key);  // 0xb207f0
-    HashNode2* DoFindNode(HashNode2* pNode, const HashKey2& key) const
-    {
+    void** mBuckets;   // +0x04
+    uint   mCount;     // +0x08
+    struct Key { uint a, b; };
+    static void* DoFindNode(void* pNode, const Key& key) {
         if (pNode) {
-            const HashKey2 k = key;
+            const Key k = key;
             do {
-                if (k.k0 == pNode->k0 && k.k1 == pNode->k1)
+                if (k.a == *(uint*)pNode && k.b == *(uint*)((char*)pNode + 4))
                     return pNode;
-                pNode = pNode->mpNext;
+                pNode = *(void**)((char*)pNode + 0x18);
             } while (pNode);
         }
         return 0;
     }
+    HashTableIter Find(const uint* key);  // 0xb207f0
 };
 
 // @ 0x00b207f0
-HashIter2 HashTable::find(const HashKey2& key)
+HashTableIter HashTable::Find(const uint* key)
 {
-    const uint n = key.k0 % mCount;
-    HashNode2* const pNode = DoFindNode(mBuckets[n], key);
-    return pNode ? HashIter2(pNode, mBuckets + n) : HashIter2(mBuckets + mCount);
+    const uint n = key[0] % mCount;
+    void* const pNode = DoFindNode(mBuckets[n], *(const Key*)key);
+    return pNode ? HashTableIter(pNode, mBuckets + n) : HashTableIter(mBuckets + mCount);
 }
 
 // ------------------------------------------------------------------ map<string,int>::find

@@ -4688,8 +4688,8 @@ struct cIntVec {
     int* mpBegin;
     int* mpEnd;
     int* mpCapacity;
-    void Resize(uint32_t n);
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    void Resize(uint32_t n);
     int* Insert(int* at, uint32_t count, const int* value);   // @ 0x0057f220
     int* Erase(int* first, int* last);                       // @ 0x005c2170
 };
@@ -12823,12 +12823,12 @@ void cAppModeEditorBase_s0058_4070::FUN_00584070()
 // @ 0x00584160
 void cIntVec::Resize(uint32_t n)
 {
-    // eastl::vector::resize: size() is read again for the insert count
     if (n > size()) {
-        const int zero = int();
+        int zero = 0;
         Insert(mpEnd, n - size(), &zero);
-    } else
+    } else {
         Erase(mpBegin + n, mpEnd);
+    }
 }
 
 // @ 0x005841b0 ??ATutorialShownMap@SP@@QAEAA_NABI@Z

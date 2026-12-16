@@ -423,7 +423,7 @@ struct SpeciesVecInit {
     SpeciesVecInit() : a(), b(0), c(0) {}
 };
 struct cSpeciesProfile {
-    uint32_t pad0[(0x56c) / 4];
+    uint32_t pad0[0x56c / 4];
     float mBoundsZ;                                       // +0x56c (aabb_origin.z)
     uint32_t pad570[(0x604 - 0x570) / 4];
     uint32_t carnivore_level;                             // +0x604
@@ -434,7 +434,7 @@ struct cSpeciesProfile {
     uint32_t pad6e0[(0x73c - 0x6e0) / 4];
     AbilityVec passiveAbilities;                          // +0x73c
     uint32_t pad748[(0xa18 - 0x748) / 4];
-    cSpeciesProfile(const SpeciesVecInit& v, int a);            // 0x004d3dd0
+    cSpeciesProfile(SpeciesVecInit* v, int a);            // 0x004d3dd0
     ~cSpeciesProfile();                                   // 0x004d44e0
     bool Update(EditorRig* rig);                          // 0x004d5020
 };
@@ -887,63 +887,70 @@ extern "C" void ConvertOwnerEntries(EntryOwner* owner, VerbSink_s004e_7990* sink
 // @ 0x004e7eb0
 extern "C" void BigBuilder2368(EditorRig* rig, RefVec_s004e_7990* out, void* arg3, float minValue) throw(...)
 {
+    struct PtrSlot {
+        VerbAbility* p;
+        __forceinline VerbAbility* get() { return p; }
+    };
+    struct H {
+        static __forceinline IRefObj** Addr(AutoRefCountOut<IRefObj>& r) { return r.GetAddress(); }
+    };
     if (rig) {
-        cSpeciesProfile idx(SpeciesVecInit(), 0);
-        idx.Update(rig);
-        int hasJump = idx.passiveAbilities.size() + idx.abilities.size();
-        int unused;
-        uint32_t hasHerb = GetPropIDForAbility(0x31c3e5b2, 0);
-        AutoRefCountOut<IRefObj> dietProp(0);
-        if (hasHerb != 0)
-            PropertyManager()->GetProperty(hasHerb, 0xdd91ac58, dietProp.AddressOf());
+        cSpeciesProfile profile((SpeciesVecInit*)&EA::ResourceMan::Key(0, 0, 0), 0);
+        profile.Update(rig);
+        int maxValue = profile.passiveAbilities.size() + profile.abilities.size();
+        uint32_t m = GetPropIDForAbility(0x31c3e5b2, 0);
+        AutoRefCountOut<IRefObj> g(0);
+        if (m != 0) {
+            PropertyManager()->GetProperty(m, 0xdd91ac58, H::Addr(g));
+        }
+        float mul = FUN_4d12a0(arg3);
+        ((IPtrVec*)out)->resize(maxValue + 3);
         ScratchSlots<3>();
-        float levelSum = FUN_4d12a0(arg3);
-        ((IPtrVec*)out)->resize(hasJump + 3);
-        cSPEditorVerbIconData_s004e_7990* tsz = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData_s004e_7990();
-        tsz->SetIcon(dietProp.mpObject);
-        tsz->mValue = (float)idx.carnivore_level;
-        cSPEditorVerbIconData_s004e_7990* amz = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData_s004e_7990();
-        AutoRefCountOut<IRefObj> nv(0);
-        PropertyManager()->GetProperty(0x5ce214c5, 0xdd91ac58, nv.AddressOf());
-        amz->SetIcon(nv.mpObject);
-        amz->mValue = levelSum + idx.mBoundsZ;
+        cSPEditorVerbIconData_s004e_7990* ids = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData_s004e_7990();
+        ids->SetIcon(g.mpObject);
+        ids->mValue = (float)profile.carnivore_level;
+        cSPEditorVerbIconData_s004e_7990* a = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData_s004e_7990();
+        AutoRefCountOut<IRefObj> r(0);
+        PropertyManager()->GetProperty(0x5ce214c5, 0xdd91ac58, H::Addr(r));
+        a->SetIcon(r.mpObject);
+        a->mValue = mul + profile.mBoundsZ;
         if (minValue > 0.0f)
-            amz->mValue = minValue;
-        int total = 0;
-        (*out)[total++] = tsz;
-        (*out)[total++] = amz;
-        int ri = idx.passiveAbilities.size();
-        int rhm = idx.abilities.size();
-        bool xc = idx.jump_level > 0;
-        bool phw = idx.herbivore_level > 0;
-        bool vs = xc && phw;
-        AutoRefCount_s004e_7990<IRefObj> dietId(0);
-        float dietIcon = (float)(idx.jump_level + idx.herbivore_level);
-        uint32_t d;
-        if (vs)
-            d = GetPropIDForAbility(0x4d18972, 0);
-        else if (xc)
-            d = GetPropIDForAbility(0x22e785c, 0);
-        else if (phw)
-            d = GetPropIDForAbility(0x22e7847, 0);
+            a->mValue = minValue;
+        int lo2 = 0;
+        (*out)[lo2++] = ids;
+        (*out)[lo2++] = a;
+        int pts = profile.passiveAbilities.size();
+        int fall = profile.abilities.size();
+        bool t = profile.jump_level > 0;
+        bool hi = profile.herbivore_level > 0;
+        bool count = t && hi;
+        AutoRefCount_s004e_7990<IRefObj> z(0);
+        float pos = (float)(profile.jump_level + profile.herbivore_level);
+        uint32_t wts;
+        if (count)
+            wts = GetPropIDForAbility(0x4d18972, 0);
+        else if (t)
+            wts = GetPropIDForAbility(0x22e785c, 0);
+        else if (hi)
+            wts = GetPropIDForAbility(0x22e7847, 0);
         else
-            d = GetPropIDForAbility(0x4d18c4c, 0);
-        PropertyManager()->GetProperty(d, 0xdd91ac58, dietId.GetAddress());
-        cSPEditorVerbIconData_s004e_7990* nPassive = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData_s004e_7990();
-        nPassive->SetIcon(dietId.mpObject);
-        nPassive->mValue = dietIcon;
-        (*out)[total++] = nPassive;
-        for (int i = total; i < hasJump + total; i++) {
-            int isDiet = i - total;
-            VerbAbility* oix;
-            if (isDiet < idx.abilities.size())
-                oix = idx.abilities[isDiet];
+            wts = GetPropIDForAbility(0x4d18c4c, 0);
+        PropertyManager()->GetProperty(wts, 0xdd91ac58, z.GetAddress());
+        cSPEditorVerbIconData_s004e_7990* keys = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData_s004e_7990();
+        keys->SetIcon(z.mpObject);
+        keys->mValue = pos;
+        (*out)[lo2++] = keys;
+        for (int i = lo2; i < maxValue + lo2; i++) {
+            int hiv = i - lo2;
+            VerbAbility* prop;
+            if (hiv < profile.abilities.size())
+                prop = ((PtrSlot&)profile.abilities[hiv]).get();
             else
-                oix = idx.passiveAbilities[isDiet - idx.abilities.size()];
-            bool x = IsDietCategory(GetVerbCategory(oix->GetVerbType()));
-            if (!x) {
+                prop = ((PtrSlot&)profile.passiveAbilities[hiv - profile.abilities.size()]).get();
+            bool vtx = IsDietCategory(GetVerbCategory(prop->GetVerbType()));
+            if (!vtx) {
                 cSPCreatureVerbIconData* cv = new("Editor", 0, 0, 0, 0) cSPCreatureVerbIconData();
-                cv->Init(&idx, oix, i);
+                cv->Init(&profile, prop, i);
                 (*out)[i] = cv;
             } else {
                 (*out)[i] = 0;

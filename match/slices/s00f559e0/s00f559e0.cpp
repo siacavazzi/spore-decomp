@@ -410,8 +410,7 @@ void cCloudWarpCommand::Execute(cArguments& args)
     }
 }
 
-// min/max pair written as one 8-byte value
-struct Range2 { float mMin, mMax; Range2(float lo, float hi) : mMin(lo), mMax(hi) {} };
+struct Pair2_f56660 { float x, y; };
 
 // @ 0x00f56660
 void cCloudWalkCommand::Execute(cArguments& args)
@@ -428,7 +427,10 @@ void cCloudWalkCommand::Execute(cArguments& args)
         float b = 0.0f;
         if (count > 1)
             b = mParser->GetFloat(opt[1]);
-        *(Range2*)&mState->mDelayMin = Range2(a - b, b + a);
+        Pair2_f56660 v;
+        v.x = a - b;
+        v.y = a + b;
+        *(Pair2_f56660*)&mState->mDelayMin = v;
     }
 
     opt = args.OptionArguments("strength", &count, 1, 2);
@@ -437,7 +439,10 @@ void cCloudWalkCommand::Execute(cArguments& args)
         float b = 0.0f;
         if (count > 1)
             b = mParser->GetFloat(opt[1]);
-        *(Range2*)&mState->mStrengthMin = Range2(a - b, b + a);
+        Pair2_f56660 v;
+        v.x = a - b;
+        v.y = a + b;
+        *(Pair2_f56660*)&mState->mStrengthMin = v;
     }
 
     opt = args.OptionArguments("randomTurn", &count, 1, 0x7fffffff);

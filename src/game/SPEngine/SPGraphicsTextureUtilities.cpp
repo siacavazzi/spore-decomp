@@ -1181,8 +1181,8 @@ static __declspec(noinline) void PackAlpha4BitBlock(const uint8_t* src, uint8_t*
     }
 }
 
-// same-TU stand-in caller: gives cl a call site, so it picks the static-helper register convention
-void PackAlpha4BitBlock_caller(const uint8_t* src, uint8_t* dst, int stride)
+// Stand-in caller: keeps the file-local helper above and its register arguments.
+void PackAlpha4Bits(const uint8_t* src, uint8_t* dst, int stride)
 {
     PackAlpha4BitBlock(src, dst, stride);
 }

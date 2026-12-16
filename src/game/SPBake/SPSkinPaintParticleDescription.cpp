@@ -1176,39 +1176,106 @@ inline void DoFree(PaintEvalEntry* p, uint32_t n)
 // @ 0x0053cd80
 void PaintEntryVector::insert(PaintEvalEntry* position, uint32_t n, const PaintEvalEntry& value)
 {
-    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
+    struct H {
+        static __forceinline void UninitCopyImpl(PaintEvalEntry* first, PaintEvalEntry* last, PaintEvalEntry* dst, PaintEvalEntry** out, uint8_t pod) {
+            PaintEvalEntry* v = dst;
+            PaintEvalEntry* y = last;
+            PaintEvalEntry* fb = first;
+            UninitCopyEntries(out, fb, y, v, pod);
+        }
+        static __forceinline void UninitCopy(PaintEvalEntry* first, PaintEvalEntry* last, PaintEvalEntry* dst) {
+            PaintEvalEntry* p;
+            uint8_t n12;
+            uint8_t t38;
+            UninitCopyImpl(first, last, dst, &p, t38);
+            (void)n12;
+        }
+        static __forceinline void CopyBackwardImpl(PaintEvalEntry* first, PaintEvalEntry* last, PaintEvalEntry* dst) {
+            PaintEvalEntry* v = dst;
+            PaintEvalEntry* p = last;
+            while (p != first) {
+                --p;
+                --v;
+                *v = *p;
+            }
+        }
+        static __forceinline void CopyBackward(PaintEvalEntry* first, PaintEvalEntry* last, PaintEvalEntry* dst) {
+            const bool t38 = false, n12 = false, n21 = false;
+            CopyBackwardImpl(first, last, dst);
+            (void)t38; (void)n12; (void)n21;
+        }
+        static __forceinline void Fill(PaintEvalEntry* first, PaintEvalEntry* last, const PaintEvalEntry& val) {
+            for (PaintEvalEntry* p = first; p != last; ++p)
+                *p = val;
+        }
+        static __forceinline void UninitFillImpl(PaintEvalEntry* first, int n, const PaintEvalEntry* val, uint8_t pod) {
+            PaintEvalEntry* p = first;
+            UninitFillEntries(p, n, val, pod);
+        }
+        static __forceinline void UninitFillN(PaintEvalEntry* dst, int n, const PaintEvalEntry* val) {
+            uint8_t n12;
+            uint8_t t38;
+            UninitFillImpl(dst, n, val, t38);
+            (void)n12;
+        }
+        static __forceinline void UninitFillImpl2(PaintEvalEntry* first, int n, const PaintEvalEntry* val, uint8_t pod) {
+            PaintEvalEntry* v = first;
+            PaintEvalEntry* p = v;
+            UninitFillEntries(p, n, val, pod);
+        }
+        static __forceinline void UninitFillN2(PaintEvalEntry* dst, int n, const PaintEvalEntry* val) {
+            uint8_t n12;
+            uint8_t t38;
+            UninitFillImpl2(dst, n, val, t38);
+            (void)n12;
+        }
+        static __forceinline void PadMove() { unsigned int pad[11]; }
+        static __forceinline void PadCopy() { unsigned int pad[8]; }
+        static __forceinline void DoFree(PaintEvalEntry* first, uint32_t count) {
+            if (first) {
+                if (*(static_cast<uint32_t*>(static_cast<void*>(first)) - 1) != 0) {
+                    void* p = first;
+                    operator delete[](p);
+                }
+            }
+            (void)count;
+        }
+    };
+    if (n <= static_cast<uint32_t>(mpCapacity - mpEnd)) {
         if (n > 0) {
-            const PaintEvalEntry temp = value;
-            const uint32_t nExtra = (uint32_t)(mpEnd - position);
-            PaintEvalEntry* const pEnd = mpEnd;
-            if (n < nExtra) {
-                pe_53cd80::uninitialized_copy(mpEnd - n, mpEnd, mpEnd);
-                mpEnd += n;
-                pe_53cd80::CopyBackward(position, pEnd - n, pEnd);
-                pe_53cd80::fill(position, position + n, temp);
+            PaintEvalEntry saved(value);
+            uint32_t tail = static_cast<uint32_t>(mpEnd - position);
+            PaintEvalEntry* p = mpEnd;
+            if (n < tail) {
+                H::UninitCopy(mpEnd - n, mpEnd, mpEnd);
+                mpEnd = mpEnd + n;
+                H::CopyBackward(position, p - n, p);
+                H::Fill(position, position + n, saved);
             } else {
-                pe_53cd80::uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
-                mpEnd += n - nExtra;
-                FUN_00537240(position, pEnd, mpEnd);
-                mpEnd += nExtra;
-                pe_53cd80::ScratchSlots<11>();
-                pe_53cd80::fill(position, pEnd, temp);
+                H::UninitFillN(mpEnd, static_cast<int>(n - tail), &saved);
+                mpEnd = mpEnd + (n - tail);
+                H::PadMove();
+                FUN_00537240(position, p, mpEnd);
+                mpEnd = mpEnd + tail;
+                H::Fill(position, p, saved);
             }
         }
     } else {
-        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
-        const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
-        PaintEvalEntry* const pNewData = nNewSize ? (PaintEvalEntry*)EASTL_Allocate(&mAllocator, nNewSize * sizeof(PaintEvalEntry), 4, 0) : 0;
-        PaintEvalEntry* pNewEnd = pe_53cd80::UninitCopyPtr(mpBegin, position, pNewData);
-        pe_53cd80::ScratchSlots<8>();
-        pe_53cd80::uninitialized_fill_n_ptr(pNewEnd, n, value);
-        pNewEnd = pe_53cd80::UninitCopyPtr(position, mpEnd, pNewEnd + n);
-        pe_53cd80::ScratchSlots<8>();
-        pe_53cd80::DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + nNewSize;
+        uint32_t y = static_cast<uint32_t>(mpEnd - mpBegin);
+        uint32_t verts = y > 0 ? y * 2 : 1;
+        uint32_t it = (verts > y + n) ? verts : (y + n);
+        PaintEvalEntry* newBegin = it
+            ? static_cast<PaintEvalEntry*>(EASTL_Allocate(&mAllocator, it * sizeof(PaintEvalEntry), 4, 0))
+            : 0;
+        H::PadCopy();
+        PaintEvalEntry* v = static_cast<PaintEvalEntry*>(CopyRange(mpBegin, position, newBegin));
+        H::UninitFillN2(v, static_cast<int>(n), &value);
+        H::PadCopy();
+        v = static_cast<PaintEvalEntry*>(CopyRange(position, mpEnd, v + n));
+        H::DoFree(mpBegin, static_cast<uint32_t>(mpCapacity - mpBegin));
+        mpBegin = newBegin;
+        mpEnd = v;
+        mpCapacity = newBegin + it;
     }
 }
 

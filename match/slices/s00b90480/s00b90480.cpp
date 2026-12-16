@@ -151,15 +151,16 @@ void FUN_00b90560(int param_1, int param_2, int param_3)
 }
 
 // @ 0x00b906a0
-float FUN_00b906a0(float param_1, float param_2)
+float FUN_00b906a0(float minValue, float maxValue)
 {
-    // The retail code keeps the whole lerp in x87 double precision and only
-    // narrows when the value is returned; the two clamps compare doubles.
-    double d = ((double)param_2 - (double)param_1) * ((cRandomGlobal*)&DAT_016888e8)->RandomDouble() + (double)param_1;
-    if ((double)param_2 <= d)
-        return param_2;
-    if ((double)param_1 > d)
-        return param_1;
+    const double lo = minValue;
+    const double hi = maxValue;
+    const double r = ((cRandomGlobal*)&DAT_016888e8)->RandomDouble();
+    const double d = lo + (hi - lo) * r;
+    if (d >= hi)
+        return (float)hi;
+    if (d < lo)
+        return (float)lo;
     return (float)d;
 }
 
@@ -351,43 +352,39 @@ struct DistanceCompare {
     char FUN_00ac0730(int a, const int* b);   // 0x00ac0730 (thiscall, ret 8)
 };
 
-// heap elements are intrusive pointers (AddRef/Release at vtable +0xbc/+0xc0); the comparator is the
-// distance functor around a Vector3 whose copy ctor is memberwise
-struct HeapObj_00b90b10 { virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c(); virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c(); virtual void s70(); virtual void s74(); virtual void s78(); virtual void s7c(); virtual void s80(); virtual void s84(); virtual void s88(); virtual void s8c(); virtual void s90(); virtual void s94(); virtual void s98(); virtual void s9c(); virtual void sa0(); virtual void sa4(); virtual void sa8(); virtual void sac(); virtual void sb0(); virtual void sb4(); virtual void sb8(); virtual int AddRef(); virtual int Release(); };
-struct HeapRef_00b90b10 {
-    HeapObj_00b90b10* mpObject;
-    HeapRef_00b90b10(const HeapRef_00b90b10& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    operator HeapObj_00b90b10*() const { return mpObject; }
-    ~HeapRef_00b90b10() { if (mpObject) mpObject->Release(); }
-    HeapRef_00b90b10& operator=(const HeapRef_00b90b10& x) { return operator=(x.mpObject); }
-    HeapRef_00b90b10& operator=(HeapObj_00b90b10* pObject) {
-        if (pObject != mpObject) {
-            HeapObj_00b90b10* const pTemp = mpObject;
-            if (pObject) pObject->AddRef();
-            mpObject = pObject;
-            if (pTemp) pTemp->Release();
+typedef void (__thiscall* RefFn_b90b10)(void*);
+inline void RefAdd_b90b10(void* o) { ((RefFn_b90b10)(*(void***)o)[0xbc / 4])(o); }
+inline void RefRelease_b90b10(void* o) { ((RefFn_b90b10)(*(void***)o)[0xc0 / 4])(o); }
+struct P_b90b10 {
+    void* p;
+    P_b90b10() : p(0) {}
+    P_b90b10(const P_b90b10& o) : p(o.p) { if (p) RefAdd_b90b10(p); }
+    P_b90b10& operator=(const P_b90b10& o) {
+        void* q = o.p;
+        void* old = p;
+        if (q != old) {
+            if (q) RefAdd_b90b10(q);
+            p = q;
+            if (old) RefRelease_b90b10(old);
         }
         return *this;
     }
-};
-struct HeapPos_00b90b10 { float x, y, z; HeapPos_00b90b10(const HeapPos_00b90b10& v) : x(v.x), y(v.y), z(v.z) {} };
-struct HeapCmp_00b90b10 {
-    HeapPos_00b90b10 mPos;
-    bool operator()(HeapObj_00b90b10* a, HeapObj_00b90b10* b) {
-        return ((DistanceCompare*)this)->FUN_00ac0730((int)a, (const int*)b) != 0;
-    }
+    ~P_b90b10() { if (p) RefRelease_b90b10(p); }
 };
 // @ 0x00b90b10
-void FUN_00b90b10(HeapRef_00b90b10* first, int topPosition, int position, HeapRef_00b90b10 value, HeapCmp_00b90b10 compare)
+void FUN_00b90b10(P_b90b10* first, int top, int hole, P_b90b10 value, DistanceCompare center)
 {
-    // eastl::promote_heap
-    for (int parentPosition = (position - 1) >> 1;
-         (position > topPosition) && compare(*(first + parentPosition), value);
-         parentPosition = (position - 1) >> 1) {
-        *(first + position) = *(first + parentPosition);
-        position = parentPosition;
+    int parent = (hole - 1) >> 1;
+    while (hole > top) {
+        int* vv = (int*)value.p;
+        int* pp = (int*)first[parent].p;
+        if (!center.FUN_00ac0730((int)pp, vv))
+            break;
+        first[hole] = first[parent];
+        hole = parent;
+        parent = (hole - 1) >> 1;
     }
-    *(first + position) = value;
+    first[hole] = value;
 }
 
 

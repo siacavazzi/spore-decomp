@@ -403,6 +403,7 @@ class AutoRefCount_s00af_9aa0 {
   AutoRefCount_s00af_9aa0(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
   AutoRefCount_s00af_9aa0(const AutoRefCount_s00af_9aa0& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
   ~AutoRefCount_s00af_9aa0() { if (mpObject) mpObject->Release(); }
+  AutoRefCount_s00af_9aa0& operator=(const AutoRefCount_s00af_9aa0& o) { return operator=(o.mpObject); }
   AutoRefCount_s00af_9aa0& operator=(T* p) {
     if (p != mpObject) {
       T* const old = mpObject;
@@ -426,7 +427,58 @@ namespace SP {
 class cGameData_s00af_9aa0 : public EA::IRefCounted {};
 }
 namespace SP {
-class cInteractionAgent_s00af_9aa0 : public EA::IRefCounted {};
+class cInteractionAgent_s00af_9aa0 {
+public:
+  virtual void vs0();
+  virtual void vs1();
+  virtual void vs2();
+  virtual void vs3();
+  virtual void vs4();
+  virtual void vs5();
+  virtual void vs6();
+  virtual void vs7();
+  virtual void vs8();
+  virtual void vs9();
+  virtual void vs10();
+  virtual void vs11();
+  virtual void vs12();
+  virtual void vs13();
+  virtual void vs14();
+  virtual void vs15();
+  virtual void vs16();
+  virtual void vs17();
+  virtual void vs18();
+  virtual void vs19();
+  virtual void vs20();
+  virtual void vs21();
+  virtual void vs22();
+  virtual void vs23();
+  virtual void vs24();
+  virtual void vs25();
+  virtual void vs26();
+  virtual void vs27();
+  virtual void vs28();
+  virtual void vs29();
+  virtual void vs30();
+  virtual void vs31();
+  virtual void vs32();
+  virtual void vs33();
+  virtual void vs34();
+  virtual void vs35();
+  virtual void vs36();
+  virtual void vs37();
+  virtual void vs38();
+  virtual void vs39();
+  virtual void vs40();
+  virtual void vs41();
+  virtual void vs42();
+  virtual void vs43();
+  virtual void vs44();
+  virtual void vs45();
+  virtual void vs46();
+  virtual int AddRef();
+  virtual int Release();
+};
 }
 namespace SP {
 class cActionCircle_s00af_9aa0 {
@@ -824,90 +876,21 @@ SP::cActionCircle_s00af_9aa0::tSlot* SP::cActionCircle_s00af_9aa0::tSlot::Assign
   return this;
 }
 
-void FUN_00afa290(EA::AutoRefCount_s00af_9aa0<SP::cInteractionAgent_s00af_9aa0>* first, EA::AutoRefCount_s00af_9aa0<SP::cInteractionAgent_s00af_9aa0>* last, eastl::AgentDistanceCompare cmp); // 0x00afa290, the old view for the callers
-// the agent's reference counting lives in vtable slots 0xbc/0xc0
-struct AgentObj_afa290 {
-    virtual void v00();
-    virtual void v01();
-    virtual void v02();
-    virtual void v03();
-    virtual void v04();
-    virtual void v05();
-    virtual void v06();
-    virtual void v07();
-    virtual void v08();
-    virtual void v09();
-    virtual void v0a();
-    virtual void v0b();
-    virtual void v0c();
-    virtual void v0d();
-    virtual void v0e();
-    virtual void v0f();
-    virtual void v10();
-    virtual void v11();
-    virtual void v12();
-    virtual void v13();
-    virtual void v14();
-    virtual void v15();
-    virtual void v16();
-    virtual void v17();
-    virtual void v18();
-    virtual void v19();
-    virtual void v1a();
-    virtual void v1b();
-    virtual void v1c();
-    virtual void v1d();
-    virtual void v1e();
-    virtual void v1f();
-    virtual void v20();
-    virtual void v21();
-    virtual void v22();
-    virtual void v23();
-    virtual void v24();
-    virtual void v25();
-    virtual void v26();
-    virtual void v27();
-    virtual void v28();
-    virtual void v29();
-    virtual void v2a();
-    virtual void v2b();
-    virtual void v2c();
-    virtual void v2d();
-    virtual void v2e();
-    virtual void AddRef();                                  // +0xbc
-    virtual void Release();                                 // +0xc0
-};
-// an intrusive pointer to an interaction agent (eastl-style assignment through the pTemp form)
-struct AgentRef_afa290 {
-    AgentObj_afa290* mpObject;
-    AgentRef_afa290(const AgentRef_afa290& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~AgentRef_afa290() { if (mpObject) mpObject->Release(); }
-    AgentRef_afa290& operator=(const AgentRef_afa290& x) { return operator=(x.mpObject); }
-    AgentRef_afa290& operator=(AgentObj_afa290* pObject) {
-        if (pObject != mpObject) {
-            AgentObj_afa290* const pTemp = mpObject;
-            if (pObject) pObject->AddRef();
-            mpObject = pObject;
-            if (pTemp) pTemp->Release();
-        }
-        return *this;
-    }
-    operator SP::cInteractionAgent_s00af_9aa0*() const { return (SP::cInteractionAgent_s00af_9aa0*)mpObject; }
-};
 // @ 0x00afa290
-void FUN_00afa290(AgentRef_afa290* first, AgentRef_afa290* last, eastl::AgentDistanceCompare compare)
+void FUN_00afa290(EA::AutoRefCount_s00af_9aa0<SP::cInteractionAgent_s00af_9aa0>* first, EA::AutoRefCount_s00af_9aa0<SP::cInteractionAgent_s00af_9aa0>* last, eastl::AgentDistanceCompare cmp)
 {
-    // eastl::insertion_sort_simple (unguarded)
-    for (AgentRef_afa290* current = first; current != last; ++current) {
-        AgentRef_afa290* end = current;
-        AgentRef_afa290* prev = current;
-        const AgentRef_afa290 temp(*current);
-        for (--prev; compare(temp, *prev); --end, --prev)
-            *end = *prev;
-        *end = temp;
-    }
-}
+  typedef EA::AutoRefCount_s00af_9aa0<SP::cInteractionAgent_s00af_9aa0> Ref;
+  for (Ref* current = first; current != last; ++current) {
+    Ref* end = current;
+    Ref* prev = current;
+    const Ref value(*current);
 
+    for (--prev; cmp(value, *prev); --end, --prev)
+      *end = *prev;
+
+    *end = value;
+  }
+}
 
 // @ 0x00afa380
 SP::cActionCircle_s00af_9aa0::tSlot* FUN_00afa380(SP::cActionCircle_s00af_9aa0::tSlot* first, SP::cActionCircle_s00af_9aa0::tSlot* last, SP::cActionCircle_s00af_9aa0::tSlot* dst)

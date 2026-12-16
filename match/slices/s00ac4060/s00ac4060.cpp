@@ -92,6 +92,9 @@ void D4060::ctor(uint count)
 // ================================================================================================
 // 0x00ac4390 -- segmented container push_back of a 5-dword element.
 struct E14 { uint d[5]; };
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 // @ 0x00ac4390
 void D4060::push_back(const E14& v)
 {
@@ -108,6 +111,7 @@ void D4060::push_back(const E14& v)
     ep = nep;
     eb = *nep;
     ee = (E4060*)((char*)eb + 160);
+    _ReadWriteBarrier();
     ec = eb;
 }
 
@@ -370,67 +374,66 @@ struct GlyphVec2 {
     GlyphInfo* mpBegin; GlyphInfo* mpEnd; GlyphInfo* mpCapacity; int mAlloc; GlyphInfo* mpPool;
     void insert(GlyphInfo* position, uint n, const GlyphInfo& value);
 };
-struct GIIt { GlyphInfo* mpCurrent; GIIt() : mpCurrent(0) {} };
-struct GINotTrivial {};
-GIIt __cdecl GIUninitCopyImpl(const GlyphInfo* first, const GlyphInfo* last, GlyphInfo* dest, GINotTrivial);   // 0x0076ffd0
-static __forceinline GlyphInfo* GIUninitCopy(GlyphInfo* first, GlyphInfo* last, GlyphInfo* dest)
+// The calls that eastl::vector<8-byte element>::insert(position, n, value) makes. The shared uninitialized move takes its
+// iterators as wrapper objects and an empty tag, both by value.
+struct TrivialTagGlyph { TrivialTagGlyph() {} };
+struct PairIteratorGlyph {
+    GlyphInfo* mIterator;
+    explicit PairIteratorGlyph(GlyphInfo* p) : mIterator(p) {}
+};
+PairIteratorGlyph __cdecl UninitializedMoveGlyph(PairIteratorGlyph first, PairIteratorGlyph last, PairIteratorGlyph dest, TrivialTagGlyph); // 0x0076ffd0
+GlyphInfo* __cdecl CopyBackwardGlyph(GlyphInfo* first, GlyphInfo* last, GlyphInfo* resultEnd);       // 0x0073fe50
+void __cdecl FillGlyph(GlyphInfo* first, GlyphInfo* last, const GlyphInfo& value);              // 0x00a52da0
+void __cdecl UninitializedFillNGlyph(GlyphInfo* first, unsigned int n, const GlyphInfo& value); // 0x006ac440
+GlyphInfo* __cdecl UninitializedCopyGlyph(GlyphInfo* first, GlyphInfo* last, GlyphInfo* dest);       // 0x0099efa0
+inline GlyphInfo* UninitializedMovePtrGlyph(GlyphInfo* first, GlyphInfo* last, GlyphInfo* result)
 {
-    GINotTrivial tag;
-    const GIIt i(GIUninitCopyImpl(first, last, dest, tag));
-    return i.mpCurrent;
+    const PairIteratorGlyph i(UninitializedMoveGlyph(PairIteratorGlyph(first), PairIteratorGlyph(last), PairIteratorGlyph(result), TrivialTagGlyph()));
+    return i.mIterator;
 }
-static __forceinline GlyphInfo* GIUninitCopyPtr(GlyphInfo* const& first, GlyphInfo* const& last, GlyphInfo* dest)
+inline void UninitializedFillNInlineGlyph(PairIteratorGlyph first, unsigned int n, const GlyphInfo& value, TrivialTagGlyph)
 {
-    return (GlyphInfo*)copy_99efa0(first, last, dest);
-}
-template <class T>
-static __forceinline void GIPlacementFillN(T* dest, uint n, const T& value)
-{
-    for (; n > 0; --n, ++dest)
-        if (dest)
-            *dest = value;
-}
-template <class V, class T>
-static __forceinline void GIDoInsertValues(V* self, T* position, uint n, const T& value)
-{
-    if (n <= (uint)(self->mpCapacity - self->mpEnd)) {
-        if (n > 0) {
-            const T temp = value;
-            const uint nExtra = (uint)(self->mpEnd - position);
-            T* const pEnd = self->mpEnd;
-            if (n < nExtra) {
-                GIUninitCopy(pEnd - n, pEnd, pEnd);
-                self->mpEnd += n;
-                copyback_73fe50(position, pEnd - n, pEnd);
-                fill_a52da0(position, position + n, &temp);
-            } else {
-                filln_6ac440(pEnd, n - nExtra, &temp);
-                self->mpEnd += n - nExtra;
-                GIUninitCopy(position, pEnd, self->mpEnd);
-                self->mpEnd += nExtra;
-                fill_a52da0(position, pEnd, &temp);
-            }
-        }
-    } else {
-        const uint nPrevSize = (uint)(self->mpEnd - self->mpBegin);
-        const uint nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
-        const uint nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        T* const pNewData = nNewSize ? (T*)EA_ALLOC(nNewSize * sizeof(T)) : 0;
-        T* pNewEnd = GIUninitCopyPtr(self->mpBegin, position, pNewData);
-        GIPlacementFillN(pNewEnd, n, value);
-        pNewEnd = GIUninitCopyPtr(position, self->mpEnd, pNewEnd + n);
-        if (self->mpBegin && *(int*)((char*)self->mpBegin - 4) != 0)
-            EA_FREE(self->mpBegin);
-        self->mpBegin = pNewData;
-        self->mpEnd = pNewEnd;
-        self->mpCapacity = pNewData + nNewSize;
+    PairIteratorGlyph currentDest(first);
+    for (; n > 0; --n, ++currentDest.mIterator) {
+        GlyphInfo* const p = currentDest.mIterator;
+        if (p) *p = value;
     }
 }
 
-// @ 0x00ac4a60
+// @ 0x00ac4a60  eastl::vector::DoInsertValues
 void GlyphVec2::insert(GlyphInfo* position, uint n, const GlyphInfo& value)
 {
-    GIDoInsertValues(this, position, n, value);
+    if (n <= (unsigned int)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const GlyphInfo temp = value;
+            const unsigned int nExtra = (unsigned int)(mpEnd - position);
+            GlyphInfo* const pEnd = mpEnd;
+            if (n < nExtra) {
+                UninitializedMovePtrGlyph(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                CopyBackwardGlyph(position, pEnd - n, pEnd);
+                FillGlyph(position, position + n, temp);
+            } else {
+                UninitializedFillNGlyph(pEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                UninitializedMovePtrGlyph(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                FillGlyph(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        const unsigned int nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+        GlyphInfo* const pNewData = (GlyphInfo*)(nNewSize ? EA_ALLOC(nNewSize * 8) : 0);
+        GlyphInfo* pNewEnd = UninitializedCopyGlyph(mpBegin, position, pNewData);
+        UninitializedFillNInlineGlyph(PairIteratorGlyph(pNewEnd), n, value, TrivialTagGlyph());
+        pNewEnd = UninitializedCopyGlyph(position, mpEnd, pNewEnd + n);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0) EA_FREE(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
 }
 
 // ================================================================================================

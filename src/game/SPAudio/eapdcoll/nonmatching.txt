@@ -5,13 +5,11 @@
 00a57d20 53 Symbol_(x,a,b): lookup + outlet_symbol + outlet_list; regalloc differs. flags /O2 /MD /Gy /EHsc /TP; difftest PASS (202 valid, 61.4% coverage)
 00a58480 207 CollTable::InsertIns(out,key,unused): 3 stack args (ret 0xc), Find + policy Rehash + AllocNode + bucket insert; frame/regalloc differ (compiled 242 vs original 225). flags /O2 /MD /Gy /EHsc /TP; difftest PASS (261 valid, 77.3% coverage)
 00a58570 263 CollLess::Less(a,b): key comparator (type@8, float/int@0xc, string@0x10) with swap logic; string loop and branch layout differ. flags /O2 /MD /Gy /EHsc /TP /arch:SSE; difftest WEAK (200 valid, 58.8% coverage)
-00a58a70 103 flags: /O2 /MD /Gy /EHsc /TP | W2b: regalloc: std::list::merge shape (`while (i != this && j != other)`, then splice the remainder). The predicate is the by-value 12-byte key itself (retail `lea ecx,[esp+0x20]` = the arg slot), so the body uses `CollLess& cmp = reinterpret_cast<CollLess&>(key)`. That is 62 to 55 diff lines. Left: retail keeps this in ebx and reloads other from its arg slot when ebp is borrowed in the unlink; cl spills this to a pushed local instead, and adds a loop-align lea.
+00a58a70 103 flags: /O2 /MD /Gy /EHsc /TP
 00a58b00 98 flags: /O2 /MD /Gy /EHsc /TP
 00a58ba0 206 flags: /O2 /MD /Gy /EHsc /TP
-00a58cf0 191 other: W4 12-16: LTCG custom convention. Retail reads atoms from esi on entry (never loaded) and the arg offsets shift by one slot, which plain C++ cannot express. Skipped
-00a58ec0 60 flags: /O2 /MD /Gy /EHsc /TP
+00a58cf0 191 flags: /O2 /MD /Gy /EHsc /TP
 00a58fa0 182 flags: /O2 /MD /Gy /EHsc /TP
 00a592f0 130 flags: /O2 /MD /Gy /EHsc /TP
 00a593e0 315 flags: /O2 /MD /Gy /EHsc /TP
 00a59630 30 flags: /O2 /MD /Gy /EHsc /TP
-00a58a70 103 flags: /O2 /MD /Gy /EHsc /TP

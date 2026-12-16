@@ -486,33 +486,110 @@ inline void FloatVector::DoFree(float* p, unsigned n)
 // @ 0x004b0a10
 void FloatVector::DoInsertValues(float* position, unsigned n, const float* value)
 {
+    struct TrueType {
+        __forceinline TrueType() {}
+    };
+    struct GenIter {
+        float* mIterator;
+        __forceinline GenIter() {}
+        __forceinline explicit GenIter(float* const& x) : mIterator(x) {}
+        __forceinline float* base() const { return mIterator; }
+    };
+    struct H {
+        static __forceinline unsigned int GetNewCapacity(unsigned int currentCapacity) {
+            return (currentCapacity > 0) ? (2 * currentCapacity) : 1;
+        }
+        static __forceinline float* DoAllocate(FloatVector* self, unsigned int n) {
+            return n ? (float*)EASTL_Allocate(&self->mAllocator, n * sizeof(float), 4, 0) : 0;
+        }
+        static __forceinline void FreeBlock(void* p) {
+            void* pBlock = p;
+            operator delete[](pBlock);
+        }
+        static __forceinline void deallocate(void* p, unsigned int) {
+            if (*((unsigned int*)p - 1))
+                FreeBlock(p);
+        }
+        static __forceinline void DoFree(float* p, unsigned int n) {
+            if (p)
+                deallocate(p, n * sizeof(float));
+        }
+        static __forceinline float* CopyMemcpy(float* first, float* last, float* result) {
+            return (last - first) + (float*)memcpy(result, first, (unsigned)((char*)last - (char*)first));
+        }
+        static __forceinline float* UninitMove(float* first, float* last, float* result) {
+            const bool bHasTrivialRelocate = true;
+            float* p = CopyMemcpy(first, last, result);
+            const bool bHasTrivialCopy = true;
+            return p;
+        }
+        static __forceinline void CopyOol(GenIter* out, GenIter first, GenIter last, GenIter result) {
+            const bool bHasTrivialCopy = true;
+            const bool bHasTrivialRelocate = true;
+            ((GenIter*(__cdecl*)(GenIter*, GenIter, GenIter, GenIter))(void*)UninitializedCopyFloat)(
+                out, first, last, result);
+        }
+        static __forceinline void UninitCopyImpl(GenIter* out, GenIter first, GenIter last, GenIter result, const TrueType&) {
+            CopyOol(out, first, last, result);
+        }
+        static __forceinline void UninitCopyPtr(float* first, float* last, float* result) {
+            GenIter i;
+            UninitCopyImpl(&i, GenIter(first), GenIter(last), GenIter(result), TrueType());
+        }
+        static __forceinline void FillNOol(GenIter first, unsigned int n, const float& value) {
+            GenIter i;
+            ((GenIter*(__cdecl*)(GenIter*, GenIter, unsigned int, const float*))(void*)UninitializedFillFloat)(
+                &i, first, n, &value);
+        }
+        static __forceinline void UninitFillNImpl(GenIter first, unsigned int n, const float& value, const TrueType&) {
+            FillNOol(first, n, value);
+        }
+        static __forceinline void UninitFillNPtr(float* first, unsigned int n, const float& value) {
+            UninitFillNImpl(GenIter(first), n, value, TrueType());
+        }
+        static __forceinline float* CopyBackwardImpl(float* first, float* last, float* resultEnd) {
+            return (float*)memmove(resultEnd - (last - first), first, (unsigned)((char*)last - (char*)first));
+        }
+        static __forceinline float* CopyBackwardLoop(float* first, float* last, float* resultEnd) {
+            const bool bIsMove = false;
+            const bool bCanMemmove = false;
+            const bool bIsPod = true;
+            return CopyBackwardImpl(first, last, resultEnd);
+        }
+        static __forceinline void Fill(float* first, float* last, const float& value) {
+            const float val = value;
+            for (; first != last; ++first)
+                *first = val;
+        }
+    };
+
     if (n <= (unsigned)(mpCapacity - mpEnd)) {
         if (n > 0) {
             const float temp = *value;
             const unsigned nExtra = (unsigned)(mpEnd - position);
             float* const pEnd = mpEnd;
             if (n < nExtra) {
-                fv_4b0a10::uninitialized_copy(mpEnd - n, mpEnd, mpEnd);
+                H::UninitCopyPtr(mpEnd - n, mpEnd, mpEnd);
                 mpEnd += n;
-                fv_4b0a10::CopyBackward(position, pEnd - n, pEnd);
-                fv_4b0a10::fill(position, position + n, temp);
+                H::CopyBackwardLoop(position, pEnd - n, pEnd);
+                H::Fill(position, position + n, temp);
             } else {
-                fv_4b0a10::uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
+                H::UninitFillNPtr(mpEnd, n - nExtra, temp);
                 mpEnd += n - nExtra;
-                fv_4b0a10::uninitialized_copy(position, pEnd, mpEnd);
+                H::UninitCopyPtr(position, pEnd, mpEnd);
                 mpEnd += nExtra;
-                fv_4b0a10::fill(position, pEnd, temp);
+                H::Fill(position, pEnd, temp);
             }
         }
     } else {
         const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
-        const unsigned nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        const unsigned nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
-        float* const pNewData = nNewSize ? (float*)EASTL_Allocate(&mAllocator, nNewSize * sizeof(float), 4, 0) : 0;
-        float* pNewEnd = fv_4b0a10::UninitCopyTrivial(mpBegin, position, pNewData);
-        fv_4b0a10::uninitialized_fill_n_ptr(pNewEnd, n, *value);
-        pNewEnd = fv_4b0a10::UninitCopyTrivial(position, mpEnd, pNewEnd + n);
-        DoFree(mpBegin, (unsigned)(mpCapacity - mpBegin));
+        const unsigned nGrowSize = H::GetNewCapacity(nPrevSize);
+        const unsigned nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
+        float* const pNewData = H::DoAllocate(this, nNewSize);
+        float* pNewEnd = H::UninitMove(mpBegin, position, pNewData);
+        H::UninitFillNPtr(pNewEnd, n, *value);
+        pNewEnd = H::UninitMove(position, mpEnd, pNewEnd + n);
+        H::DoFree(mpBegin, (unsigned)(mpCapacity - mpBegin));
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;

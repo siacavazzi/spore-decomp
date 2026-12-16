@@ -994,8 +994,8 @@ void cDistributeSimulator::UpdateDecal(float dt, float blend, cComponentStats* s
 // @ 0x00a88220
 __int64 cDistributeEffect::GetResourceID()
 {
-    uint32_t a = mOverrideIDLo;
     uint32_t b = mOverrideIDHi;
+    uint32_t a = mOverrideIDLo;
     if ((a & b) == ~0u) {
         cDistributeDescription* d = mDesc;
         a = d->mDrawInfo.mResourceIDLo;
@@ -2113,44 +2113,19 @@ void cSurfaceRecVector::Destroy()
 }}  // namespace EA::Swarm
 
 namespace EA { namespace Swarm {
-// eastl::vector<cDistributeSample>'s copy constructor: VectorBase(n, allocator) (0x00a89840, out of line), then
-// mpEnd = uninitialized_copy_ptr(...). The callee 0x00a89e40 is uninitialized_copy_impl(generic_iterator first,
-// last, result, tag), returning a generic_iterator through a hidden slot; the empty tag struct goes by value.
-struct SampleTag_a8c480 {};
-template <typename It> struct SampleGenIter_a8c480 {
-    It mIterator;
-    SampleGenIter_a8c480() : mIterator(It()) {}
-    explicit SampleGenIter_a8c480(const It& x) : mIterator(x) {}
-    It base() const { return mIterator; }
-};
-SampleGenIter_a8c480<cDistributeSample*> __cdecl SampleUninitCopy_a8c480(SampleGenIter_a8c480<const cDistributeSample*> first,
-                                                                         SampleGenIter_a8c480<const cDistributeSample*> last,
-                                                                         SampleGenIter_a8c480<cDistributeSample*> result, SampleTag_a8c480 tag);
-static __forceinline cDistributeSample* SampleUninitCopyNoTag_a8c480(const cDistributeSample* first, const cDistributeSample* last,
-                                                                      cDistributeSample* result)
+typedef void* (__thiscall *VecDoAllocateFn_a8c480)(void*, unsigned, const void*);
+cDistributeSampleVector* cDistributeSampleVector::CopyInit(const cDistributeSampleVector& src)
 {
-    SampleTag_a8c480 tag;
-    const SampleGenIter_a8c480<cDistributeSample*> i(SampleUninitCopy_a8c480(SampleGenIter_a8c480<const cDistributeSample*>(first),
-                                                                             SampleGenIter_a8c480<const cDistributeSample*>(last),
-                                                                             SampleGenIter_a8c480<cDistributeSample*>(result), tag));
-    return i.base();
-}
-struct SampleAllocator_a8c480 { uint32_t mWords[2]; };
-struct SampleVecBase_a8c480 {
-    cDistributeSample* mpBegin;          // +0x00
-    cDistributeSample* mpEnd;            // +0x04
-    cDistributeSample* mpCapacity;       // +0x08
-    SampleAllocator_a8c480 mAllocator;   // +0x0c
-    SampleVecBase_a8c480(unsigned n, const SampleAllocator_a8c480& allocator);   // 0x00a89840
-};
-struct SampleVec_a8c480 : SampleVecBase_a8c480 {
-    SampleVec_a8c480(const SampleVec_a8c480& x);
-};
-// @ 0x00a8c480
-SampleVec_a8c480::SampleVec_a8c480(const SampleVec_a8c480& x)
-    : SampleVecBase_a8c480((unsigned)(x.mpEnd - x.mpBegin), x.mAllocator)
-{
-    mpEnd = SampleUninitCopyNoTag_a8c480(x.mpBegin, x.mpEnd, mpBegin);
+    cDistributeSampleVector* self = this;
+    ((VecDoAllocateFn_a8c480)VectorDoAllocate)(self, src.size(), &src.mAllocatorSlot);
+    struct Tag { Tag() {} };
+    struct It { cDistributeSample* p; It(cDistributeSample* p) : p(p) {} };
+    typedef void* (__cdecl *Fn)(void*, It, It, It, Tag);
+    Fn fn = (Fn)(void* (__cdecl *)(void*, void*, void*, void*, void*))UninitCopySamplesToOut;
+    void* out;
+    fn(&out, It(src.mpBegin), It(src.mpEnd), It(self->mpBegin), Tag());
+    self->mpEnd = (cDistributeSample*)out;
+    return self;
 }
 }}  // namespace EA::Swarm
 

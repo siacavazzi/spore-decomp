@@ -18570,55 +18570,61 @@ void BlobE90::dtor()
     if (v && *(int*)(v - 4) != 0) operator_delete((void*)v);
 }
 
-// Vec34's operator= as eastl writes it, over a typed 0x34-byte element. 0x00dfbc80 is uninitialized_copy_impl(
-// generic_iterator first, last, result, tag), returning a generic_iterator through a hidden slot.
-struct Elem34_dfcee0 { char mData[0x34]; };
-struct Tag_dfcee0 {};
-template <typename It> struct GenIter_dfcee0 {
-    It mIterator;
-    GenIter_dfcee0() : mIterator(It()) {}
-    explicit GenIter_dfcee0(const It& x) : mIterator(x) {}
-    It base() const { return mIterator; }
+// eastl::vector<T>::operator=, written once for the element types below. CALLS names each type's out-of-line parts.
+struct EastlEmptyTag { EastlEmptyTag() {} };
+template <class P> struct EastlIter {      // eastl::generic_iterator
+    P mIterator;
+    explicit EastlIter(P p) : mIterator(p) {}
 };
-GenIter_dfcee0<Elem34_dfcee0*> __cdecl UninitCopy_dfcee0(GenIter_dfcee0<const Elem34_dfcee0*> first, GenIter_dfcee0<const Elem34_dfcee0*> last,
-                                                        GenIter_dfcee0<Elem34_dfcee0*> result, Tag_dfcee0 tag);
-static __forceinline Elem34_dfcee0* UninitCopyNoTag_dfcee0(const Elem34_dfcee0* first, const Elem34_dfcee0* last, Elem34_dfcee0* result)
-{
-    Tag_dfcee0 tag;
-    const GenIter_dfcee0<Elem34_dfcee0*> i(UninitCopy_dfcee0(GenIter_dfcee0<const Elem34_dfcee0*>(first), GenIter_dfcee0<const Elem34_dfcee0*>(last),
-                                                            GenIter_dfcee0<Elem34_dfcee0*>(result), tag));
-    return i.base();
-}
-Elem34_dfcee0* __cdecl Copy_dfcee0(const Elem34_dfcee0* first, const Elem34_dfcee0* last, Elem34_dfcee0* result);   // 0x00dfc170
-struct Vec34_dfcee0 {
-    Elem34_dfcee0* mpBegin;
-    Elem34_dfcee0* mpEnd;
-    Elem34_dfcee0* mpCapacity;
-    Elem34_dfcee0* DoRealloc(unsigned n, const Elem34_dfcee0* first, const Elem34_dfcee0* last);   // 0x00dfc690
-    void DoDestroyValues(Elem34_dfcee0* first, Elem34_dfcee0* last);                               // 0x00dfb850
-    Vec34_dfcee0& operator=(const Vec34_dfcee0& x);
-};
-// @ 0x00dfcee0 ??4Vec34_dfcee0@@QAEAAU0@ABU0@@Z
-Vec34_dfcee0& Vec34_dfcee0::operator=(const Vec34_dfcee0& x)
-{
-    if (&x != this) {
-        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
-        if (n > (unsigned)(mpCapacity - mpBegin)) {
-            Elem34_dfcee0* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
-            DoDestroyValues(mpBegin, mpEnd);
-            if (mpBegin && ((int*)mpBegin)[-1] != 0)
-                operator delete[](mpBegin);
-            mpBegin = pNewData;
-            mpCapacity = mpBegin + n;
-        } else if (n > (unsigned)(mpEnd - mpBegin)) {
-            Copy_dfcee0(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
-            UninitCopyNoTag_dfcee0(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
-        } else {
-            Elem34_dfcee0* const position = Copy_dfcee0(x.mpBegin, x.mpEnd, mpBegin);
-            DoDestroyValues(position, mpEnd);
-        }
-        mpEnd = mpBegin + n;
+template <class T, class CALLS> struct EastlVectorAssign {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    typedef EastlIter<T*>(__cdecl* UninitializedCopyFn)(EastlIter<const T*>, EastlIter<const T*>, EastlIter<T*>, EastlEmptyTag);
+
+    static T* UninitializedCopyPtr(const T* first, const T* last, T* dest)
+    {
+        const EastlIter<T*> i(((UninitializedCopyFn)CALLS::UninitializedCopy())(
+            EastlIter<const T*>(first), EastlIter<const T*>(last), EastlIter<T*>(dest), EastlEmptyTag()));
+        return i.mIterator;
     }
+    __forceinline EastlVectorAssign& operator=(const EastlVectorAssign& x)
+    {
+        if (&x != this) {
+            const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+            if (n > (unsigned)(mpCapacity - mpBegin)) {
+                T* const pNewData = CALLS::Realloc(this, n, x.mpBegin, x.mpEnd);
+                CALLS::DestroyValues(this, mpBegin, mpEnd);
+                if (mpBegin && ((int*)mpBegin)[-1] != 0)
+                    CALLS::Free(mpBegin);
+                mpBegin = pNewData;
+                mpCapacity = mpBegin + n;
+            } else if (n > (unsigned)(mpEnd - mpBegin)) {
+                CALLS::Copy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+                UninitializedCopyPtr(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            } else {
+                T* const pNewEnd = CALLS::Copy(x.mpBegin, x.mpEnd, mpBegin);
+                CALLS::DestroyValues(this, pNewEnd, mpEnd);
+            }
+            mpEnd = mpBegin + n;
+        }
+        return *this;
+    }
+};
+struct Element_00dfcee0 { unsigned char mData[0x34]; };
+struct Calls_00dfcee0 {
+    static __forceinline Element_00dfcee0* Realloc(void* v, unsigned n, const Element_00dfcee0* first, const Element_00dfcee0* last) { return ((Element_00dfcee0*(__thiscall*)(void*, unsigned, const Element_00dfcee0*, const Element_00dfcee0*))FUN_00dfc690)(v, n, first, last); }
+    static __forceinline void DestroyValues(void* v, Element_00dfcee0* first, Element_00dfcee0* last) { ((void(__thiscall*)(void*, Element_00dfcee0*, Element_00dfcee0*))FUN_00dfb850)(v, first, last); }
+    static __forceinline void Free(Element_00dfcee0* p) { operator_delete(p); }
+    static __forceinline Element_00dfcee0* Copy(const Element_00dfcee0* first, const Element_00dfcee0* last, Element_00dfcee0* dest) { return (Element_00dfcee0*)FUN_00dfc170((void*)first, (void*)last, dest); }
+    static __forceinline void* UninitializedCopy() { return (void*)vec34UninitCopy; }
+};
+
+// @ 0x00dfcee0
+Vec34& Vec34::assignFrom(const Vec34& o)
+{
+    typedef EastlVectorAssign<Element_00dfcee0, Calls_00dfcee0> Vector;
+    *(Vector*)this = (const Vector&)o;
     return *this;
 }
 
@@ -19354,6 +19360,14 @@ extern "C" void** UninitCopy238(void** dstp, It238 first, It238 last, int val) t
     }
     return dstp;
 }
+struct Element_00dfeb00 { unsigned char mData[0x188]; };
+struct Calls_00dfeb00 {
+    static __forceinline Element_00dfeb00* Realloc(void* v, unsigned n, const Element_00dfeb00* first, const Element_00dfeb00* last) { return (Element_00dfeb00*)((V188*)v)->Alloc(n, (void*)first, (void*)last); }
+    static __forceinline void DestroyValues(void* v, Element_00dfeb00* first, Element_00dfeb00* last) { ((V188*)v)->Destroy(first, last); }
+    static __forceinline void Free(Element_00dfeb00* p) { EA_Free(p); }
+    static __forceinline Element_00dfeb00* Copy(const Element_00dfeb00* first, const Element_00dfeb00* last, Element_00dfeb00* dest) { return (Element_00dfeb00*)FUN_00dfd250((void*)first, (void*)last, dest); }
+    static __forceinline void* UninitializedCopy() { return (void*)FUN_00dfd4e0; }
+};
 
 // eastl::vector<0x188-byte element> operator= as a view.
 struct GGBElem { char b[0x188]; };
@@ -19401,7 +19415,8 @@ struct GGBVec {
 // @ 0x00dfeb00
 V188* V188::Assign(V188* other)
 {
-    *(GGBVec*)this = *(const GGBVec*)other;
+    typedef EastlVectorAssign<Element_00dfeb00, Calls_00dfeb00> Vector;
+    *(Vector*)this = *(const Vector*)other;
     return this;
 }
 
@@ -19687,6 +19702,14 @@ V534* V534::Assign(V534* other)
     mpEnd = (char*)mpBegin + nOther * 0x534;
     return this;
 }
+struct Element_00dff790 { unsigned char mData[0x27e0]; };
+struct Calls_00dff790 {
+    static __forceinline Element_00dff790* Realloc(void* v, unsigned n, const Element_00dff790* first, const Element_00dff790* last) { return (Element_00dff790*)((Vec27e0*)v)->sub_dff590(n, (void*)first, (void*)last); }
+    static __forceinline void DestroyValues(void* v, Element_00dff790* first, Element_00dff790* last) { ((Vec27e0*)v)->sub_dfdf70(first, last); }
+    static __forceinline void Free(Element_00dff790* p) { sub_f47380(p); }
+    static __forceinline Element_00dff790* Copy(const Element_00dff790* first, const Element_00dff790* last, Element_00dff790* dest) { return (Element_00dff790*)FUN_00dff2b0((void*)first, (void*)last, dest); }
+    static __forceinline void* UninitializedCopy() { return (void*)FUN_00dff4a0; }
+};
 
 // eastl::vector<0x27e0-byte element> operator= as a view.
 struct GGDElem { char b[0x27e0]; };
@@ -19734,7 +19757,8 @@ struct GGDVec {
 // @ 0x00dff790
 Vec27e0& Vec27e0::sub_dff790(const Vec27e0& x)
 {
-    *(GGDVec*)this = *(const GGDVec*)&x;
+    typedef EastlVectorAssign<Element_00dff790, Calls_00dff790> Vector;
+    *(Vector*)this = (const Vector&)x;
     return *this;
 }
 

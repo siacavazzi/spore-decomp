@@ -182,6 +182,23 @@ E12* UninitCopy12(E12* first, E12* last, E12* dest)
     return result;
 }
 
+namespace eastl {
+template <typename T>
+inline T* copy_trivial(const T* first, const T* last, T* result)
+{
+    const bool bInputIsGenericIterator = false;
+    const bool bOutputIsGenericIterator = false;
+    const bool bHasTrivialCopy = true;
+    return (T*)FUN_011e0744(result, first, (unsigned int)((uint)last - (uint)first)) + (last - first);
+}
+template <typename T>
+inline void destruct_trivial(T* first, T* last)
+{
+    for (; first < last; ++first)
+        ;
+}
+}
+// @ 0x004769b0
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned int bytes);   // 0x011e0744 (memcpy)
 // eastl::copy as /Ob1 expands it: the chooser's constant type-trait bools live in the frame.
 inline uint* CopyChooser(uint* first, uint* last, uint* result)
@@ -204,8 +221,8 @@ struct Vec4 {
 };
 uint* Vec4::erase(uint* first, uint* last)
 {
-    uint* const newEnd = CopyChooser(last, mpEnd, first);
-    DestroyUints(newEnd, mpEnd);
+    uint* const position = eastl::copy_trivial(last, mpEnd, first);
+    eastl::destruct_trivial(position, mpEnd);
     mpEnd -= (last - first);
     return first;
 }

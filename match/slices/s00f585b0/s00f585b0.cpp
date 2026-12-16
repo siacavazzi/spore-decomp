@@ -345,16 +345,16 @@ reset:
 void cSwarmField::SetObject(void* obj)
 {
     cSwarmField* n = obj ? (cSwarmField*)((char*)obj - 8) : 0;
-    if (n != m_228) {
-        char* old = (char*)m_228;
-        if (n != 0) {
+    cSwarmField* old = m_228;
+    if (n != old) {
+        if (n) {
             void* vt = *(void**)((char*)n + 8);
             (*(void (__thiscall**)(void*))((char*)vt + 0x34))((char*)n + 8);
         }
         m_228 = n;
-        if (old != 0) {
-            void* vt = *(void**)(old + 8);
-            (*(void (__thiscall**)(void*))((char*)vt + 0x38))(old + 8);
+        if (old) {
+            void* vt = *(void**)((char*)old + 8);
+            (*(void (__thiscall**)(void*))((char*)vt + 0x38))((char*)old + 8);
         }
     }
     *((byte*)(char*)m_228 + 0x234) = 1;

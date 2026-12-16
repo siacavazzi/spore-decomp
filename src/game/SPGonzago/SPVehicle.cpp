@@ -4374,40 +4374,33 @@ void SortClosestBegin(RefCounted** first, RefCounted** last, Vec4 p)
     }
 }
 
-void __cdecl FUN_00ca0ba0(void** first, void** last); // 0x00ca0ba0, the old view for the callers
-// intrusive pointers (AddRef/Release at vtable +0x60/+0x64) that convert to the raw pointer the
-// stateless comparator takes
-struct SortObj_ca0ba0 { virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c(); virtual int AddRef(); virtual int Release(); };
-struct SortRef_ca0ba0 {
-    SortObj_ca0ba0* mpObject;
-    SortRef_ca0ba0(const SortRef_ca0ba0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~SortRef_ca0ba0() { if (mpObject) mpObject->Release(); }
-    operator void*() const { return mpObject; }
-    SortRef_ca0ba0& operator=(const SortRef_ca0ba0& x) { return operator=(x.mpObject); }
-    SortRef_ca0ba0& operator=(SortObj_ca0ba0* pObject) {
-        if (pObject != mpObject) {
-            SortObj_ca0ba0* const pTemp = mpObject;
-            if (pObject) pObject->AddRef();
-            mpObject = pObject;
-            if (pTemp) pTemp->Release();
-        }
+struct RefV_ca0 {
+    void* mp;
+    RefV_ca0(void* p) : mp(p) {}
+    RefV_ca0(const RefV_ca0& o) : mp(o.mp) { IOREF_ADDREF(mp); }
+    ~RefV_ca0() { IOREF_RELEASE(mp); }
+    RefV_ca0& operator=(const RefV_ca0& o) { return operator=(o.mp); }
+    RefV_ca0& operator=(void* p) {
+        if (p != mp) { void* old = mp; IOREF_ADDREF(p); mp = p; IOREF_RELEASE(old); }
         return *this;
     }
+    operator void*() const { return mp; }
 };
-struct SortCmp_ca0ba0 {
-    bool operator()(void* a, void* b) { return ((CStub*)this)->FUN_00c9f490(a, b) != 0; }
-};
-// @ 0x00ca0ba0
-void __cdecl FUN_00ca0ba0(SortRef_ca0ba0* first, SortRef_ca0ba0* last, SortCmp_ca0ba0 compare)
+struct CompareV_ca0 { bool operator()(void* a, void* b) const; };
+// @ 0x00ca0ba0 ?FUN_00ca0ba0@@YAXPAPAX0UCompareV_ca0@@@Z
+void __cdecl FUN_00ca0ba0(void** first0, void** last0, CompareV_ca0 compare)
 {
-    // eastl::insertion_sort_simple (unguarded)
-    for (SortRef_ca0ba0* current = first; current != last; ++current) {
-        SortRef_ca0ba0* end = current;
-        SortRef_ca0ba0* prev = current;
-        const SortRef_ca0ba0 temp(*current);
-        for (--prev; compare(temp, *prev); --end, --prev)
+    RefV_ca0* first = (RefV_ca0*)first0;
+    RefV_ca0* last = (RefV_ca0*)last0;
+    for (RefV_ca0* current = first; current != last; ++current) {
+        RefV_ca0* end = current;
+        RefV_ca0* prev = current;
+        const RefV_ca0 value(*current);
+
+        for (--prev; compare(value, *prev); --end, --prev)
             *end = *prev;
-        *end = temp;
+
+        *end = value;
     }
 }
 
@@ -4508,42 +4501,42 @@ E16* __cdecl FUN_00ca0ef0(E16* first, E16* s, E16* d)
     return d;
 }
 
-// heap elements are intrusive pointers (AddRef/Release at vtable +0x60/+0x64) that convert to the
-// raw pointer the stateless comparator takes
-void __cdecl FUN_00ca0f60(void** heap, int top, void* val); // 0x00ca0f60, the old view for the callers
-struct HeapObj_00ca0f60 { virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c(); virtual int AddRef(); virtual int Release(); };
-struct HeapRef_00ca0f60 {
-    operator void*() const { return mpObject; }
-    HeapObj_00ca0f60* mpObject;
-    HeapRef_00ca0f60(const HeapRef_00ca0f60& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~HeapRef_00ca0f60() { if (mpObject) mpObject->Release(); }
-    HeapRef_00ca0f60& operator=(const HeapRef_00ca0f60& x) { return operator=(x.mpObject); }
-    HeapRef_00ca0f60& operator=(HeapObj_00ca0f60* pObject) {
-        if (pObject != mpObject) {
-            HeapObj_00ca0f60* const pTemp = mpObject;
-            if (pObject) pObject->AddRef();
-            mpObject = pObject;
-            if (pTemp) pTemp->Release();
+typedef void (__thiscall* RefFn_ca0f60)(void*);
+inline void RefAdd_ca0f60(void* o) { ((RefFn_ca0f60)(*(void***)o)[0x60 / 4])(o); }
+inline void RefRelease_ca0f60(void* o) { ((RefFn_ca0f60)(*(void***)o)[0x64 / 4])(o); }
+struct P_ca0f60 {
+    void* p;
+    P_ca0f60() : p(0) {}
+    P_ca0f60(const P_ca0f60& o) : p(o.p) { if (p) RefAdd_ca0f60(p); }
+    P_ca0f60& operator=(const P_ca0f60& o) {
+        void* q = o.p;
+        void* old = p;
+        if (q != old) {
+            if (q) RefAdd_ca0f60(q);
+            p = q;
+            if (old) RefRelease_ca0f60(old);
         }
         return *this;
     }
+    ~P_ca0f60() { if (p) RefRelease_ca0f60(p); }
 };
-struct HeapCmp_00ca0f60 {
-    bool operator()(void* a, void* b) {
-        return ((CStub*)this)->FUN_00c9f490(a, b) != 0;
-    }
+struct Cmp_ca0f60 {
+    char FUN_00c9f490(void* a, void* b);   // 0x00c9f490 (thiscall, ret 8)
 };
 // @ 0x00ca0f60
-void __cdecl FUN_00ca0f60(HeapRef_00ca0f60* first, int topPosition, int position, HeapRef_00ca0f60 value, HeapCmp_00ca0f60 compare)
+void __cdecl FUN_00ca0f60(P_ca0f60* first, int top, int hole, P_ca0f60 value, Cmp_ca0f60 comp)
 {
-    // eastl::promote_heap
-    for (int parentPosition = (position - 1) >> 1;
-         (position > topPosition) && compare(*(first + parentPosition), value);
-         parentPosition = (position - 1) >> 1) {
-        *(first + position) = *(first + parentPosition);
-        position = parentPosition;
+    int parent = (hole - 1) >> 1;
+    while (hole > top) {
+        void* vv = value.p;
+        void* pp = first[parent].p;
+        if (!comp.FUN_00c9f490(pp, vv))
+            break;
+        first[hole] = first[parent];
+        hole = parent;
+        parent = (hole - 1) >> 1;
     }
-    *(first + position) = value;
+    first[hole] = value;
 }
 
 

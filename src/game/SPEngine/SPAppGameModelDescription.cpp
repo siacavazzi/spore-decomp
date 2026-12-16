@@ -1189,9 +1189,13 @@ struct Vec20C : VecM {
 Vec20C::Vec20C(const Vec20C& src)
     : VecM(src.size(), src.get_alloc())
 {
-    OutPtr tmp;
-    VecAssignSplitOut(&tmp.p, src.mpBegin, src.mpEnd, mpBegin, tmp);
-    mpEnd = (SplitCtrl68*)tmp.p;
+    struct Tag { Tag() {} };
+    struct It { void* p; It(void* p) : p(p) {} };
+    typedef void* (__cdecl *Fn)(void*, It, It, It, Tag);
+    Fn fn = (Fn)VecAssignSplitOut;
+    void* out;
+    fn(&out, It(src.mpBegin), It(src.mpEnd), It(mpBegin), Tag());
+    mpEnd = (SplitCtrl68*)out;
 }
 
 struct GameModelEffect_7d2670 {
@@ -1453,6 +1457,13 @@ template <> ModelVec<AnimCurve>& ModelVec<AnimCurve>::AssignCopy(const ModelVec<
     }
     return *this;
 }
+struct Calls_007d30d0 {
+    static __forceinline SplitCtrl* Realloc(void* v, unsigned n, const SplitCtrl* first, const SplitCtrl* last) { return ((SplitCtrl*(__thiscall*)(void*, unsigned, const SplitCtrl*, const SplitCtrl*))FUN_007d2500)(v, n, first, last); }
+    static __forceinline void DestroyValues(void* v, SplitCtrl* first, SplitCtrl* last) { ((void(__thiscall*)(void*, SplitCtrl*, SplitCtrl*))FUN_007d0b30)(v, first, last); }
+    static __forceinline void Free(SplitCtrl* p) { operator delete[](p); }
+    static __forceinline SplitCtrl* Copy(const SplitCtrl* first, const SplitCtrl* last, SplitCtrl* dest) { return (SplitCtrl*)CopyRange1320((S68*)first, (S68*)last, (S68*)dest); }
+    static __forceinline void* UninitializedCopy() { return (void*)FUN_007d0dd0; }
+};
 
 // 0x007d0dd0 as eastl declares it: uninitialized_copy_impl(generic_iterator first, last, result, tag), returning
 // a generic_iterator through a hidden slot; the empty tag struct goes by value.

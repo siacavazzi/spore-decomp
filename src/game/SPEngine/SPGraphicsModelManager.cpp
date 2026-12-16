@@ -4215,43 +4215,42 @@ void DequeInit(int* self, unsigned count)
     self[6] = self[7] + (count & 7) * 0x1c;
 }
 
+extern "C" void Sort18(uint32_t* first, uint32_t* last, bool (*compare)(const void*, const void*)) throw(...); // 0x007459c0, the old view for the callers
+// six floats that copy member by member (assignment stays a block move)
+struct ModelSortRec {
+    float m[6];
+    ModelSortRec(const ModelSortRec& r)
+    {
+        m[0] = r.m[0]; m[1] = r.m[1]; m[2] = r.m[2];
+        m[3] = r.m[3]; m[4] = r.m[4]; m[5] = r.m[5];
+    }
+};
+typedef bool (*ModelSortCmp)(const ModelSortRec& a, const ModelSortRec& b);
 // @ 0x007459c0
-extern "C" void Sort18(uint32_t* first, uint32_t* last, bool (*compare)(const void*, const void*)) throw(...)
+void InsertionSort_7459c0(ModelSortRec* first, ModelSortRec* last, ModelSortCmp compare)
 {
-    if (first == last)
-        return;
-    uint32_t* cur = first;
-    while ((cur += 6) != last) {
-        uint32_t tmp[6];
-        tmp[0] = cur[0]; tmp[1] = cur[1]; tmp[2] = cur[2];
-        tmp[3] = cur[3]; tmp[4] = cur[4]; tmp[5] = cur[5];
-        uint32_t* p = cur;
-        while (p != first) {
-            uint32_t* prev = p - 6;
-            if (!compare(tmp, prev))
-                break;
-            p[0] = prev[0]; p[1] = prev[1]; p[2] = prev[2];
-            p[3] = prev[3]; p[4] = prev[4]; p[5] = prev[5];
-            p = prev;
+    // eastl::insertion_sort
+    if (first != last) {
+        ModelSortRec *iCurrent, *iNext, *iSorted = first;
+        for (++iSorted; iSorted != last; ++iSorted) {
+            const ModelSortRec temp(*iSorted);
+            iNext = iCurrent = iSorted;
+            for (--iCurrent; (iNext != first) && compare(temp, *iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+            *iNext = temp;
         }
-        p[0] = tmp[0]; p[1] = tmp[1]; p[2] = tmp[2];
-        p[3] = tmp[3]; p[4] = tmp[4]; p[5] = tmp[5];
     }
 }
 
 // six floats with a memberwise copy ctor (the value copy is movss) and the implicit dword assignment
-struct P6_745ac0 {
-    float a, b, c, d, e, f;
-    P6_745ac0(const P6_745ac0& x) : a(x.a), b(x.b), c(x.c), d(x.d), e(x.e), f(x.f) {}
-};
 // @ 0x00745ac0
-void Sort24(P6_745ac0* first, P6_745ac0* last, bool (__cdecl* compare)(const P6_745ac0&, const P6_745ac0&))
+void Sort24(ModelSortRec* first, ModelSortRec* last, bool (__cdecl* compare)(const ModelSortRec&, const ModelSortRec&))
 {
     // eastl::insertion_sort_simple (unguarded)
-    for (P6_745ac0* current = first; current != last; ++current) {
-        P6_745ac0* end = current;
-        P6_745ac0* prev = current;
-        const P6_745ac0 temp(*current);
+    for (ModelSortRec* current = first; current != last; ++current) {
+        ModelSortRec* end = current;
+        ModelSortRec* prev = current;
+        const ModelSortRec temp(*current);
         for (--prev; compare(temp, *prev); --end, --prev)
             *end = *prev;
         *end = temp;

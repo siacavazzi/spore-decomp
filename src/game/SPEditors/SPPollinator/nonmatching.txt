@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0060d3c0 39 deque DoReallocPtrArray: complete; only register assignment of mpPtrArray/mItBegin node differs
 0060d7a0 8 Pollinator::cJobResultMessage ctor: complete; mov edx,1 is scheduled after the add ecx,4
 006103d0 90 SP::cPollinator::GetAssetFeed candidate (137 B): behaviorally complete; register allocation and the inlined deque fast path differ.
 006105d0 78 other: W4 12-16: 97 lines down to 41 (W4p3/6105d0_best.cpp). The fixes: FeedAppendEntry rebuilt as hashtable begin()/end() iterator structs passed by value (iterator part now exact); `t = mem ? EditFeed(1) : 0`; `q = &mTransactionQueue` taken before if(t); a push_front variant with the fast branch first. What is left: retail never reloads ref.mpObject after the AddRef virtual call or the slow-path call (it uses esi for the copy, the AddRef and the final Release, with no null checks). Mine reloads it from the stack slot. Maybe the original pushes from the raw pointer, or ref is a by-value temp. Also name the 0x13f5b98/0x13ef064 format strings before shipping

@@ -23,7 +23,6 @@
 0090cc60  167  normal_scanDecl: complete (upstream xmltok_impl.c body).  Same LTCG custom
                register ABI as normal_scanComment (ptr in eax, ENCODING in ebx).
                Equiv UNSUPPORTED for the same reason.
-0090cd70  108  normal_checkPiTarget: complete (upstream xmltok_impl.c body).  Same LTCG
                custom register ABI as normal_scanComment.
                Equiv UNSUPPORTED for the same reason.
                body).  Same LTCG custom register ABI as normal_scanComment; the whole

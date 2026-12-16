@@ -171,22 +171,27 @@ void Elem14Vec::InsertN(void* posv, unsigned n, void* valv) {
 }
 
 // ---------------------------------------------------------------------------
-// The zeroed value handed to InsertN: retail registers it for unwinding (EH state 0) but its destructor leaves
-// no code, so the destructor only clears a field through a reference (a dead store cl drops after the EH
-// states are laid out; an empty or loop-only destructor drops the frame altogether).
-static inline void Clear_7597d0(int*& p) { p = 0; }
-struct Elem14Value {
+// A default element for the resize below: an empty inner vector, its last two words left unset.
+struct EmptyElem14 {
     int* begin; int* end; int* cap; int a, b;
-    Elem14Value() : begin(0), end(0), cap(0) {}
-    ~Elem14Value() { Clear_7597d0(begin); }
+    EmptyElem14() : begin(0), end(0), cap(0) {}
+    ~EmptyElem14() { begin = 0; }
 };
+struct Elem14Vector {
+    EmptyElem14* mpBegin; EmptyElem14* mpEnd; EmptyElem14* mpCapacity;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    void Resize(unsigned n);
+    void DoInsertValues(EmptyElem14* position, unsigned n, const EmptyElem14& value);  // 0x00759540
+    EmptyElem14* erase(EmptyElem14* first, EmptyElem14* last);                         // 0x007594f0
+};
+
 // @ 0x007597d0
-void Elem14Vec::ResizeN(unsigned n) {
-    if (n > (unsigned)(mEnd - mBegin)) {
-        InsertN(mEnd, n - (unsigned)(mEnd - mBegin), &Elem14Value());
-    } else {
-        EraseN(mBegin + n, mEnd);
-    }
+void Elem14Vector::Resize(unsigned n)
+{
+    if (n > (unsigned)(mpEnd - mpBegin))
+        DoInsertValues(mpEnd, n - (unsigned)(mpEnd - mpBegin), EmptyElem14());
+    else
+        erase(mpBegin + n, mpEnd);
 }
 
 // ---------------------------------------------------------------------------

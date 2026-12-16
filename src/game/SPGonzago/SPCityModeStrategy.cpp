@@ -9,6 +9,7 @@ extern "C" void CreateGameDataVector() throw(...);
 extern "C" void Fn_00d3d420() throw(...);
 
 #include "game/types.h"
+#include <string.h>
 #include "SP/cCity.h"
 #include "Simulator/cCityDisplayStrategy.h"
 #include "SP/cGameNounManager.h"
@@ -2541,7 +2542,7 @@ void FUN_00cfadf0(void)
 
 
 
-// Local views for the layer show/hide passes at 0x00cfb040 and 0x00cfb0b0.
+// Local views for the layer show/hide pass at 0x00cfb0b0 (0x00cfb040 is cCursorSaveStrategy::RestoreCursors).
 extern "C" void* __cdecl memmove(void* pDest, const void* pSource, unsigned int nBytes);
 struct cLayerSavedFlags {                                  // eastl::vector<bool>
     bool* mpBegin;
@@ -2587,18 +2588,48 @@ struct cLayerStrategy {
     void RestoreLayers();
 };
 
+struct cCursorByteVec {
+    uint8_t* mpBegin;                                   // +0x00
+    uint8_t* mpEnd;                                     // +0x04
+    uint8_t* mpCapacity;                                // +0x08
+    void Insert(uint8_t* pPosition, uint32_t count, const uint8_t& value);   // 0x005151b0
+};
+struct cCursorStateManager {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22();
+    virtual void SetCursorState(int cursor, int enabled);        // +0x5c
+    virtual bool GetCursorState(int cursor, int enabled);        // +0x60
+};
+struct cCursorTable {
+    bool FindLocal(uint32_t id);                        // 0x00801bb0
+};
+struct cCursorSaveStrategy {
+    void RestoreCursors();
+    uint8_t         pad00[0x2b];
+    uint8_t         mbCursorsSaved;                     // +0x2b
+    cCursorByteVec  mSavedCursors;                      // +0x2c
+};
+cCursorStateManager* __cdecl FUN_0067dd50();            // 0x0067dd50
+cCursorTable* __cdecl GetCursorTable();                 // 0x0067cab0
+
 // @ 0x00cfb040
-// Shows the render layers recorded by SaveLayers, clears the record and restores cursor 0x1002.
-void cLayerStrategy::RestoreLayers()
+// Restores the cursor states saved by FUN_00cfb0b0.
+void cCursorSaveStrategy::RestoreCursors()
 {
-    if (mbLayersSaved) {
-        for (int i = 0; i <= 0x1b; i++) {
-            if (mSavedLayers[i])
-                LayerRenderer()->SetLayerVisible(i, 1);
+    if (mbCursorsSaved) {
+        for (int cursor = 0; cursor <= 0x1b; cursor++) {
+            if (mSavedCursors.mpBegin[cursor])
+                FUN_0067dd50()->SetCursorState(cursor, 1);
         }
-        mSavedLayers.clear();
-        mbLayersSaved = false;
-        LayerCursorManager()->SetLocalCursor(0x1002);
+        uint8_t* last = mSavedCursors.mpEnd;
+        uint8_t* first = mSavedCursors.mpBegin;
+        memcpy(first, last, mSavedCursors.mpEnd - last);
+        mSavedCursors.mpEnd += first - last;
+        mbCursorsSaved = 0;
+        GetCursorTable()->FindLocal(0x1002);
     }
 }
 

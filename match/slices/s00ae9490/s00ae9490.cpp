@@ -450,15 +450,14 @@ E12* move_assign(E12* first, E12* last, E12* dest)
 // @ 0x00ae98d0
 E12* move_backward(E12* first, E12* last, E12* dest)
 {
-    if (last == first)
-        return dest;
-    do
+    while (last != first)
     {
         last -= 1;
         dest -= 1;
         dest->a = last->a;
         dest->b = last->b;
         void* np = last->p;
+        _ReadWriteBarrier();
         void* op = dest->p;
         if (np != op)
         {
@@ -468,7 +467,7 @@ E12* move_backward(E12* first, E12* last, E12* dest)
             if (op)
                 relref(op);
         }
-    } while (last != first);
+    }
     return dest;
 }
 

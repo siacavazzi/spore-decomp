@@ -1,3 +1,4 @@
+#include <new>
 // Slice s004b4930: eastl container primitives (rbtree reset/nuke, vector erase/insert/push) plus
 // the (huge) ExtractRegionPaintData. Unoptimized editor module: /Od /Ob1 /arch:SSE, no /EHsc.
 #include "types.h"
@@ -196,6 +197,7 @@ struct PropListRef
     PropList* mp;
     PropListRef() : mp(0) {}
     PropListRef(PropList* p) : mp(p) { if (mp) mp->AddRef(); }
+    PropListRef(const PropListRef& o) : mp(o.mp) { if (mp) mp->AddRef(); }
     ~PropListRef() { if (mp) mp->Release(); }   // 0x4a9b10 out-of-line copy
     void** AsPPVoidParam();              // 0x41d870
 };
@@ -217,13 +219,12 @@ struct PropListCopy_4b54b0 {
     PropList* mp;
     PropListCopy_4b54b0(const PropListRef& r) : mp(r.mp) { if (mp) mp->AddRef(); }
 };
-inline void* operator new(unsigned int, void* p) { return p; }
 
 // @ 0x004b54b0
 void PropListVec::push_back(const PropListRef& r)
 {
     if (mpEnd < mpCap)
-        ::new ((void*)mpEnd++) PropListCopy_4b54b0(r);
+        ::new(mpEnd++) PropListRef(r);
     else
         DoInsertValue(mpEnd, r);
 }

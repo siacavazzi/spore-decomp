@@ -912,8 +912,6 @@ Elem1CIter Elem1C_ctor_range(Elem1CIter first, Elem1CIter last, Elem1C* dst)
     return out;
 }
 
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
 struct Elem1CIter_b0 {
     Elem1C* p;
     Elem1CIter_b0(Elem1C* q) : p(q) {}
@@ -979,9 +977,17 @@ inline Rec7* Rec7UninitializedCopyPtr_a9a310(Rec7* first, Rec7* last, Rec7* resu
 // @ 0x00a9a310
 RecVec* RecVec::reserveFill(const RecVec* src)
 {
-    ((::Vec28*)this)->Construct((int)(src->mpEnd - src->mpBegin), (int)((const char*)src + 0xc));
-    mpEnd = Rec7UninitializedCopyPtr_a9a310(src->mpBegin, src->mpEnd, mpBegin);
-    return this;
+    RecVec* self = this;
+    uint32_t n = src->size();
+    ((::Vec28*)self)->Construct(n, (int)((char*)src + 0xc));
+    void* out;
+    struct Tag { Tag() {} };
+    struct Iter { void* p; Iter(void* p) : p(p) {} };
+    typedef void* (__cdecl *Fn)(void*, Iter, Iter, Iter, Tag);
+    Fn fn = (Fn)(void* (__cdecl *)(void*, void*, void*, void*, void*))RotateCopy;
+    fn(&out, Iter(src->mpBegin), Iter(src->mpEnd), Iter(self->mpBegin), Tag());
+    self->mpEnd = (Rec7*)out;
+    return self;
 }
 
 Rec7Iter_a9a310 __cdecl Rec7UninitMoveImpl_a9a370(Rec7Iter_a9a310 first, Rec7Iter_a9a310 last,
@@ -996,9 +1002,17 @@ inline Rec7* Rec7UninitializedMovePtr_a9a370(Rec7* first, Rec7* last, Rec7* resu
 // @ 0x00a9a370
 RecVec* RecVec::reserveFill2(const RecVec* src)
 {
-    ((::Vec28*)this)->Construct((int)(src->mpEnd - src->mpBegin), (int)((const char*)src + 0xc));
-    mpEnd = Rec7UninitializedMovePtr_a9a370(src->mpBegin, src->mpEnd, mpBegin);
-    return this;
+    RecVec* self = this;
+    uint32_t n = src->size();
+    ((::Vec28*)self)->Construct(n, (int)((char*)src + 0xc));
+    void* out;
+    struct Tag { Tag() {} };
+    struct Iter { void* p; Iter(void* p) : p(p) {} };
+    typedef void* (__cdecl *Fn)(void*, Iter, Iter, Iter, Tag);
+    Fn fn = (Fn)(void* (__cdecl *)(void*, void*, void*, void*, void*))RotateCopy2;
+    fn(&out, Iter(src->mpBegin), Iter(src->mpEnd), Iter(self->mpBegin), Tag());
+    self->mpEnd = (Rec7*)out;
+    return self;
 }
 
 // @ 0x00a9a3d0
@@ -1496,7 +1510,7 @@ void cParticleLifeCommand::Execute(EA::ArgScript::cArguments& args)
         w = Parser()->ParseFloat(a[1]);
     {
         cParticleParseState* state = mState;
-        state->mDesc.mLifeMin = v - w;
+        mState->mDesc.mLifeMin = v - w;
         state->mDesc.mLifeMax = v + w;
     }
 

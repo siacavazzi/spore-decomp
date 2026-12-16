@@ -1,3 +1,5 @@
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // =============================================================================================
 // SporeApp.exe slice s00d39800  (batch gold7, worker 5)
 //
@@ -334,6 +336,17 @@ public:
     uint8_t  mPad2c[0x30 - 0x2c];                   // +0x2c
     void**   mpPoolHead;                            // +0x30
 
+    void DoFreeBuckets(void** pBucketArray, uint32_t n)
+    {
+        if (n > 1 && pBucketArray != mpPoolHead) {
+            if (pBucketArray >= mpPoolBegin && pBucketArray < mpPoolEnd) {
+                pBucketArray[0] = mpFreeList;
+                mpFreeList = pBucketArray;
+                _ReadWriteBarrier();
+            } else
+                operator_delete(pBucketArray);
+        }
+    }
     void Rehash(uint32_t nNewCount);                // 0x00d39c30
     void** AllocBuckets(uint32_t nCount);           // 0x00d39bc0 (thiscall)
 };
@@ -350,25 +363,19 @@ struct Pool_d39c30 {
 // @ 0x00d39c30
 void cModeHash::Rehash(uint32_t nNewCount)
 {
-    void** const pNew = AllocBuckets(nNewCount);
+    void** const pBucketArray = AllocBuckets(nNewCount);
     for (uint32_t i = 0; i < mnBucketCount; ++i) {
         cModeHashNode* pNode;
         while ((pNode = (cModeHashNode*)mpBuckets[i]) != 0) {
-            const uint32_t nBucket = pNode->mKey % nNewCount;
+            const uint32_t nNewBucketIndex = pNode->mKey % nNewCount;
             mpBuckets[i] = pNode->mpNext;
-            pNode->mpNext = (cModeHashNode*)pNew[nBucket];
-            pNew[nBucket] = pNode;
+            pNode->mpNext = (cModeHashNode*)pBucketArray[nNewBucketIndex];
+            pBucketArray[nNewBucketIndex] = pNode;
         }
     }
-    void** const pOld = mpBuckets;
-    if (mnBucketCount > 1 && pOld != mpPoolHead) {
-        if (pOld >= mpPoolBegin && pOld < mpPoolEnd)
-            reinterpret_cast<Pool_d39c30*>(&mpFreeList)->deallocate(pOld);
-        else
-            operator_delete(pOld);
-    }
+    DoFreeBuckets(mpBuckets, mnBucketCount);
     mnBucketCount = nNewCount;
-    mpBuckets = pNew;
+    mpBuckets = pBucketArray;
 }
 
 // ---------------------------------------------------------------------------------------------

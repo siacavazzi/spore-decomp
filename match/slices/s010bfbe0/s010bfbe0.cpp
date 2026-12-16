@@ -51,6 +51,7 @@ public:
     virtual float getMaximumProjection(const hkVector4& dir) const;                                                // 4
     virtual hkBool castRay(const struct hkShapeRayCastInput& input, struct hkShapeRayCastOutput& output) const;    // 5
     virtual void castRayWithCollector();                                                                           // 6
+    hkShape() : m_userData(0) {}
     int32_t m_userData;                                                                                            // +0x08
 };
 class hkSphereRepShape : public hkShape
@@ -65,9 +66,9 @@ public:
     virtual void getSupportingVertex(const hkVector4& direction, hkCdVertex& supportingVertexOut) const;          // 9
     virtual void convertVertexIdsToVertices(const hkUint16* ids, int numIds, hkCdVertex* verticesOut) const;       // 10
     virtual void getFirstVertex(hkVector4& v) const;                                                               // 11
-    float m_radius;                                                                                                // +0x0c
     hkConvexShape() {}
-    hkConvexShape(float radius) : m_radius(radius) {}
+    explicit hkConvexShape(float radius) : m_radius(radius) {}
+    float m_radius;                                                                                                // +0x0c
 };
 
 struct hkAabbUtil
@@ -297,15 +298,15 @@ const hkSphere* hkConvexTranslateShape::getCollisionSpheres(hkSphere* sphereBuff
     const hkSphere* spheres = m_childShape->getCollisionSpheres(sphereBuffer);
     hkCollisionSpheresInfo info;
     m_childShape->getCollisionSpheresInfo(info);
-    hkSphere* d = sphereBuffer;
+    hkSphere* out = sphereBuffer;
     for (int i = 0; i < info.m_numSpheres; ++i)
     {
-        d->m_pos.x = spheres->m_pos.x + m_translation.x;
-        d->m_pos.y = spheres->m_pos.y + m_translation.y;
-        d->m_pos.z = spheres->m_pos.z + m_translation.z;
-        d->m_pos.w = spheres->m_pos.w + m_translation.w;
-        spheres++;
-        d++;
+        out->m_pos.x = spheres->m_pos.x + m_translation.x;
+        out->m_pos.y = spheres->m_pos.y + m_translation.y;
+        out->m_pos.z = spheres->m_pos.z + m_translation.z;
+        out->m_pos.w = spheres->m_pos.w + m_translation.w;
+        ++spheres;
+        ++out;
     }
     return sphereBuffer;
 }
@@ -444,9 +445,8 @@ void hkAabbUtil::calcAabb(const hkTransform& t, const hkVector4& halfExtents, fl
 
 // @ 0x010c05d0
 hkBoxShape::hkBoxShape(const hkVector4& halfExtents, float radius)
-    : hkConvexShape(radius)
+    : hkConvexShape(radius), m_halfExtents(halfExtents)
 {
-    m_halfExtents = halfExtents;
     // w = min(x, y, z), with the compare/NaN behaviour of the fcomp sequence
     float m = (m_halfExtents.x < m_halfExtents.y) ? m_halfExtents.x : m_halfExtents.y;
     m_halfExtents.w = m;

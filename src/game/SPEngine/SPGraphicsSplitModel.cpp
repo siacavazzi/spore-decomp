@@ -1282,25 +1282,27 @@ int Tc::m_0079ff40(void* src)
     return idx;
 }
 
-// The zeroed value handed to m_0079fa70 (its destructor is 0x7a41a0): retail registers it for unwinding (EH
-// state 0) but runs no destructor code on the normal path, so the destructor here only clears a field through a
-// reference (a dead store cl drops after the EH states are laid out; an empty destructor drops the frame).
-static inline void Clear_7a0010(RefElem*& p) { p = 0; }
-struct Elem14Value {
-    RefElem* mpBegin; RefElem* mpEnd; uint32_t m08, m0c, m10;
-    Elem14Value() : mpBegin(0), mpEnd(0), m08(0) {}
-    ~Elem14Value() { Clear_7a0010(mpBegin); }
+// A default element for the resize below: an empty inner vector, its last two words left unset.
+struct EmptyElem14 {
+    int* begin; int* end; int* cap; int a, b;
+    EmptyElem14() : begin(0), end(0), cap(0) {}
+    ~EmptyElem14() { begin = 0; }
+};
+struct Elem14Vector {
+    EmptyElem14* mpBegin; EmptyElem14* mpEnd; EmptyElem14* mpCapacity;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    void Resize(unsigned n);
+    void DoInsertValues(EmptyElem14* position, unsigned n, const EmptyElem14& value);  // 0x0079fa70
+    EmptyElem14* erase(EmptyElem14* first, EmptyElem14* last);                         // 0x0079fa20
 };
 
 // @ 0x007a0010
-void Tc::m_007a0010(int n)
+void Elem14Vector::Resize(unsigned n)
 {
-    Elem14Vec* v = (Elem14Vec*)this;
-    if ((uint)n > (uint)(v->mpEnd - v->mpBegin)) {
-        m_0079fa70((int)v->mpEnd, n - (v->mpEnd - v->mpBegin), (int)&Elem14Value());
-    } else {
-        m_0079fa20((int)(v->mpBegin + n), (int)v->mpEnd);
-    }
+    if (n > (unsigned)(mpEnd - mpBegin))
+        DoInsertValues(mpEnd, n - (unsigned)(mpEnd - mpBegin), EmptyElem14());
+    else
+        erase(mpBegin + n, mpEnd);
 }
 
 // @ 0x007a0110

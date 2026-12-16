@@ -1,46 +1,42 @@
-// Slice s007e2520: eastl::vector<AutoRef> copy-construction of another vector.
+// Slice s007e2520: the copy constructor of an eastl::vector of 8-byte elements.
 // Allocates room for src's elements, copies them with the uninitialized_copy
 // helper and publishes the new end pointer.
-// It is the copy constructor over a base whose constructor (0x006a40a0) allocates; the EH frame
-// (no frame pointer, state -1 unwind calls ~VecBase2 0x0070e320) comes from that base subobject
-// and from the copy helper being a C++ (may-throw) function.
 // Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 #include "types.h"
 
-struct VecBase2 {
-    char*         mpBegin;                      // +0x00
-    char*         mpEnd;                        // +0x04
-    char*         mpCapacity;                   // +0x08
-    void*         mAllocator;                   // +0x0c
-    VecBase2(int n, const void* alloc);         // 0x006a40a0: allocate n 8-byte elements, begin = end = block, capacity = block + n
-    ~VecBase2();                                // 0x0070e320 (the unwind funclet calls it on this)
-    int size() const { return (int)((mpEnd - mpBegin) >> 3); }
-};
+struct Pair8 { unsigned int a, b; };
+void FreePairs(void* p);                        // 0x00f47380
 
-struct VecCopy2 : VecBase2 {
-    VecCopy2(const VecCopy2& src);              // 0x007e2520
+// The owner of the storage; its destructor is what the copy constructor below unwinds to.
+struct PairVectorBase {
+    Pair8* mpBegin;                             // +0x00
+    Pair8* mpEnd;                               // +0x04
+    Pair8* mpCapacity;                          // +0x08
+    void*  mAllocator;                          // +0x0c
+    PairVectorBase(unsigned n, void* const& allocator);   // 0x006a40a0
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    ~PairVectorBase() { if (mpBegin) FreePairs(mpBegin); }
 };
-
-// eastl::generic_iterator<char*>: wraps a pointer; returned through a hidden pointer
-struct CopyIter_7e2520 {
-    char* mIterator;
-    CopyIter_7e2520() {}
-    explicit CopyIter_7e2520(char* p) : mIterator(p) {}
-    char* base() const { return mIterator; }
+struct PairVector : PairVectorBase {
+    PairVector(const PairVector& x);            // 0x007e2520
 };
-struct CopyTag_7e2520 { CopyTag_7e2520() {} };   // eastl false_type: the element has a real copy constructor
-CopyIter_7e2520 FUN_007e17a0(CopyIter_7e2520 first, CopyIter_7e2520 last, CopyIter_7e2520 dest, CopyTag_7e2520);   // 0x007e17a0
-
-// eastl::uninitialized_copy_ptr
-inline char* UninitializedCopyPtr_7e2520(char* first, char* last, char* result)
+// eastl::uninitialized_copy as the vector's copy constructor calls it: iterator wrappers and an empty tag, all by value.
+struct CopyTagPair { CopyTagPair() {} };
+struct CopyIteratorPair {
+    Pair8* mIterator;
+    explicit CopyIteratorPair(Pair8* p) : mIterator(p) {}
+    Pair8* base() const { return mIterator; }
+};
+CopyIteratorPair UninitializedCopyPair(CopyIteratorPair first, CopyIteratorPair last, CopyIteratorPair dest, CopyTagPair);  // 0x007e17a0
+inline Pair8* UninitializedCopyPtrPair(Pair8* first, Pair8* last, Pair8* result)
 {
-    const CopyIter_7e2520 i(FUN_007e17a0(CopyIter_7e2520(first), CopyIter_7e2520(last), CopyIter_7e2520(result), CopyTag_7e2520()));
+    const CopyIteratorPair i(UninitializedCopyPair(CopyIteratorPair(first), CopyIteratorPair(last), CopyIteratorPair(result), CopyTagPair()));
     return i.base();
 }
 
-// @ 0x007e2520
-VecCopy2::VecCopy2(const VecCopy2& src)
-    : VecBase2(src.size(), &src.mAllocator)
+// @ 0x007e2520  eastl::vector<8-byte element>'s copy constructor
+PairVector::PairVector(const PairVector& x)
+    : PairVectorBase(x.size(), x.mAllocator)
 {
-    mpEnd = UninitializedCopyPtr_7e2520(src.mpBegin, src.mpEnd, mpBegin);
+    mpEnd = UninitializedCopyPtrPair(x.mpBegin, x.mpEnd, mpBegin);
 }
