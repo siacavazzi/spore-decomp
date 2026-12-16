@@ -282,15 +282,27 @@ struct Chart68 {
 struct FChartNode { float kx, ky, kz; int f0c; FChartNode* next; };
 struct IChartNode { int k0, k1, k2; int f0c; IChartNode* next; };
 struct HashFind { void* pNode; void* pSlot; };
+struct ChartRehashPair { bool first; uint32_t second; };
+struct ChartRehashPolicy {
+    float mfMaxLoadFactor; float mfGrowthFactor; uint32_t mnNextResize;
+    ChartRehashPair GetRehashRequired(uint32_t nBuckets, uint32_t nCount, uint32_t nInsert) const; // 0x00921440
+};
+struct ChartVecHash { uint32_t operator()(const float* v) const; };
+struct ChartInsertResult {
+    FChartNode* node; FChartNode** slot; bool inserted;
+    ChartInsertResult(FChartNode* n, FChartNode** s, bool b) : node(n), slot(s), inserted(b) {}
+};
+struct ChartTrueTag {};
 struct ChartHash {
     void* mFunctors;
     void** mBuckets;
     uint32_t mCapacity;
     uint32_t mCount;
-    char state[0x30];
+    ChartRehashPolicy mRehashPolicy;
+    char state[0x24];
+    ChartInsertResult InsertF(const float* key, ChartTrueTag);
     void GrowF(uint32_t newSize);
     void FindF(int* out, float* key);
-    void InsertF(int* out, float* key);
     void FindI(int* out, int* key);
     void InsertI(int* out, int* key);
 };
@@ -1640,36 +1652,34 @@ void ChartHash::FindF(int* out, float* key)
 }
 
 // @ 0x00721a80
-void ChartHash::InsertF(int* out, float* key)
+ChartInsertResult ChartHash::InsertF(const float* key, ChartTrueTag)
 {
-    uint32_t h = HashVec(key);
-    uint32_t cap = mCapacity;
-    uint32_t b = h % cap;
-    FChartNode** slot = (FChartNode**)&mBuckets[b];
-    FChartNode* n = *slot;
-    while (n != 0) {
-        if (key[0] == n->kx && key[1] == n->ky && key[2] == n->kz) {
-            out[0] = (int)n;
-            *((unsigned char*)out + 8) = 0;
-            out[1] = (int)slot;
-            return;
+    const uint32_t c = (*(const ChartVecHash*)((const char*)this + 2))(key);
+    uint32_t n = c % mCapacity;
+    FChartNode* pNode = (FChartNode*)mBuckets[n];
+    for (; pNode; pNode = pNode->next) {
+        if (key[0] == pNode->kx && key[1] == pNode->ky && key[2] == pNode->kz)
+            break;
+    }
+    if (pNode == 0) {
+        const ChartRehashPair bRehash = mRehashPolicy.GetRehashRequired(mCapacity, mCount, 1);
+        FChartNode* pNodeNew = (FChartNode*)EASTL_allocator_allocate(0x14, "Graphics", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        if (pNodeNew != 0) {
+            pNodeNew->kx = key[0]; pNodeNew->ky = key[1]; pNodeNew->kz = key[2];
+            pNodeNew->f0c = *(const int*)((const char*)key + 0xc);
         }
-        n = n->next;
+        pNodeNew->next = 0;
+        if (bRehash.first) {
+            n = c % bRehash.second;
+            GrowF(bRehash.second);
+        }
+        pNodeNew->next = (FChartNode*)mBuckets[n];
+        mBuckets[n] = pNodeNew;
+        ++mCount;
+        return ChartInsertResult(pNodeNew, (FChartNode**)mBuckets + n, true);
     }
-    FChartNode* nn = (FChartNode*)EASTL_allocator_allocate(0x14, "Graphics", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    if (nn != 0) {
-        nn->kx = key[0]; nn->ky = key[1]; nn->kz = key[2]; nn->f0c = *(int*)((char*)key + 0xc);
-    }
-    nn->next = 0;
-    b = h % mCapacity;
-    slot = (FChartNode**)&mBuckets[b];
-    nn->next = *slot;
-    *slot = nn;
-    mCount++;
-    out[0] = (int)nn;
-    *((unsigned char*)out + 8) = 1;
-    out[1] = (int)slot;
+    return ChartInsertResult(pNode, (FChartNode**)mBuckets + n, false);
 }
 
 // @ 0x00721bb0
