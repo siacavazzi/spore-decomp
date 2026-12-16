@@ -277,8 +277,9 @@ static __forceinline void E3DoInsertValue(V* self, T* position, const T& value)
         T* const pBegin = self->mpBegin;
         T* pNewEnd = move_elems2(pBegin, position, pNewData);
         destroy_range(pBegin, position, pNewData);
-        ::new ((void*)pNewEnd) T(value);
-        ++pNewEnd;
+        T* const pMid = pNewEnd;
+        ::new ((void*)pMid) T(value);
+        pNewEnd = pMid + 1;
         T* const pEnd = self->mpEnd;
         T* const pEnd2 = move_elems2(position, pEnd, pNewEnd);
         destroy_range(position, pEnd, pNewEnd);
