@@ -3101,32 +3101,50 @@ void* ConstructRange(void* self, void* src)
     return self;
 }
 
+// 0x0076ffd0 as eastl declares it: uninitialized_copy_impl(generic_iterator first, last, result, tag), returning
+// a generic_iterator through a hidden slot; the empty tag struct goes by value.
+struct CellTag_708340 {};
+// eastl::generic_iterator: user constructors (so it is returned through a hidden slot) but the implicit copy ctor.
+template <typename It> struct CellGenIter_708340 {
+    It mIterator;
+    CellGenIter_708340() : mIterator(It()) {}
+    explicit CellGenIter_708340(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+CellGenIter_708340<CellInfo_s0070_8100*> __cdecl CellUninitCopy_708340(CellGenIter_708340<const CellInfo_s0070_8100*> first,
+                                                                     CellGenIter_708340<const CellInfo_s0070_8100*> last,
+                                                                     CellGenIter_708340<CellInfo_s0070_8100*> result, CellTag_708340 tag);
+// eastl::copy for a non-trivial forward range: element-wise assignment.
+static __forceinline CellInfo_s0070_8100* CellCopy_708340(const CellInfo_s0070_8100* first, const CellInfo_s0070_8100* last,
+                                                          CellInfo_s0070_8100* result)
+{
+    for (; first != last; ++first, ++result)
+        *result = *first;
+    return result;
+}
 // @ 0x00708340
+// eastl::vector::DoAssignFromIterator for a forward range (fixed_vector storage at +0x10).
 void VecCell::assign(const CellInfo_s0070_8100* first, const CellInfo_s0070_8100* last, int)
 {
     const uint32_t n = (uint32_t)(last - first);
-    CellInfo_s0070_8100* p = mpBegin;
     if (n > (uint32_t)(mpCapacity - mpBegin)) {
-        CellInfo_s0070_8100* pNew = DoRealloc(n, first, last);
+        CellInfo_s0070_8100* const pNewData = DoRealloc(n, first, last);
         if (mpBegin && mpBegin != mpInline)
             EastlFree(mpBegin);
-        mpBegin = pNew;
-        mpCapacity = pNew + n;
-        mpEnd = pNew + n;
-        return;
+        mpBegin = pNewData;
+        mpEnd = mpCapacity = mpBegin + n;
+    } else if (n <= (uint32_t)(mpEnd - mpBegin)) {
+        CellInfo_s0070_8100* const pNewEnd = CellCopy_708340(first, last, mpBegin);
+        mpEnd = pNewEnd;
+    } else {
+        const CellInfo_s0070_8100* const position = first + (mpEnd - mpBegin);
+        CellCopy_708340(first, position, mpBegin);
+        CellTag_708340 tag;
+        const CellGenIter_708340<CellInfo_s0070_8100*> i(CellUninitCopy_708340(CellGenIter_708340<const CellInfo_s0070_8100*>(position),
+                                                                                CellGenIter_708340<const CellInfo_s0070_8100*>(last),
+                                                                                CellGenIter_708340<CellInfo_s0070_8100*>(mpEnd), tag));
+        mpEnd = i.base();
     }
-    if (n <= (uint32_t)(mpEnd - p)) {
-        for (; first != last; ++first, ++p)
-            *p = *first;
-        mpEnd = p;
-        return;
-    }
-    const CellInfo_s0070_8100* mid = first + (mpEnd - mpBegin);
-    for (; first != mid; ++first, ++p)
-        *p = *first;
-    CellInfo_s0070_8100* newEnd;
-    MoveRange5((void**)&newEnd, mid, last, mpEnd, last);
-    mpEnd = newEnd;
 }
 
 // @ 0x00708500

@@ -52,3 +52,4 @@
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?Reload@LightingMgr@@QAEXXZ  0070e160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?CalcConeZH@@YAXMPAM@Z  007831d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?f@W5970@@QAEMHM@Z  00705970  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?assign@VecCell@@QAEXPBUCellInfo_s0070_8100@@0H@Z  00708340  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
