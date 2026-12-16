@@ -519,23 +519,29 @@ void InsertionSortOne(u32* first, u32* last)
     hole[3] = k3; hole[4] = k4; hole[5] = k5;
 }
 
+u32* Median3(u32* a, u32* b, u32* c); // 0x006c2970, the old view for the callers
+// the 24-byte sort element; its operator< is KeyLess (0x006c26f0)
+struct Elem_6c2970 { u32 mKey[4]; u32 mData0, mData1; };
+inline bool operator<(const Elem_6c2970& a, const Elem_6c2970& b) { return KeyLess(a.mKey, b.mKey); }
 // @ 0x006c2970
-u32* Median3(u32* a, u32* b, u32* c)
+const Elem_6c2970& FUN_006c2970(const Elem_6c2970& a, const Elem_6c2970& b, const Elem_6c2970& c)
 {
-    bool (*const volatile keyLess)(const u32*, const u32*) = KeyLess;
-    if (KEY_LESS(a, b)) {
-        if (keyLess(b, c))
+    // eastl::median
+    if (a < b) {
+        if (b < c)
             return b;
-        if (keyLess(a, c))
+        else if (a < c)
             return c;
-        return a;
+        else
+            return a;
     }
-    if (keyLess(a, c))
+    else if (a < c)
         return a;
-    if (keyLess(b, c))
+    else if (b < c)
         return c;
     return b;
 }
+
 
 // @ 0x006c2a00
 u32* SiftUp(u32* base, int lower, int pos, u32 k0, u32 k1, u32 k2, u32 k3, u32 k4, u32 k5)
