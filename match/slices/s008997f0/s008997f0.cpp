@@ -205,7 +205,7 @@ struct Iter12 {                                         // eastl::generic_iterat
     AnalysisInfo* mpCurrent;
     Iter12(AnalysisInfo* p = 0) : mpCurrent(p) {}
 };
-Iter12 UninitCopyImpl12(Iter12 first, Iter12 last, Iter12 result, FalseTag tag);                       // 0x00898B80
+Iter12 UninitCopyImpl12(AnalysisInfo* first, AnalysisInfo* last, AnalysisInfo* result, FalseTag tag);   // 0x00898B80 (generic_iterator args passed as bare pointers)
 AnalysisInfo* UninitCopyPtr12(const AnalysisInfo* first, const AnalysisInfo* last, AnalysisInfo* out); // 0x00A11310
 AnalysisInfo* CopyBackward12(const AnalysisInfo* first, const AnalysisInfo* last, AnalysisInfo* out);  // 0x00ABCED0
 AnalysisInfo* Copy12(const AnalysisInfo* first, const AnalysisInfo* last, AnalysisInfo* out);          // 0x00B84C80
@@ -216,6 +216,9 @@ AnalysisInfo* Copy12(const AnalysisInfo* first, const AnalysisInfo* last, Analys
 struct Vec12 : EastlVecBase {
     void InsertRange(AnalysisInfo* position, const AnalysisInfo* first, const AnalysisInfo* last, FalseTag tag);   // 0x00899FB0  ret 0x10
     AnalysisInfo*& Begin() { return (AnalysisInfo*&)mpBegin; }
+    // This vector holds the allocator object itself at +0x0c and its arena at +0x10.
+    void* Allocate(unsigned bytes) { return ((EastlAllocVt*)mpAlloc[0])->Allocate((void*)bytes, 0, mpAlloc[1]); }
+    void Deallocate(void* p, unsigned bytes) { ((EastlAllocVt*)mpAlloc[0])->Deallocate(p, (void*)bytes); }
 };
 
 // @ 0x00899fb0
@@ -223,6 +226,7 @@ void Vec12::InsertRange(AnalysisInfo* position, const AnalysisInfo* first, const
 {
     if (first == last)
         return;
+    FalseTag t;
     AnalysisInfo*& pBegin = (AnalysisInfo*&)mpBegin;
     AnalysisInfo*& pEnd = (AnalysisInfo*&)mpEnd;
     AnalysisInfo*& pCap = (AnalysisInfo*&)mpCap;
@@ -232,15 +236,15 @@ void Vec12::InsertRange(AnalysisInfo* position, const AnalysisInfo* first, const
         const u32 nExtra = (u32)(pEnd - position);
         AnalysisInfo* const pOldEnd = pEnd;
         if (n < nExtra) {
-            UninitCopyImpl12(pEnd - n, pEnd, pEnd, tag);
+            UninitCopyImpl12(pEnd - n, pEnd, pEnd, t);
             pEnd += n;
             CopyBackward12(position, pOldEnd - n, pOldEnd);
             Copy12(first, last, position);
         } else {
             const AnalysisInfo* const pMid = first + nExtra;
-            UninitCopyImpl12(const_cast<AnalysisInfo*>(pMid), const_cast<AnalysisInfo*>(last), pEnd, tag);
+            UninitCopyImpl12(const_cast<AnalysisInfo*>(pMid), const_cast<AnalysisInfo*>(last), pEnd, t);
             pEnd += n - nExtra;
-            UninitCopyImpl12(position, pOldEnd, pEnd, tag);
+            UninitCopyImpl12(position, pOldEnd, pEnd, t);
             pEnd += nExtra;
             CopyBackward12(first, pMid, position + nExtra);
         }
@@ -250,14 +254,12 @@ void Vec12::InsertRange(AnalysisInfo* position, const AnalysisInfo* first, const
     const u32 nPrevSize = (u32)(pEnd - pBegin);
     const u32 nGrowSize = nPrevSize ? nPrevSize * 2 : 1;
     const u32 nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-    AnalysisInfo* pNewData = 0;
-    if (nNewSize != 0)
-        pNewData = (AnalysisInfo*)VecAllocate(this, nNewSize * 12);
+    AnalysisInfo* pNewData = nNewSize ? (AnalysisInfo*)Allocate(nNewSize * 12) : 0;
     AnalysisInfo* pNewEnd = UninitCopyPtr12(pBegin, position, pNewData);
-    pNewEnd = UninitCopyImpl12(const_cast<AnalysisInfo*>(first), const_cast<AnalysisInfo*>(last), pNewEnd, tag).mpCurrent;
+    pNewEnd = UninitCopyImpl12(const_cast<AnalysisInfo*>(first), const_cast<AnalysisInfo*>(last), pNewEnd, t).mpCurrent;
     pNewEnd = UninitCopyPtr12(position, pEnd, pNewEnd);
     if (pBegin != 0)
-        VecDeallocate(this, pBegin, (u32)(pCap - pBegin) * 12);
+        Deallocate(pBegin, (u32)(pCap - pBegin) * 12);
     pBegin = pNewData;
     pEnd = pNewEnd;
     pCap = pNewData + nNewSize;
@@ -270,13 +272,15 @@ struct Iter8 {                                          // eastl::generic_iterat
     T8* mpCurrent;
     Iter8(T8* p = 0) : mpCurrent(p) {}
 };
-Iter8 CopyIter8(Iter8 first, Iter8 last, Iter8 result, FalseTag tag);     // 0x0076FFD0
+Iter8 CopyIter8(T8* first, T8* last, T8* result, FalseTag tag);           // 0x0076FFD0 (generic_iterator args passed as bare pointers)
 T8* UninitCopyPtr8(const T8* first, const T8* last, T8* out);             // 0x0099EFA0
 void CopyBackwardPtr8(const T8* first, const T8* last, T8* out);          // 0x0073FE50
 T8* DoCopy8(const T8* first, const T8* last, T8* out);                    // 0x00AC4440
 
 struct Vec8Range : EastlVecBase {
     void InsertRange(T8* position, const T8* first, const T8* last, FalseTag tag);   // 0x0089A1B0  ret 0x10
+    void* Allocate(unsigned bytes) { return ((EastlAllocVt*)mpAlloc[0])->Allocate((void*)bytes, 0, mpAlloc[1]); }
+    void Deallocate(void* p, unsigned bytes) { ((EastlAllocVt*)mpAlloc[0])->Deallocate(p, (void*)bytes); }
 };
 
 // @ 0x0089a1b0
@@ -284,6 +288,7 @@ void Vec8Range::InsertRange(T8* position, const T8* first, const T8* last, False
 {
     if (first == last)
         return;
+    FalseTag t;
     T8*& pBegin = (T8*&)mpBegin;
     T8*& pEnd = (T8*&)mpEnd;
     T8*& pCap = (T8*&)mpCap;
@@ -293,15 +298,15 @@ void Vec8Range::InsertRange(T8* position, const T8* first, const T8* last, False
         T8* const pOldEnd = pEnd;
         const u32 nExtra = (u32)(pEnd - position);
         if (n < nExtra) {
-            CopyIter8(pEnd - n, pEnd, pEnd, tag);
+            CopyIter8(pEnd - n, pEnd, pEnd, t);
             pEnd += n;
             CopyBackwardPtr8(position, pOldEnd - n, pOldEnd);
             DoCopy8(first, last, position);
         } else {
             const T8* const pMid = first + nExtra;
-            CopyIter8(const_cast<T8*>(pMid), const_cast<T8*>(last), pOldEnd, tag);
+            CopyIter8(const_cast<T8*>(pMid), const_cast<T8*>(last), pOldEnd, t);
             pEnd += n - nExtra;
-            CopyIter8(position, pOldEnd, pEnd, tag);
+            CopyIter8(position, pOldEnd, pEnd, t);
             pEnd += nExtra;
             CopyBackwardPtr8(first, pMid, position + nExtra);
         }
@@ -311,14 +316,12 @@ void Vec8Range::InsertRange(T8* position, const T8* first, const T8* last, False
     const u32 nPrevSize = (u32)(pEnd - pBegin);
     const u32 nGrowSize = nPrevSize ? nPrevSize * 2 : 1;
     const u32 nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-    T8* pNewData = 0;
-    if (nNewSize != 0)
-        pNewData = (T8*)VecAllocate(this, nNewSize * 8);
+    T8* pNewData = nNewSize ? (T8*)Allocate(nNewSize * 8) : 0;
     T8* pNewEnd = UninitCopyPtr8(pBegin, position, pNewData);
-    pNewEnd = CopyIter8(const_cast<T8*>(first), const_cast<T8*>(last), pNewEnd, tag).mpCurrent;
+    pNewEnd = CopyIter8(const_cast<T8*>(first), const_cast<T8*>(last), pNewEnd, t).mpCurrent;
     pNewEnd = UninitCopyPtr8(position, pEnd, pNewEnd);
     if (pBegin != 0)
-        VecDeallocate(this, pBegin, (u32)(pCap - pBegin) * 8);
+        Deallocate(pBegin, (u32)(pCap - pBegin) * 8);
     pBegin = pNewData;
     pEnd = pNewEnd;
     pCap = pNewData + nNewSize;

@@ -60,7 +60,9 @@ void __fastcall Sub_1153b00(void* self);                                       /
 void __fastcall Sub_112dbb0(void* self);                                       // 0x112dbb0
 void __fastcall Sub_743b50(void* self);                                        // 0x743b50
 void __fastcall Sub_68c1b0(void* self, int pad, int a, int b);                 // 0x68c1b0
-void __fastcall Sub_1154f00(void* self, int pad, void* sys);                   // 0x1154f00
+void __fastcall Sub_1154f00(void* self, int pad, void* sys);
+struct Mixer1154e50 { void* Ctor(); };                                           // 0x1154e50 (returns this)
+struct Gx16e7ba0 { void Init(void* sys); };                                       // 0x1154f00 (thiscall)                   // 0x1154f00
 void __fastcall Sub_1154e50(void* self);                                       // 0x1154e50
 void __fastcall Sub_922900(void* self);                                        // 0x922900
 void __fastcall Sub_922e10(void* self);                                        // 0x922e10
@@ -718,6 +720,9 @@ void Dac::Thread()
     }
 }
 
+// Retail reloads self+4 (the System) after every call.
+static inline System* DacSys(Dac* d) { return *(System**)((char*)d + 4); }
+
 // @ 0x0113df10
 bool Dac_CreateInstance(Dac* self)
 {
@@ -727,26 +732,23 @@ bool Dac_CreateInstance(Dac* self)
     *(void**)((char*)self + 0x0c) = (char*)self + 0x28;
     void* region = (void*)(((unsigned)self + 0xa7) & ~7u);
     *(void**)((char*)self + 0x40) = region;
-    Sub_743b50(region);
+    if (region)
+        Sub_743b50(region);
     *(void**)((char*)self + 0x24) = 0;
     g_16e7bbc = 0;
-    System* sys = *(System**)((char*)self + 4);
-    Sub_1154f00(g_16e7ba0, 0, sys);
-    g_16e6300 = sys->CreateVoicePool();
+    ((Gx16e7ba0*)g_16e7ba0)->Init(DacSys(self));
+    g_16e6300 = DacSys(self)->CreateVoicePool();
     if (g_16e6300 == 0) {
         return false;
     }
-    void* mixer = sys->Alloc(0x30080, 0, 0x80, 0);
-    *(void**)((char*)self + 0x24) = mixer;
-    if (mixer != 0) {
-        Sub_1154e50(mixer);
-        *(void**)((char*)self + 0x24) = mixer;
-    }
+    *(void**)((char*)self + 0x24) = DacSys(self)->Alloc(0x30080, 0, 0x80, 0);
+    if (*(void**)((char*)self + 0x24) != 0)
+        *(void**)((char*)self + 0x24) = ((Mixer1154e50*)*(void**)((char*)self + 0x24))->Ctor();
     void* m = *(void**)((char*)self + 0x24);
     if (m == 0) {
         return false;
     }
-    *(void**)((char*)m + 0x30008) = sys;
+    *(void**)((char*)m + 0x30008) = DacSys(self);
     g_16e6304 = 0;
     *(float*)((char*)self + 0x38) = 0.0f;
     g_16e6306 = 0;
@@ -756,9 +758,9 @@ bool Dac_CreateInstance(Dac* self)
     g_16e6305 = 2;
     float rate = *(float*)((char*)self + 0x30);
     float inv = 256.0f / rate;
-    *(float*)((char*)sys + 0xc0) = rate;
-    *(float*)((char*)sys + 0xbc) = inv;
-    *(float*)((char*)sys + 0x98) = inv;
+    *(float*)((char*)DacSys(self) + 0xc0) = rate;
+    *(float*)((char*)DacSys(self) + 0xbc) = inv;
+    *(float*)((char*)DacSys(self) + 0x98) = inv;
     *(float*)((char*)self + 0x54) = 45.0f;
     *(void**)((char*)self + 0x48) = 0;
     *(void**)((char*)self + 0x4c) = 0;
