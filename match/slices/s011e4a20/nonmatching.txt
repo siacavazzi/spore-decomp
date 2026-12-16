@@ -12,4 +12,4 @@
 011e5170  179  other: rw_section_manifest_walk: complete; see 011e4cd0 (the append block, here twice).
 011e5310  161  other: rw_ArenaSectionTypes_Fixup: complete; see 011e4cd0 (the append block, here twice).
 011e54a0  225  other: rw_ArenaSectionExternalArenas_ser: complete; see 011e4cd0 (the append block, here three times).
-011e5610  111  regalloc: rw_ArenaSectionAtoms_serialize: complete, size exact (192). Retail saves ebp at entry and keeps the fixed-up id table in it; ours uses ebx and saves ebp only around the loop.
+011e5610  111  regalloc: rw_ArenaSectionAtoms_serialize: `uint32* ids = (uint32*)(section->dataOffset += (uint32)section); ids[0] = ...` gives retail's ebp prologue, and `ArenaObject* a = arenas[i]; ArenaObject* obj = arena->object; obj->registry->Find(a)` fixes the loop (82 -> 18 diff lines). Left: the header slot, retail keeps headerOffset in ebx (`mov ebx,[ecx+0x34]; mov ecx,[eax+ebx+0x10]; add eax,ebx; add ecx,eax`), ours `mov ecx,[ecx+0x34]; mov edx,[ecx+eax+0x10]; add edx,ecx; add edx,eax`; shared i/off variable, base+=off, typed h pointer, uint32 arithmetic all give the same or worse.
