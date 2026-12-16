@@ -2204,26 +2204,39 @@ void SP::cEmpire_s00c3_2980::RebindPropertyKey()
     if (prop) RELEASE(prop);
 }
 
+// stars ordered by squared distance from home: the comparator holds home as a Vector3 (memberwise copy ctor)
+struct V3_c32a60 {
+    float x, y, z;
+    V3_c32a60(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_c32a60(const V3_c32a60& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_c32a60 operator-(const V3_c32a60& v) const { return V3_c32a60(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+struct DistCmp_c32a60 {
+    V3_c32a60 mHome;
+    static const V3_c32a60& Pos(void* s) { return *(const V3_c32a60*)((MC_s00c3_2980*)s)->f_005c65e0(); }
+    bool operator()(void* a, void* b) const
+        { V3_c32a60 da(Pos(a) - mHome); V3_c32a60 db(Pos(b) - mHome); return da.SquaredLength() < db.SquaredLength(); }
+};
+void __cdecl PromoteHeap_c32a60(P* first, int topPosition, int position, P value, DistCmp_c32a60 compare); // 0x00c32160
 // @ 0x00c32a60
-void __cdecl FUN_00c32a60(P* first, int top, int heap, int position, P value, DistanceToHome home)
+void __cdecl FUN_00c32a60(P* first, int topPosition, int heapSize, int position, P value, DistCmp_c32a60 compare)
 {
-    int child = 2 * position + 2;
-    while (child < heap) {
-        float* a = (float*)((MC_s00c3_2980*)first[child].p)->f_005c65e0();
-        float ax = a[0] - home.x, ay = a[1] - home.y, az = a[2] - home.z;
-        float* b = (float*)((MC_s00c3_2980*)first[child - 1].p)->f_005c65e0();
-        float bx = b[0] - home.x, by = b[1] - home.y, bz = b[2] - home.z;
-        if (ax * ax + ay * ay + az * az < bx * bx + by * by + bz * bz) --child;
-        first[position] = first[child];
-        position = child;
-        child = 2 * child + 2;
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
     }
-    if (child == heap) {
-        first[position] = first[child - 1];
-        position = child - 1;
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
     }
-    promote_heap_stars(first, top, position, value, home);
+    PromoteHeap_c32a60(first, topPosition, position, value, compare);
 }
+
 
 // @ 0x00c32cd0
 cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
