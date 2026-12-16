@@ -564,42 +564,31 @@ NOINLINE CollTable::~CollTable()
 namespace EA { namespace Audio { namespace Eapd {
 NOINLINE void CollList::MergeSort(CollList* other, Atom key)
 {
-    (void)key;
     if (this == other)
         return;
-    CollLess cmp;
-    CollList* a = this;
-    CollList* b = other;
-    CollList* i = a->next;
-    CollList* j = b->next;
-    if (i != a) {
-        if (j == b)
-            return;
-        for (;;) {
-            if (cmp.Less(reinterpret_cast<CollNode*>(j), reinterpret_cast<CollNode*>(i))) {
-                CollList* jn = j->next;
-                if (j != jn) {
-                    CollList* last = jn->prev;
-                    last->next->prev = j->prev;
-                    j->prev->next = last->next;
-                    CollList* ip = i->prev;
-                    ip->next = j;
-                    j->prev = ip;
-                    last->next = i;
-                    i->prev = last;
-                }
-                j = jn;
-            } else {
-                i = i->next;
+    CollLess& cmp = reinterpret_cast<CollLess&>(key);   // the predicate travels by value as the 12-byte key
+    CollList* i = next;
+    CollList* j = other->next;
+    while (i != this && j != other) {
+        if (cmp.Less(reinterpret_cast<CollNode*>(j), reinterpret_cast<CollNode*>(i))) {
+            CollList* jn = j->next;
+            if (j != jn) {
+                CollList* last = jn->prev;
+                last->next->prev = j->prev;
+                j->prev->next = last->next;
+                CollList* ip = i->prev;
+                ip->next = j;
+                j->prev = ip;
+                last->next = i;
+                i->prev = last;
             }
-            if (i == a)
-                break;
-            if (j == b)
-                return;
+            j = jn;
+        } else {
+            i = i->next;
         }
     }
-    if (j != b)
-        SpliceNodes(a, b, j, b);
+    if (j != other)
+        SpliceNodes(this, other, j, other);
 }
 }}}  // namespace EA::Audio::Eapd
 
