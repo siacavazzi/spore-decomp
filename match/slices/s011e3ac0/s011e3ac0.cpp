@@ -351,20 +351,27 @@ int Arena_FUN_011e4970(int param_1, int param_2)
     return param_2;
 }
 
+// Size/alignment pair (RW resource descriptor), default {0, 1}.
+struct ArenaSizeAlign {
+    int size;
+    int align;
+    ArenaSizeAlign() { align = 1; size = 0; }
+};
+struct ArenaResourceSizes {
+    ArenaSizeAlign r[4];
+};
+
 // @ 0x011e49d0
-int* Arena_FUN_011e49d0(int* param_1, int param_2)
+ArenaResourceSizes* Arena_FUN_011e49d0(ArenaResourceSizes* sizes, int count)
 {
-    param_1[1] = 1;
-    param_1[3] = 1;
-    *param_1 = 0;
-    param_1[2] = 0;
-    param_1[5] = 1;
-    param_1[4] = 0;
-    param_1[7] = 1;
-    param_1[6] = 0;
-    *param_1 = param_2 * 4 + 0xc;
-    param_1[1] = 4;
-    return param_1;
+    ArenaSizeAlign* q = sizes->r;
+    q->align = 1; q->size = 0; ++q;
+    q->align = 1; q->size = 0; ++q;
+    q->align = 1; q->size = 0; ++q;
+    q->align = 1; q->size = 0;
+    sizes->r[0].size = count * 4 + 0xc;
+    sizes->r[0].align = 4;
+    return sizes;
 }
 
 // ---------------------------------------------------------------- arena loading
