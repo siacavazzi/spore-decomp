@@ -1,1 +1,1 @@
-004fde40 2 layout: the retry loop compiles to jne top / jmp end; retail has je end / jmp top (no source shape tried gave it)
+004fde40 2 layout: retail is `je <xor eax> ; jmp top` with the zero return straight after. `if (AddCore(0,0)) continue; return 0;` inside for(;;) gets the je/jmp pair but adds a jmp to the epilogue plus a dead back-edge jmp. do/while gives `jne top`, and `if (!AddCore(0,0)) break;` gives jne/jmp/jmp.
