@@ -1408,7 +1408,9 @@ void HeapMake(SortEntry* begin, SortEntry* end, int cmp);    // 0x00d3b430
 void HeapSort(SortEntry* begin, SortEntry* end, int cmp);    // 0x00d3b480
 void Shuffle(SortEntry* begin, SortEntry* end, void* rng);   // 0x00d3b520
 SortEntry* Partition(SortEntry* begin, SortEntry* end, void* value, int key, int cmp); // 0x00d3b5d0
-void QuickSort(SortEntry* begin, SortEntry* mid, SortEntry* end, int cmp); // 0x00d3b620
+struct SortCompare { int v; };
+void HeapMake(SortEntry* begin, SortEntry* end, SortCompare cmp);    // 0x00d3b430 (by-value compare view)
+void QuickSort(SortEntry* begin, SortEntry* mid, SortEntry* end, SortCompare cmp); // 0x00d3b620
 void HeapSortIntro(SortEntry* begin, SortEntry* end, int depth, int cmp);  // 0x00d3b7c0
 struct Key { uint32_t mLow; uint32_t mHigh; };
 class cMapBase
@@ -5367,19 +5369,20 @@ SortEntry* Partition(SortEntry* begin, SortEntry* end, void* value, int key, int
     }}
 
 // @ 0x00d3b620
-void QuickSort(SortEntry* begin, SortEntry* mid, SortEntry* end, int cmp)
+void QuickSort(SortEntry* begin, SortEntry* mid, SortEntry* end, SortCompare cmp)
 {
     HeapMake(begin, mid, cmp);
+    int c = cmp.v;
     for (SortEntry* p = mid; p < end; ++p)
     {
         if (p->mnKey > begin->mnKey)
         {
             SortEntry tmp = *p;
             *p = *begin;
-            HeapAdjust(begin, 0, (int)(mid - begin), 0, tmp.mpObject, tmp.mnKey, cmp);
+            HeapAdjust(begin, 0, (int)(mid - begin), 0, tmp.mpObject, tmp.mnKey, c);
         }
     }
-    HeapSort(begin, mid, cmp);
+    HeapSort(begin, mid, c);
 }
 
 // @ 0x00d3b690
@@ -5444,7 +5447,7 @@ void HeapSortIntro(SortEntry* begin, SortEntry* end, int depth, int cmp)
         end = pos;
     }
     if (depth == 0)
-        QuickSort(begin, end, end, cmp);
+        { SortCompare c = { cmp }; QuickSort(begin, end, end, c); }
 }
 
 // @ 0x00d3b880
