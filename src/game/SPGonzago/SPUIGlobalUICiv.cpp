@@ -1712,6 +1712,35 @@ extern "C" u8 FUN_00bab740(char* self, int* tree) throw(...)
     return ok;
 }
 
+struct KeyObj_babaf0;
+struct Ref_babaf0 { KeyObj_babaf0* mpObject; };
+struct KeyLess_babaf0 { void* mpArg; };
+void FUN_00baa730(Ref_babaf0* first, Ref_babaf0* last, int kRecursionCount, KeyLess_babaf0 compare); // 0x00baa730 eastl::quick_sort_impl
+void FUN_00ba7660(Ref_babaf0* first, Ref_babaf0* last, KeyLess_babaf0 compare);   // 0x00ba7660 eastl::insertion_sort
+void FUN_00ba7720(Ref_babaf0* first, Ref_babaf0* last, KeyLess_babaf0 compare);   // 0x00ba7720 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_babaf0(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x00babaf0
+void Sort_babaf0(Ref_babaf0* first, Ref_babaf0* last, KeyLess_babaf0 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_00baa730(first, last, 2 * Log2_babaf0(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_00ba7660(first, first + 28, compare);
+            FUN_00ba7720(first + 28, last, compare);
+        }
+        else
+            FUN_00ba7660(first, last, compare);
+    }
+}
+
 // @ 0x00bac830
 void __stdcall FUN_00bac830(KeyVec_s00ba_c830* inList, int nCount, int nAltCount, int mode, char flag, KeyVec_s00ba_c830* out)
 {
