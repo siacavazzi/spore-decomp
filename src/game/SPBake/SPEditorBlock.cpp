@@ -7732,18 +7732,25 @@ void cSPEditorBlock_s0044_7150::InitializeHandleData(cPropertyList_s0044_7150* p
 }
 }  // namespace SP
 
+namespace SP {
+// +0x33c is an AutoRefCount: the test goes through operator T*() (copied to a temp, then compared).
+struct Ref33c_448380 {
+    void* mpObject;
+    operator void*() const { void* p = mpObject; return p; }
+};
+}
 // @ 0x00448380
 namespace SP {
 float cSPEditorBlock_s0044_8380::GetEffectsMaskScale()
 {
-    float result;
-    float a = mField33c != 0 ? 1.0f : 0.6f;
-    float b = mEditorModel ? mEditorModel->GetScale() : 1.0f;
+    float cur;
+    float f = (void*)*(Ref33c_448380*)&mField33c != 0 ? 1.0f : 0.6f;
+    float d = mEditorModel ? mEditorModel->GetScale() : 1.0f;
     if (mFlags.test(0x22))
-        result = 0.04f * a * b * 2.0f;
+        cur = 0.04f * f * d * 2.0f;
     else
-        result = 0.04f * a * b;
-    return result;
+        cur = 0.04f * f * d;
+    return cur;
 }
 }  // namespace SP
 
