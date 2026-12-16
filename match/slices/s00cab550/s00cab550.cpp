@@ -496,51 +496,59 @@ struct VehicleExt {
     void FUN_00cac0e0(Vec3 position, uint32_t p5);
     static void DebugChangeWeapons(uint32_t param);  // 0x00cac1a0 (cdecl, no this)
 };
-struct Vec4 { float x, y, z, w; };
+
+// a constructed 4-float position (retail builds it straight into the argument area)
+struct Vec4 { float x, y, z, w; Vec4(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {} Vec4(const Vec4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {} };
 extern "C" void __cdecl FUN_00caa0c0(CombatantV** begin, CombatantV** end, Vec4 v); // 0xcaa0c0
+// eastl::vector<AutoRefCount<cCombatant>> at +0xb8c (AddRef slot 0x60, Release slot 0x64)
+struct CombatantRef {
+    CombatantIface* mpObject;
+    ~CombatantRef() { if (mpObject) mpObject->Release64(); }
+    CombatantRef& operator=(const CombatantRef& x)
+    {
+        CombatantIface* const pObject = x.mpObject;
+        if (pObject != mpObject) {
+            CombatantIface* const pTemp = mpObject;
+            if (pObject)
+                pObject->Release60();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release64();
+        }
+        return *this;
+    }
+};
+struct CombatantRefVec {
+    CombatantRef* mpBegin;
+    CombatantRef* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    CombatantRef& back() { return *(mpEnd - 1); }
+    void pop_back() { --mpEnd; mpEnd->~CombatantRef(); }
+};
 
 // @ 0x00cabe70
 void VehicleExt::FUN_00cabe70()
 {
-    int i = 0;
-    if ((int)(mobjEnd - mobjBegin) > 0) {
-        do {
-            CombatantV* c = mobjBegin[i];
-            bool remove = (c->GetDamageState() == 2);
-            if (!remove && c != 0) {
-                PropV* p = ((CombatantIface*)c)->GetProp(0x17f243b);
-                if (p != 0 && p->Check())
-                    remove = true;
-            }
-            if (remove) {
-                CombatantIface* cur = (CombatantIface*)mobjBegin[i];
-                CombatantIface* last = (CombatantIface*)*(mobjEnd - 1);
-                if (last != cur) {
-                    if (last != 0) last->Release60();
-                    mobjBegin[i] = (CombatantV*)last;
-                    if (cur != 0) cur->Release64();
-                }
-                mobjEnd--;
-                CombatantIface* tail = (CombatantIface*)*mobjEnd;
-                if (tail != 0) tail->Release64();
-            } else {
-                i++;
-            }
-        } while (i < (int)(mobjEnd - mobjBegin));
+    CombatantRefVec& v = *(CombatantRefVec*)&mobjBegin;
+    for (int i = 0; i < v.size(); ) {
+        CombatantV* const c = (CombatantV*)v.mpBegin[i].mpObject;
+        PropV* p;
+        if (c->GetDamageState() == 2 ||
+            (c && (p = ((CombatantIface*)c)->GetProp(0x17f243b)) != 0 && p->Check())) {
+            v.mpBegin[i] = v.back();
+            v.pop_back();
+        } else {
+            ++i;
+        }
     }
 
-    if (mobjBegin != mobjEnd) {
-        float f = ((CombatantV*)((char*)this + 0x508))->F_bfc400();
-        const Vec3* pos = loco.GetPosition();
-        Vec4 v;
-        v.x = pos->x;
-        v.y = pos->y;
-        v.z = pos->z;
-        v.w = f;
-        FUN_00caa0c0(mobjBegin, mobjEnd, v);
-        mpIdle->host.FUN_00bc97f0(8, 0, 4.0f, 0);
-    } else {
+    if (v.mpBegin == v.mpEnd) {
         mpIdle->host.FUN_00bc98f0(8, 0);
+    } else {
+        const float f = ((CombatantV*)((char*)this + 0x508))->F_bfc400();
+        const Vec3* pos = loco.GetPosition();
+        FUN_00caa0c0(mobjBegin, mobjEnd, Vec4(pos->x, pos->y, pos->z, f));
+        mpIdle->host.FUN_00bc97f0(8, 0, 4.0f, 0);
     }
 }
 
