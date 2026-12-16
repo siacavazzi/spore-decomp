@@ -2917,27 +2917,41 @@ void __cdecl FUN_0077bc10(unsigned reg, unsigned count, int isVS)
         SETPS(g_pDevice, reg, (const float*)&inv, count);
 }
 
+// aligned float4 and a by-value matrix copy (cl keeps the 64-byte frame slot; only row 3 is read)
+struct __declspec(align(16)) CamV4 {
+    float x, y, z, w;
+    CamV4() {}
+    CamV4(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
+    float LengthSq() const { return x * x + (y * y + z * z); }
+};
+static inline CamV4 operator*(const CamV4& a, float s) { return CamV4(a.x * s, a.y * s, a.z * s, a.w * s); }
+
+struct __declspec(align(16)) CamMat {
+    CamV4 r0, r1, r2, r3;
+    CamMat(const CamMat& o)
+    {
+        *(__m128*)&r0 = *(const __m128*)&o.r0;
+        *(__m128*)&r1 = *(const __m128*)&o.r1;
+        *(__m128*)&r2 = *(const __m128*)&o.r2;
+        *(__m128*)&r3 = *(const __m128*)&o.r3;
+    }
+};
+
 // @ 0x0077c8b0
 void __cdecl FUN_0077c8b0(unsigned reg, unsigned p2, int isVS)
 {
     if (g_16f6f00 == 0)
         return;
     int obj = (int)FUN_011f1120();
-    float x = *(float*)(obj + 0x30);
-    float y = *(float*)(obj + 0x34);
-    float z = *(float*)(obj + 0x38);
-    float len2 = x * x + (y * y + z * z);
-    float inv = 1.0f / (float)sqrt(len2 + 1e-08f);
-    float len = (float)sqrt(len2);
-    float v[4];
-    v[0] = x * inv;
-    v[1] = y * inv;
-    v[2] = z * inv;
-    v[3] = len;
+    CamMat mat = *(CamMat*)obj;
+    const CamV4& m = mat.r3;
+    float len2 = m.LengthSq();
+    CamV4 d = m * (1.0f / sqrtf(len2 + 1e-08f));
+    CamV4 v(d.x, d.y, d.z, sqrtf(len2));
     if (isVS)
-        SETVS(g_pDevice, reg, v, 1);
+        SETVS(g_pDevice, reg, &v.x, 1);
     else
-        SETPS(g_pDevice, reg, v, 1);
+        SETPS(g_pDevice, reg, &v.x, 1);
 }
 
 // @ 0x0077c970
