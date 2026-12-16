@@ -261,14 +261,16 @@ struct MoppChunk
 };
 #define CW(off) m_w[(off) / 4]
 
+struct MoppChunkSrc { int m_pad[9]; int m_start; int m_end; int m_count; int m_points[1]; };   // +0x24 +0x28 +0x2c +0x30
 void MoppChunk::copyFrom(const void* p)
 {
-	CW(0x38) = at<int>(p, 0x28) - at<int>(p, 0x24);
-	CW(0x3c) = at<int>(p, 0x2c);
-	for (int i = 0; i < at<int>(p, 0x2c); ++i)
+	const MoppChunkSrc* src = (const MoppChunkSrc*)p;
+	m_w[0x38 / 4] = src->m_end - src->m_start;
+	m_w[0x3c / 4] = src->m_count;
+	for (int i = 0; i < src->m_count; ++i)
 	{
-		CW(0x40 + 4 * i) = at<int>(p, 0x30 + 4 * i);
-		CW(0x44 + 4 * i) = at<int>(p, 0x34 + 4 * i) - at<int>(p, 0x30 + 4 * i);
+		m_w[0x40 / 4 + i] = src->m_points[i];
+		m_w[0x44 / 4 + i] = src->m_points[i + 1] - src->m_points[i];
 	}
 }
 
