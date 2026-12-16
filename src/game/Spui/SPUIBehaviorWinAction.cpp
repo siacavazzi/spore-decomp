@@ -244,23 +244,45 @@ bool Interp::HandleMessage(int msg, void* arg)
     return false;
 }
 
+struct EnableIf_7fdd10 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14();
+    virtual bool IsEnabled();             // +0x18
+};
+struct TimeFn_7fdd10 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20();
+    virtual void Reset();                 // +0x24
+    virtual void v28(); virtual void v2c();
+    virtual void SetReversed(bool b);     // +0x30
+};
+struct OwnerWin_7fdd10 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40();
+    virtual int  GetState();              // +0x44
+};
+
+static inline float ElapsedUnits_7fdd10(Stopwatch& sw)
+{
+    return (float)sw.GetElapsedTimeCycles() * sw.mfStopwatchCyclesToUnitsCoefficient;
+}
+
 // @ 0x007fdd10
 char Interp::SetEnabled(int v)
 {
-    char before = VCallB(this, 0x18);
+    bool wasEnabled = ((EnableIf_7fdd10*)this)->IsEnabled();
     char ok = ((ActionBaseObj*)this)->Activate(v);
-    if (ok == 0)
-        return 0;
-    if (mpTimeFunction != 0 && mpOwnerWin != 0) {
-        int q = VCallI(mpOwnerWin, 0x44);
-        VCallI1(mpTimeFunction, 0x30, q == 0);
-    }
-    if (before == 0) {
-        if (VCallB(this, 0x18) != 0) {
-            if (mpTimeFunction != 0)
-                VCallV(mpTimeFunction, 0x24);
-            long long el = mStopwatch.GetElapsedTimeCycles();
-            mLastTime = (float)el * mStopwatch.mfStopwatchCyclesToUnitsCoefficient;
+    if (ok) {
+        if (mpTimeFunction && mpOwnerWin)
+            ((TimeFn_7fdd10*)mpTimeFunction)->SetReversed(((OwnerWin_7fdd10*)mpOwnerWin)->GetState() == 0);
+        if (!wasEnabled && ((EnableIf_7fdd10*)this)->IsEnabled()) {
+            if (mpTimeFunction)
+                ((TimeFn_7fdd10*)mpTimeFunction)->Reset();
+            mLastTime = ElapsedUnits_7fdd10(mStopwatch);
         }
     }
     return ok;
