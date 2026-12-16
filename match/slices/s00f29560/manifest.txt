@@ -5,3 +5,4 @@ slices/s00f29560/s00f29560.cpp  ?CopyElem34Range@@YAXPAUElem34@@0PBU1@@Z  00f2a4
 slices/s00f29560/s00f29560.cpp  ?PopulateAnalysisList@@YA_NPAUListUI@@PBDPAU?$Vec2@UInfo20@@@@@Z  00f29650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00f29560/s00f29560.cpp  ?PopulateRec34List@@YA_NPAUListUI@@PBDPAU?$Vec2@URec34@@@@@Z  00f298f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00f29560/s00f29560.cpp  ?PopulateRec38List@@YA_NPAUListUI@@PBDPAU?$Vec2@URec38@@@@@Z  00f29b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00f29560/s00f29560.cpp  ?PopulateRec27E8Map@@YA_NPAUListUI@@PBDPAU?$Vec2@URec27E8@@@@@Z  00f29ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

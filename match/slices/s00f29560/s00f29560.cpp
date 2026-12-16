@@ -307,15 +307,28 @@ bool __cdecl PopulateRec27E8Map(ListUI* ui, const char* name, Vec2<Rec27E8>* v)
     bool ok = true;
     if (v->mpBegin != v->mpEnd)
     {
-        const eastl::basic_string<wchar_t> s(name ? EA::ConvertToString16(name, -1) : eastl::basic_string<wchar_t>());
-        const wchar_t* const pBegin = s.mpBegin;
-        ui->BeginList(pBegin == s.mpEnd ? L"map" : pBegin);
+        BasicStringKey_w08 s = name ? EA::ConvertToString16(name, -1) : eastl::basic_string<wchar_t>();
+        ListUI* writer = *(ListUI* volatile*)&ui;
+        const wchar_t* nm = s.mpBegin;
+        _ReadWriteBarrier();
 
+        if (nm != s.mpEnd)
+            writer->BeginList(nm);
+        else
+            writer->BeginList(L"map");
+
+        Rec27E8* it = v->mpBegin;
         Rec27E8* const end = v->mpEnd;
-        for (Rec27E8* it = v->mpBegin; it != end; ++it)
-            ok = ok && FUN_00f28480(ui, 0, it->mData + 8);
+        for (; it != end; ++it)
+            ok = ok && FUN_00f28480(writer, 0, it->mData + 8);
 
-        ui->EndList(pBegin == s.mpEnd ? L"map" : pBegin);
+        if (nm != s.mpEnd)
+            writer->EndList(nm);
+        else
+            writer->EndList(L"map");
+
+        if ((s.mpCapacity - nm) > 1 && nm)
+            operator_delete_array((void*)nm);
     }
     return ok;
 }
