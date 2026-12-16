@@ -312,10 +312,9 @@ bool Sound::Start(double time)
         return false;
     }
 
-    double d = time;
-    if (d == 0.0 && g_16e61a8 != 0)
-        d = *(double*)((char*)g_16e61a8 + 8);
-    mCC8 = d + (double)m328;
+    if (time == 0.0 && g_16e61a8 != 0)
+        time = *(double*)((char*)g_16e61a8 + 8);
+    mCC8 = time + (double)m328;
 
     void* local = 0;
     if (mbDirect != 0 && ((bool(__thiscall*)(void*, Sound*, void**))VTSLOT(sys, 0x150))(sys, this, &local)) {
@@ -333,11 +332,11 @@ bool Sound::Start(double time)
     if (mCount >= 2) {
         float v;
         if (((bool(__thiscall*)(Sound*, u32, float*))VTSLOT(this, 0xac))(this, 0x56e7c242, &v)) {
-            int r = rand();
-            float x = ((float)r * (v * 2.0f)) * g_140d4f8 - v;
+            float fr = (float)rand();
+            v = fr * (v * 2.0f) * g_140d4f8 - v;
             float one = 1.0f;
             ((void(__thiscall*)(Sound*, u32, float*))VTSLOT(this, 0xac))(this, 0x71bc3009, &one);
-            mPitch = one + x;
+            mPitch = one + v;
         }
     }
 
@@ -351,19 +350,20 @@ bool Sound::Start(double time)
                 return false;
             }
             if ((mFlags & 0x10) && mpEmitter != 0) {
-                float f = (float)*(int*)((char*)this + 0x40);
+                int a = *(int*)((char*)this + 0x40);
                 int b = *(int*)((char*)this + 0xe0);
-                struct { float f; int b, c; } loc2;
-                loc2.f = f; loc2.b = b; loc2.c = 0x21407ee;
+                struct { int a, b, c; } loc2;
+                loc2.a = a; loc2.b = b; loc2.c = 0x21407ee;
                 ((void(__thiscall*)(void*, void*))VTSLOT(mpEmitter, 0x28))(mpEmitter, &loc2);
             }
         }
     }
 
-    ((void(__thiscall*)(Sound*, int))VTSLOT(this, 0x70))(this, 0);
-    if ((int)mFlags < 0)
+    ((void(__thiscall*)(Sound*, float))VTSLOT(this, 0x70))(this, 0.0f);
+    u32 fl = mFlags;
+    if ((signed char)fl < 0)
         return false;
-    if (!(mFlags & 8)) {
+    if (!(fl & 8)) {
         ((void(__thiscall*)(void*, Sound*))VTSLOT(sys, 0x70))(sys, this);
         mFlags |= 8;
     }

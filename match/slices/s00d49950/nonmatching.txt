@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00d49950 - other: lifted by a tool (vs2005-cpp il2c_lift), not read against the original yet, and not counted as equivalent; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+00d49950  -  schedule: lifted il2c source replaced by a clean rewrite from the disassembly (copies one effect component's settings onto another, then 8 per-slot copies with the x/y scale), 22 diff lines (was 86), 512 vs 521 B. Left: retail loads r->x into xmm1 before subss (ours folds `subss xmm0,[eax]`), stores v.z after the vtable load, and multiplies `v.x` in xmm1 by scale in xmm0 (ours movaps scale then mulss [v.x]); the loop alignment `lea esp,[esp]` should follow once the size matches. Tried Span() helpers, operand order, *=, temps, flags

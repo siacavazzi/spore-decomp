@@ -1,426 +1,101 @@
-// 0x00d49950: C++ lifted from retail's machine code by a tool (vs2005-cpp il2c_lift); nobody has read it against the
-// original yet. Not byte-exact.
-struct il2c_vc0 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual void s12();
-    virtual void s13();
-    virtual void s14();
-    virtual void s15();
-    virtual void s16();
-    virtual void s17();
-    virtual void s18();
-    virtual void s19();
-    virtual void s20();
-    virtual void s21();
-    virtual void s22();
-    virtual void s23();
-    virtual void s24();
-    virtual void s25();
-    virtual void s26();
-    virtual void s27();
-    virtual void s28();
-    virtual void s29();
-    virtual void s30();
-    virtual void s31();
-    virtual void s32();
-    virtual void s33();
-    virtual void s34();
-    virtual void s35();
-    virtual void s36();
-    virtual void s37();
-    virtual void s38();
-    virtual void s39();
-    virtual void s40();
-    virtual void s41();
-    virtual int s42();
-};
-struct il2c_vc1 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual int s3(int);
-};
-struct il2c_vc2 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual void s12();
-    virtual void s13();
-    virtual void s14();
-    virtual void s15();
-    virtual void s16();
-    virtual void s17();
-    virtual void s18();
-    virtual void s19();
-    virtual void s20();
-    virtual void s21();
-    virtual void s22();
-    virtual void s23();
-    virtual void s24();
-    virtual void s25();
-    virtual void s26();
-    virtual void s27();
-    virtual void s28();
-    virtual void s29();
-    virtual void s30();
-    virtual void s31();
-    virtual void s32();
-    virtual void s33();
-    virtual void s34();
-    virtual void s35();
-    virtual void s36();
-    virtual void s37();
-    virtual void s38();
-    virtual void s39();
-    virtual void s40();
-    virtual void s41();
-    virtual int s42();
-};
-struct il2c_vc3 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual int s3(int);
-};
-struct il2c_vc4 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual int s6();
-};
-struct il2c_gm5 { void m(unsigned int); };
-typedef void (il2c_gm5::*il2c_gp5)(unsigned int);
-struct il2c_vc6 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual int s8();
-};
-struct il2c_gm7 { void m(unsigned int); };
-typedef void (il2c_gm7::*il2c_gp7)(unsigned int);
-struct il2c_vc8 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual int s8(int);
-};
-struct il2c_gm9 { void m(unsigned int); };
-typedef void (il2c_gm9::*il2c_gp9)(unsigned int);
-struct il2c_vc10 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual int s12();
-};
-struct il2c_gm11 { void m(unsigned int); };
-typedef void (il2c_gm11::*il2c_gp11)(unsigned int);
-struct il2c_vc12 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual void s12();
-    virtual void s13();
-    virtual float s14();
-};
-struct il2c_gm13 { void m(float); };
-typedef void (il2c_gm13::*il2c_gp13)(float);
-struct il2c_vc14 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual void s12();
-    virtual void s13();
-    virtual int s14();
-};
-struct il2c_vc15 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual void s12();
-    virtual void s13();
-    virtual int s14();
-};
-struct il2c_vc16 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual int s4(int);
-};
-struct il2c_gm17 { void m(unsigned int, unsigned int); };
-typedef void (il2c_gm17::*il2c_gp17)(unsigned int, unsigned int);
+// 0x00d49950: copies one effect component's settings onto another's (first read from the
+// lifted il2c source, rewritten against the disassembly).
 
-struct C_008105b0 { int FUN_008105b0(unsigned int, unsigned int); };
-struct C_00830c80 { int FUN_00830c80(unsigned int); };
-struct C_00830d10 { int FUN_00830d10(unsigned int); };
-struct C_00830d30 { void FUN_00830d30(unsigned int, unsigned int); };
-struct C_00831170 { void FUN_00831170(unsigned int, unsigned int); };
-struct C_008311f0 { int FUN_008311f0(unsigned int, unsigned int); };
-struct C_008312f0 { void FUN_008312f0(unsigned int, unsigned int); };
+struct Vec3f { float x, y, z, w; };
+
+// the settings sub-object at +0x0c of each component (getters on the source, setters on the target)
+struct ISettings {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual int  GetI(int i);                    // +0x10
+    virtual void SetI(int i, int v);             // +0x14
+    virtual int  GetA();                         // +0x18
+    virtual void SetA(int v);                    // +0x1c
+    virtual int  GetB();                         // +0x20
+    virtual void SetB(int v);                    // +0x24
+    virtual void v28();
+    virtual void SetC(int v);                    // +0x2c
+    virtual int  GetD();                         // +0x30
+    virtual void SetD(int v);                    // +0x34
+    virtual float GetE();                        // +0x38
+    virtual void SetE(float v);                  // +0x3c
+};
+
+struct Component {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual int  GetC(int* out);                 // +0x20
+    char      pad04[8];
+    ISettings mSettings;                         // +0x0c (vptr at +0x0c)
+
+    int  F830c80(unsigned int i);                // 0x00830c80
+    int  F830d10(unsigned int i);                // 0x00830d10
+    Vec3f* F830d30(Vec3f* out, unsigned int i);  // 0x00830d30
+    void F831170(unsigned int i, int v);         // 0x00831170
+    int  F8311f0(unsigned int i, int v);         // 0x008311f0
+    void F8312f0(unsigned int i, const Vec3f* v);// 0x008312f0
+};
+
+struct IComponentQuery {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual Component* Cast(unsigned int id);    // +0x0c
+};
+
+struct IEffectNode {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34();
+    virtual const Vec3f* GetRange();             // +0x38
+    virtual void s3c(); virtual void s40(); virtual void s44(); virtual void s48();
+    virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58();
+    virtual void s5c(); virtual void s60(); virtual void s64(); virtual void s68();
+    virtual void s6c(); virtual void s70(); virtual void s74(); virtual void s78();
+    virtual void s7c(); virtual void s80(); virtual void s84(); virtual void s88();
+    virtual void s8c(); virtual void s90(); virtual void s94(); virtual void s98();
+    virtual void s9c(); virtual void sa0(); virtual void sa4();
+    virtual IComponentQuery* GetComponents();    // +0xa8
+
+    IEffectNode* Find(unsigned int id, unsigned int b);   // 0x008105b0
+};
+
+template <class T> static inline const T& MaxRef(const T& a, const T& b) { return (a < b) ? b : a; }
 
 // @ 0x00d49950
-extern "C" int __cdecl FUN_00d49950(int a4, int a8)
+extern "C" void __cdecl FUN_00d49950(IEffectNode* parent, IEffectNode* node)
 {
-    int t1002;
-    int v_l20;
-    int t1006;
-    int t1008;
-    int t1012;
-    int t1014;
-    int t1017;
-    int t1018;
-    int t1021;
-    int t1025;
-    int t1027;
-    int v_l24;
-    int t1033;
-    int t1035;
-    int t1037;
-    int t1038;
-    int t1039;
-    int t1040;
-    int t1044;
-    int t1049;
-    int t1051;
-    int t1052;
-    int t1053;
-    int t1057;
-    int t1062;
-    int t1064;
-    int v_l16;
-    int t1065;
-    int t1066;
-    int t1067;
-    int t1071;
-    int t1076;
-    int t1078;
-    int t1079;
-    int t1080;
-    int t1084;
-    int t1089;
-    int t1091;
-    int t1092;
-    float t28;
-    int t1097;
-    int t1101;
-    int t1104;
-    float t1107;
-    int t1108;
-    float t1110;
-    float v_l8;
-    int t1112;
-    float t1115;
-    float t1116;
-    float t1117;
-    float t1118;
-    int t1119;
-    float t1120;
-    float t1121;
-    float t1122;
-    int t1123;
-    int t1124;
-    int t1126;
-    int t1128;
-    int t1129;
-    int t1132;
-    int t1134;
-    int t1138;
-    int t1139;
-    int t1142;
-    int t1146;
-    int t1147;
-    float t1151;
-    float t1152;
-    int t1153;
-    float t1154;
-    int t1155;
-    float t1156;
-    float v_l12;
-    float t1157;
-    int t1161;
-    int t1162;
-    int t1165;
-    t1002 = (int)((C_008105b0*)((int)(a4)))->FUN_008105b0((unsigned int)((int)103300242), (unsigned int)((int)1));
-    v_l20 = (int)(t1002);
-    t1006 = (int)(t1002);
-    t1008 = (int)((il2c_vc0*)(t1006))->s42();
-    if (t1008 != (int)0) {
-        t1012 = (int)(t1008);
-        t1014 = (int)((il2c_vc1*)(t1012))->s3((int)((int)87995686));
-        t1017 = (int)(t1014);
-    } else {
-        t1017 = (int)((int)0);
+    IEffectNode* found = parent->Find(0x6283c92, 1);
+
+    IComponentQuery* q = found->GetComponents();
+    Component* src = q ? q->Cast(0x53eb526) : 0;
+    IComponentQuery* q2 = node->GetComponents();
+    Component* dst = q2 ? q2->Cast(0x53eb526) : 0;
+    if (!src || !dst)
+        return;
+
+    ISettings* to = &dst->mSettings;
+    ISettings* from = &src->mSettings;
+    to->SetA(from->GetA());
+    to->SetB(from->GetB());
+    Vec3f v;
+    to->SetC(src->GetC((int*)&v));
+    to->SetD(from->GetD());
+    to->SetE(from->GetE());
+
+    const Vec3f* r = node->GetRange();
+    v.x = r->x;
+    v.z = r->z;
+    const Vec3f* fr = found->GetRange();
+    float range = fr->z - fr->x;
+    float one = 1.0f;
+    float scale = (v.z - v.x) / MaxRef(one, range);
+
+    for (unsigned int i = 0; i < 8; i++) {
+        to->SetI(i, from->GetI(i));
+        dst->F831170(i, src->F830c80(i));
+        src->F830d30(&v, i);
+        v.x = v.x * scale;
+        v.y = v.y * scale;
+        dst->F8312f0(i, &v);
+        dst->F8311f0(i, src->F830d10(i));
     }
-    t1018 = (int)((int)(a8));
-    t1021 = (int)((il2c_vc2*)(t1018))->s42();
-    if (t1021 != (int)0) {
-        t1025 = (int)(t1021);
-        t1027 = (int)((il2c_vc3*)(t1025))->s3((int)((int)87995686));
-        v_l24 = (int)(t1027);
-    } else {
-        v_l24 = (int)((int)0);
-        t1027 = (int)(v_l24);
-    }
-    if (t1017 != (int)0) {
-        if (t1027 != (int)0) {
-            t1033 = (int)(*(int*)((char*)(t1027) + 12));
-            t1035 = (int)(t1027 + (int)12);
-            t1037 = (int)(t1017 + (int)12);
-            t1038 = (int)(t1037);
-            t1039 = (int)(t1033 + (int)28);
-            t1040 = (int)((il2c_vc4*)(t1038))->s6();
-            t1044 = (int)(t1035);
-            (((il2c_gm5*)(t1044))->*(*(il2c_gp5*)&(*(int*)((char*)(t1039)))))((unsigned int)(t1040));
-            t1049 = (int)(*(int*)((char*)(t1035)));
-            t1051 = (int)(t1037);
-            t1052 = (int)(t1049 + (int)36);
-            t1053 = (int)((il2c_vc6*)(t1051))->s8();
-            t1057 = (int)(t1035);
-            (((il2c_gm7*)(t1057))->*(*(il2c_gp7*)&(*(int*)((char*)(t1052)))))((unsigned int)(t1053));
-            t1062 = (int)(*(int*)((char*)(t1035)));
-            t1064 = (int)((int)&v_l16);
-            t1065 = (int)(t1017);
-            t1066 = (int)(t1062 + (int)44);
-            t1067 = (int)((il2c_vc8*)(t1065))->s8((int)(t1064));
-            t1071 = (int)(t1035);
-            (((il2c_gm9*)(t1071))->*(*(il2c_gp9*)&(*(int*)((char*)(t1066)))))((unsigned int)(t1067));
-            t1076 = (int)(*(int*)((char*)(t1035)));
-            t1078 = (int)(t1037);
-            t1079 = (int)(t1076 + (int)52);
-            t1080 = (int)((il2c_vc10*)(t1078))->s12();
-            t1084 = (int)(t1035);
-            (((il2c_gm11*)(t1084))->*(*(il2c_gp11*)&(*(int*)((char*)(t1079)))))((unsigned int)(t1080));
-            t1089 = (int)(*(int*)((char*)(t1035)));
-            t1091 = (int)(t1037);
-            t1092 = (int)(t1089 + (int)60);
-            t28 = (float)((il2c_vc12*)(t1091))->s14();
-            t1097 = (int)(t1035);
-            (((il2c_gm13*)(t1097))->*(*(il2c_gp13*)&(*(int*)((char*)(t1092)))))((float)(t28));
-            t1101 = (int)((int)(a8));
-            t1104 = (int)((il2c_vc14*)(t1101))->s14();
-            t1107 = (float)(*(float*)((char*)(t1104)));
-            t1108 = (int)(v_l20);
-            *(float*)&(v_l16) = (float)(t1107);
-            t1110 = (float)(*(float*)((char*)(t1104) + 8));
-            v_l8 = (float)(t1110);
-            t1112 = (int)((il2c_vc15*)(t1108))->s14();
-            t1115 = (float)(*(float*)((char*)(t1112)));
-            t1116 = (float)(*(float*)((char*)(t1112) + 8));
-            t1117 = (float)(t1116 - t1115);
-            t1118 = (float)((float)(1.0f));
-            *(float*)&(a8) = (float)(t1117);
-            *(float*)&(v_l20) = (float)(t1118);
-            t1119 = (int)((int)&a8);
-            if (!(t1117 > t1118)) {
-                t1119 = (int)((int)&v_l20);
-            }
-            t1120 = (float)(v_l8);
-            t1121 = (float)(t1120 - (*(float*)&v_l16));
-            t1122 = (float)(t1121 / (float)*(float*)((char*)(t1119)));
-            *(float*)&(v_l20) = (float)(t1122);
-            t1123 = (int)((int)0);
-            do {
-                t1124 = (int)(*(int*)((char*)(t1035)));
-                t1126 = (int)(t1124 + (int)20);
-                *(int*)&(a8) = (int)(t1126);
-                t1128 = (int)(t1037);
-                t1129 = (int)((il2c_vc16*)(t1128))->s4((int)(t1123));
-                t1132 = (int)((int)(a8));
-                t1134 = (int)(t1035);
-                (((il2c_gm17*)(t1134))->*(*(il2c_gp17*)&(*(int*)((char*)(t1132)))))((unsigned int)(t1123), (unsigned int)(t1129));
-                t1138 = (int)(t1017);
-                t1139 = (int)((C_00830c80*)(t1138))->FUN_00830c80((unsigned int)(t1123));
-                t1142 = (int)(v_l24);
-                ((C_00831170*)(t1142))->FUN_00831170((unsigned int)(t1123), (unsigned int)(t1139));
-                t1146 = (int)((int)&v_l16);
-                t1147 = (int)(t1017);
-                ((C_00830d30*)(t1147))->FUN_00830d30((unsigned int)(t1146), (unsigned int)(t1123));
-                t1151 = (float)((*(float*)&v_l16));
-                t1152 = (float)((*(float*)&v_l20));
-                t1153 = (int)(v_l24);
-                t1154 = (float)(t1151 * t1152);
-                t1155 = (int)((int)&v_l16);
-                *(float*)&(v_l16) = (float)(t1154);
-                t1156 = (float)(v_l12);
-                t1157 = (float)(t1156 * t1152);
-                v_l12 = (float)(t1157);
-                ((C_008312f0*)(t1153))->FUN_008312f0((unsigned int)(t1123), (unsigned int)(t1155));
-                t1161 = (int)(t1017);
-                t1162 = (int)((C_00830d10*)(t1161))->FUN_00830d10((unsigned int)(t1123));
-                t1165 = (int)(v_l24);
-                t1027 = (int)((C_008311f0*)(t1165))->FUN_008311f0((unsigned int)(t1123), (unsigned int)(t1162));
-                t1123 = (int)(t1123 + (int)1);
-            } while ((unsigned int)(t1123) < (unsigned int)8);
-        }
-    }
-    return (int)(t1027);
 }
