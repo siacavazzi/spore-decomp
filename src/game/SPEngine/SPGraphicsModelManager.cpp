@@ -5337,36 +5337,44 @@ Rec38* Rec38Stub::F(Rec38* src)
     return dst;
 }
 
+// ModelInfo as the copy loop sees it: id, two words, a 4-float sub-object, then a 3x3 matrix whose rows
+// are assigned from by-value temporaries.
+struct Row3_748170 {
+    float x, y, z;
+    Row3_748170() {}
+    Row3_748170(float a, float b, float c) : x(a), y(b), z(c) {}
+    Row3_748170 Get() const { return Row3_748170(x, y, z); }
+};
+struct Mat3_748170 {
+    Row3_748170 r0, r1, r2;
+    Mat3_748170(const Mat3_748170& o) { r0 = o.r0.Get(); r1 = o.r1.Get(); r2 = o.r2.Get(); }
+};
+struct MI_748170 {
+    uint32_t id;
+    unsigned short a, b;
+    struct Q4 { float x, y, z, w; Q4(const Q4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {} } q;
+    Mat3_748170 rot;
+};
+inline void* operator new(unsigned int, MI_748170* p) { return p; }
+
+// eastl::generic_iterator<MI_748170*> (by value; returned through a hidden pointer)
+struct MIIter_747b70 {
+    MI_748170* mIterator;
+    explicit MIIter_747b70(MI_748170* p) : mIterator(p) {}
+    MIIter_747b70(const MIIter_747b70& x) : mIterator(x.mIterator) {}
+    MI_748170& operator*() const { return *mIterator; }
+    MIIter_747b70& operator++() { ++mIterator; return *this; }
+};
+inline bool operator!=(const MIIter_747b70& a, const MIIter_747b70& b) { return a.mIterator != b.mIterator; }
+struct MINotTrivialTag_747b70 {};
+
 // @ 0x00747b70
-extern "C" void FUN_00747b70(E3CResult* res, E3C* first, E3C* last, E3C* dst) throw(...)
+extern "C" MIIter_747b70 FUN_00747b70(MIIter_747b70 first, MIIter_747b70 last, MIIter_747b70 dest, MINotTrivialTag_747b70) throw(...)
 {
-    res->cur = (int)dst;
-    if (first != last) {
-        for (; first != last; first += 1, dst += 1) {
-            if (dst) {
-                dst->key = first->key;
-                RCObj* o = first->obj;
-                if (o != dst->obj) {
-                    if (o) (*(void(__thiscall**)(RCObj*))(*(void**)o))(o);
-                    dst->obj = o;
-                    if (dst->obj) RelObj(dst->obj);
-                }
-                dst->a = first->a;
-                dst->b = first->b;
-                dst->d = first->d;
-                dst->e = first->e;
-                dst->f = first->f;
-                dst->g = first->g;
-                dst->h = first->h;
-                dst->i = first->i;
-                dst->j = first->j;
-                dst->k = first->k;
-                dst->l = first->l;
-                dst->m = first->m;
-            }
-        }
-        res->cur = (int)dst;
-    }
+    MIIter_747b70 currentDest(dest);
+    for (; first != last; ++first, ++currentDest)
+        ::new (&*currentDest) MI_748170(*first);
+    return currentDest;
 }
 
 // @ 0x00747c90
@@ -5474,133 +5482,89 @@ void SortHeapLt(FKP* first, FKP* last, uint32_t compare)
 }
 
 // @ 0x00748170
-extern "C" void FUN_00748170(int* first, int* last, int* dst) throw(...)
+extern "C" MI_748170* FUN_00748170(MI_748170* first, MI_748170* last, MI_748170* dst) throw(...)
 {
-    for (; first != last; first += 0xf, dst += 0xf) {
-        if (dst) {
-            dst[0] = first[0];
-            *(short*)(dst + 1) = *(short*)(first + 1);
-            *(short*)((char*)dst + 6) = *(short*)((char*)first + 6);
-            dst[2] = first[2];
-            dst[3] = first[3];
-            dst[4] = first[4];
-            dst[5] = first[5];
-            dst[6] = first[6];
-            dst[7] = first[7];
-            dst[8] = first[8];
-            dst[9] = first[9];
-            dst[10] = first[10];
-            dst[11] = first[11];
-            dst[12] = first[12];
-            dst[13] = first[13];
-            dst[14] = first[14];
-        }
-    }
+    for (; first != last; ++first, ++dst)
+        ::new (dst) MI_748170(*first);
+    return dst;
 }
 
-// @ 0x00748280
-// three iterators are passed by value: {current, block begin, block end, map slot}
-void* FUN_00748280(void* out,
-                   char* fcur, char* fbeg, char* fend, char** fmap,
-                   char* lcur, char* lbeg, char* lend, char** lmap,
-                   char* rcur, char* rbeg, char* rend, char** rmap)
-{
-    DequeBlockIter74 first = { fcur, fbeg, fend, fmap };
-    DequeBlockIter74 last = { lcur, lbeg, lend, lmap };
-    DequeBlockIter74 result = { rcur, rbeg, rend, rmap };
-    while (first.cur != last.cur) {
-        CopyElem3C74((RCElem3C74*)result.cur, (const RCElem3C74*)first.cur);
-        result.cur += 0x1c;
-        if (result.cur == result.end) {
-            result.map += 1;
-            char* nb = *result.map;
-            result.cur = nb;
-            result.begin = nb;
-            result.end = nb + 0xe0;
+// The 0x1c refcounted element as eastl::copy_backward assigns it (implicit operator= with an AutoRefCount member: new
+// pointer read first, AddRef new, store, Release old).
+struct IRef_748470 { virtual int AddRef(); virtual int Release(); };
+struct AutoRefV_748470 {
+    IRef_748470* mpObject;
+    AutoRefV_748470& operator=(const AutoRefV_748470& x)
+    {
+        IRef_748470* const pNew = x.mpObject;
+        IRef_748470* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew) pNew->AddRef();
+            mpObject = pNew;
+            if (pOld) pOld->Release();
         }
-        first.cur += 0x1c;
-        if (first.cur == first.end) {
-            first.map += 1;
-            char* nb = *first.map;
-            first.cur = nb;
-            first.begin = nb;
-            first.end = nb + 0xe0;
-        }
+        return *this;
     }
-    DequeBlockIter74* o = (DequeBlockIter74*)out;
-    o->cur = result.cur;
-    o->begin = result.begin;
-    o->end = result.end;
-    o->map = result.map;
-    return out;
+};
+struct RCElemV_748470 {
+    uint32_t key;
+    AutoRefV_748470 obj;
+    uint32_t f0, f1, f2, f3, f4;
+};
+
+// eastl::DequeIterator<RCElemV_748470, 8 per block> taken and returned by value.
+struct DequeIterV_748280 {
+    RCElemV_748470*  mpCurrent;
+    RCElemV_748470*  mpBegin;
+    RCElemV_748470*  mpEnd;
+    RCElemV_748470** mpCurrentArrayPtr;
+    DequeIterV_748280(const DequeIterV_748280& x)
+        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    RCElemV_748470& operator*() const { return *mpCurrent; }
+    DequeIterV_748280& operator++()
+    {
+        if (++mpCurrent == mpEnd) {
+            mpBegin = *++mpCurrentArrayPtr;
+            mpEnd = mpBegin + 8;
+            mpCurrent = mpBegin;
+        }
+        return *this;
+    }
+    DequeIterV_748280& operator--()
+    {
+        if (mpCurrent == mpBegin) {
+            mpBegin = *--mpCurrentArrayPtr;
+            mpEnd = mpBegin + 8;
+            mpCurrent = mpEnd;
+        }
+        --mpCurrent;
+        return *this;
+    }
+};
+inline bool operator!=(const DequeIterV_748280& a, const DequeIterV_748280& b) { return a.mpCurrent != b.mpCurrent; }
+
+// @ 0x00748280
+DequeIterV_748280 FUN_00748280(DequeIterV_748280 first, DequeIterV_748280 last, DequeIterV_748280 result)
+{
+    for (; first != last; ++result, ++first)
+        *result = *first;
+    return result;
 }
 
 // @ 0x00748380
-void* FUN_00748380(void* out,
-                   char* fcur, char* fbeg, char* fend, char** fmap,
-                   char* lcur, char* lbeg, char* lend, char** lmap,
-                   char* rcur, char* rbeg, char* rend, char** rmap)
+DequeIterV_748280 FUN_00748380(DequeIterV_748280 first, DequeIterV_748280 last, DequeIterV_748280 resultEnd)
 {
-    DequeBlockIter74 first = { fcur, fbeg, fend, fmap };
-    DequeBlockIter74 src = { lcur, lbeg, lend, lmap };
-    DequeBlockIter74 dst = { rcur, rbeg, rend, rmap };
-    if (src.cur != first.cur) {
-        for (;;) {
-            if (src.cur == src.begin) {
-                src.map -= 1;
-                char* nb = *src.map;
-                src.begin = nb;
-                src.end = nb + 0xe0;
-                src.cur = src.end;
-            }
-            src.cur -= 0x1c;
-            if (dst.cur == dst.begin) {
-                dst.map -= 1;
-                char* nb = *dst.map;
-                dst.begin = nb;
-                dst.end = nb + 0xe0;
-                dst.cur = dst.end;
-            }
-            dst.cur -= 0x1c;
-            CopyElem3C74((RCElem3C74*)dst.cur, (const RCElem3C74*)src.cur);
-            if (src.cur == first.cur) break;
-        }
-    }
-    DequeBlockIter74* o = (DequeBlockIter74*)out;
-    o->cur = dst.cur;
-    o->begin = dst.begin;
-    o->end = dst.end;
-    o->map = dst.map;
-    return out;
+    while (last != first)
+        *--resultEnd = *--last;
+    return resultEnd;
 }
 
 // @ 0x00748470
-extern "C" int* FUN_00748470(int first, int last, int* dst) throw(...)
+extern "C" RCElemV_748470* FUN_00748470(RCElemV_748470* first, RCElemV_748470* last, RCElemV_748470* dst) throw(...)
 {
-    if (last == first) return dst;
-    int* result = dst;
-    int src = last - 0x1c;
-    do {
-        int* d = dst - 7;
-        d[0] = *(int*)(src);
-        RCObj* so = *(RCObj**)(src + 4);
-        RCObj* old = (RCObj*)dst[-6];
-        if (so != old) {
-            if (so) (*(void(__thiscall**)(RCObj*))(*(void**)so))(so);
-            dst[-6] = (int)so;
-            if (old) RelObj(old);
-        }
-        d[1] = *(int*)(src + 8);
-        d[2] = *(int*)(src + 0xc);
-        d[3] = *(int*)(src + 0x10);
-        d[4] = *(int*)(src + 0x14);
-        d[5] = *(int*)(src + 0x18);
-        result = d;
-        dst = d;
-        last = src;
-        src = last - 0x1c;
-    } while (last != first);
-    return result;
+    while (last != first)
+        *--dst = *--last;
+    return dst;
 }
 
 // @ 0x00748530

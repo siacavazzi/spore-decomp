@@ -104,3 +104,6 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??1cHierGrid@SP@@QAE@XZ  00750310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??$sort@PAUcDrawModelInfo@@UDrawGreater@@@eastl@@YAXPAUcDrawModelInfo@@0UDrawGreater@@@Z  0074cf80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??$sort@PAUcDrawModelInfo@@UcAlphaSortLessComparator@@@eastl@@YAXPAUcDrawModelInfo@@0UcAlphaSortLessComparator@@@Z  0074d000  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?FUN_00748280@@YA?AUDequeIterV_748280@@U1@00@Z  00748280  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?FUN_00748380@@YA?AUDequeIterV_748280@@U1@00@Z  00748380  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  _FUN_00748470  00748470  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
