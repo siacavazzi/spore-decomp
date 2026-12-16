@@ -1128,15 +1128,12 @@ bool cGraphicsSystemBakeView::InitBakeInfoTexture()
 {
     int dim = mField170;
     RectID tmp;
-    RectID* rt = mRTTManager->CreateRenderTarget(&tmp, dim, dim, 0x15, 0, 0xffffffff, 0);
-    int pageID = rt->mPageID;
-    int allocID = rt->mAllocID;
-    mRTTManager->SetRenderTargetName(pageID, allocID, "BakeInfoRTT");
-    if (allocID != -1) {
-        void* image = mRTTManager->GetRenderTargetImage(pageID, allocID);
+    RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->CreateRenderTarget(&tmp, dim, dim, 0x15, 0, 0xffffffff, 0);
+    reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->SetRenderTargetName(rect, "BakeInfoRTT");
+    if (rect.mAllocID != -1) {
+        void* image = reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->GetRenderTargetImage(rect);
         mBakeInfoTexture.SetImageResource(image);
-        mBakeInfoRectID.mPageID = pageID;
-        mBakeInfoRectID.mAllocID = allocID;
+        mBakeInfoRectID = rect;
         return true;
     }
     return false;
