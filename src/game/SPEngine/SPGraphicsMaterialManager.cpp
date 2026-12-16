@@ -2088,45 +2088,69 @@ void VecFixed::DoInsertValue(AutoRef14Copy* position, const AutoRef14Copy& value
     }
 }
 
+// Element of VecIns: a pointer to an object with a plain (non-atomic) count at +0x14.
+struct CountedObj14 { uint8_t mHead[0x14]; long mnCount; };
+struct Counted14Ptr {
+    CountedObj14* mp;
+    Counted14Ptr(const Counted14Ptr& o) : mp(o.mp) { if (mp) ++mp->mnCount; }
+    ~Counted14Ptr() { if (mp) { const long c = mp->mnCount; if (c > 1) mp->mnCount = c - 1; } }
+};
+struct Counted14It { Counted14Ptr* mpCurrent; Counted14It() : mpCurrent(0) {} };
+struct Counted14NotTrivial {};
+extern "C" Counted14It __cdecl Counted14UninitCopyImpl(Counted14Ptr* first, Counted14Ptr* last, Counted14Ptr* dest, Counted14NotTrivial);   // 0x0070eb70
+extern "C" void __cdecl Counted14CopyBackward(Counted14Ptr* first, Counted14Ptr* last, Counted14Ptr* resultEnd);                           // 0x0070ec30
+extern "C" void __cdecl Counted14Fill(Counted14Ptr* first, Counted14Ptr* last, const Counted14Ptr* value);                                 // 0x0070ebb0
+extern "C" void __cdecl Counted14UninitFillN(Counted14Ptr* dest, uint32_t n, const Counted14Ptr* value);                                   // 0x0070f570
+static __forceinline Counted14Ptr* Counted14UninitCopy(Counted14Ptr* first, Counted14Ptr* last, Counted14Ptr* dest)
+{
+    Counted14NotTrivial tag;
+    const Counted14It i(Counted14UninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+struct Counted14Vec {
+    Counted14Ptr* mpBegin; Counted14Ptr* mpEnd; Counted14Ptr* mpCapacity; uint32_t mAllocator[2];
+};
+template <class V, class T>
+static __forceinline void Counted14DoInsertValues(V* self, T* position, uint32_t n, const T& value)
+{
+    if (n <= (uint32_t)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp(value);
+            const uint32_t nExtra = (uint32_t)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                Counted14UninitCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                Counted14CopyBackward(position, pEnd - n, pEnd);
+                Counted14Fill(position, position + n, &temp);
+            } else {
+                Counted14UninitFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                Counted14UninitCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Counted14Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(self->mpEnd - self->mpBegin);
+        const uint32_t nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const uint32_t nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), "Graphics", 0, 0, ALLOC_FILE, 0xd1) : 0;
+        T* pNewEnd = UninitializedMovePtr(self->mpBegin, position, pNewData);
+        Counted14UninitFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedMovePtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && ((int32_t*)self->mpBegin)[-1] != 0)
+            operator delete[](self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x00710510
 void VecIns::DoInsertValues(void* position, uint32_t n, const void* value)
 {
-    if ((uint32_t)((char*)mpCapacity - (char*)mpEnd) >> 2 < n) {
-        const uint32_t nPrevSize = (uint32_t)((char*)mpEnd - (char*)mpBegin) >> 2;
-        uint32_t nGrowSize = nPrevSize * 2;
-        if (nPrevSize == 0) nGrowSize = 1;
-        uint32_t nNewSize = nPrevSize + n;
-        if (nNewSize < nGrowSize) nNewSize = nGrowSize;
-        void* pNewData = nNewSize ? operator new[](nNewSize * 4, "Graphics", 0, 0,
-                                             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
-                                  : 0;
-        void* pNewEnd = (char*)MemMove(pNewData, mpBegin, (uint32_t)((char*)position - (char*)mpBegin)) + ((char*)position - (char*)mpBegin);
-        UninitFillRef(pNewEnd, n, value);
-        pNewEnd = (char*)MemMove((char*)pNewEnd + n * 4, position, (uint32_t)((char*)mpEnd - (char*)position)) + ((char*)mpEnd - (char*)position);
-        if (mpBegin && ((int32_t*)mpBegin)[-1] != 0) operator delete[](mpBegin);
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = (char*)pNewData + nNewSize * 4;
-    } else if (n != 0) {
-        const int32_t* pValue = (const int32_t*)value;
-        int32_t v = *pValue;
-        if (v) {
-            void* p = (void*)v;
-            if (p) ++((RefObj8*)p)->mnRefCount;
-        }
-        const uint32_t nExtra = (uint32_t)((char*)mpEnd - (char*)position) >> 2;
-        if (n < nExtra) {
-            UninitCopyRef((char*)mpEnd - n * 4, mpEnd, mpEnd);
-            mpEnd = (char*)mpEnd + n * 4;
-            CopyBackwardRef(position, (char*)mpEnd - n * 4, mpEnd);
-            FillRef(position, (char*)position + n * 4, &v);
-        } else {
-            UninitFillRef(mpEnd, n - nExtra, &v);
-            UninitCopyRef(position, mpEnd, (char*)mpEnd + (n - nExtra) * 4);
-            FillRef(position, mpEnd, &v);
-            mpEnd = (char*)mpEnd + n * 4;
-        }
-    }
+    Counted14DoInsertValues((Counted14Vec*)this, (Counted14Ptr*)position, n, *(const Counted14Ptr*)value);
 }
 
 // @ 0x007106d0
