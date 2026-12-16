@@ -292,13 +292,10 @@ bool __cdecl Tick_Approach(Creature* c, void* a2, void* a3, void* a4, void* a5, 
 
 // ---------------------------------------------------------------------------------------------------
 // @ 0x00d83f10
-bool __cdecl Tick_Interact(Creature* c, void* a2, void* a3, void* a4, void* a5, S3* st, float dt)
+bool __cdecl Tick_Interact(Creature* c, void* a2, void* a3, void* a4, void* a5, S3* st, void* a7, float dt)
 {
     IdleNode* r = c->mpBehavior->PlayIdleAnimation(0, 0x40000);
-    if (r == 0) return false;
-    if (st->tgt == 0) return false;
-    if (st->tgtObj == 0) return false;
-    if (r->kind != 6) return false;
+    if (r == 0 || st->tgt == 0 || st->tgtObj == 0 || r->kind != 6) return false;
 
     int s = st->state;
     st->timer = st->timer + dt;
