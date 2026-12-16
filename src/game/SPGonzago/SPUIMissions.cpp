@@ -5099,6 +5099,48 @@ cMissionPanelDerived* cMissionPanelDerived::Construct()
     return this;
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e1ba50 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e1ba50 {
+    Obj_e1ba50* mpObject;
+    Ref_e1ba50(const Ref_e1ba50& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e1ba50() { if (mpObject) mpObject->Release(); }
+    Ref_e1ba50& operator=(const Ref_e1ba50& x) { return operator=(x.mpObject); }
+    Ref_e1ba50& operator=(Obj_e1ba50* pObject) {
+        if (pObject != mpObject) {
+            Obj_e1ba50* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e1ba50*() const { return mpObject; }
+};
+struct Cmp_e1ba50 {
+    bool operator()(Obj_e1ba50* a, Obj_e1ba50* b) const;   // 0x00e1a040
+};
+void FUN_00b2af00(int* a, int* b);   // 0x00b2af00 eastl::iter_swap over intrusive pointers
+// @ 0x00e1ba50
+Ref_e1ba50* GetPartition_e1ba50(Ref_e1ba50* first, Ref_e1ba50* last, Ref_e1ba50 pivotValue, Cmp_e1ba50 compare)
+{
+    // eastl::get_partition
+    for (; ; ++first) {
+        while (compare(*first, pivotValue))
+            ++first;
+        --last;
+        while (compare(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
+        FUN_00b2af00((int*)first, (int*)last);
+    }
+}
+
 // @ 0x00e1bbc0
 namespace SP {
 void cUIMissionButton::SetTracked()
