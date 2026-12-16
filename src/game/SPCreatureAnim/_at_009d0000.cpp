@@ -3386,12 +3386,29 @@ Item* __stdcall AllocCopyItems(u32 n, Item* first, Item* last)
     return p;
 }
 
+// eastl::generic_iterator<Item*>: wraps a pointer; returned through a hidden pointer.
+struct ItemIter_9d86c0 {
+    Item* mIterator;
+    ItemIter_9d86c0() {}
+    explicit ItemIter_9d86c0(Item* p) : mIterator(p) {}
+    Item* base() const { return mIterator; }
+};
+struct ItemNotTrivialTag_9d86c0 { ItemNotTrivialTag_9d86c0() {} };
+ItemIter_9d86c0 __cdecl ItemUninitCopyImpl_9d86c0(ItemIter_9d86c0 first, ItemIter_9d86c0 last,
+                                                  ItemIter_9d86c0 dest, ItemNotTrivialTag_9d86c0);  // 0x9d7ea0
+// eastl::uninitialized_copy_ptr
+inline Item* ItemUninitializedCopyPtr_9d86c0(Item* first, Item* last, Item* result)
+{
+    const ItemIter_9d86c0 i(ItemUninitCopyImpl_9d86c0(ItemIter_9d86c0(first), ItemIter_9d86c0(last),
+                                                      ItemIter_9d86c0(result), ItemNotTrivialTag_9d86c0()));
+    return i.base();
+}
+
 // @ 0x009d86c0
 ItemVec* ItemVec::CopyInit(ItemVec* src)
 {
     ((Vec38*)this)->DoAllocate(src->e - src->b, &src->alloc);
-    UninitCopyOut((Item**)&src, src->b, src->e, b, (u32)src);
-    e = (Item*)src;
+    e = ItemUninitializedCopyPtr_9d86c0(src->b, src->e, b);
     return this;
 }
 
