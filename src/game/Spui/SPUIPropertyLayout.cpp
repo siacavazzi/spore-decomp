@@ -631,11 +631,8 @@ Elem* ElemCopy(Elem* first, Elem* last, Elem* dst)
 // @ 0x008285e0
 Elem* ElemCopyBackward(Elem* first, Elem* last, Elem* dst)
 {
-  while (last != first) {
-    --last;
-    --dst;
-    *dst = *last;
-  }
+  while (last != first)
+    *(ElemPairV*)--dst = *(const ElemPairV*)--last;
   return dst;
 }
 
