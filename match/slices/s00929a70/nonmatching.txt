@@ -4,3 +4,4 @@
 0092a4c0  103  CallbackProcessor::~CallbackProcessor: complete; register allocation and vector-erase loop shape differ
 0092a5d0  -    CallbackProcessor::Add: complete; register/spill schedule and loop shape differ
 0092a940  119  Clipboard::Clear: complete; loop/branch layout and register use differ
+00929bf0  68   CallbackProcessor::Remove: complete; register allocation (mutex ptr in ebx vs edi) and loop rotation differ
