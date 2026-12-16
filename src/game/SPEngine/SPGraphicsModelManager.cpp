@@ -224,7 +224,11 @@ Elem28::Elem28(const Elem28& o) {
     m18 = o.m18;
 }
 struct Pair8 { uint32_t val; float key; };
-struct cOccluder6 { float a, b, c, d, e, f; };
+struct cOccluder6 {
+    float a, b, c, d, e, f;
+    cOccluder6() {}
+    cOccluder6(const cOccluder6& x) : a(x.a), b(x.b), c(x.c), d(x.d), e(x.e), f(x.f) {}
+};
 struct ResInfo { char pad[8]; uint32_t field8; uint32_t fieldC; uint32_t field10; };
 struct ResHolder { ResInfo* Get(); };
 // ---- items of slice s00743b20 end
