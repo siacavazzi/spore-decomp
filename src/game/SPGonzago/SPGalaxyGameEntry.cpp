@@ -19181,20 +19181,25 @@ Elem27e8* __stdcall DestroyRange27e8(Elem27e8* first, Elem27e8* last)
 }
 
 // @ 0x00dfeaa0
-extern "C" void** UninitCopy238(void** dstp, int* first, int* last, int val) throw(...)
+// first/last are by-value iterator structs (they stay in their stack homes); each element is a tag word whose
+// top bit marks "no payload" followed by a payload copy-constructed by 0x00dfdfe0 (thiscall).
+struct It238 { int* p; };
+struct Tag238 { unsigned n : 31; unsigned bEmpty : 1; };
+struct Payload238 { void CopyFrom(const void* src); };   // 0x00dfdfe0
+extern "C" void** UninitCopy238(void** dstp, It238 first, It238 last, int val) throw(...)
 {
-    char* cur = (char*)*dstp;
     *dstp = (void*)val;
-    while (first != last) {
-        if (cur != 0) {
-            int nTag = *first;
-            *(int*)cur = nTag;
-            if (((uint32_t)nTag & 0x80000000u) == 0 && cur + 4 != 0)
-                FUN_00dfdfe0(first + 1);
+    while (first.p != last.p) {
+        char* d = (char*)*dstp;
+        if (d != 0) {
+            int* f = first.p;
+            *(int*)d = *f;
+            bool bEmpty = ((Tag238*)f)->bEmpty;
+            if (!bEmpty && (Payload238*)(d + 4) != 0)
+                ((Payload238*)(d + 4))->CopyFrom(f + 1);
         }
-        cur += 0x238;
-        first = (int*)((char*)first + 0x238);
-        *dstp = cur;
+        *dstp = (char*)*dstp + 0x238;
+        first.p = (int*)((char*)first.p + 0x238);
     }
     return dstp;
 }
