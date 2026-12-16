@@ -1296,27 +1296,39 @@ struct ShadowEffectsLayer_s0077f020 : SP::cILayer, EA::RefCountTemplate<int> {
 };
 // ---- items of slice s0077f020 end
 
+// The element as the copy loop sees it: a 16-byte vector and two 3-float vectors (0x30 with alignment).
+struct Vec4_30 {
+    __m128 m;
+    Vec4_30(const Vec4_30& o) : m(o.m) {}
+};
+struct Vec3_30 {
+    float x, y, z;
+    Vec3_30(const Vec3_30& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct Elem30C {
+    Vec4_30 v;
+    Vec3_30 a, b;
+    Elem30C(const Elem30C& o) : v(o.v), a(o.a), b(o.b) {}
+};
+// eastl::generic_iterator<Elem30C*> (by value; returned through a hidden pointer)
+struct Elem30Iter {
+    Elem30C* mIterator;
+    explicit Elem30Iter(Elem30C* p) : mIterator(p) {}
+    Elem30Iter(const Elem30Iter& x) : mIterator(x.mIterator) {}
+    Elem30C& operator*() const { return *mIterator; }
+    Elem30Iter& operator++() { ++mIterator; return *this; }
+};
+inline bool operator!=(const Elem30Iter& a, const Elem30Iter& b) { return a.mIterator != b.mIterator; }
+struct Elem30NotTrivialTag {};
+inline void* operator new(unsigned int, Elem30C* p) { return p; }
+
 // @ 0x00770010
-Elem30** uninit_copy30(Elem30** result, Elem30* first, Elem30* last, Elem30* dest)
+Elem30Iter uninit_copy30(Elem30Iter first, Elem30Iter last, Elem30Iter dest, Elem30NotTrivialTag)
 {
-    *result = dest;
-    if (first != last) {
-        do {
-            if (dest) {
-                dest->v = first->v;
-                dest->f4 = first->f4;
-                dest->f5 = first->f5;
-                dest->f6 = first->f6;
-                dest->f7 = first->f7;
-                dest->f8 = first->f8;
-                dest->f9 = first->f9;
-            }
-            ++first;
-            ++dest;
-        } while (first != last);
-        *result = dest;
-    }
-    return result;
+    Elem30Iter currentDest(dest);
+    for (; first != last; ++first, ++currentDest)
+        ::new (&*currentDest) Elem30C(*first);
+    return currentDest;
 }
 
 // @ 0x00770080
