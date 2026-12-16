@@ -11600,18 +11600,15 @@ template <> vector_s0057_e480<Rec18>& vector_s0057_e480<Rec18>::operator=(const 
         if (n > (uint32_t)(mpCapacity - mpBegin)) {
             Rec18* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
             DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
-            mpCapacity = pNewData + n;
             mpBegin = pNewData;
-            mpEnd = mpBegin + n;
+            mpCapacity = mpBegin + n;
         } else if (n > (uint32_t)(mpEnd - mpBegin)) {
-            const uint32_t nSize = (uint32_t)(mpEnd - mpBegin);
-            copy_ool(x.mpBegin, x.mpBegin + nSize, mpBegin);
-            uninitialized_copy_ptr((const Rec18*)(x.mpBegin + (uint32_t)(mpEnd - mpBegin)), (const Rec18*)x.mpEnd, mpEnd);
-            mpEnd = mpBegin + n;
+            copy_ool(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            uninitialized_copy_ptr((const Rec18*)(x.mpBegin + (mpEnd - mpBegin)), (const Rec18*)x.mpEnd, mpEnd);
         } else {
             copy_ool(x.mpBegin, x.mpEnd, mpBegin);
-            mpEnd = mpBegin + n;
         }
+        mpEnd = mpBegin + n;
     }
     return *this;
 }
