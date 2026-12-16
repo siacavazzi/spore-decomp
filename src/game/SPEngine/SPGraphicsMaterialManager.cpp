@@ -655,14 +655,19 @@ struct MaterialManagerLookup {
     void GetMaterials(int32_t n, const uint32_t* keys, void** out);
     uint8_t* GetMaterialInstance(uint32_t key, void* param3);
 };
-struct TailVec {
+struct TailVecBase {                       // eastl::VectorBase with the fixed_vector allocator
     void* mpBegin; void* mpEnd; void* mpCapacity;
     uint8_t mAlloc[4];
     void* mpPoolBegin;
+    TailVecBase(void* pool) { mpPoolBegin = pool; }
+    ~TailVecBase();
+};
+struct TailVec : TailVecBase {
     uint8_t mAlign[4];
     char mBuffer[16];
     __declspec(noinline) TailVec(const TailVec& src);
-    void assign(void* first, void* last, const TailVec* src);
+    struct FalseType {};
+    void DoAssign(void* first, void* last, FalseType);   // 0x007106d0
 };
 struct State27D0 {
     uint32_t m0[9]; TailVec mVec;
@@ -2795,14 +2800,12 @@ bool MaterialManagerCore::Update2670()
 }
 
 // @ 0x00712760
-TailVec::TailVec(const TailVec& src)
+TailVec::TailVec(const TailVec& src) : TailVecBase(mBuffer)
 {
-    void* buf = mBuffer;
-    mpBegin = buf;
-    mpEnd = buf;
-    mpCapacity = (char*)buf + 16;
-    mpPoolBegin = buf;
-    assign(src.mpBegin, src.mpEnd, &src);
+    mpBegin = mpEnd = mBuffer;
+    mpCapacity = (char*)mpBegin + 16;
+    FalseType tag;
+    DoAssign(src.mpBegin, src.mpEnd, tag);
 }
 
 // 0x007127d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s007127d0/s007127d0.cpp
