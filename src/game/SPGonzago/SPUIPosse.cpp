@@ -3601,18 +3601,35 @@ bool cPosseItem15::OnTick(void* msg)
   return false;
 }
 
+// The element type the posse sort works on: an intrusive ref-counted pointer whose copy calls
+// AddRef (vtable slot 0) and whose destructor calls Release (slot 1).
+struct PosseSortRef {
+  void* mp;
+  PosseSortRef(const PosseSortRef& o) : mp(o.mp) { if (mp) ((ReleaseFn*)*(void**)mp)[0](mp); }
+  ~PosseSortRef() { RefRelease(mp); }
+};
+struct PosseSortCompare { void* mp; };
+extern "C" const PosseSortRef& __cdecl PosseSortMedian(const PosseSortRef& a, const PosseSortRef& b,
+    const PosseSortRef& c, PosseSortCompare compare);                                         // 0x00bbc7c0
+extern "C" PosseSortRef* __cdecl PosseSortPartition(PosseSortRef* first, PosseSortRef* last,
+    PosseSortRef pivot, PosseSortCompare compare);                                            // 0x00b95480
+extern "C" void __cdecl PosseSortPartial(PosseSortRef* first, PosseSortRef* middle, PosseSortRef* last,
+    PosseSortCompare compare);                                                                // 0x00e25df0
+
 // @ 0x00e26410
-void __cdecl FUN_00e26410(char* first, char* last, int depth, void* ctx)
+// eastl::quick_sort_impl over PosseSortRef.
+void __cdecl FUN_00e26410(char* pFirst, PosseSortRef* last, int depth, void* ctx)
 {
-  while ((int)(((last - first) & 0xfffffffc)) > 0x70 && depth > 0) {
-    char* pivot = (char*)RecordMedian3(first, first + (((last - first) >> 2) >> 1) * 4, last - 4, ctx, ctx);
-    void* a = *(void**)pivot;
-    if (a) { void* o = *(void**)a; ((void(__thiscall*)(void*))o)(a); }
-    char* mid = (char*)Partition4(first, last);
-    FUN_00e26410(mid, last, depth - 1, ctx);
-    last = mid;
+  PosseSortRef* first = (PosseSortRef*)pFirst;
+  const PosseSortCompare compare = *(PosseSortCompare*)&ctx;
+  while (((last - first) > 28) && (depth > 0)) {
+    PosseSortRef* const position = PosseSortPartition(first, last,
+        PosseSortMedian(*first, *(first + (last - first) / 2), *(last - 1), compare), compare);
+    FUN_00e26410((char*)position, last, --depth, ctx);
+    last = position;
   }
-  if (depth == 0) partition(first, last, last, ctx);
+  if (depth == 0)
+    PosseSortPartial(first, last, last, compare);
 }
 
 // 0x00e264b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e264b0/s00e264b0.cpp
