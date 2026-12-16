@@ -1290,39 +1290,34 @@ extern "C" void PartitionSlots(int* begin, int* end, int pivotIndex, DistCtx ctx
   }
 }
 
+// heap of slot indices ordered by the squared distance of each slot's position from a Vector3
+// (memberwise copy ctor) held by the comparator with the action circle
+struct V3_afb6a0 {
+    float x, y, z;
+    V3_afb6a0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_afb6a0(const V3_afb6a0& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_afb6a0 operator-(const cSPVector3_s00af_ab70& v) const { return V3_afb6a0(x - v.mX, y - v.mY, z - v.mZ); }
+    float SquaredLength() const { return x * x + (y * y + z * z); } // this grouping fixes the add order
+};
+struct DistCmp_afb6a0 {
+    V3_afb6a0 mP;
+    cActionCircle_s00af_ab70* mCircle;
+    bool operator()(int a, int b) const
+        { return (mP - mCircle->mSlots.mpBegin[a].mPos).SquaredLength() < (mP - mCircle->mSlots.mpBegin[b].mPos).SquaredLength(); }
+};
 // @ 0x00afb6a0
-void HeapSiftUp(int* heap, int start, int pos, int value, DistCtx ctx)
+void FUN_00afb6a0(int* first, int topPosition, int position, int value, DistCmp_afb6a0 compare)
 {
-  int parent = (pos - 1) >> 1;
-  if (pos <= start) {
-    heap[pos] = value;
-    return;
-  }
-  float z = ctx.mP.mZ;
-  float y = ctx.mP.mY;
-  float x = ctx.mP.mX;
-  do {
-    int parentValue = heap[parent];
-    const cSPVector3_s00af_ab70& pp = ctx.mCircle->mSlots.mpBegin[parentValue].mPos;
-    float pz = z - pp.mZ;
-    float py = y - pp.mY;
-    float px = x - pp.mX;
-    float dp = (pz * pz + py * py) + px * px;
-    const cSPVector3_s00af_ab70& vp = ctx.mCircle->mSlots.mpBegin[value].mPos;
-    float vy = y - vp.mY;
-    float vx = x - vp.mX;
-    float vz = z - vp.mZ;
-    float dv = (vz * vz + vy * vy) + vx * vx;
-    if (dv <= dp) {
-      heap[pos] = value;
-      return;
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(*(first + parentPosition), value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
     }
-    heap[pos] = parentValue;
-    pos = parent;
-    parent = (pos - 1) >> 1;
-  } while (start < pos);
-  heap[pos] = value;
+    *(first + position) = value;
 }
+
 
 // @ 0x00afb8a0
 void ShuffleSlots(int* begin, int* end, void* rng)
