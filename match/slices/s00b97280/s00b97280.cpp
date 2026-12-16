@@ -368,10 +368,10 @@ class SpeciesArchetypeOwner {
 public:
     SpeciesArchetype* GetArchetype(void* a, void* b);        // 0x004e0050
 };
-// 0x00b96220: binary-searches [begin,end) for `key`; out[0]/out[1] are the bounds
-void __cdecl FindRange16(Global16Record** out, Global16Record* begin,
-                         Global16Record* end, const Global16Key* key,
-                         unsigned int flag);                 // 0x00b96220
+struct Range16 { Global16Record* first; Global16Record* second; Range16() {} };
+// 0x00b96220: binary-searches [begin,end) for `key`; returns the bounds (hidden out pointer)
+Range16 __cdecl FindRange16(Global16Record* begin, Global16Record* end, const Global16Key* key,
+                            unsigned int flag);                 // 0x00b96220
 
 // EraseGlobal16 -- drop every record in the key's equal-range whose +0x08 slot
 // matches `matchValue` (or all of them when it is 0).  Each removal shifts the
@@ -382,15 +382,18 @@ void EraseGlobal16(void* a, void* b, void* c, unsigned int matchValue)
     SpeciesArchetype* archetype =
         ((SpeciesArchetypeOwner*)GetGlobal15D0C24())->GetArchetype(b, c);
 
-    Global16Record* range[2];
-    Global16Record* end = g_1688910;
     Global16Key key;
-    key.m0 = (unsigned int)a;                                // key+0x00
-    key.m4 = archetype->mField14;                            // archetype+0x14
+    Global16Record* end = g_1688910;
+    key.m0 = (unsigned int)a;
+    key.m4 = archetype->mField14;
 
-    FindRange16(range, g_168890c, end, &key, g_1688920);
-    Global16Record* first = range[0];
-    Global16Record* last  = range[1];
+    Global16Record* first;
+    Global16Record* last;
+    {
+        Range16 range = FindRange16(g_168890c, end, &key, g_1688920);
+        first = range.first;
+        last = range.second;
+    }
     while (first != last) {
         if (matchValue == 0 || matchValue == first->m8) {
             Global16Record* src = first + 1;
@@ -404,9 +407,9 @@ void EraseGlobal16(void* a, void* b, void* c, unsigned int matchValue)
             }
             end = g_1688910 - 1;
             g_1688910 = end;
-            FindRange16(range, g_168890c, end, &key, g_1688920);
-            first = range[0];
-            last  = range[1];
+            Range16 range = FindRange16(g_168890c, end, &key, g_1688920);
+            first = range.first;
+            last = range.second;
         } else {
             ++first;
         }
