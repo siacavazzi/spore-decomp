@@ -15,7 +15,7 @@ extern "C" {
   int      __cdecl FUN_00e4fd30(char*);
   int      __cdecl FUN_00e530e0();
   void     __cdecl FUN_00e53340();
-  void     __cdecl FUN_00e53660(int, int);
+  void     __cdecl FUN_00e53660(int, bool);
   void     __cdecl FUN_00e53b40();
   void     __cdecl FUN_00e569b0();
   void     __cdecl FUN_00e82d10(int);
@@ -147,7 +147,7 @@ struct cString17 {
   ~cString17();                                                             // 0x006b5240
   int Load(unsigned tableID, unsigned instanceID, const wchar_t* pDefault);  // 0x006b54b0
   const wchar_t* GetText();                                         // 0x006b55c0
-  unsigned mData[6];
+  unsigned mData[5];
 };
 // SP::cDirectPropertyList::SetBoolProperty
 struct cDirectPropertyList17 { void SetBoolProperty(unsigned id, bool v); };  // 0x006a17e0
@@ -567,45 +567,54 @@ void FUN_00e53460(int idx) {
 }
 
 // @ 0x00e53660
-void FUN_00e53660(int param_1, int param_2) {
+void FUN_00e53660(int param_1, bool param_2) {
   int state = CellGame17()->mField_515c;
   int comb = param_2 ? (state | param_1) : (state & ~param_1);
 
   cString17 s;
   void* w = FindWin(0xd305ca84);
-  unsigned loadId;
   if (comb & 1) {
     Vis(SubWindow(w), 1);
-    loadId = 0x655200d;
+    s.Load(0xc0152a6d, 0x655200d, 0);
   } else {
     Vis(SubWindow(w), 0);
-    loadId = 0xf81c278b;
+    s.Load(0xc0152a6d, 0xf81c278b, 0);
   }
-  s.Load(0xc0152a6d, loadId, 0);
   w = FindWin(0xd305ca84);
   SetTooltipText(w, s.GetText(), -1, 1);
 
-  bool visArg;
   if (comb) {
     GfxVis(GfxObj17()->mpQ_161bc, 1);
     GfxVis(GfxObj17()->mpP_161b4, 1);
     GfxVis(GfxObj17()->mpR_161c8, 1);
-    visArg = (comb == 1);
+    if (comb == 1)
+      g_15fd918->SetBoolProperty(0x387d0a8, true);
+    else
+      g_15fd918->SetBoolProperty(0x387d0a8, false);
   } else {
     GfxVis(GfxObj17()->mpQ_161bc, 0);
     GfxVis(GfxObj17()->mpP_161b4, 0);
     GfxVis(GfxObj17()->mpR_161c8, 0);
-    visArg = false;
+    g_15fd918->SetBoolProperty(0x387d0a8, false);
   }
-  g_15fd918->SetBoolProperty(0x387d0a8, visArg);
 
   void* ms = EA_Messaging_GetServer();
+#define MSG17(id, v) (*(void(__thiscall**)(void*, int, int, int))((char*)Vt(ms) + 0x14))(ms, id, v, 0)
   if (param_1 == 2) {
-    (*(void(__thiscall**)(void*, int, int, int))((char*)Vt(ms) + 0x14))(ms, 0x3867294, param_2 ? 1 : 0, 0);
+    if (param_2)
+      MSG17(0x3867294, 1);
+    else
+      MSG17(0x3867294, 0);
   } else if (param_1 == 1) {
-    (*(void(__thiscall**)(void*, int, int, int))((char*)Vt(ms) + 0x14))(ms, 0x546bbb8, param_2 ? 1 : 0, 0);
-    (*(void(__thiscall**)(void*, int, int, int))((char*)Vt(ms) + 0x14))(ms, 0x3867294, param_2 ? 1 : 0, 0);
+    if (param_2) {
+      MSG17(0x546bbb8, 1);
+      MSG17(0x3867294, 1);
+    } else {
+      MSG17(0x546bbb8, 0);
+      MSG17(0x3867294, 0);
+    }
   }
+#undef MSG17
   CellGame17()->mField_515c = comb;
 }
 // --- equivalence checker address annotations
