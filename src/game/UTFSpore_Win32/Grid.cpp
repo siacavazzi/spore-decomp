@@ -6243,6 +6243,8 @@ bool IWinGrid::SetSelection(int col, int row)
     return false;
 }
 
+// Defined at the end of the file (its block would renumber later functions' static locals).
+static inline int LastUsedKey(SparseMatrix_s0097_3dd0* m);
 // @ 0x00974510
 bool IWinGrid::GetCellUsedRange(Rect_s0097_3dd0* rect)
 {
@@ -6253,8 +6255,7 @@ bool IWinGrid::GetCellUsedRange(Rect_s0097_3dd0* rect)
         rect->left = minCol;
         rect->top = m->t.size == 0 ? (int)0x80000000 : FLD(int, m->t.anchor.left, 0x14);
         rect->right = m->GetMaxUsedColAndRow(&row);
-        rect->bottom = m->t.size == 0 ? (int)0x80000000
-            : FLD(int, RBTreeDecrement(&m->t.anchor), 0x14);
+        rect->bottom = m->t.size == 0 ? (int)0x80000000 : LastUsedKey(m);
         return true;
     }
     rect->left = 0;
@@ -9540,3 +9541,11 @@ bool WinGridIface::SetCellWindow(int colIn, int rowIn, void* w, bool b1, bool b2
 // @ 0x0097d080
 void WinGridRefreshThunk::Refresh()
 { ((WinGridBase*)((char*)this - 0x20c))->RefreshImpl(); }
+
+// The anchor address is bound to a const reference: retail computes it with lea into a
+// scratch register (lea eax,[esi+4]) instead of add on the dying matrix register.
+static inline int LastUsedKey(SparseMatrix_s0097_3dd0* m)
+{
+    RBNode* const& anchor = &m->t.anchor;
+    return FLD(int, RBTreeDecrement(anchor), 0x14);
+}
