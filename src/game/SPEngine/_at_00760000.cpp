@@ -860,6 +860,17 @@ struct E28Vec {
     E28_s0076_cc00* mCap;     // +8
 
     void insert(E28_s0076_cc00* position, const E28_s0076_cc00* value);   // @ 0x0076cc00
+    void push_back(const E28_s0076_cc00& v)
+    {
+        if (mEnd < mCap) {
+            E28_s0076_cc00* p = mEnd;
+            mEnd = p + 1;
+            if (p)
+                ((AssignThunk*)p)->FUN_0076b1f0(&v);
+        } else {
+            insert(mEnd, &v);
+        }
+    }
 };
 Vector3 gCaptureTranslation;   // zero translation of the capture transform
 rw::math::fpu::Matrix33Template<float, 0> gCaptureRotation;
@@ -2329,23 +2340,15 @@ void SnapshotWrap::push_back(int a0, int a1, float a2, float a3, float a4, float
     mField50 = a1;
     e.a0 = a0;
     e.a4 = a1;
-    e.f8 = a2;
-    e.fc = a3;
-    e.f10 = a4;
+    struct V3i { float x, y, z; };
+    *(V3i*)&e.f8 = *(const V3i*)&a2;
     e.f14 = a5;
     e.b18 = a7;
     e.b19 = a8;
     e.i1c = a9;
     e.i20 = a10;
     e.i24 = a6;
-    if (mJobs.mEnd < mJobs.mCap) {
-        E28_s0076_cc00* p = mJobs.mEnd;
-        mJobs.mEnd = p + 1;
-        if (p)
-            ((AssignThunk*)p)->FUN_0076b1f0(&e);
-    } else {
-        mJobs.insert(mJobs.mEnd, &e);
-    }
+    mJobs.push_back(e);
 }
 
 // @ 0x0076d6e0
