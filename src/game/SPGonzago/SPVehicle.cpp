@@ -4508,29 +4508,44 @@ E16* __cdecl FUN_00ca0ef0(E16* first, E16* s, E16* d)
     return d;
 }
 
-// @ 0x00ca0f60
-void __cdecl FUN_00ca0f60(void** heap, int top, void* val)
-{
-    while (top > 0) {
-        int parent = (top - 1) >> 1;
-        if (!FUN_00c9f490(heap[parent], val)) break;
-        void* moved = heap[parent];
-        void* dst = heap[top];
-        if (moved != dst) {
-            IOREF_ADDREF(moved);
-            heap[top] = moved;
-            IOREF_RELEASE(dst);
+// heap elements are intrusive pointers (AddRef/Release at vtable +0x60/+0x64) that convert to the
+// raw pointer the stateless comparator takes
+void __cdecl FUN_00ca0f60(void** heap, int top, void* val); // 0x00ca0f60, the old view for the callers
+struct HeapObj_00ca0f60 { virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c(); virtual int AddRef(); virtual int Release(); };
+struct HeapRef_00ca0f60 {
+    operator void*() const { return mpObject; }
+    HeapObj_00ca0f60* mpObject;
+    HeapRef_00ca0f60(const HeapRef_00ca0f60& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~HeapRef_00ca0f60() { if (mpObject) mpObject->Release(); }
+    HeapRef_00ca0f60& operator=(const HeapRef_00ca0f60& x) { return operator=(x.mpObject); }
+    HeapRef_00ca0f60& operator=(HeapObj_00ca0f60* pObject) {
+        if (pObject != mpObject) {
+            HeapObj_00ca0f60* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
         }
-        top = parent;
+        return *this;
     }
-    void* dst = heap[top];
-    if (val != dst) {
-        IOREF_ADDREF(val);
-        heap[top] = val;
-        IOREF_RELEASE(dst);
+};
+struct HeapCmp_00ca0f60 {
+    bool operator()(void* a, void* b) {
+        return ((CStub*)this)->FUN_00c9f490(a, b) != 0;
     }
-    IOREF_RELEASE(val);
+};
+// @ 0x00ca0f60
+void __cdecl FUN_00ca0f60(HeapRef_00ca0f60* first, int topPosition, int position, HeapRef_00ca0f60 value, HeapCmp_00ca0f60 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(*(first + parentPosition), value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
 }
+
 
 // @ 0x00ca1010
 void __cdecl FUN_00ca1010(void** a, void** b)

@@ -44,3 +44,5 @@
 00c9f7c0 306 flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00ca81d0 152 schedule: W4 12-16: 62 lines down to 18 (best in W4 scratch 00ca81d0_best.cpp). Fixes: a missing `mId30 = 0` store; FUN_00b3d290 takes no args and the call is FUN_00b3d290()->FUN_00ac65d0(nm, r), thiscall; `(char)d` for cmp byte; the vcalls this->slot 0xc, loco slot 0x2c (7 args, bool 6th) and slot 0xc4 as real virtual methods of local interface structs. Left: for the slot-0x2c call retail loads the vtable after pushing the args, ours before. Unchanged by a loco local, a bool local, or GetPos via an interface
 00ca85c0 157 304 complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest WEAK (12.6% coverage). Not exact: inlined eastl wstring construction and element-reader loop scheduling differ
+00ca0ba0 170 flags /O2 /MD /Gy /TP /arch:SSE /fp:fast : insertion-sort variant (slots 0x60/0x64); ours 24 bytes smaller; loop-carried compare shape differs; difftest WEAK (101 valid, 10.3% cov)
+00ca81d0 152 161 complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (0/400 valid). Not exact: locomotor vtable slot 0x2c call argument layout and timer restart sequence differ
