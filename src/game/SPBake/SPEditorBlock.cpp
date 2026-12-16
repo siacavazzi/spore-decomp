@@ -4859,31 +4859,34 @@ bool Tracker_s0043_7b00::HasRelevantPoints(Ctx* ctx)
     return (a && !b) ? 1 : 0;
 }
 
+// Local names (num = owner key, k = count, j = index, s = entry, e = mismatch) follow the /Od slot order.
 // @ 0x00438440
 namespace SP {
 bool cContentValidationSummarizer::FindEntry(KeyOwner* owner, int type)
 {
     TripleVec* v = 0;
     switch (type) {
-    case 0x16: v = &vec864; break;
     case 0x17: v = &vec774; break;
-    case 0x1A: v = &vec8dc; break;
+    case 0x16: v = &vec864; break;
     case 0x1B: v = &vec954; break;
+    case 0x35: v = &vec9cc; break;
+    case 0x1A: v = &vec8dc; break;
     case 0x1C:
     case 0x1D: v = &vec7ec; break;
     case 0x2B: v = &vecabc; break;
-    case 0x35: v = &vec9cc; break;
     }
     if (v != 0) {
-        Triple q;
-        owner->GetKey(&q);
-        int count = v->end - v->begin;
-        for (int i = 0; i < count; i++) {
-            Triple* e = &v->begin[i];
-            bool mismatch = q.c != e->c;
-            if (!mismatch && e->a != 0 && q.a != e->a) mismatch = true;
-            if (!mismatch && e->b != 0 && q.b != e->b) mismatch = true;
-            if (!mismatch) return true;
+        Triple num;
+        owner->GetKey(&num);
+        int j = 0;
+        int k = v->end - v->begin;
+        for (; j < k; j++) {
+            Triple s = v->begin[j];
+            bool e = false;
+            if (num.c != s.c) e = true;
+            if (!e && s.a != 0 && num.a != s.a) e = true;
+            if (!e && s.b != 0 && num.b != s.b) e = true;
+            if (!e) return true;
         }
     }
     return false;
