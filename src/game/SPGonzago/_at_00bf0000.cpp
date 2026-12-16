@@ -60,7 +60,6 @@ NounMgrStub* __cdecl SP_NounManager();                        // 0x00b3d300
 CommMgrStub* __cdecl SP_CommManager();                        // 0x00b3d4a0
 void* __cdecl SP_ActivePlanet();                       // 0x01021260
 struct PhaseRatioStub { float FUN_00bfdea0(); };        // 0x00bfdea0 (ret 0)
-void  __cdecl FUN_00be9850(int a, int b);              // 0x00be9850 ret 8
 struct CStub;
 struct RefObj;
 struct CivList { CStub** begin; CStub** end; };
@@ -91,9 +90,20 @@ struct TuningStub {
     void FUN_00cfe7a0(int a, int v);                   // 0x00cfe7a0 ret 8
 };
 struct CommEventMgrStub {
-    void FUN_00cf9040(int a, int b, int c, void* d);   // 0x00cf9040 ret 0x10
+    void FUN_00cf9040(int a, int b, int c, int d, float* pos, int e, int f);   // 0x00cf9040 ret 0x1c
 };
-void* __cdecl FUN_00cf74c0(int a, int b, int c, void* d); // 0x00cf74c0 ret 0x10
+CommEventMgrStub* FUN_00cf74c0();                      // 0x00cf74c0 (mov eax,[0x169d2c8])
+struct BF04Sub { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual int Get(); };                              // vfn +0x2c
+struct BF04Target {                                    // CStub::m440
+    char pad0[0x120];
+    BF04Sub m120;                                      // +0x120
+    char pad1[0x758 - 0x124];
+    float m758;                                        // +0x758
+    int   m75c;                                        // +0x75c
+    void FUN_00be9850(int id, float v);                // 0x00be9850 ret 8
+};
 class RCObject
 {
 public:
@@ -1905,29 +1915,23 @@ void CStub::FUN_00bf03e0(CivObject* city, float f)
 // @ 0x00bf04c0
 void CStub::FUN_00bf04c0(u8 enable)
 {
-    void* target = m440;
+    BF04Target* target = (BF04Target*)m440;
     if (target == 0) return;
 
     if (enable != 0) {
-        float v = (float)m444;
-        int id = (**(int(__thiscall**)(CStub*, float))(*(void***)this + 0x4c / 4))(this, v);
-        FUN_00be9850((int)target, id);
+        ((BF04Target*)m440)->FUN_00be9850((**(int(__thiscall**)(CStub*))(*(void***)this + 0x4c / 4))(this), (float)m444);
         if (m89 != 0) {
             float pos[4];
             pos[0] = mc4; pos[1] = mc8; pos[2] = mcc; pos[3] = g_1485720;
-            void* p = (**(void*(__thiscall**)(int, float*, int, int))(*(int*)((char*)m440 + 0x120) + 0x2c))((int)m440 + 0x120, pos, 0, 0);
-            void* strat = FUN_00cf74c0((int)m440, 0x664d26ce, 0xaa9a8ed7, p);
-            ((CommEventMgrStub*)strat)->FUN_00cf9040((int)m440, 0x664d26ce, 0xaa9a8ed7, p);
+            FUN_00cf74c0()->FUN_00cf9040((int)m440, 0x664d26ce, 0xaa9a8ed7, ((BF04Target*)m440)->m120.Get(), pos, 0, 0);
         }
     } else {
-        *(int*)((char*)target + 0x75c) = -1;
-        *(float*)((char*)target + 0x758) = 0.0f;
+        target->m75c = -1;
+        target->m758 = 0.0f;
         if (m89 != 0) {
             float pos[4];
             pos[0] = mc4; pos[1] = mc8; pos[2] = mcc; pos[3] = g_1485720;
-            void* p = (**(void*(__thiscall**)(int, float*, int, int))(*(int*)((char*)m440 + 0x120) + 0x2c))((int)m440 + 0x120, pos, 0, 0);
-            void* strat = FUN_00cf74c0((int)m440, 0x1e920e12, 0xaa9a8ed7, p);
-            ((CommEventMgrStub*)strat)->FUN_00cf9040((int)m440, 0x1e920e12, 0xaa9a8ed7, p);
+            FUN_00cf74c0()->FUN_00cf9040((int)m440, 0x1e920e12, 0xaa9a8ed7, ((BF04Target*)m440)->m120.Get(), pos, 0, 0);
         }
     }
 
