@@ -55,6 +55,7 @@ struct FloatVector {
     sp_vector_allocator mAllocator;
 
     void DoInsertValues(float* position, unsigned n, const float* value);             // 0x4b0a10
+    void DoFree(float* p, unsigned n);
 };
 struct Elem1d8 { unsigned int mData[0x76]; };
 void UninitializedCopy24(const Elem1d8* first, const Elem1d8* last, Elem1d8* dst);       // 0x4b1760
@@ -413,49 +414,108 @@ AutoRef* AutoRef::Set(void* v)
     return this;
 }
 
+// eastl's DoInsertValues helpers for float, as retail's /Od body inlines them
+namespace fv_4b0a10 {
+struct true_type_ { true_type_() {} };
+struct has_trivial_relocate_ : true_type_ { has_trivial_relocate_() {} };
+struct GenericIterator {   // eastl::generic_iterator<float*>
+    float* mIterator;
+    explicit GenericIterator(float* const& x) : mIterator(x) {}
+};
+GenericIterator CopyGeneric(GenericIterator first, GenericIterator last, GenericIterator result);   // 0x004d1240
+GenericIterator FillNGeneric(GenericIterator first, unsigned n, const float& value);               // 0x0042efc0
+inline GenericIterator copy(GenericIterator first, GenericIterator last, GenericIterator result)
+{
+    const bool bInputIsPointer = true;
+    const bool bCanBeMemmoved = true;
+    return CopyGeneric(first, last, result);
+}
+inline GenericIterator uninitialized_copy_impl(GenericIterator first, GenericIterator last, GenericIterator result, true_type_)
+{
+    return copy(first, last, result);
+}
+inline void uninitialized_copy(float* first, float* last, float* result)
+{
+    const GenericIterator i(uninitialized_copy_impl(GenericIterator(first), GenericIterator(last), GenericIterator(result), has_trivial_relocate_()));
+}
+inline void uninitialized_fill_n_impl(GenericIterator first, unsigned n, const float& value, true_type_)
+{
+    FillNGeneric(first, n, value);
+}
+inline void uninitialized_fill_n_ptr(float* first, unsigned n, const float& value)
+{
+    uninitialized_fill_n_impl(GenericIterator(first), n, value, has_trivial_relocate_());
+}
+inline void CopyBackward(float* first, float* last, float* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = true;
+    memmove(dest - (last - first), first, (unsigned int)((char*)last - (char*)first));
+}
+inline void fill(float* first, float* last, const float& value)
+{
+    for (const float temp = value; first != last; ++first)
+        *first = temp;
+}
+inline float* UninitCopyImpl(const float* first, const float* last, float* dest)
+{
+    return (float*)memcpy(dest, first, (unsigned int)((char*)last - (char*)first)) + (last - first);
+}
+inline float* UninitCopyTrivial(float* first, float* last, float* dest)
+{
+    float* pcy;
+    const bool fcp = true;
+    bool yg;
+    pcy = UninitCopyImpl(first, last, dest);
+    yg = true;
+    return pcy;
+}
+inline void FreeBlock(void* p, unsigned int)
+{
+    void* pBlock = p;
+    operator delete[](pBlock);
+}
+}  // namespace fv_4b0a10
+inline void FloatVector::DoFree(float* p, unsigned n)
+{
+    if (p && ((unsigned int*)p)[-1])
+        fv_4b0a10::FreeBlock(p, n * sizeof(float));
+}
+
 // @ 0x004b0a10
 void FloatVector::DoInsertValues(float* position, unsigned n, const float* value)
 {
-    if ((unsigned)(mpCapacity - mpEnd) < n) {
-        unsigned nOldSize = (unsigned)(mpEnd - mpBegin);
-        unsigned nGrow = nOldSize ? nOldSize * 2 : 1;
-        unsigned nNewSize = nGrow > nOldSize + n ? nGrow : nOldSize + n;
-        float* pNewData = nNewSize
-            ? (float*)EASTL_Allocate(&mAllocator, nNewSize * sizeof(float), 4, 0) : 0;
-        float* pNewPos = (float*)memcpy(pNewData, mpBegin,
-            (unsigned)((char*)position - (char*)mpBegin)) + (position - mpBegin);
-        {
-            float* result;
-            UninitializedFillFloat(&result, pNewPos, n, value);
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const float temp = *value;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            float* const pEnd = mpEnd;
+            if (n < nExtra) {
+                fv_4b0a10::uninitialized_copy(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                fv_4b0a10::CopyBackward(position, pEnd - n, pEnd);
+                fv_4b0a10::fill(position, position + n, temp);
+            } else {
+                fv_4b0a10::uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                fv_4b0a10::uninitialized_copy(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                fv_4b0a10::fill(position, pEnd, temp);
+            }
         }
-        float* pNewEnd = (float*)memcpy(pNewPos + n, position,
-            (unsigned)((char*)mpEnd - (char*)position)) + (mpEnd - position);
-        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            operator delete[](mpBegin);
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        const unsigned nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+        float* const pNewData = nNewSize ? (float*)EASTL_Allocate(&mAllocator, nNewSize * sizeof(float), 4, 0) : 0;
+        float* pNewEnd = fv_4b0a10::UninitCopyTrivial(mpBegin, position, pNewData);
+        fv_4b0a10::uninitialized_fill_n_ptr(pNewEnd, n, *value);
+        pNewEnd = fv_4b0a10::UninitCopyTrivial(position, mpEnd, pNewEnd + n);
+        DoFree(mpBegin, (unsigned)(mpCapacity - mpBegin));
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
-    } else if (n > 0) {
-        float temp = *value;
-        unsigned nExtra = (unsigned)(mpEnd - position);
-        float* pOldEnd = mpEnd;
-        if (n < nExtra) {
-            float* result;
-            UninitializedCopyFloat(&result, mpEnd - n, mpEnd, mpEnd);
-            mpEnd = pOldEnd + n;
-            memmove(position + n, position, (unsigned)((char*)(pOldEnd - n) - (char*)position));
-            for (float* p = position; p != position + n; ++p)
-                *p = temp;
-        } else {
-            float* result;
-            UninitializedFillFloat(&result, mpEnd, n - nExtra, &temp);
-            mpEnd = pOldEnd + (n - nExtra);
-            float* result2;
-            UninitializedCopyFloat(&result2, position, pOldEnd, mpEnd);
-            mpEnd = mpEnd + nExtra;
-            for (float* p = position; p != pOldEnd; ++p)
-                *p = temp;
-        }
     }
 }
 
