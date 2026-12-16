@@ -1242,6 +1242,43 @@ int* FixedC::InitFixed(void* p)
 // @ 0x00476000 ?DoInsertValue@?$AlignedPairVector@UE8@@$03@@QAEXPAUE8@@ABU2@@Z
 template void AlignedPairVector<E8, 4>::DoInsertValue(E8*, const E8&);
 
+// The 2-aligned 8-byte vector: same DoInsertValue on a trivially copied pair, its range copies go
+// through 0x004554f0.
+struct U8Pair { unsigned int a, b; };
+extern "C" U8Pair* __cdecl FUN_004554f0(U8Pair* first, U8Pair* last, U8Pair* dest) throw(...);      // 0x004554f0
+template<class T, int A>
+struct AlignedPairVector2 : AlignedPairVector<T, A> {
+    void DoInsertValue(T* position, const T& value);
+};
+template<class T, int A>
+void AlignedPairVector2<T, A>::DoInsertValue(T* position, const T& value)
+{
+    if (this->mpEnd != this->mpCapacity) {
+        const T* pValue = &value;
+        if (pValue >= position && pValue < this->mpEnd)
+            ++pValue;
+        ::new(static_cast<void*>(this->mpEnd)) T(*(this->mpEnd - 1));
+        PairCopyBackward(position, this->mpEnd - 1, this->mpEnd);
+        *position = *pValue;
+        ++this->mpEnd;
+    } else {
+        const uint nPrevSize = static_cast<uint>(this->mpEnd - this->mpBegin);
+        const uint nNewSize = this->GetNewCapacity(nPrevSize);
+        T* const pNewData = this->DoAllocate(nNewSize);
+        T* pNewEnd = FUN_004554f0(this->mpBegin, position, pNewData);
+        ::new(static_cast<void*>(pNewEnd)) T(value);
+        ++pNewEnd;
+        pNewEnd = FUN_004554f0(position, this->mpEnd, pNewEnd);
+        ScratchSlots_00476000<16>();
+        this->DoFree(this->mpBegin, static_cast<uint>(this->mpCapacity - this->mpBegin));
+        this->mpBegin = pNewData;
+        this->mpEnd = pNewEnd;
+        this->mpCapacity = pNewData + nNewSize;
+    }
+}
+// @ 0x00476440 ?DoInsertValue@?$AlignedPairVector2@UU8Pair@@$01@@QAEXPAUU8Pair@@ABU2@@Z
+template void AlignedPairVector2<U8Pair, 2>::DoInsertValue(U8Pair*, const U8Pair&);
+
 struct FloatPair_004763a0 {
     float x, y;
     FloatPair_004763a0(const FloatPair_004763a0& o) : x(o.x), y(o.y) {}
