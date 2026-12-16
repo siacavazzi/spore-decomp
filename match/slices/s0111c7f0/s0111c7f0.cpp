@@ -476,21 +476,26 @@ void MoppAssembler::addJump(int target)
 	}
 }
 
+struct MoppFloatBox { int m_pad[3]; float m_range[3][2]; };   // min/max per axis at +0x0c, stride 8
+struct MoppIntBox { int m_pad[3]; int m_range[3][2]; };
+// The scale is read through an inline by-value accessor (hkVector4-style): that gives retail's fld scale / fmul st(1) / fstp st(0).
+static inline float MoppGet(const float* p, int i) { return p[i]; }
 // @ 0x0111d2b0
 // Quantizes a float box (min/max per axis at +0xc.. +0x20, stride 8) into integer cell ranges:
 // lo = floor((min - origin[i]) * scale), hi = floor((max - origin[i]) * scale) + 1.
 namespace hkMath { float hkFloor(float x); int hkFloatToInt(float x); }   // 0x0120AC90, 0x0120AD30
 void MoppChunk::setFromFloatBox(const void* box, const float* xform)
 {
+	const MoppFloatBox* fbox = (const MoppFloatBox*)box;
+	MoppIntBox* ibox = (MoppIntBox*)this;
+	int maxExtent = 0;   // never read, but retail keeps it in a stack slot
 	for (int i = 0; i < 3; ++i)
 	{
-		// the x87 scale register is reloaded from xform[3] for each product; operands are stored to float args
-		float lo = (at<float>(box, 0x0c + 8 * i) - xform[i]) * xform[3];
-		CW(0x0c + 8 * i) = hkMath::hkFloatToInt(hkMath::hkFloor(lo));
-		float hi = (at<float>(box, 0x10 + 8 * i) - xform[i]) * xform[3];
-		int hiCell = hkMath::hkFloatToInt(hkMath::hkFloor(hi));
-		CW(0x10 + 8 * i) = hiCell + 1;
-		// (the binary also tracks the largest cell extent in a local that is never used)
+		ibox->m_range[i][0] = hkMath::hkFloatToInt(hkMath::hkFloor((fbox->m_range[i][0] - xform[i]) * MoppGet(xform, 3)));
+		ibox->m_range[i][1] = hkMath::hkFloatToInt(hkMath::hkFloor((fbox->m_range[i][1] - xform[i]) * MoppGet(xform, 3))) + 1;
+		int extent = ibox->m_range[i][1] - ibox->m_range[i][0];
+		if (maxExtent <= extent)
+			maxExtent = extent;
 	}
 }
 
