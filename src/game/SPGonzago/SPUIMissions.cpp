@@ -4710,6 +4710,34 @@ struct MissionCardRange {
     void** Erase(void** first, void** last); // 0x00e25bd0
 };
 
+struct Elem_e18050 { char mData[4]; };
+struct Cmp_e18050 { unsigned int mPad; };
+void FUN_00e17ea0(Elem_e18050* first, Elem_e18050* last, int kRecursionCount, Cmp_e18050 compare); // 0x00e17ea0 eastl::quick_sort_impl
+void FUN_00e14d90(Elem_e18050* first, Elem_e18050* last, Cmp_e18050 compare);   // 0x00e14d90 eastl::insertion_sort
+void FUN_00e14e60(Elem_e18050* first, Elem_e18050* last, Cmp_e18050 compare);   // 0x00e14e60 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_e18050(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x00e18050
+void Sort_e18050(Elem_e18050* first, Elem_e18050* last, Cmp_e18050 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_00e17ea0(first, last, 2 * Log2_e18050(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_00e14d90(first, first + 28, compare);
+            FUN_00e14e60(first + 28, last, compare);
+        }
+        else
+            FUN_00e14d90(first, last, compare);
+    }
+}
+
 // @ 0x00e180d0
 void cUIMissionCardList::ReleaseAll()
 {
