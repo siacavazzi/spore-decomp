@@ -9932,23 +9932,24 @@ void cTerrainSphere_s00fa_86c0::CollectFootprintTextures(TextureVec& vec)
 {
     TextureVec& out = vec;
     PropertyManager_s00fa_86c0* pm = SP::PropertyManager_s00fa_86c0();
+    PropRef prop;
     int numRelevel = (int)(mpRelevelEnd - mpRelevelBegin);
     unsigned count = (unsigned)(numRelevel + mExtraCount) * 3;
     out.clear();
     out.reserve(count);
-    PropRef prop;
 
     for (int i = 0; i < mExtraCount; ++i) {
         prop.reset();
-        cFootprintEntry* entry = mpExtra + i;
-        if (pm->GetProperty(entry->mKey, entry->mKey2, &prop.mpProperty))
+        if (pm->GetProperty(mpExtra[i].mKey, mpExtra[i].mKey2, &prop.mpProperty))
             RequestModelFootprint(prop.mpProperty, out);
     }
 
-    for (int i = 0; i < numRelevel; ++i) {
+    struct R { cRelevelEntry* b; cRelevelEntry* e; };
+    R* r = (R*)&mpRelevelBegin;
+    int n2 = (int)(r->e - r->b);
+    for (int i = 0; i < n2; ++i) {
         prop.reset();
-        cRelevelEntry* record = mpRelevelBegin + i;
-        if (pm->GetProperty(record->mPropertyKeyA, record->mPropertyKeyB, &prop.mpProperty))
+        if (pm->GetProperty(r->b[i].mPropertyKeyA, r->b[i].mPropertyKeyB, &prop.mpProperty))
             RequestModelFootprint(prop.mpProperty, out);
     }
 
