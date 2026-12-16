@@ -1600,33 +1600,46 @@ void FUN_008d4250(unsigned* param_1, unsigned* param_2, unsigned param_3, unsign
     }
 }
 
+void FUN_008d4320(unsigned* param_1, unsigned* param_2, unsigned* param_3, int param_4); // 0x008d4320, the old view for the callers
+// a 16-byte glyph key: ordered by mA, then mHi and mLo (larger first), then mB; the comparator is 4 bytes
+struct GlyphKey_8d4320 {
+    uint32_t mA;
+    uint32_t mB;
+    uint16_t mLo;
+    uint16_t mHi;
+    uint32_t mD;
+};
+struct GlyphLess_8d4320 {
+    uint32_t mPad;
+    bool operator()(const GlyphKey_8d4320& a, const GlyphKey_8d4320& b) const
+    {
+        if (a.mA != b.mA)
+            return a.mA < b.mA;
+        if (a.mHi != b.mHi)
+            return a.mHi > b.mHi;
+        if (a.mLo != b.mLo)
+            return a.mLo > b.mLo;
+        return a.mB < b.mB;
+    }
+};
+void FUN_008d40b0(GlyphKey_8d4320* first, GlyphKey_8d4320* last, GlyphLess_8d4320 compare);   // 0x008d40b0 eastl::make_heap
+void FUN_008d3b70(GlyphKey_8d4320* first, int topPosition, int heapSize, int position, GlyphKey_8d4320 value, GlyphLess_8d4320 compare); // 0x008d3b70 eastl::adjust_heap
+void FUN_008d4110(GlyphKey_8d4320* first, GlyphKey_8d4320* last, GlyphLess_8d4320 compare);   // 0x008d4110 eastl::sort_heap
 // @ 0x008d4320
-void FUN_008d4320(unsigned* param_1, unsigned* param_2, unsigned* param_3, int param_4)
+void FUN_008d4320(GlyphKey_8d4320* first, GlyphKey_8d4320* middle, GlyphKey_8d4320* last, GlyphLess_8d4320 compare)
 {
-    unsigned u1, u2, u3, u4;
-    unsigned* p5;
-    bool b;
-    FUN_008d40b0((int)param_1, (int)param_2, param_4);
-    for (p5 = param_2; p5 < param_3; p5 = p5 + 4) {
-        b = *p5 < *param_1;
-        if (*p5 == *param_1) {
-            b = *(unsigned short*)((int)param_1 + 10) <= *(unsigned short*)((int)p5 + 10);
-            if (*(unsigned short*)((int)p5 + 10) == *(unsigned short*)((int)param_1 + 10)) {
-                b = (unsigned short)param_1[2] <= (unsigned short)p5[2];
-                if ((unsigned short)p5[2] == (unsigned short)param_1[2])
-                    b = p5[1] < param_1[1];
-            }
-        }
-        if (b) {
-            u1 = *p5; u2 = p5[1]; u3 = p5[2]; u4 = p5[3];
-            *p5 = *param_1;
-            p5[1] = param_1[1]; p5[2] = param_1[2]; p5[3] = param_1[3];
-            HeapKey16 v = { u1, u2, u3, u4 };
-            FUN_008d3b70((int)param_1, 0, ((int)param_2 - (int)param_1) >> 4, 0, v, param_4);
+    // eastl::partial_sort
+    FUN_008d40b0(first, middle, compare);
+    for (GlyphKey_8d4320* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const GlyphKey_8d4320 temp(*i);
+            *i = *first;
+            FUN_008d3b70(first, 0, (int)(middle - first), 0, temp, compare);
         }
     }
-    FUN_008d4110(param_1, (int)param_2, param_4);
+    FUN_008d4110(first, middle, compare);
 }
+
 
 // @ 0x008d4400
 void VecCore::grow(void* p, void* value)
