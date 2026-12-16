@@ -1666,13 +1666,13 @@ public:
 void RandomShuffle(ResourceKey_s0103_c3a0* first, ResourceKey_s0103_c3a0* last, void* pRandom);   // 0x0103b3e0
 class cTerrainSphere_s0103_c3a0 {
 public:
-    double Measure();                    // 0x00c75c30
+    double Measure(uint32_t key);        // 0x00c75c30
 };
 class cNounManager {
 public:
     cTerrainSphere_s0103_c3a0* GetCurrentTerrainSphere();   // 0x00f67d90
 };
-cNounManager* NounManager(uint32_t id);          // 0x00b3d300
+cNounManager* NounManager_0103cd00();            // 0x00b3d300 SP::NounManager (no arguments)
 struct cPlanetRecord_s0103_c3a0 {
     int GetSpiceSituation();             // 0x00801920 (this+0x48)
 };
@@ -3717,8 +3717,7 @@ void SP::cSPSpaceTrading_s0103_c3a0::ChooseNPCSpices(cPlanetRef_s0103_c3a0* plan
 // @ 0x0103cd00
 void SP::cSPSpaceTrading_s0103_c3a0::RefreshNPCSpiceCosts(cPlanetRef_s0103_c3a0* planet)
 {
-    // Per-slot price scales (0.6f .. 3.0f), a static local so the compiler pools them.
-    static const float kSpiceCostScale[10] = {
+    float kSpiceCostScale[10] = {
         0.6f, 0.75f, 0.85f, 1.0f, 1.2f, 1.4f, 1.65f, 2.0f, 2.5f, 3.0f
     };
 
@@ -3728,32 +3727,34 @@ void SP::cSPSpaceTrading_s0103_c3a0::RefreshNPCSpiceCosts(cPlanetRef_s0103_c3a0*
 
     RandomShuffle(mFoodCommodities.mpBegin, mFoodCommodities.mpEnd, &sMathRandom);
 
-    PropertyList_s0103_c3a0* pProps = 0;
     int nKey = 0;                        // next commodity to price
+    float fBase;
     for (int slot = 0; slot < 3; ++slot) {
         // Never price the planet's own spice; step over it.
         if (mFoodCommodities[nKey] == *planet->GetSpiceKey())
             ++nKey;
-        const ResourceKey_s0103_c3a0& commodity = mFoodCommodities[nKey];
 
+        PropertyList_s0103_c3a0* pProps = 0;
+        PropertyManager_s0103_c3a0* pMgr = PropertyManager_Get_s0103_c3a0();
         if (pProps != 0) {
-            pProps->Release();
+            PropertyList_s0103_c3a0* p = pProps;
             pProps = 0;
+            p->Release();
         }
-        PropertyManager_Get_s0103_c3a0()->GetPropertyList(commodity.instance, 0x34d97fa, &pProps);
+        pMgr->GetPropertyList(mFoodCommodities[nKey].instance, 0x34d97fa, &pProps);
 
-        float fBase = 0.0f;
-        Property_s0103_c3a0* pProp = 0;
+        Property_s0103_c3a0* pProp;
         if (pProps != 0 && pProps->GetProperty(0x34f1a4a, &pProp) && pProp->mType == 0x0d)
-            fBase = (pProp->mFlags & 0x30) ? *(float*)pProp->mValue.mpData : pProp->mValue.mFloat;
+            fBase = *(float*)((pProp->mFlags & 0x30) ? pProp->mValue.mpData : (void*)pProp);
 
-        mNPCStore[mLastNPCStoreIndex]->mSpiceID.mpBegin[slot] = commodity;
-        mNPCStore[mLastNPCStoreIndex]->mSpiceCost.mpBegin[slot] =
-            (float)(NounManager(0x1c2e590d)->GetCurrentTerrainSphere()->Measure() * fBase) *
-            kSpiceCostScale[sMathRandom.RandomUint32Uniform(10)];
+        fBase = (float)(NounManager_0103cd00()->GetCurrentTerrainSphere()->Measure(0x1c2e590d) * fBase);
+        mNPCStore[mLastNPCStoreIndex]->mSpiceID.mpBegin[slot] = mFoodCommodities[nKey];
+        uint32_t r = sMathRandom.RandomUint32Uniform(10);
+        mNPCStore[mLastNPCStoreIndex]->mSpiceCost.mpBegin[slot] = kSpiceCostScale[r] * fBase;
+        ++nKey;
+        if (pProps != 0)
+            pProps->Release();
     }
-    if (pProps != 0)
-        pProps->Release();
 }
 
 // @ 0x0103cf20
