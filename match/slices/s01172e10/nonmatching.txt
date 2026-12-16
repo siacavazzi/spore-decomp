@@ -1,4 +1,4 @@
-01172e10
+01172e10  -  convention: 314 diff lines, size 751 of 746 (was 4154 bytes, fully unrolled); the two loops are count-down do/while with *out++ (vc71 then keeps them rolled), Dct32 gets out2 + (b + o) while the window walks out2 itself, the odd loop negates the first product and ends with s[15] * w[0]; left: retail passes Dct32's third argument in eax with no push (a whole-program /GL register convention), which plain C++ cannot express, and the loop registers follow from it
 01173130  -  regalloc: the source is ONE plain loop that /vc71 unrolls 4x itself (trip count (n-4)>>2+1, then a remainder loop), not a hand-unrolled body; the single-expression sum fixes term order; left: n/out swap ebx/edi, ours spills ebp and shifts the history as int moves where retail uses fld/fstp
 01173460
 01173730  0  x87 not unrolled (retail pushes ebp frame, shl count, poisons ebx) so the /arch:SSE module flags are wrong; with /Oy- the 2003 compiler unrolls this loop instead (168 bytes vs 57); tried for(i<n), i=n..0, n--, [n], pointer countdown
