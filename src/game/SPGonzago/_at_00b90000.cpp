@@ -3347,6 +3347,93 @@ void HeapMake(void** base, void** end, unsigned int a3, unsigned int a4, unsigne
     }
 }
 
+// the object's reference counting lives in vtable slots 0xbc/0xc0
+struct Obj_b951d0 {
+    virtual void v00();
+    virtual void v01();
+    virtual void v02();
+    virtual void v03();
+    virtual void v04();
+    virtual void v05();
+    virtual void v06();
+    virtual void v07();
+    virtual void v08();
+    virtual void v09();
+    virtual void v0a();
+    virtual void v0b();
+    virtual void v0c();
+    virtual void v0d();
+    virtual void v0e();
+    virtual void v0f();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void v1a();
+    virtual void v1b();
+    virtual void v1c();
+    virtual void v1d();
+    virtual void v1e();
+    virtual void v1f();
+    virtual void v20();
+    virtual void v21();
+    virtual void v22();
+    virtual void v23();
+    virtual void v24();
+    virtual void v25();
+    virtual void v26();
+    virtual void v27();
+    virtual void v28();
+    virtual void v29();
+    virtual void v2a();
+    virtual void v2b();
+    virtual void v2c();
+    virtual void v2d();
+    virtual void v2e();
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_b951d0 {
+    Obj_b951d0* mpObject;
+    Ref_b951d0(const Ref_b951d0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_b951d0() { if (mpObject) mpObject->Release(); }
+    Ref_b951d0& operator=(const Ref_b951d0& x) { return operator=(x.mpObject); }
+    Ref_b951d0& operator=(Obj_b951d0* pObject) {
+        if (pObject != mpObject) {
+            Obj_b951d0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_b951d0*() const { return mpObject; }
+};
+struct V3_b951d0 {
+    float x, y, z;
+    V3_b951d0(const V3_b951d0& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_b951d0 {
+    V3_b951d0 mP;
+    bool operator()(Obj_b951d0* a, Obj_b951d0* b) const;   // 0x00000000
+};
+void PopHeap_b951d0(Ref_b951d0* first, Ref_b951d0* last, Cmp_b951d0 compare);    // 0x00b93cc0 eastl::pop_heap
+// @ 0x00b951d0
+void SortHeap_b951d0(Ref_b951d0* first, Ref_b951d0* last, Cmp_b951d0 compare)
+{
+    // eastl::sort_heap
+    for (; (last - first) > 1; --last)
+        PopHeap_b951d0(first, last, compare);
+}
+
 // @ 0x00b952e0
 Elem16* LowerBound16(Elem16* first, Elem16* last, const unsigned int* key)
 {
