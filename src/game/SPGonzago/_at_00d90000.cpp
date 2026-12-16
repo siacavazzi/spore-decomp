@@ -573,8 +573,8 @@ int    FUN_00d99500(void* p);                             // 0x00d99500
 int    FUN_00d994c0(void* p);                             // 0x00d994c0
 void*  FUN_00d999d0(int handle);                          // 0x00d999d0 (WatchMemoryBlock)
 void   FUN_00da6270(Creature* c, int state);              // 0x00da6270
-void* __stdcall FUN_00b3d2b0(int a, void* b);             // 0x00b3d2b0 (ret 8)
-void   FUN_00ac7de0(void* p);                             // 0x00ac7de0 (thiscall)
+struct cAnimMgr_s00d9_b320 { void FUN_00ac7de0(int anim, void* sub); };   // 0x00ac7de0 (thiscall)
+cAnimMgr_s00d9_b320* FUN_00b3d2b0();                      // 0x00b3d2b0 (no arguments: mov eax,[g]; ret)
 void   GetAny_00d997e0(void* p);                          // 0x00d997e0
 // ---- items of slice s00d9af60 end
 
@@ -1929,8 +1929,8 @@ float FUN_00d9b320(Creature* self, int a, int b, int c, int d, void* stimuli, ch
     if (h != 0) {
         int f = FUN_00d998d0((int)h, 0x4ffcdeda);
         if (f != 0) {
-            void* v = FUN_00b3d2b0(f, &self->mSub34);
-            ((void (__thiscall*)(void*))FUN_00ac7de0)(v);
+            int* const& key = &self->mSub34;   // bound to a reference: lea eax,[edi+0x34], not add edi
+            FUN_00b3d2b0()->FUN_00ac7de0(f, key);
             void* p = (void*)d;
             if (p) ((void (__thiscall*)(void*))GetAny_00d997e0)(p);
             *(int*)((char*)p + 8) = f;
