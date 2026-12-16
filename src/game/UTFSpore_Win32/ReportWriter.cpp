@@ -111,7 +111,10 @@ extern "C" __declspec(dllimport) BOOL __stdcall VerQueryValueA(const void*, LPCS
 // ---- items of slice s0091e650 end
 
 // ---- items of slice s0091f520 begin (TODO(rewrite): local stubs, replace by canonical classes)
-unsigned long __cdecl __readfsdword(unsigned);
+extern "C" unsigned long __readfsdword(unsigned long);
+#pragma intrinsic(__readfsdword)
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 struct MODULEINFO {
     void*    lpBaseOfDll;   // +0
     uint32_t SizeOfImage;   // +4
@@ -654,20 +657,30 @@ bool EA::Debug::ReportWriter::WriteCallStack(void const * ctx)
     return true;
 }
 
+namespace {
+template <typename T> inline const T& RwMax(const T& a, const T& b) { return (a < b) ? b : a; }
+template <typename T> inline const T& RwMin(const T& a, const T& b) { return (b < a) ? b : a; }
+}
+
 // @ 0x0091fe60
 bool EA::Debug::ReportWriter::WriteStackMemoryView(unsigned char const * lo, unsigned int len)
 {
-    unsigned lo_v = (unsigned)lo;
-    unsigned stackLo = __readfsdword(4);
-    unsigned stackHi = __readfsdword(8);
-    unsigned a = lo_v - len;
-    unsigned start = (a <= stackHi) ? stackHi : a;
-    unsigned b = lo_v + len;
-    unsigned end = (stackLo <= b) ? stackLo : b;
-    start &= 0xfffffff0;
-    end = (end + 0xf) & 0xfffffff0;
-    if (stackHi <= lo_v && lo_v < stackLo && start < end) {
-        WriteMemoryView((uint8_t*)start, (end - start), (uint8_t*)lo_v, 0);
+    const unsigned char* stackLow;
+    const unsigned char* stackHigh;
+    _ReadWriteBarrier();
+    *(const unsigned char* volatile*)&stackLow = 0;
+    *(const unsigned char* volatile*)&stackHigh = (const unsigned char*)0xffffffff;
+    _ReadWriteBarrier();
+    *(const unsigned char* volatile*)&stackHigh = (const unsigned char*)__readfsdword(4);
+    *(const unsigned char* volatile*)&stackLow = (const unsigned char*)__readfsdword(8);
+    _ReadWriteBarrier();
+    const unsigned char* p = lo;
+    lo = p - len;
+    const unsigned char* start = (const unsigned char*)((unsigned)RwMax(stackLow, lo) & 0xfffffff0);
+    lo = p + len;
+    const unsigned char* end = (const unsigned char*)(((unsigned)RwMin(stackHigh, lo) + 0xf) & 0xfffffff0);
+    if (p >= stackLow && p < stackHigh && start < end) {
+        WriteMemoryView((uint8_t*)start, (unsigned)(end - start), (uint8_t*)p, 0);
         return true;
     }
     WriteText("Stack pointer appears to point to invalid memory.\r\n", 0);
