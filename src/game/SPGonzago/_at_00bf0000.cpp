@@ -93,7 +93,7 @@ struct TuningStub {
 struct CommEventMgrStub {
     void FUN_00cf9040(int a, int b, int c, void* d);   // 0x00cf9040 ret 0x10
 };
-void* __cdecl FUN_00cf74c0(int a, int b, int c, void* d); // 0x00cf74c0 ret 0x10
+void* FUN_00cf74c0();                                     // 0x00cf74c0 (returns [0x1704f7c])
 class RCObject
 {
 public:
@@ -1102,7 +1102,7 @@ typedef int32_t  i32;
 #define PS(p, off) ((char*)(p) + (off))
 void* FUN_00b3d2c0(u32 a);                  // 0x00b3d2c0  SP::RelationshipManager
 void* FUN_00b3d350(u32 a);                  // 0x00b3d350  SP::PlanetModel
-void* FUN_00b3d390(u32* a, void* b);        // 0x00b3d390  vector<AutoRefCount<cPropertyList>>::erase
+void* FUN_00b3d390();                       // 0x00b3d390 (returns [0x167eb10]; SP::ToolManager)
 int GetPlayerEmpireOrMinus1();  // 0x00b1f9d0  GetPlayerEmpireOrMinus1
 void* FUN_01021260_s00bf_6cb0();                       // 0x1021260   SP::cSPLivingUniverse::GetActivePlanet
 struct ThTimer {                            // SP::cGonzagoTimer (0x20 bytes)
@@ -1142,7 +1142,8 @@ struct ThVec2 {
 struct ThVehl { void* FUN_00ca71d0(); };    // 0xca71d0 pony/mode getter
 struct ThVec { void* FUN_004e4410(void* src); };
 void  FUN_00bf5c2170(void* self, void* a, void* b);  // 0x5c2170 sp_ref_vector::erase
-struct ThToolMgr { void FUN_0104e340(void* slot); };   // 0x104e340 CreateToolFromToolID
+struct ToolKey { uint32_t id, type, group; };
+struct ThToolMgr { void FUN_0104e340(const ToolKey* key, void* slot); };   // 0x104e340 CreateToolFromToolID
 struct AI {
   char pad0[0x89];
   u8_s00bf_6cb0   mFlag89;                             // +0x89
@@ -1902,6 +1903,12 @@ void CStub::FUN_00bf03e0(CivObject* city, float f)
     m440 = city;
 }
 
+struct cPosSource_s00bf_04c0 {           // interface at +0x120 of the 0x440 target
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual void* Place(float* pos, int a, int b);   // +0x2c
+};
 // @ 0x00bf04c0
 void CStub::FUN_00bf04c0(u8 enable)
 {
@@ -1909,15 +1916,12 @@ void CStub::FUN_00bf04c0(u8 enable)
     if (target == 0) return;
 
     if (enable != 0) {
-        float v = (float)m444;
-        int id = (**(int(__thiscall**)(CStub*, float))(*(void***)this + 0x4c / 4))(this, v);
-        FUN_00be9850((int)target, id);
+        ((cNounEntity*)m440)->FUN_00be9850((**(int(__thiscall**)(CStub*))(*(void***)this + 0x4c / 4))(this), (float)m444);
         if (m89 != 0) {
             float pos[4];
             pos[0] = mc4; pos[1] = mc8; pos[2] = mcc; pos[3] = g_1485720;
-            void* p = (**(void*(__thiscall**)(int, float*, int, int))(*(int*)((char*)m440 + 0x120) + 0x2c))((int)m440 + 0x120, pos, 0, 0);
-            void* strat = FUN_00cf74c0((int)m440, 0x664d26ce, 0xaa9a8ed7, p);
-            ((CommEventMgrStub*)strat)->FUN_00cf9040((int)m440, 0x664d26ce, 0xaa9a8ed7, p);
+            ((CommEventMgrStub*)FUN_00cf74c0())->FUN_00cf9040((int)m440, 0x664d26ce, 0xaa9a8ed7,
+                ((cPosSource_s00bf_04c0*)((char*)m440 + 0x120))->Place(pos, 0, 0));
         }
     } else {
         *(int*)((char*)target + 0x75c) = -1;
@@ -1925,9 +1929,8 @@ void CStub::FUN_00bf04c0(u8 enable)
         if (m89 != 0) {
             float pos[4];
             pos[0] = mc4; pos[1] = mc8; pos[2] = mcc; pos[3] = g_1485720;
-            void* p = (**(void*(__thiscall**)(int, float*, int, int))(*(int*)((char*)m440 + 0x120) + 0x2c))((int)m440 + 0x120, pos, 0, 0);
-            void* strat = FUN_00cf74c0((int)m440, 0x1e920e12, 0xaa9a8ed7, p);
-            ((CommEventMgrStub*)strat)->FUN_00cf9040((int)m440, 0x1e920e12, 0xaa9a8ed7, p);
+            ((CommEventMgrStub*)FUN_00cf74c0())->FUN_00cf9040((int)m440, 0x1e920e12, 0xaa9a8ed7,
+                ((cPosSource_s00bf_04c0*)((char*)m440 + 0x120))->Place(pos, 0, 0));
         }
     }
 
@@ -4547,29 +4550,33 @@ void FillTreeItems(TreeItemRecord* first, TreeItemRecord* last, const TreeItemRe
 }
 
 // @ 0x00bf6ee0
+struct AIToolSlots {                     // sp_ref_vector<cTool> at AI+0x470
+  void** mpBegin;
+  void** mpEnd;
+  int  FUN_00bf4170(void** pos, int n, const int* val);  // 0x00bf4170 insert n copies
+  void FUN_005c2170(void** first, void** last);           // 0x005c2170 erase
+};
+extern "C" const uint32_t g_1469430[12];       // the twelve AI tool ids
 void AI::FUN_00bf6ee0()
 {
-  int zero[4];
-  zero[0] = 0;
+  int zero;
   if (PB(this, 0x89) == 0) return;
-  void* vec = PS(this, 0x470);                           // sp_ref_vector@+0x470
-  void** base = (void**)vec;
-  int n = (int)((char*)base[1] - (char*)base[0]) >> 2;
-  if ((u32)n < 0xc) {
-    FUN_00bf4170(vec, base[1], 0xc - n, zero);           // thiscall, 3 stack args
+  AIToolSlots* vec = (AIToolSlots*)PS(this, 0x470);
+  if ((u32)(vec->mpEnd - vec->mpBegin) < 0xc) {
+    zero = 0;
+    vec->FUN_00bf4170(vec->mpEnd, 0xc - (vec->mpEnd - vec->mpBegin), &zero);
   } else {
-    FUN_00bf5c2170(vec, (char*)base[0] + 0x30, base[1]); // sp_ref_vector::erase
+    vec->FUN_005c2170(vec->mpBegin + 0xc, vec->mpEnd);
   }
   for (int off = 0; off < 0x30; off += 4) {
-    void** slot = (void**)((char*)base[0] + off);
+    void** slot = (void**)((char*)vec->mpBegin + off);
     void* old = *slot;
     if (old != 0) {
       *slot = 0;
       ((void(__thiscall*)(void*))(*(void***)old)[2])(old);   // slot 2 (+8)
     }
-    u32 id = PU((void*)0x1469430, off);
-    void* mgr = FUN_00b3d390(&id, slot);
-    ((ThToolMgr*)mgr)->FUN_0104e340(slot);
+    ToolKey key = { *(const uint32_t*)((const char*)g_1469430 + off), 0, 0 };
+    ((ThToolMgr*)FUN_00b3d390())->FUN_0104e340(&key, slot);
     PB(*slot, 0x150) = 1;
   }
 }
