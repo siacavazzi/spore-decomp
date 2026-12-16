@@ -383,34 +383,46 @@ int *FUN_0079a710(int *param_1, int *param_2, int *param_3, int param_4)
     return param_1;
 }
 
-// @ 0x0079a800
-int *FUN_0079a800(int *param_1, int *param_2, int *param_3, int param_4)
+// eastl::vector<8-byte pair> (0x14 bytes incl. allocator) and its uninitialized_copy (0x0079a800)
+struct Pair8_0079a800 { int a; int b; };
+struct Vec8_0079a800 {
+    Pair8_0079a800* mpBegin;
+    Pair8_0079a800* mpEnd;
+    Pair8_0079a800* mpCapacity;
+    int mAllocator[2];
+    Vec8_0079a800(const Vec8_0079a800& x);
+};
+#include <new>
+template <class T> inline T* UninitCopy_0079a800(const T* first, const T* last, T* dest)
 {
-    *param_1 = param_4;
-    for (; param_2 != param_3; param_2 = param_2 + 5) {
-        int *piVar1 = (int *)*param_1;
-        if (piVar1 != 0) {
-            int iVar4 = (param_2[1] - *param_2) >> 3;
-            int *puVar2;
-            if (iVar4 == 0) puVar2 = 0;
-            else puVar2 = (int *)FUN_00f473a0(iVar4 * 8, "Graphics", 0, 0, ALLOC_PATH, 0xd1);
-            *piVar1 = (int)puVar2;
-            piVar1[1] = (int)puVar2;
-            piVar1[2] = (int)puVar2 + iVar4 * 8;
-            int iVar3 = *param_2;
-            while (iVar3 != param_2[1]) {
-                if (puVar2 != 0) {
-                    *puVar2 = *(int *)iVar3;
-                    puVar2[1] = *(int *)(iVar3 + 4);
-                }
-                puVar2 = puVar2 + 2;
-                iVar3 += 8;
-            }
-            piVar1[1] = (int)puVar2;
-        }
-        *param_1 = *param_1 + 0x14;
+    for (; first != last; ++first, ++dest)
+        ::new((void*)dest) T(*first);
+    return dest;
+}
+__forceinline Vec8_0079a800::Vec8_0079a800(const Vec8_0079a800& x)
+{
+    int n = (int)(x.mpEnd - x.mpBegin);
+    Pair8_0079a800* p = n ? (Pair8_0079a800*)FUN_00f473a0(n * 8, "Graphics", 0, 0, ALLOC_PATH, 0xd1) : 0;
+    mpBegin = p;
+    mpEnd = p;
+    mpCapacity = p + n;
+    mpEnd = UninitCopy_0079a800(x.mpBegin, x.mpEnd, p);
+}
+struct VecIt_0079a800 {
+    Vec8_0079a800* p;
+    VecIt_0079a800(const VecIt_0079a800& x) : p(x.p) {}
+    Vec8_0079a800& operator*() const { return *p; }
+};
+
+// @ 0x0079a800
+VecIt_0079a800 FUN_0079a800(VecIt_0079a800 first, VecIt_0079a800 last, VecIt_0079a800 dest)
+{
+    VecIt_0079a800 cur(dest);
+    for (; first.p != last.p; ++first.p, ++cur.p) {
+        Vec8_0079a800* src = first.p;
+        ::new((void*)&*cur) Vec8_0079a800(*src);
     }
-    return param_1;
+    return cur;
 }
 
 // @ 0x0079a8f0
