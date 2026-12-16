@@ -1363,9 +1363,7 @@ bool PlayIdleAnimation(cSPCreatureBase* pCreature, uint32_t nAnimID, uint32_t nF
     if (pCreature == 0 || pCreature->mB4c == 0)
         return false;
     cAnimState* pState = pCreature->mB4c->mPlayer.Play(nAnimID, nFlags);
-    if (pState == 0 || pState->mfProgress < 1.0f)
-        return true;
-    return false;
+    return pState == 0 || pState->mfProgress < 1.0f;
 }
 
 // @ 0x00d995c0
