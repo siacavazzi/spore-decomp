@@ -754,31 +754,35 @@ void PixelFragRecordVec::CopyTail(const void* first, const void* last)
   end = stop + added;
 }
 
+static inline void* Alloc_006faea0(unsigned n)
+{
+  return n ? operator new(n * sizeof(PixelFragmentRecord), "Graphics", 0, 0, EASTL_ALLOC_FILE, 0xd1) : 0;
+}
 // @ 0x006faea0
 void PixelFragRecordVec::InsertGrow(const void* first, const void* last)
 {
   PixelFragmentRecord* e = end;
   if (e != cap) {
-    const char* ins = (const char*)first;
-    if (ins >= (const char*)last && (const char*)last < (const char*)e)
+    const char* ins = (const char*)last;
+    if (ins >= (const char*)first && ins < (const char*)e)
       ins += sizeof(PixelFragmentRecord);
     if (e != 0)
       memcpy(e, e - 1, sizeof(PixelFragmentRecord));
-    RangeCopyBack(end - 1, end, (void*)last);
-    memcpy((void*)last, ins, sizeof(PixelFragmentRecord));
+    RangeCopyBack((void*)first, end - 1, end);
+    memcpy((void*)first, ins, sizeof(PixelFragmentRecord));
     ++end;
     return;
   }
 
-  unsigned n = (unsigned)(e - begin);
-  n = (n == 0) ? 1 : (n * 2);
-  void* newBase = 0;
-  if (n != 0)
-    newBase = operator new(n * sizeof(PixelFragmentRecord), "Graphics", 0, 0, EASTL_ALLOC_FILE, 0xd1);
-  char* mid = (char*)RangeCopyCtor(begin, first, newBase);
+  unsigned prev = (unsigned)(e - begin);
+  unsigned n = prev ? prev * 2 : 1;
+  void* newBase = Alloc_006faea0(n);
+  PixelFragmentRecord* b0 = begin;
+  char* mid = (char*)RangeCopyCtor(b0, first, newBase);
   if (mid != 0)
     memcpy(mid, last, sizeof(PixelFragmentRecord));
-  char* newEnd = (char*)RangeCopyCtor((void*)last, end, mid + sizeof(PixelFragmentRecord));
+  PixelFragmentRecord* oldEnd = end;
+  char* newEnd = (char*)RangeCopyCtor((void*)first, oldEnd, mid + sizeof(PixelFragmentRecord));
   FreeEastlBlock(begin);
   end = (PixelFragmentRecord*)newEnd;
   begin = (PixelFragmentRecord*)newBase;
