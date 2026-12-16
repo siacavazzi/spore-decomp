@@ -1,5 +1,5 @@
 00c4bc00 ?FUN_00c4bc00@SP@@YIXPAVcSPMissionBase_s00c4_bc00@1@HPAX@Z  # FUN_00c4bc00 migrated from s00c4bc00 (verbatim, slice spelling)
-00c4bca0 ?FUN_00c4bca0@SP@@YIMPAVcSPMissionBase_s00c4_bc00@1@HPAX@Z  # FUN_00c4bca0 migrated from s00c4bc00 (verbatim, slice spelling)
+00c4bca0 ?GetPlanetFactor_c4bca0@SP@@YGMPAXPBX@Z  # stdcall (planet, arg): 0x00c44d00 factor, else +-1 by 0x00c4bc00 (was FUN_00c4bca0 fastcall placeholder)
 00c4bd00 ?FUN_00c4bd00@SP@@YIXPAVcSPMissionBase_s00c4_bc00@1@H@Z  # FUN_00c4bd00 migrated from s00c4bc00 (verbatim, slice spelling)
 00c4bd30 ?FUN_00c4bd30@SP@@YIXPAVcSPMissionBase_s00c4_bc00@1@HPAUtUShortVector@1@@Z  # FUN_00c4bd30 migrated from s00c4bc00 (verbatim, slice spelling)
 00c4bd60 ?GetDiseaseEffectID@cSPMissionEradicate@SP@@QAEIXZ  # cSPMissionEradicate::GetDiseaseEffectID migrated from s00c4bc00 (verbatim, slice spelling)
