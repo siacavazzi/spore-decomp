@@ -1507,32 +1507,48 @@ cSPUIAnimator::cSPUIAnimator()
     mbActive = false;
 }
 
+// 0x007f6e60 as eastl declares it: uninitialized_copy_impl(generic_iterator first, last, result, tag), returning
+// a generic_iterator through a hidden slot; the empty tag struct goes by value.
+struct AnimTag_7f8400 {};
+template <typename It> struct AnimGenIter_7f8400 {
+    It mIterator;
+    AnimGenIter_7f8400() : mIterator(It()) {}
+    explicit AnimGenIter_7f8400(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+AnimGenIter_7f8400<AnimInfoStorage*> __cdecl AnimUninitCopy_7f8400(AnimGenIter_7f8400<const AnimInfoStorage*> first,
+                                                                  AnimGenIter_7f8400<const AnimInfoStorage*> last,
+                                                                  AnimGenIter_7f8400<AnimInfoStorage*> result, AnimTag_7f8400 tag);
+static __forceinline AnimInfoStorage* AnimUninitCopyNoTag_7f8400(const AnimInfoStorage* first, const AnimInfoStorage* last, AnimInfoStorage* result)
+{
+    AnimTag_7f8400 tag;
+    const AnimGenIter_7f8400<AnimInfoStorage*> i(AnimUninitCopy_7f8400(AnimGenIter_7f8400<const AnimInfoStorage*>(first),
+                                                                       AnimGenIter_7f8400<const AnimInfoStorage*>(last),
+                                                                       AnimGenIter_7f8400<AnimInfoStorage*>(result), tag));
+    return i.base();
+}
 // @ 0x007f8400
+// eastl::vector<AnimInfo>::operator=.
 AnimInfoVector* AnimInfoVector::Assign(const AnimInfoVector* src)
 {
-    if (src != this) {
-        int count = static_cast<int>(src->mpEnd - src->mpBegin);
-        int cap = static_cast<int>(mpCapacity - mpBegin);
-        if (static_cast<unsigned>(cap) < static_cast<unsigned>(count)) {
-            AnimInfoStorage* mem = ReallocCopy(count, src->mpBegin, src->mpEnd);
+    const AnimInfoVector& x = *src;
+    if (&x != this) {
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        if (n > (unsigned)(mpCapacity - mpBegin)) {
+            AnimInfoStorage* const pNewData = ReallocCopy(n, x.mpBegin, x.mpEnd);
             DestroyElements(mpBegin, mpEnd);
-            if (mpBegin != 0 && *(static_cast<const int*>(static_cast<const void*>(mpBegin)) - 1) != 0) {
+            if (mpBegin && ((const int*)(const void*)mpBegin)[-1] != 0)
                 operator delete[](mpBegin);
-            }
-            mpBegin = mem;
-            mpCapacity = mem + count;
+            mpBegin = pNewData;
+            mpCapacity = mpBegin + n;
+        } else if (n > (unsigned)(mpEnd - mpBegin)) {
+            CopyAnimInfoRange(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            AnimUninitCopyNoTag_7f8400(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
         } else {
-            int have = static_cast<int>(mpEnd - mpBegin);
-            if (static_cast<unsigned>(have) < static_cast<unsigned>(count)) {
-                CopyAnimInfoRange(src->mpBegin, src->mpBegin + have, mpBegin);
-                AnimInfoStorage* end;
-                UninitializedCopyAnimInfoIter(&end, src->mpBegin + have, src->mpEnd, mpEnd, src->mpBegin);
-            } else {
-                AnimInfoStorage* rest = CopyAnimInfoRange(src->mpBegin, src->mpEnd, mpBegin);
-                DestroyElements(rest, mpEnd);
-            }
+            AnimInfoStorage* const position = CopyAnimInfoRange(x.mpBegin, x.mpEnd, mpBegin);
+            DestroyElements(position, mpEnd);
         }
-        mpEnd = mpBegin + count;
+        mpEnd = mpBegin + n;
     }
     return this;
 }
