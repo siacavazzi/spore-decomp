@@ -1564,8 +1564,8 @@ int hkConstraintConstructionKit::setLinearDofWorld(const hkVector4_s0108_8960& d
 {
     m_scheme->m_commands.pushBack(CMD_SET_LINEAR_DOF_WORLD);
     m_scheme->m_commands.pushBack(index);
+    int dataIndex = m_scheme->m_data.m_size;
     hkArray_s0108_8960<hkVector4_s0108_8960>& arr = m_scheme->m_data;
-    int dataIndex = arr.m_size;
     if (arr.m_size == (arr.m_capacityAndFlags & HK_ARRAY_FLAG_MASK))
         hkArrayUtil::_reserveMore(&arr, 0x10);
     hkVector4_s0108_8960* slot = &arr.m_data[arr.m_size];
