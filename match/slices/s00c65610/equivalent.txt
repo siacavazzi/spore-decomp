@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+slices/s00c65610/s00c65610.cpp  ?Apply@cMover2@@QAEXXZ  00c65610  /O2 /MD /Gy /TP /arch:SSE /fp:fast

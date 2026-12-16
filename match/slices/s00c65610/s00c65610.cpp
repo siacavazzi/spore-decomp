@@ -1,6 +1,7 @@
 // Slice s00c65610 -- compute a position offset along a rotated axis and pass it to the sub-object's virtual.
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 struct Vector3 { float x, y, z; };
+struct Vec3Val { float x, y, z; Vec3Val(float a, float b, float c) : x(a), y(b), z(c) {} };
 struct Quaternion { float x, y, z, w; };
 extern Vector3 g_1693dd4;                                              // 0x01693dd4
 Vector3* FUN_0059aed0(Vector3* out, const Vector3& v, const Quaternion& q);           // 0x0059aed0
@@ -24,13 +25,10 @@ void cMover2::Apply()
     float t = MF(float, 0x1b0) * MF(float, 0x1a8) + MF(float, 0x1ac);
     Vector3 tmp;
     Vector3& axis = *FUN_0059aed0(&tmp, g_1693dd4, MF(Quaternion, 0x198));
-    Vector3 d;
-    d.y = axis.y * t;
-    d.x = t * axis.x;
-    d.z = axis.z * t;
-    Vector3 p;
-    p.x = MF(float, 0x18c) + d.x;
-    p.y = MF(float, 0x190) + d.y;
-    p.z = MF(float, 0x194) + d.z;
-    ((cSub*)((char*)this + 0x34))->SetPosition(p);
+    const Vec3Val d(t * axis.x, t * axis.y, t * axis.z);
+    const Vec3Val p(MF(float, 0x18c) + d.x, MF(float, 0x190) + d.y, MF(float, 0x194) + d.z);
+    tmp.x = p.x;
+    tmp.y = p.y;
+    tmp.z = p.z;
+    ((cSub*)((char*)this + 0x34))->SetPosition(tmp);
 }
