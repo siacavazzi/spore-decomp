@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0090d100 352 schedule: complete, 539 vs 539 bytes. The two switch heads already compile to retail's form; what still differs is the order cl lays the second switch's case bodies out in (and so both jump tables' entries) plus the case-9 body: retail does `inc esi; cmp esi,ebp; jne` and later reuses esi, ours keeps p+1 in a scratch (`lea eax,[esi+1]; cmp eax,ebp` ... `mov [out],eax`). Tried `p++` and `if (++p == end)` forms, `*out = p + 1` vs `p++` in case 10 and the loop, a `rem` variable vs `end - p` comparisons per case (retail recomputes: `mov edx,ebp; sub edx,esi`), a for(;;) vs do/while loop, and the case list order 5,6,7,0,1,4,8,9,10 vs 5,6,7,0,1,8,9,10. c2force derives only `reg p#2 esi`; the forced build still differs in the jump-table layout and the two wayward branch targets. Retail's case ordering (5,6,7 then the partial set) differs from every order tried; a source form whose switch body order matches would need the table at 0x90d2d0 decoded.
 0090d320 447 flags: /O2 /MD /Gy /TP
 0090d580 105 flags: /O2 /MD /Gy /TP
 0090d5d0 104 flags: /O2 /MD /Gy /TP

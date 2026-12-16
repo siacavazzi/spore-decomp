@@ -226,7 +226,6 @@ extern "C" int normal_scanComment(NormalScanner*, const byte* cur,
                                   const byte* end, const byte** out); // 0x0090cb20
 extern "C" int normal_scanAtts(NormalScanner*, const byte* cur,
                                const byte* end, const byte** out);    // 0x0090cdd0
-int normalScanCdataBody(NormalScanner* s, const byte* begin, const byte* end, const byte** out);
 int normalScanEndTagBody(NormalScanner* s, const byte* cur, const byte* end, const byte** out);
 int normalScanHexCharRef(NormalScanner* s, const byte* cur, const byte* end, const byte** out);
 int normalScanCharRefBody(NormalScanner* s, const byte* cur, const byte* end, const byte** out);
@@ -277,133 +276,6 @@ static int unknown_scanDispatch(const void *const *table, int index, const ENCOD
   return e2->scanners[isGeneralTextEntity](e2, ptr, end, nextTokPtr);
 }
 void PTRCALL unknown_toUtf16(const ENCODING *enc, const char **fromP, const char *fromLim, unsigned short **toP, const unsigned short *toLim);  // 0x00916a00 (stays in the slice: not this object's)
-
-// @ 0x0090d100
-int normalScanCdataBody(NormalScanner* s, const byte* begin, const byte* end, const byte** out)
-{
-    const byte* p = begin;
-    const byte* pb;
-
-    if (p == end)
-        return -4;
-
-    switch (s->m_class[*p]) {
-    case 4:
-        p++;
-        if (p == end)
-            return -1;
-        if (*p == ']') {
-            if (++p == end)
-                return -1;
-            if (*p != '>') {
-                p--;
-                break;
-            }
-            *out = p + 1;
-            return 0x28;
-        }
-        break;
-    case 9:
-        p++;
-        if (p == end)
-            return -1;
-        if (s->m_class[*p] == 10)
-            ++p;
-        *out = p;
-        return 7;
-    case 10:
-        *out = p + 1;
-        return 7;
-    case 5:
-        if (end - p < 2)
-            return -2;
-        if (s->m_164(s, p) != 0) {
-            *out = p;
-            return 0;
-        }
-        p += 2;
-        break;
-    case 6:
-        if (end - p < 3)
-            return -2;
-        if (s->m_168(s, p) != 0) {
-            *out = p;
-            return 0;
-        }
-        p += 3;
-        break;
-    case 7:
-        if (end - p < 4)
-            return -2;
-        if (s->m_16c(s, p) != 0) {
-            *out = p;
-            return 0;
-        }
-        p += 4;
-        break;
-    case 0:
-    case 1:
-    case 8:
-        *out = p;
-        return 0;
-    default:
-        p++;
-        break;
-    }
-
-    if (p != end) {
-        do {
-            switch (s->m_class[*p]) {
-            case 5:
-                if (end - p < 2) {
-                    *out = p;
-                    return 6;
-                }
-                if (s->m_164(s, p) != 0) {
-                    *out = p;
-                    return 6;
-                }
-                p += 2;
-                break;
-            case 6:
-                if (end - p < 3) {
-                    *out = p;
-                    return 6;
-                }
-                if (s->m_168(s, p) != 0) {
-                    *out = p;
-                    return 6;
-                }
-                p += 3;
-                break;
-            case 7:
-                if (end - p < 4) {
-                    *out = p;
-                    return 6;
-                }
-                if (s->m_16c(s, p) != 0) {
-                    *out = p;
-                    return 6;
-                }
-                p += 4;
-                break;
-            case 0:
-            case 1:
-            case 4:
-            case 8:
-            case 9:
-            case 10:
-                *out = p;
-                return 6;
-            default:
-                p++;
-                break;
-            }
-        } while (p != end);
-    }
-    *out = p;
-    return 6;
-}
 
 // @ 0x0090d320
 int normalScanEndTagBody(NormalScanner* s, const byte* cur, const byte* end, const byte** out)
@@ -2351,6 +2223,7 @@ static int FASTCALL checkCharRefNumber(int);   // defined earlier in this file
 // @ 0x0090f4d0 normal_getAtts (expat/xmltok_impl.c)
 // @ 0x0090f720 normal_predefinedEntityName (expat/xmltok_impl.c)
 // @ 0x0090f7b0 normal_sameName (expat/xmltok_impl.c)
+// @ 0x0090d100 normal_cdataSectionTok (expat/xmltok_impl.c)
 // @ 0x0090f8b0 normal_nameMatchesAscii (expat/xmltok_impl.c)
 // @ 0x0090f8f0 normal_nameLength (expat/xmltok_impl.c)
 // @ 0x0090f980 normal_skipS (expat/xmltok_impl.c)
