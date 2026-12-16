@@ -156,6 +156,13 @@ struct cTrayBase {
     void Refresh();                         // 0x00ece790
 };
 
+struct DescFlags {
+    int m00;
+    unsigned int mFlags;                    // 0x04
+    bool IsEnabled() const { return (mFlags >> 14) & 1; }
+    bool IsHidden() const { return (mFlags >> 18) & 1; }
+};
+
 // 0x00ecfb40 / 0x00ecfd90: verb-tray page.
 struct cVerbTrayPage {
     char pad00[0x28];
@@ -166,6 +173,20 @@ struct cVerbTrayPage {
     char pad40[4];
     unsigned char mActive;                  // 0x44
     void Refresh(int unused);               // 0x00ecfb40
+    __forceinline void UpdateTrayWindows(bool visible)
+    {
+        if (mpLayout) {
+            unsigned int ids[3];
+            ids[0] = 0x73d54a0;
+            ids[1] = 0x73272b0;
+            ids[2] = 0x4a1cb6d;
+            for (int i = 0; i < 3; ++i) {
+                IWindow* w = mpLayout->FindWindowByID(ids[i], true);
+                if (w)
+                    ((Fn2)(*(void***)w)[0x7c / 4])(w, 2, !visible);
+            }
+        }
+    }
     void RefreshAndFlush(int unused);       // 0x00ecfd90
 };
 
@@ -309,42 +330,25 @@ void cVerbTrayPage::Refresh(int)
         if (mpRenderTarget)
             ((Fn2)(*(void***)mpRenderTarget)[0x7c / 4])(mpRenderTarget, 1, 0);
         mActive = 0;
-        goto tail;
-    }
-
-    {
-        int* desc = *(int**)((char*)mpDescription + 0x118);
-        if (!(desc && ((desc[1] >> 0xe) & 1) && ((desc[1] >> 0x12) & 1) == 0))
-            goto show;
-        visible = false;
-        ((cTrayBase*)((char*)this - 0x24))->Rebind();
-        goto tail;
-    }
-
-show:
-    visible = true;
-    if (mpRenderTarget) {
-        float t = GetElapsedSeconds();
-        float v[4];
-        v[0] = 0.0f;
-        v[1] = 0.0f;
-        v[2] = 1.0f;
-        v[3] = -(t + t);
-        SP_ApplyVector(mpRenderTarget, v);
-    }
-
-tail:
-    if (mpLayout) {
-        unsigned int ids[3];
-        ids[0] = 0x73d54a0;
-        ids[1] = 0x73272b0;
-        ids[2] = 0x4a1cb6d;
-        for (int i = 0; i < 3; ++i) {
-            IWindow* w = mpLayout->FindWindowByID(ids[i], true);
-            if (w)
-                ((Fn2)(*(void***)w)[0x7c / 4])(w, 2, !visible);
+    } else {
+        DescFlags* desc = *(DescFlags**)((char*)mpDescription + 0x118);
+        if (desc && desc->IsEnabled() && !desc->IsHidden()) {
+            visible = false;
+            ((cTrayBase*)((char*)this - 0x24))->Rebind();
+        } else {
+            visible = true;
+            if (mpRenderTarget) {
+                float t = GetElapsedSeconds();
+                float v[4];
+                v[0] = 0.0f;
+                v[1] = 0.0f;
+                v[2] = 1.0f;
+                v[3] = -(t + t);
+                SP_ApplyVector(mpRenderTarget, v);
+            }
         }
     }
+    UpdateTrayWindows(visible);
 }
 
 // @ 0x00ecfc40
