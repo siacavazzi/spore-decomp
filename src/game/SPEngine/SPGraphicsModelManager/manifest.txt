@@ -115,3 +115,4 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  _FUN_00748470  00748470  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?DoPushBack@LQDeque@@QAEXABULQEntry@@@Z  00747980  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??$insertion_sort_simple@PAUcDrawModelInfo@@UcAlphaSortLessComparator@@@eastl@@YAXPAUcDrawModelInfo@@0UcAlphaSortLessComparator@@@Z  00743d20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?Sort24@@YAXPAUP6_745ac0@@0P6A_NABU1@1@Z@Z  00745ac0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
