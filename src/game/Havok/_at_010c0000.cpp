@@ -1597,20 +1597,21 @@ void hkBvTreeStreamAgent::updateShapeCollectionFilter(void* a, void* b, void* c)
     v1c = 0; v18 = 0; v14 = 0; v10 = 0;
     v2c = 0; v28 = 0; v24 = 0; v20 = 0;
 
-    // Caller-provided block handed to the machine by address.  Field order follows the
-    // original's stack stores: arg1, arg2->vtable[3], arg2, arg3, this->+0x08.
+    // Caller-provided block handed to the machine by address (0x18 bytes, the last dword
+    // unused here): arg1, arg2, arg2->vtable[3], arg3, this->+0x08.
     struct Args {
         void* a;             // +0x00  (first argument)
-        void* slot;          // +0x04  (b->vtable[3])
-        void* b;             // +0x08  (second argument)
+        void* b;             // +0x04  (second argument)
+        void* slot;          // +0x08  (b->vtable[3])
         void* c;             // +0x0c  (third argument)
         void* d;             // +0x10  (this->+0x08)
+        void* unused;        // +0x14
     } args;
 
-    args.a    = a;
-    args.slot = *(void**)(*(char**)b + 0xc);
     args.b    = b;
+    args.slot = *(void**)(*(char**)b + 0xc);
     args.c    = c;
+    args.a    = a;
     args.d    = *(void**)((char*)this + 8);
 
     hkAgent1nMachine_UpdateShapeCollectionFilter((char*)this + 0x30, &args);
@@ -1762,12 +1763,19 @@ void __stdcall FUN_010cec10(int a, int b, int c, int d)
 // @ 0x010cecf0
 void __fastcall FUN_010cecf0(ContactPoint* self, int, const ContactPoint* o)
 {
+    // m_position = other.m_position + dist * other.normal; the hkVector4 temporary is folded
+    // away but leaves retail's aligned (`and esp,-16`) frame.
+    struct __declspec(align(16)) A4 { float v[4]; } t;
     float d = o->n.v[3];
-    self->p = o->p;
-    self->p.v[0] = d * o->n.v[0] + self->p.v[0];
-    self->p.v[1] = d * o->n.v[1] + self->p.v[1];
-    self->p.v[2] = d * o->n.v[2] + self->p.v[2];
-    self->p.v[3] = d * o->n.v[3] + self->p.v[3];
+    self->p.v[0] = o->p.v[0];
+    self->p.v[1] = o->p.v[1];
+    self->p.v[2] = o->p.v[2];
+    self->p.v[3] = o->p.v[3];
+    t.v[0] = d; t.v[1] = d; t.v[2] = d; t.v[3] = d;
+    self->p.v[0] = t.v[0] * o->n.v[0] + self->p.v[0];
+    self->p.v[1] = t.v[1] * o->n.v[1] + self->p.v[1];
+    self->p.v[2] = t.v[2] * o->n.v[2] + self->p.v[2];
+    self->p.v[3] = t.v[3] * o->n.v[3] + self->p.v[3];
     self->n.v[0] = -o->n.v[0];
     self->n.v[1] = -o->n.v[1];
     self->n.v[2] = -o->n.v[2];
