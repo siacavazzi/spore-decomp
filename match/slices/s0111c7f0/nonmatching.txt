@@ -6,3 +6,9 @@
 0111d140 0 havok-equivalent
 0111d450 0 havok-equivalent
 0111cc90 0 havok-equivalent
+0111cc90 0 other: W2d: retail is hkInplaceArray<8-byte T,128>(m_storage,0,128) + setSize(0): it reloads m_capacityAndFlags after storing 0x80000080 and keeps the dead _reserveExactly(0x0107F4A0) branch; under /vc71 that model folds to plain stores (forceinline, /Ob1, cast read, element ctor tried) | was: havok-equivalent
+0111cdb0 0 havok-equivalent
+0111d060 0 havok-equivalent
+0111d190 0 havok-equivalent
+0111d2b0 0 havok-equivalent
+0111d340 0 havok-equivalent
