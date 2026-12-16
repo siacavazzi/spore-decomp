@@ -4754,22 +4754,101 @@ void InsertTrackRef(void* pResult, void* pParent, const void* pValue, bool bLeft
     (void)bLeft;
 }
 
+// rbtree<uint32_t, pair<const uint32_t, {float x, y}>>::DoInsertValueImpl(parent, value, bForceToLeft):
+// allocate a 0x1c-byte node from the EASTL allocator, copy the value in, link it, count it.
+struct TrackPointValue_e3b700 {
+    uint32_t mKey;
+    float    mX;
+    float    mY;
+};
+struct TrackPointNode_e3b700 {
+    TrackPointNode_e3b700* mpNodeRight;    // +0x00
+    TrackPointNode_e3b700* mpNodeLeft;     // +0x04
+    TrackPointNode_e3b700* mpNodeParent;   // +0x08
+    char                   mColor;         // +0x0c
+    TrackPointValue_e3b700 mValue;         // +0x10
+};
+extern "C" void RBTreeInsert_009216a0(void* node, void* parent, void* head, int side) throw(...); // 0x009216a0
+extern const char gSimulatorName[];   // 0x013f09b4 "Simulator"
+extern const char kAllocatorFile[];   // 0x013ebb38 EASTL/allocator.h
+struct TrackPointTree_e3b700 {
+    struct iterator { TrackPointNode_e3b700* mpNode; };
+    uint32_t               mCompare;       // +0x00
+    char                   mAnchor[0x10];  // +0x04 rbtree_node_base
+    uint32_t               mnSize;         // +0x14
+    iterator DoInsertValueImpl(TrackPointNode_e3b700* pNodeParent, const TrackPointValue_e3b700& value, bool bForceToLeft);
+};
+
 // @ 0x00e3b700
-void InsertTrackPoint(void* pResult, void* pParent, const void* pValue, bool bLeft)
+TrackPointTree_e3b700::iterator TrackPointTree_e3b700::DoInsertValueImpl(TrackPointNode_e3b700* pNodeParent,
+                                                                          const TrackPointValue_e3b700& value, bool bForceToLeft)
 {
-    (void)pResult;
-    (void)pParent;
-    (void)pValue;
-    (void)bLeft;
+    int side;
+    if (bForceToLeft || ((void*)pNodeParent == (void*)mAnchor) || (value.mKey < pNodeParent->mValue.mKey))
+        side = 0;
+    else
+        side = 1;
+    TrackPointNode_e3b700* const pNodeNew = (TrackPointNode_e3b700*)operator new(sizeof(TrackPointNode_e3b700),
+        gSimulatorName, 0, 0, kAllocatorFile, 0xd1);
+    TrackPointValue_e3b700* const pValue = &pNodeNew->mValue;
+    if (pValue) {
+        pValue->mKey = value.mKey;
+        pValue->mX = value.mX;
+        pValue->mY = value.mY;
+    }
+    RBTreeInsert_009216a0(pNodeNew, pNodeParent, mAnchor, side);
+    ++mnSize;
+    iterator it;
+    it.mpNode = pNodeNew;
+    return it;
 }
 
+struct TrackRectValue_e3b790 {
+    uint32_t mKey;
+    float    mLeft;
+    float    mTop;
+    float    mRight;
+    float    mBottom;
+};
+struct TrackRectNode_e3b790 {
+    TrackRectNode_e3b790* mpNodeRight;     // +0x00
+    TrackRectNode_e3b790* mpNodeLeft;      // +0x04
+    TrackRectNode_e3b790* mpNodeParent;    // +0x08
+    char                  mColor;          // +0x0c
+    TrackRectValue_e3b790 mValue;          // +0x10
+};
+struct TrackRectTree_e3b790 {
+    struct iterator { TrackRectNode_e3b790* mpNode; };
+    uint32_t mCompare;                     // +0x00
+    char     mAnchor[0x10];                // +0x04 rbtree_node_base
+    uint32_t mnSize;                       // +0x14
+    iterator DoInsertValueImpl(TrackRectNode_e3b790* pNodeParent, const TrackRectValue_e3b790& value, bool bForceToLeft);
+};
+
 // @ 0x00e3b790
-void InsertTrackRect(void* pResult, void* pParent, const void* pValue, bool bLeft)
+TrackRectTree_e3b790::iterator TrackRectTree_e3b790::DoInsertValueImpl(TrackRectNode_e3b790* pNodeParent,
+                                                                       const TrackRectValue_e3b790& value, bool bForceToLeft)
 {
-    (void)pResult;
-    (void)pParent;
-    (void)pValue;
-    (void)bLeft;
+    int side;
+    if (bForceToLeft || ((void*)pNodeParent == (void*)mAnchor) || (value.mKey < pNodeParent->mValue.mKey))
+        side = 0;
+    else
+        side = 1;
+    TrackRectNode_e3b790* const pNodeNew = (TrackRectNode_e3b790*)operator new(sizeof(TrackRectNode_e3b790),
+        gSimulatorName, 0, 0, kAllocatorFile, 0xd1);
+    TrackRectValue_e3b790* const pValue = &pNodeNew->mValue;
+    if (pValue) {
+        pValue->mKey = value.mKey;
+        pValue->mLeft = value.mLeft;
+        pValue->mTop = value.mTop;
+        pValue->mRight = value.mRight;
+        pValue->mBottom = value.mBottom;
+    }
+    RBTreeInsert_009216a0(pNodeNew, pNodeParent, mAnchor, side);
+    ++mnSize;
+    iterator it;
+    it.mpNode = pNodeNew;
+    return it;
 }
 
 // @ 0x00e3b9e0
