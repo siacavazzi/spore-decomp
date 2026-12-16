@@ -101,10 +101,10 @@ struct S8 {
         mpEndCap = 0;
         char* xEnd = x.mpEnd;
         char* xBegin = x.mpBegin;
-        int n = xEnd - xBegin;
-        Init(n + 1);
-        MemcpyT(mpBegin, xBegin, (uint32_t)n);
-        mpEnd = mpBegin - xBegin + xEnd;
+        Init((int)(xEnd - xBegin) + 1);
+        char* b = mpBegin;
+        MemcpyT(b, xBegin, (uint32_t)(xEnd - xBegin));
+        mpEnd = b - xBegin + xEnd;
         *mpEnd = 0;
     }
 };
@@ -390,10 +390,10 @@ struct S8_s0068_1f10 {
         mpBegin = 0; mpEnd = 0; mpCap = 0;
         char* xEnd = x.mpEnd;
         char* xBegin = x.mpBegin;
-        int n = xEnd - xBegin;
-        Init(n + 1);
-        MemcpyT(mpBegin, xBegin, (uint32_t)n);
-        mpEnd = mpBegin - xBegin + xEnd;
+        Init((int)(xEnd - xBegin) + 1);
+        char* b = mpBegin;
+        MemcpyT(b, xBegin, (uint32_t)(xEnd - xBegin));
+        mpEnd = b - xBegin + xEnd;
         *mpEnd = 0;
     }
     ~S8_s0068_1f10() { if ((int)(mpCap - mpBegin) > 1 && mpBegin) EASTL_dealloc(mpBegin); }
