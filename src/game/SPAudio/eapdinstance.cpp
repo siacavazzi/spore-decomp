@@ -1712,7 +1712,8 @@ bool InputManager::RemoveGroupEntryFast(InputObject* entry)
     bool removed = node->mChannel.Remove(entry);
     bool empty = node->mChannel.IsEmpty();
     if (empty) {
-        mpListener->OnRemove(entry->mType, key, entry->mNameArg);
+        if (mpListener)
+            mpListener->OnRemove(entry->mType, key, entry->mNameArg);
         it = mpTable->Erase(it);
     }
     return removed;
