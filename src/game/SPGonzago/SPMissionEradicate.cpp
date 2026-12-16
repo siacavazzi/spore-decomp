@@ -219,10 +219,8 @@ struct WStringN {
   wchar_t* mpBegin;         // +0x00
   wchar_t* mpEnd;           // +0x04
   wchar_t* mpCap;           // +0x08
+  int      mAllocator;      // +0x0c (allocator)
 };
-void* __stdcall  SP_EventLog2(int a, void* b);          // 0x00b3d3e0 (2-arg form)
-int   __fastcall ModifyEventText(void* log);            // 0x00dd6df0
-int   __fastcall SetEventDuration(void* log);           // 0x00dd6ac0
 void  __fastcall DeallocateSelf(void* ws);              // 0x00933960
 void* __cdecl   FUN_00ffbe50();                         // 0x00ffbe50
 void* __fastcall GetPlayerInventory(void* sim);         // 0x00a1ad60
@@ -315,8 +313,6 @@ void* __cdecl  SP_GetUniverseContext();                 // 0x01021080
 void* __cdecl  FUN_01021260();                          // 0x01021260
 void  __cdecl  FUN_00feff80(void*, int, int, int, uint, uint, void*);    // 0x00feff80
 void  __fastcall FUN_00c55ca0(void* self);              // 0x00c55ca0
-void* __stdcall SP_EventLog(int, int, int, int, int, int);               // 0x00b3d3e0
-int   __fastcall FUN_00dd8640(void* self);              // 0x00dd8640
 void  __stdcall FUN_00d01790(int);                      // 0x00d01790
 int   __fastcall FUN_00b8dab0(void* self);              // 0x00b8dab0
 char  __fastcall FUN_00c46790(void* self);              // 0x00c46790
@@ -368,6 +364,8 @@ class EventLog
   public:
     bool RegisterCallback(int id);                   // 0x00dd6b20  ret 4
     int  AddEvent(int a, int b, int c, int d, int e, int f);  // 0x00dd8640 PostFeedbackEvent ret 0x18
+    bool ModifyEventText(unsigned int id, wchar_t const* text);  // 0x00dd6df0 ret 8
+    bool SetEventDuration(unsigned int id, float seconds);     // 0x00dd6ac0 ret 8
 };
 static inline int  ld32(void* p, int off) { return *(int*)((char*)p + off); }
 static inline void st32(void* p, int off, int v) { *(int*)((char*)p + off) = v; }
@@ -817,8 +815,7 @@ void cSPMissionEradicate_s00c4_ef00::GetUIShortDescription(void* out)
 void cSPMissionEradicate_s00c4_ef00::PostAlertEvent()
 {  if (mAlertEvent != -1)
     return;
-  void* log = SP_EventLog(0x6c0fa994, 0x131a9f54, 0, 0, 1, 0);
-  mAlertEvent = FUN_00dd8640(log);
+  mAlertEvent = ((EventLog*)SP::EventLog())->AddEvent(0x6c0fa994, 0x131a9f54, 0, 0, 1, 0);
   mVec134.push_back(mAlertEvent);
 }
 
@@ -826,8 +823,7 @@ void cSPMissionEradicate_s00c4_ef00::PostAlertEvent()
 void cSPMissionEradicate_s00c4_ef00::PostWarningEvent()
 {  if (mWarningEvent != -1)
     return;
-  void* log = SP_EventLog(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
-  mWarningEvent = FUN_00dd8640(log);
+  mWarningEvent = ((EventLog*)SP::EventLog())->AddEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
   mVec134.push_back(mWarningEvent);
 }
 
@@ -850,10 +846,8 @@ void cSPMissionEradicate_s00c4_ef00::FUN_00c4fa40()
       ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0xbf13693a), (int)(&s));
       FUN_00c4ecf0();
       PostAlertEvent();
-      void* log = SP_EventLog2(mAlertEvent, s.mpBegin);
-      ModifyEventText(log);
-      log = SP_EventLog2(mAlertEvent, (void*)0xbf800000);
-      SetEventDuration(log);
+      ((EventLog*)SP::EventLog())->ModifyEventText(mAlertEvent, s.mpBegin);
+      ((EventLog*)SP::EventLog())->SetEventDuration(mAlertEvent, -1.0f);
       DeallocateSelf(&s);
       return;
     }
@@ -868,10 +862,8 @@ void cSPMissionEradicate_s00c4_ef00::FUN_00c4fa40()
       s.mpCap = &g_1667bae;
       ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0xc4deccc8), (int)(&s));
       PostAlertEvent();
-      void* log = SP_EventLog2(mAlertEvent, s.mpBegin);
-      ModifyEventText(log);
-      log = SP_EventLog2(mAlertEvent, (void*)0xbf800000);
-      SetEventDuration(log);
+      ((EventLog*)SP::EventLog())->ModifyEventText(mAlertEvent, s.mpBegin);
+      ((EventLog*)SP::EventLog())->SetEventDuration(mAlertEvent, -1.0f);
       FUN_00c4ecc0();
       DeallocateSelf(&s);
       return;
@@ -883,10 +875,8 @@ void cSPMissionEradicate_s00c4_ef00::FUN_00c4fa40()
       s.mpCap = &g_1667bae;
       ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0xa2c33a6e), (int)(&s));
       PostAlertEvent();
-      void* log = SP_EventLog2(mAlertEvent, s.mpBegin);
-      ModifyEventText(log);
-      log = SP_EventLog2(mAlertEvent, (void*)0xbf800000);
-      SetEventDuration(log);
+      ((EventLog*)SP::EventLog())->ModifyEventText(mAlertEvent, s.mpBegin);
+      ((EventLog*)SP::EventLog())->SetEventDuration(mAlertEvent, -1.0f);
       FUN_00c4ecc0();
       DeallocateSelf(&s);
       return;
@@ -911,10 +901,8 @@ void cSPMissionEradicate_s00c4_ef00::OnAbduction(void* arg)
     s.mpCap = &g_1667bae;
     uint h = (*(char*)((char*)c + 0xb62) != 0) ? 0x0325959a : 0x2e555b9b;
     ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(h), (int)(&s));
-    void* ev = SP_EventLog(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
-    int fb = FUN_00dd8640(ev);
-    void* log = SP_EventLog2(fb, s.mpBegin);
-    ModifyEventText(log);
+    int fb = ((EventLog*)SP::EventLog())->AddEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
+    ((EventLog*)SP::EventLog())->ModifyEventText(fb, s.mpBegin);
     ((::O_00c48e50*)this)->push((unsigned int)((void*)fb));
     void* inv = GetPlayerInventory(FUN_00ffbe50());
     void* pbase = (inv == 0) ? 0 : (void*)((char*)inv + 0x508);
@@ -943,10 +931,8 @@ void cSPMissionEradicate_s00c4_ef00::OnAbduction(void* arg)
   s.mpCap = &g_1667bae;
   uint h = (*(char*)((char*)c + 0xb62) != 0) ? 0x0325959a : 0x2e555b9b;
   ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(h), (int)(&s));
-  void* ev = SP_EventLog(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
-  int fb = FUN_00dd8640(ev);
-  void* log = SP_EventLog2(fb, s.mpBegin);
-  ModifyEventText(log);
+  int fb = ((EventLog*)SP::EventLog())->AddEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
+  ((EventLog*)SP::EventLog())->ModifyEventText(fb, s.mpBegin);
   ((::O_00c48e50*)this)->push((unsigned int)((void*)fb));
   void* inv = GetPlayerInventory(FUN_00ffbe50());
   void* pbase = (inv == 0) ? 0 : (void*)((char*)inv + 0x508);

@@ -39,8 +39,8 @@ extern VarMap g_cameraVarMap;                      // 0x167bc78
 extern "C" bool LoadArithmeticaFile(void* file, int mode, VarMap* pVarMap); // 0x7f2240
 
 // 0x67cab0 returns the object the following __thiscall call operates on.
-extern "C" void* FUN_0067cab0(int);
-struct C_8013d0 { bool Set40(unsigned char v); };  // 0x8013d0
+extern "C" void* FUN_0067cab0();   // 0x0067cab0 (no arguments: mov eax,[g]; ret)
+struct C_8013d0 { bool Set40(bool v); };  // 0x8013d0
 struct C_801950 { bool Run(int v); };              // 0x801950
 struct C_801980 { void Set(bool v); };             // 0x801980
 
@@ -298,42 +298,49 @@ void cTerrainCameraController::FUN_00b10a90(float dt)
     m318 = false;
 }
 
+struct ZoomRamp_b10c40 {      // two of these at +0x120 and +0x144
+    bool  mActive;   // +0x00
+    float mTime;     // +0x04
+    float mLength;   // +0x08
+    float mFrom;     // +0x0c
+    float mStart;    // +0x10
+    float mCurrent;  // +0x14
+    float mTarget;   // +0x18
+    float mSpeed;    // +0x1c
+    float mVel;      // +0x20
+};
+static inline void ReleaseZoomRamp(ZoomRamp_b10c40* z, float dt)
+{
+    if (0.0f < z->mLength - z->mTime)
+    {
+        float v = (z->mSpeed * dt) * 0.5f + z->mStart;
+        if (v != z->mTarget) { z->mFrom = z->mStart; z->mTarget = v; z->mActive = true; }
+        z->mCurrent = z->mTarget;
+        z->mLength = dt;
+        z->mVel = z->mVel * 0.0f;
+        z->mTime = 0.0f;
+        z->mActive = false;
+    }
+}
+
 // @ 0x00b10c40
 void cTerrainCameraController::FUN_00b10c40(bool enabled)
 {
-    unsigned char inv = (unsigned char)(enabled == 0);
-    m319 = inv != 0;
-    ((C_8013d0*)FUN_0067cab0(inv))->Set40(inv);
+    m319 = !enabled;
+    ((C_8013d0*)FUN_0067cab0())->Set40(!enabled);
     if (enabled)
     {
         m388 = m348;
         m38c = m34c;
-        ((C_801950*)FUN_0067cab0(0x67f5c34))->Run(0x67f5c34);
-        ((C_801980*)FUN_0067cab0(enabled ? 1 : 0))->Set(enabled);
-        return;
+        ((C_801950*)FUN_0067cab0())->Run(0x67f5c34);
     }
+    else
+    {
     float dt = g_kZoomReleaseStep;
-    if (0.0f < m14c - m148)
-    {
-        float v = (m160 * dt) * g_kHalf + m154;
-        if (v != m15c) { m150 = m154; m15c = v; m144 = true; }
-        m158 = m15c;
-        m14c = dt;
-        m164 = m164 * 0.0f;
-        m148 = 0.0f;
-        m144 = false;
+    ReleaseZoomRamp((ZoomRamp_b10c40*)((char*)this + 0x144), dt);
+    ReleaseZoomRamp((ZoomRamp_b10c40*)((char*)this + 0x120), dt);
     }
-    if (0.0f < m128 - m124)
-    {
-        float v = (m13c * dt) * g_kHalf + m130;
-        if (v != m138) { m12c = m130; m138 = v; m120 = true; }
-        m134 = m138;
-        m128 = dt;
-        m140 = m140 * 0.0f;
-        m124 = 0.0f;
-        m120 = false;
-    }
-    ((C_801980*)FUN_0067cab0(enabled ? 1 : 0))->Set(enabled);
+    ((C_801980*)FUN_0067cab0())->Set(enabled);
 }
 
 // @ 0x00b10de0

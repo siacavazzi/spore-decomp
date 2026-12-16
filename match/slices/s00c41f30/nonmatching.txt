@@ -1,2 +1,2 @@
-00c41f30 ~40 regalloc: retail keeps the GetMoveFlag() result in the dead first-argument stack slot (byte store, then a dword reload) and uses no ebx; ours keeps it in ebx (movsx)
-00c41ff0 ~40 regalloc: same as 00c41f30: the flag lives in the first-argument slot in retail, in ebx in ours
+00c41f30 ~6 regalloc: accessor 0x00b3d290 takes no arguments (mov eax,[g]; ret), Start gets (id, pos, target, int& a, int& b, char flag, 0); only an eax/edx swap around the lea 0x4b8/0xd4 pair is left; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
+00c41ff0 ~6 regalloc: same as 00c41f30 (StartTimed, ret 0x24); only the eax/edx swap of the lea pair is left; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

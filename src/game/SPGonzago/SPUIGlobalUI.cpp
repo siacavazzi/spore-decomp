@@ -573,6 +573,7 @@ extern "C" int   __cdecl WStr_Format(wchar_t*, unsigned, ...);  // 0x0041e050
 typedef void  (__thiscall* TFnV)(void*);
 typedef void  (__thiscall* TFnVI)(void*, int);
 typedef void  (__thiscall* TFnVII)(void*, int, int);
+typedef void  (__thiscall* TFnVPI)(void*, void*, int);
 typedef void  (__thiscall* TFnVIIII)(void*, int, int, int, int);
 typedef void  (__thiscall* TC_VIIII)(void*, int, int, int, int);
 typedef void  (__thiscall* TFnVP)(void*, void*);
@@ -649,6 +650,8 @@ struct Stopwatch {
     int       miPad0C;    // +0x0c
     int       miPad10;    // +0x10
     float     mfScale;    // +0x14
+    long long FUN_0093a3a0();     // 0x0093a3a0
+    void      FUN_0093a2e0();            // 0x0093a2e0
 };
 struct CivPauseUI {
     int       miPad00[9];  // +0x00
@@ -2263,47 +2266,68 @@ char UIThing::FUN_00e02f00(int a, void* msg)
     return 0;
 }
 
+struct StopwatchOps_s00e0_33d0 {    // EA::StdC::Stopwatch, same layout as Stopwatch
+    long long mTicks;     // +0x00
+    int       miPad08[3]; // +0x08
+    float     mfScale;    // +0x14
+    long long FUN_0093a3a0();     // 0x0093a3a0
+    void      FUN_0093a2e0();            // 0x0093a2e0
+    float GetElapsedTimeFloat() { return (float)FUN_0093a3a0() * mfScale; }
+};
+struct UIHandler_s00e0_33d0 { void FUN_00801b60(int handler); };          // 0x00801b60 ret 4
+struct GameData_s00e0_33d0 { bool FUN_00b294c0(int a, int b); };            // 0x00b294c0 ret 8
+struct Home_s00e0_33d0 { const wchar_t* FUN_00ecdba0(); };              // 0x00ecdba0
+extern "C" UIHandler_s00e0_33d0* FUN_0067cab0_e033();                 // 0x0067cab0 (no arguments)
+extern "C" GameData_s00e0_33d0*  FUN_00b3d340_e033();                 // 0x00b3d340 (no arguments)
+extern "C" unsigned char g_16a1890;                                   // 0x016a1890 paused flag
+extern "C" int g_15a4818, g_15a4824;
+struct wstring_s00e0_33d0 {   // eastl::basic_string<wchar_t> with its allocator word
+    wchar_t* mpBegin;   // +0x00
+    wchar_t* mpEnd;     // +0x04
+    wchar_t* mpCap;     // +0x08
+    int      mAlloc;    // +0x0c
+};
+
 // @ 0x00e033d0
 void CivPauseUI::Pause()
 {
-    if (this->mStop1.mTicks != 0) {
-        long long t = ((TC_LL)0x0093a3a0)(&this->mStop1);
-        if (1500.0f < (float)t * this->mStop1.mfScale) {
-            if (g_bPaused_s00e0_33d0 != 0)
-                GameTime_Dec(0x4bf38a7);
-            g_bPaused_s00e0_33d0 = 0;
-            ((TC_V)0x0093a2e0)(&this->mStop1);
+    if (mStop1.mTicks != 0) {
+        if (1500.0f < (float)mStop1.FUN_0093a3a0() * mStop1.mfScale) {
+            if (g_16a1890 != 0) {
+                SP::cGameTimeManager* gtm = (SP::cGameTimeManager*)SP::GameTimeManager();
+                gtm->DecPauseGate(0x4bf38a7);
+            }
+            g_16a1890 = 0;
+            mStop1.FUN_0093a2e0();
 
-            void* cur = FUN_0067cab0_s00e0_33d0(this->miHandler);
-            ((TC_I)0x00801b60)(cur);
+            FUN_0067cab0_e033()->FUN_00801b60(this->miHandler);
 
-            void* gd = (void*)((TC_I)0x00b294c0)(FUN_00b3d340(0, 1));
-            if (gd != 0) {
-                void* home = FUN_01021370();
-                const wchar_t* name = (const wchar_t*)((TC_P)0x00ecdba0)(home);
-                wstring tmp;
+            if (FUN_00b3d340_e033()->FUN_00b294c0(0, 1)) {
+                const wchar_t* name = ((Home_s00e0_33d0*)FUN_01021370())->FUN_00ecdba0();
+                wstring_s00e0_33d0 tmp;
                 ((cWString*)&tmp)->RangeInitialize(name);
                 void* a = StatusDisplay();
                 void* b = ((TFnP)VT(a, 0x20))(a);
-                ((TFnVII)VT(b, 0x34))(b, 0, 0);
-                FUN_00809db0((void*)0x015a4878, (void*)0x015a4818);
-                if ((((unsigned)((char*)tmp.mpCap - (char*)tmp.mpBegin)) & 0xfffffffe) > 2 &&
-                    tmp.mpBegin != 0)
-                    operator delete[](tmp.mpBegin);
+                wchar_t* text = tmp.mpBegin;
+                ((TFnVPI)VT(b, 0x34))(b, text, 0);
+                FUN_00809db0(&g_15a4878, &g_15a4818);
+                if ((int)(((char*)tmp.mpCap - (char*)text) & 0xfffffffe) > 2 && text != 0)
+                    operator delete[](text);
             } else {
                 this->miState = 5;
-                FUN_00809db0((void*)0x015a4878, (void*)0x015a4824);
+                FUN_00809db0(&g_15a4878, &g_15a4824);
             }
         }
     }
 
-    if (this->mStop2.mTicks != 0) {
-        long long t = ((TC_LL)0x0093a3a0)(&this->mStop2);
-        if (1500.0f < (float)t * this->mStop2.mfScale) {
-            if (g_bPaused_s00e0_33d0 != 0)
-                GameTime_Dec(0x4bf38a7);
-            g_bPaused_s00e0_33d0 = 0;
-            ((TC_V)0x0093a2e0)(&this->mStop2);
+    if (mStop2.mTicks != 0) {
+        if (1500.0f < (float)mStop2.FUN_0093a3a0() * mStop2.mfScale) {
+            if (g_16a1890 != 0) {
+                SP::cGameTimeManager* gtm = (SP::cGameTimeManager*)SP::GameTimeManager();
+                gtm->DecPauseGate(0x4bf38a7);
+            }
+            g_16a1890 = 0;
+            mStop2.FUN_0093a2e0();
 
             void* a = SP::StateManager();
             ((TFnV)VT(a, 0x40))(a);
@@ -2316,7 +2340,7 @@ void CivPauseUI::Pause()
         }
     }
 
-    if (this->mStop1.mTicks != 0 || this->mStop2.mTicks != 0) {
+    if (mStop1.mTicks != 0 || mStop2.mTicks != 0) {
         void* ms = SP::MessageServer();
         ((TFnVIIII)VT(ms, 0x18))(ms, 0x685d440, 0, 0, 0);
     }
