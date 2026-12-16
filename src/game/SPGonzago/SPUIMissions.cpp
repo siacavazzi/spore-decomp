@@ -2005,16 +2005,17 @@ struct CardEvent {
     uint32_t m14;                                       // +0x14
     void*    mpSender;                                  // +0x18
 };
-struct EventCtx {                                       // 0x40-byte draw context
+struct EventCtx {                                       // 0x48-byte draw context (frame of 0x00e14360)
     uint32_t mColor;                                    // +0x00
     uint32_t mPad04[3];                                 // +0x04
     uint8_t  mFlag10;                                   // +0x10
-    uint16_t mPad11;                                    // +0x11
+    uint8_t  mPad11, mPad12;                            // +0x11
     uint8_t  mFlag13;                                   // +0x13
     uint32_t mPad14;                                    // +0x14
     Vector3     mPos;                                      // +0x18
     uint8_t  mFlag24;                                   // +0x24
-    uint8_t  mPad25[0x40 - 0x25];                       // +0x25
+    uint8_t  mPad25, mPad26, mPad27;                    // +0x25
+    uint32_t mPad28[8];                                 // +0x28 (u32: a u8 array pulls in /GS)
     void Init();                                        // 0x00644b10
     void Destroy();                                     // 0x00644b60
 };
@@ -2025,9 +2026,9 @@ struct CStr {                                           // SP::cString temporary
     void Destroy();                                           // 0x006b5240
 };
 struct CPanel {
-    void OpenPanel();                                    // 0x00e18dd0
+    void OpenPanel(int id, void* mission);               // 0x00e18dd0 (ret 8)
 };
-CPanel* __stdcall GetMissionPanel(int id, void* mission);        // 0x00b3d3f0
+CPanel* GetMissionPanel();        // 0x00b3d3f0 (mov eax,[0x167eb5c])
 struct CivStrategy {
     char mPad[0x148];
     uint8_t mFlag148;                                   // +0x148
@@ -3277,15 +3278,20 @@ bool CardLayout::HandleEvent(void* sender, CardEvent* ev)
     if (ev->mType == 0xa && ev->mId == 1) {
         IWindow_s00e1_3b50* w = (IWindow_s00e1_3b50*)sender;
         if (w->GetID() == 0x54bf5692 || w->GetID() == 0x5397388) {
-            if (mpMission) {
-                IMissionBase* m = mpMission->Cast(0x2aa5ada);
-                if (m)
-                    ((SP::cSPMission_s00c4_6ab0*)m)->SetVisibleInStarmap(w == (IWindow_s00e1_3b50*)ev->mpSender);
+            IUIMission* mission = mpMission;
+            if (mission) {
+                IMissionBase* m = mission->Cast(0x2aa5ada);
+                if (m) {
+                    if (w == (IWindow_s00e1_3b50*)ev->mpSender)
+                        ((SP::cSPMission_s00c4_6ab0*)m)->SetVisibleInStarmap(true);
+                    else
+                        ((SP::cSPMission_s00c4_6ab0*)m)->SetVisibleInStarmap(false);
+                }
             }
         }
     }
 
-    switch (ev->mId) {
+    switch ((int)ev->mId) {
     case 0x5235aa8:
         if (ev->mType == 0x287259f6)
             ((CardVtblView*)this)->v08();
@@ -3298,13 +3304,14 @@ bool CardLayout::HandleEvent(void* sender, CardEvent* ev)
                 return true;
             if (SP::GetCurrentGameMode() == SP::kSpaceMode && ((T5d20*)FUN_010666a0())->isStateSpecial())
                 return true;
-            GetMissionPanel(-14, mpMission)->OpenPanel();
+            GetMissionPanel()->OpenPanel(-14, mpMission);
         }
         return true;
-    case 0xf4e6882f:
-        if (ev->mType == 0x287259f6 && mpMission) {
-            CMissionTarget* q = (CMissionTarget*)mpMission->Cast(0x7406a570);
-            if (q) {
+    case (int)0xf4e6882f:
+        if (ev->mType == 0x287259f6) {
+            IUIMission* mission = mpMission;
+            CMissionTarget* q;
+            if (mission && (q = (CMissionTarget*)mission->Cast(0x7406a570)) != 0) {
                 EventCtx ctx;
                 ctx.Init();
                 switch (SP::GetCurrentGameMode() - 0x1654c00) {
@@ -3317,7 +3324,7 @@ bool CardLayout::HandleEvent(void* sender, CardEvent* ev)
                 }
                 ctx.mFlag13 = 0;
                 ctx.mFlag24 = 1;
-                Vector3* p = &q->GetView()->mPoint;
+                Vector3* p = &q->CMissionTarget::GetView()->mPoint;
                 ctx.mPos = *p;
                 FUN_0064a990((cSPUIAssetBrowserLaunch*)&ctx);
                 ctx.Destroy();
