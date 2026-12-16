@@ -4457,6 +4457,38 @@ void PaintSystem::FUN_00e17470(int id)
     }
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e17520 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e17520 {
+    Obj_e17520* mpObject;
+    Ref_e17520(const Ref_e17520& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e17520() { if (mpObject) mpObject->Release(); }
+    Ref_e17520& operator=(const Ref_e17520& x) { return operator=(x.mpObject); }
+    Ref_e17520& operator=(Obj_e17520* pObject) {
+        if (pObject != mpObject) {
+            Obj_e17520* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e17520*() const { return mpObject; }
+};
+struct Cmp_e17520 { };
+void PopHeap_e17520(Ref_e17520* first, Ref_e17520* last, Cmp_e17520 compare);    // 0x00e16000 eastl::pop_heap
+// @ 0x00e17520
+void SortHeap_e17520(Ref_e17520* first, Ref_e17520* last, Cmp_e17520 compare)
+{
+    // eastl::sort_heap
+    for (; (last - first) > 1; --last)
+        PopHeap_e17520(first, last, compare);
+}
+
 // @ 0x00e17570
 void cMissionPanel::FUN_00e17570(void* mission)
 {
