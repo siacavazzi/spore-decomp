@@ -136,7 +136,7 @@ struct S {
   void FUN_00b2bfe0(void* pos, unsigned n, void* val); // 0x00b2bfe0
   void* FUN_00b2c2a0(void* a, void* b);           // 0x00b2c2a0
   void FUN_00b2c300(void* pos, void* val);        // 0x00b2c300
-  void FUN_00b2c830(void* a, int b);              // 0x00b2c830
+  void FUN_00b2c830(void* a, bool b);             // 0x00b2c830
 };
 
 struct Big {                                       // the 0x00b2c830 object (derived region of S)
@@ -644,50 +644,78 @@ extern "C" void __cdecl FUN_00b2c640(Obj** first, Obj** last, Obj* owner, float 
 // ===========================================================================
 // 0x00b2c830
 // ===========================================================================
+// ---- 0x00b2c830 types: the noun argument, the 0x1c8 multimap, the noun manager ----
+struct C830Ac {                                    // what Sub vfn +0xac returns
+  struct Owner { void** vt; } * owner;             // +0x00, vfn +0x16c(ac, 0)
+  unsigned flags;                                  // +0x04
+};
+struct C830Sub {                                   // subobject at noun+0x34
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+  virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+  virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+  virtual void v30(); virtual void v34();
+  virtual void Set38(const char* s);               // +0x38
+  C830Ac* GetAc() { return ((C830Ac*(__thiscall*)(void*))(*(void***)this)[0xac / 4])(this); }
+};
+struct C830Noun {
+  virtual void AddRef();                           // +0x00
+  virtual void Release();                          // +0x04
+  char   pad0[0x30];
+  C830Sub sub;                                     // +0x34
+  char   fa5() const;
+};
+static inline char* C830B(C830Noun* n, int off) { return (char*)n + off; }
+struct C830Val {
+  long long first; C830Noun* second;
+  C830Val(long long k, C830Noun* n) : first(k), second(n) { n->AddRef(); }
+};
+struct C830RIt {
+  void* node;
+  C830RIt() {}
+  C830RIt(const C830RIt& o) : node(o.node) {}
+  C830RIt& operator++() { node = RBTreeIncrement(node); return *this; }
+  bool operator!=(const C830RIt& o) const { return node != o.node; }
+};
+struct C830Range { C830RIt first; C830RIt second; C830Range() {} };
+static inline int C830Dist(C830RIt first, C830RIt last) { int n = 0; while (first != last) { ++first; ++n; } return n; }
+struct C830It { void* node; C830It() {} };
+struct C830Tag {};
+struct C830Tree {
+  C830Range EqualRange(const long long& key);      // 0x00b2b6d0
+  C830It DoInsert(const C830Val& v, C830Tag t);                  // 0x00b2bf90
+  void Insert(const C830Val& v) { DoInsert(v, C830Tag()); }
+};
+struct C830Mgr { void Remove(C830Noun* n); };                    // 0x00b225d0
+C830Mgr* C830NounManager();                                      // 0x00b3d300
+
+
 // @ 0x00b2c830
-void S::FUN_00b2c830(void* a, int b)
+void S::FUN_00b2c830(void* a, bool b)
 {
-  Big* self = (Big*)this;
-  long long k = self->f110;
-  Key ky;
-  ky.lo = k;
-  ky.hi = (int)(k >> 32);
-  char out[8];
-  FUN_00b2b6d0(out, &ky);
-  void* it = *(void**)out;
-  void* last = *(void**)(out + 4);
-  int n = 0;
-  while (it != last) {
-    it = RBTreeIncrement(it);
-    ++n;
+  C830Noun* noun = (C830Noun*)a;
+  C830Tree* tree = (C830Tree*)((char*)this + 0x1c8);
+  int n;
+  {
+    C830Range r = tree->EqualRange(*(int*)C830B(noun, 0x110));
+    n = C830Dist(r.first, r.second);
   }
   if (n < g_1568cf0) {
-    if (b != 0 || !(self->f238 & 1) || self->f108 == 0) {
-      Sub* sub = (Sub*)((char*)self + 0x34);
-      self->fa5 = 1;
-      self->fa9 = 0;
-      sub->call38(&g_167e0a0);
-      if (sub->getac()) {
-        unsigned* c = (unsigned*)((char*)sub->getac() + 4);
-        *c &= ~1u;
-        void* t = sub->getac();
-        void** vt = *(void***)t;
-        ((void(__thiscall*)(void*, int))vt[0x16c / 4])(t, 0);
+    if (b || (!(*(unsigned char*)C830B(noun, 0x238) & 1) && *(int*)C830B(noun, 0x108) == 0)) {
+      *C830B(noun, 0xa5) = 1;
+      *C830B(noun, 0xa9) = 0;
+      noun->sub.Set38(&g_167e0a0);
+      if (noun->sub.GetAc()) {
+        unsigned& c = noun->sub.GetAc()->flags;
+        c &= ~1u;
+        C830Ac* t = noun->sub.GetAc();
+        ((void(__thiscall*)(void*, C830Ac*, int))t->owner->vt[0x16c / 4])(t->owner, t, 0);
       }
-      void** vt = *(void***)self;
-      ((void(__thiscall*)(void*))vt[0]) (self);
-      long long k3 = self->f110;
-      char key2[8];
-      *(void**)key2 = self;
-      ((void(__thiscall*)(void*))vt[0]) (self);
-      ((void(__thiscall*)(void*, void*, void*, void*))0x00b2bf90)
-          ((void*)((char*)this + 0x1c8), out, key2, &k3);
-      ((void(__thiscall*)(void*))vt[1]) (self);
-      ((void(__thiscall*)(void*))vt[1]) (self);
-      return;
+      noun->AddRef();
+      tree->Insert(C830Val(*(int*)C830B(noun, 0x110), noun));
+      noun->Release();
+      noun->Release();
     }
   } else {
-    void* nm = NounManager(self);
-    ((void(__thiscall*)(void*, void*))0x00b225d0)(nm, self);
+    C830NounManager()->Remove(noun);
   }
 }
