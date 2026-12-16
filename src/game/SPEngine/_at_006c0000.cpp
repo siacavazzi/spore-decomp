@@ -587,29 +587,32 @@ extern "C" Rec16* CopyRange_006c2b10(Rec16* first, Rec16* last, Rec16* out) thro
     return out;
 }
 
+// the 24-byte heap element: two 64-bit keys compared in order, then two payload words
+struct Elem_6c2bc0 {
+    unsigned __int64 mKey0;
+    unsigned __int64 mKey1;
+    u32 mData0, mData1;
+    bool operator<(const Elem_6c2bc0& x) const { return mKey0 < x.mKey0 || (mKey0 == x.mKey0 && mKey1 < x.mKey1); }
+};
+void PromoteHeap_6c2bc0(Elem_6c2bc0* first, int topPosition, int position, Elem_6c2bc0 value); // 0x006c2a00
 // @ 0x006c2bc0
-u32* SiftDown(u32* base, int lower, int count, int pos, u32 k0, u32 k1, u32 k2, u32 k3, u32 k4, u32 k5)
+void FUN_006c2bc0(Elem_6c2bc0* first, int topPosition, int heapSize, int position, Elem_6c2bc0 value)
 {
-    int child = pos * 2 + 2;
-    while (child < count) {
-        u32* c = base + child * 6;
-        u32* p = base + (child - 1) * 6;
-        if (KEY_LESS(c, p))
-            --child;
-        u32* s = base + child * 6;
-        u32* d = base + pos * 6;
-        d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = s[3]; d[4] = s[4]; d[5] = s[5];
-        pos = child;
-        child = pos * 2 + 2;
+    // eastl::adjust_heap (eastl::less)
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (*(first + childPosition) < *(first + (childPosition - 1)))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
     }
-    if (child == count) {
-        u32* s = base + (child - 1) * 6;
-        u32* d = base + pos * 6;
-        d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = s[3]; d[4] = s[4]; d[5] = s[5];
-        pos = child - 1;
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
     }
-    return SiftUp(base, lower, pos, k0, k1, k2, k3, k4, k5);
+    PromoteHeap_6c2bc0(first, topPosition, position, value);
 }
+
 
 // @ 0x006c2cd0
 float* ScaleMatrixReversed(float* out, const float* m, float s)
