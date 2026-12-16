@@ -571,7 +571,7 @@ virtual void ve8();
     virtual void vec();                                         // +0xec
 };
 struct cStarManager_s00d4_bc60 {
-    float FUN_00885c90();                                       // 0x00885c90
+    int FUN_00885c90();                                         // 0x00885c90
 };
 struct cEmpire_s00d4_bc60 {
     u32 GetUFOKey();                                            // 0x00c326b0
@@ -1922,30 +1922,27 @@ u8 SP::cDramaEventInstanceData_s00d4_bc60::FUN_00d4bd10()
 void* __stdcall FUN_00d4c1b0(Vec3* pos, float scale, char flag)
 {
     cUFO* ufo;
-    if (flag == 0) {
-        Vec3 c; c.x = 0.0f; c.y = 0.0f; c.z = 0.0f;
-        ApplyFilterConstraints(&c, 0);
-        ufo = (cUFO*)SP_CreateUFO(7, (int*)&gVec147aed8, (Vec3*)&c);
-    } else {
+    if (flag) {
         void* empire = ((cStarManager_s00ba_8830*)SP::StarManager())->GetByFieldID();
         u32 key = ((cEmpire_s00d4_bc60*)empire)->GetUFOKey();
-        float dist = ((cStarManager_s00d4_bc60*)SP::StarManager())->FUN_00885c90();
-        ufo = (cUFO*)SP_CreateUFO(7, (int*)&dist, (Vec3*)key);
+        int dist = ((cStarManager_s00d4_bc60*)SP::StarManager())->FUN_00885c90();
+        ufo = (cUFO*)SP_CreateUFO(7, &dist, (Vec3*)key);
+    } else {
+        int c[3]; c[0] = 0; c[1] = 0; c[2] = 0;
+        ApplyFilterConstraints(c, 0);
+        ufo = (cUFO*)SP_CreateUFO(7, (int*)&gVec147aed8, (Vec3*)c);
     }
 
-    Vec3 orient;
-    cPlanetModel_s00d4_bc60* pm = (cPlanetModel_s00d4_bc60*)SP::PlanetModel();
-    ((::cPlanetModel_s00b7_ea80*)pm)->BuildSurfaceOrientation((Quat*)&orient, (Vec3 const*)pos);
+    float orient[4];
+    ((::cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((Quat*)orient, (Vec3 const*)pos);
 
-    float x = pos->x, y = pos->y, z = pos->z;
-    float len = (float)sqrt((double)(x * x + (y * y + z * z)));
-    float inv = 1.0f / len;
+    float len = (float)sqrt((double)(pos->x * pos->x + pos->y * pos->y + pos->z * pos->z));
+    Vec3 n; float inv = 1.0f / len;
+    n.x = pos->x * inv; n.y = pos->y * inv; n.z = pos->z * inv;
     len = len + scale;
-    x *= inv; y *= inv; z *= inv;
     ((UFO*)ufo)->func3daa0(len);
-    x *= len; y *= len; z *= len;
-    Vec3 n; n.x = x; n.y = y; n.z = z;
-    ufo->FUN_00c3aa40(&n, &orient);
+    n.x = n.x * len; n.y = n.y * len; n.z = n.z * len;
+    ufo->FUN_00c3aa40(&n, (Vec3*)orient);
 
     if (SP::GetCurrentGameMode() == SP::kCreatureMode) {
         *(u32*)((u8*)ufo->mCreature6c8 + 0x5fc) |= 1u;
