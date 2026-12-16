@@ -1468,8 +1468,28 @@ void __stdcall FUN_00b745f0(int h, void* a, void** pb, void** pb2, void* bv,
 void __cdecl RemoveHandler(int h, int a, int b, int c, int d);             // 0x571db0
 void __cdecl FUN_00b779c0(int* begin, int* end, float x, float y, float z); // 0xb779c0
 void* __cdecl PlanetModelGet();                                           // 0xb3d350
-void* __stdcall NounManager(unsigned key);                                // 0xb3d300
-void* __fastcall CreateNoun(void* self);                                  // 0xb20c60
+struct NounRef_00b79aa0 {
+    int* p;
+    NounRef_00b79aa0(int* x) : p(x) { if (p) (*(void (__thiscall**)(int*))*(void***)p)(p); }
+    ~NounRef_00b79aa0() { if (p) (*(void (__thiscall**)(int*))((*(void***)p) + 1))(p); }
+};
+struct ObClear_00b79aa0 {
+    void Clear(void* map, int a, int b);                                  // 0x00b77b60 (thiscall on the manager, ret 0xc)
+};
+struct ModelSrc_00b79aa0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual int GetModels(int** out);                                    // +0xb0
+};
+struct PlanetModel_00b79aa0 { char pad00[0x24]; ModelSrc_00b79aa0* mpModels; };
+struct NounMgr_00b79aa0 {
+    void* CreateNoun(unsigned id);                                        // 0x00b20c60 (ret 4)
+};
+NounMgr_00b79aa0* __cdecl NounManager_0();                                // 0xb3d300 (no arguments)
 void __cdecl CopyPtrs(void* first, void* last, void* dst);                // 0x5f4e10
 float __cdecl QuatDist(ObstaclePoint* a, ObstaclePoint* b, ObstaclePoint* c);                              // 0x698b30
 void __fastcall FUN_00b74130(cObstacleManager* self);                                // 0xb74130
@@ -6306,8 +6326,8 @@ void cObstacleManager::Destroy()
     ObstacleMultimap* p = &mObstacleMap;
     ObstacleMultimap* q = &mRemovedObstacleMap;
 
-    FUN_00b77b60(p, 0, 0);
-    FUN_00b77b60(q, 0, 0);
+    ((ObClear_00b79aa0*)this)->Clear(p, 0, 0);
+    ((ObClear_00b79aa0*)this)->Clear(q, 0, 0);
 
     p->FreeTable(p->mpBucketArray, p->mnBucketCount);
     p->mnElementCount = 0;
@@ -6329,47 +6349,34 @@ void cObstacleManager::Destroy()
 
     FUN_00b74130(this);
 
-    void* pm = PlanetModelGet();
-    void* sub = *(void**)((char*)pm + 0x24);
-    void** vt = *(void***)sub;
     int* arr;
-    int cnt = ((FnCount)vt[0xb0 / 4])(sub, &arr);
+    int cnt = ((PlanetModel_00b79aa0*)PlanetModelGet())->mpModels->GetModels(&arr);
 
     mModelsAwaitingLoad.Resize(cnt);
-    CopyPtrs(arr, (char*)arr + cnt * 4, mModelsAwaitingLoad.begin);
+    CopyPtrs(arr, arr + cnt, mModelsAwaitingLoad.begin);
 
     ReplaceModelsAwaitingLoad(this);
 
-    int n = mObstaclePool.end - mObstaclePool.begin;
-    while (n < gObstaclePoolTargetCount) {
-        void* nm = NounManager(0x3ed8573);
-        int* noun = (int*)CreateNoun(nm);
+    ObstaclePool* const& pool = &mObstaclePool;
+    for (unsigned n = pool->end - pool->begin; n < gObstaclePoolTargetCount; ++n) {
+        int* noun = (int*)NounManager_0()->CreateNoun(0x3ed8573);
+        int* held = noun;
         if (noun != 0) {
-            void** nvt = *(void***)noun;
-            ((FnV)nvt[0])(noun);
+            ((FnV)(*(void***)noun)[0])(noun);
+            ((FnV)(*(void***)noun)[0x44 / 4])(noun);
         }
-        {
-            void** nvt = *(void***)noun;
-            ((FnV)nvt[0x44 / 4])(noun);
-        }
-        int* end = mObstaclePool.end;
-        if (end != mObstaclePool.cap) {
-            mObstaclePool.end = end + 1;
+        int* end = pool->end;
+        if (end < pool->cap) {
+            pool->end = end + 1;
             if (end != 0) {
                 *end = (int)noun;
-                if (noun != 0) {
-                    void** nvt = *(void***)noun;
-                    ((FnV)nvt[0])(noun);
-                }
+                ((FnV)(*(void***)noun)[0])(noun);
             }
         } else {
-            mObstaclePool.Grow(end, &noun);
+            pool->Grow(end, &held);
         }
-        if (noun != 0) {
-            void** nvt = *(void***)noun;
-            ((FnV)nvt[1])(noun);
-        }
-        ++n;
+        if (held != 0)
+            ((FnV)(*(void***)held)[1])(held);
     }
 
     PostUpdateTick(0, 0);
