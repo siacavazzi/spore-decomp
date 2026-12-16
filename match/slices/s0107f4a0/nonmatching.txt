@@ -7,3 +7,5 @@
 01080040 86 havok-equivalent
 010803c0 106 havok-equivalent
 0107fdd0 366 havok-equivalent
+0107f4a0 57 havok-equivalent
+01080170 69 havok-equivalent
