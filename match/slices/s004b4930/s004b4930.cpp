@@ -212,20 +212,20 @@ struct PropListVec
     void DoInsertValue(PropListRef** end, const PropListRef& r);   // 0x4b6000
 };
 
-// @ 0x4b54b0
+// the vector's AutoRefCount element as push_back copy-constructs it
+struct PropListCopy_4b54b0 {
+    PropList* mp;
+    PropListCopy_4b54b0(const PropListRef& r) : mp(r.mp) { if (mp) mp->AddRef(); }
+};
+inline void* operator new(unsigned int, void* p) { return p; }
+
+// @ 0x004b54b0
 void PropListVec::push_back(const PropListRef& r)
 {
-    if (mpEnd < mpCap) {
-        PropListRef* slot = (PropListRef*)mpEnd;
-        mpEnd = (PropListRef**)((char*)mpEnd + 4);
-        if (slot != 0) {
-            slot->mp = r.mp;
-            if (slot->mp != 0)
-                slot->mp->AddRef();
-        }
-    } else {
+    if (mpEnd < mpCap)
+        ::new ((void*)mpEnd++) PropListCopy_4b54b0(r);
+    else
         DoInsertValue(mpEnd, r);
-    }
 }
 
 struct PropReqBits
