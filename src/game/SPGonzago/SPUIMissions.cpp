@@ -5099,6 +5099,38 @@ cMissionPanelDerived* cMissionPanelDerived::Construct()
     return this;
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e1b5b0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e1b5b0 {
+    Obj_e1b5b0* mpObject;
+    Ref_e1b5b0(const Ref_e1b5b0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e1b5b0() { if (mpObject) mpObject->Release(); }
+    Ref_e1b5b0& operator=(const Ref_e1b5b0& x) { return operator=(x.mpObject); }
+    Ref_e1b5b0& operator=(Obj_e1b5b0* pObject) {
+        if (pObject != mpObject) {
+            Obj_e1b5b0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e1b5b0*() const { return mpObject; }
+};
+struct Cmp_e1b5b0 { };
+void PopHeap_e1b5b0(Ref_e1b5b0* first, Ref_e1b5b0* last, Cmp_e1b5b0 compare);    // 0x00e1b240 eastl::pop_heap
+// @ 0x00e1b5b0
+void SortHeap_e1b5b0(Ref_e1b5b0* first, Ref_e1b5b0* last, Cmp_e1b5b0 compare)
+{
+    // eastl::sort_heap
+    for (; (last - first) > 1; --last)
+        PopHeap_e1b5b0(first, last, compare);
+}
+
 // @ 0x00e1bbc0
 namespace SP {
 void cUIMissionButton::SetTracked()
