@@ -346,23 +346,31 @@ void hkRefBase::removeReference()
     }
 }
 
+struct hkBool {
+    char m_bool;
+    hkBool(bool b) { m_bool = (char)b; }
+};
+struct StepHandleView {
+    char pad[0x20];
+    hkUint16 m_id;          // +0x20
+};
+struct StepObjectView {
+    char pad[0x5c];
+    StepHandleView* m_handle;   // +0x5c
+};
+struct StepRecordView {
+    void* m_0;
+    StepObjectView* m_a;    // +4
+    StepObjectView* m_b;    // +8
+};
 // @ 0x0109ae80
-// Less-than predicate on the broadphase handles reached through two step records.
-// Out byte is 1 when param_2 < param_3.
-void FUN_0109ae80(hkUint8* out, hkUint8* param_2, hkUint8* param_3)
+// Less-than predicate on the broadphase handles reached through two step records
+// (hkBool returned through the hidden result pointer).
+hkBool FUN_0109ae80(const StepRecordView& x, const StepRecordView& y)
 {
-    hkUint32 a0 = *(hkUint16*)(*(hkUint32*)(*(hkUint32*)(param_2 + 4) + 0x5c) + 0x20);
-    hkUint32 a1 = *(hkUint16*)(*(hkUint32*)(*(hkUint32*)(param_3 + 4) + 0x5c) + 0x20);
-
-    if (a0 < a1) { *out = 1; return; }
-    if (a0 == a1) {
-        hkUint32 v2 = *(hkUint32*)(*(hkUint32*)(param_2 + 8) + 0x5c);
-        hkUint32 v3 = *(hkUint32*)(*(hkUint32*)(param_3 + 8) + 0x5c);
-        hkUint16 b0 = *(hkUint16*)(v2 + 0x20);
-        hkUint16 b1 = *(hkUint16*)(v3 + 0x20);
-        if (b0 < b1) { *out = 1; return; }
-    }
-    *out = 0;
+    hkUint32 ax = x.m_a->m_handle->m_id;
+    hkUint32 ay = y.m_a->m_handle->m_id;
+    return ax < ay || (ax == ay && x.m_b->m_handle->m_id < y.m_b->m_handle->m_id);
 }
 
 // @ 0x0109aed0
