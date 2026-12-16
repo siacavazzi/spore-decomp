@@ -25,6 +25,8 @@ struct PHTable {  // defined in SPAudio/AudioSystem.cpp
 };
 struct AudioSystem_s00a2_5c40 {  // defined in SPAudio/AudioSystem.cpp
     void Insert_26be0(void*, unsigned int const*, unsigned int);  // 0x00a26be0
+    struct FalseTag { char c; FalseTag() : c(0) {} };  // eastl false_type, passed by value
+    void Insert_26be0(void*, unsigned int const*, FalseTag);  // 0x00a26be0 as eastl declares it
 };
 struct AudioObject {  // defined in cmn/system.cpp.cpp
     void IsCommandComplete(unsigned int, float);  // 0x0112ccf0
@@ -292,6 +294,17 @@ struct HashSetRaw {                          // eastl hash set of PlugIn*, reach
         Iter(uint32_t n, uint32_t* b) : mNode(n), mpBucket(b) {}
         explicit Iter(uint32_t* b) : mNode(*b), mpBucket(b) {} };
     Iter EndB() { return Iter(mpBuckets + mnBucketCount); }
+    __declspec(noinline) Iter FindIt(rw::audio::core::PlugIn_s00a3_3ee0* const& key)
+    {
+        const uint32_t c = mnBucketCount;
+        uint32_t* const pb = mpBuckets;
+        const uint32_t n = (uint32_t)key % c;
+        uint32_t* p = (uint32_t*)pb[n];
+        for (; p; p = (uint32_t*)p[1])
+            if ((uint32_t)key == p[0])
+                break;
+        return p ? Iter((uint32_t)p, pb + n) : Iter(pb[c], pb + c);
+    }
     Iter EndIt() { return Iter(mpBuckets[mnBucketCount], mpBuckets + mnBucketCount); }
     void* Find(uint32_t* outIter, rw::audio::core::PlugIn_s00a3_3ee0** key);                           // FUN_00a23ef0
     // the same find (0x00a23ef0, matched via match/synth/eastl_hashtable_find_u32), body visible, noinline:
@@ -865,24 +878,26 @@ bool Submix_s00a3_3ee0::ConnectSendToSubmix(rw::audio::core::PlugIn_s00a3_3ee0* 
         return false;
     if (plugin->mpDesc->guid != kGuidSend)
         return false;
-    uint32_t it[2];
-    mSendPlugins.Find(it, &plugin);
-    if (it[0] != mSendPlugins.End())
+    HashSetRaw::Iter it = mSendPlugins.FindIt(plugin);
+    if (it.mNode != mSendPlugins.EndB().mNode)
         return false;
-    ((AudioSystem_s00a2_5c40*)&mSendPlugins)->Insert_26be0(it, (unsigned int const*)&plugin, 0);
+    ((AudioSystem_s00a2_5c40*)&mSendPlugins)->Insert_26be0(&it, (unsigned int const*)&plugin, AudioSystem_s00a2_5c40::FalseTag());
     typedef void (__thiscall *Fn)(Submix_s00a3_3ee0*);
     ((Fn)vtbl[0])(this);
     rw::audio::core::PlugIn_s00a3_3ee0* target = 0;
-    if (!mbSendsEnabled) {
+    if (mbSendsEnabled) {
+        if (mbDefaultToMasterIfDisabled) {
+            Submix_s00a3_3ee0* sm = GetSystemAT()->GetSubmix(mSendNameBegin);
+            if (sm)
+                target = *sm->mVoiceContainer.mppPlugins;
+        }
+    } else {
         target = *mVoiceContainer.mppPlugins;
-    } else if (mbDefaultToMasterIfDisabled) {
-        Submix_s00a3_3ee0* sm = GetSystemAT()->GetSubmix(mSendNameBegin);
-        if (sm)
-            target = *sm->mVoiceContainer.mppPlugins;
     }
     {
         ScopedLock lock;
-        plugin->Connect(0, &target);
+        rw::audio::core::PlugIn_s00a3_3ee0* t = target;
+        plugin->Connect(0, &t);
     }
     return true;
 }
