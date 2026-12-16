@@ -214,3 +214,4 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?DoStartNewGame@cGalaxyGameEntryUIStateMachine_s00df_1e70@SP@@QAEXH@Z  00df23b0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Tick@cUIHintTrigger@@QAEXM@Z  00de3130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  @FUN_00de1710@4  00de1710  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?UninitCopyD_5@@YAPAXPAXUItD@@10H@Z  00dfb8e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
