@@ -848,6 +848,12 @@ bool __cdecl IsStarRecordDequeEmpty(void* /*unused*/, Deque64* pDeque)
     return true;
 }
 
+static inline void SetNode_bd1080(StarRecordDequeOwner* self, cStarRecordPtr** pNode)
+{
+    self->mpNodeMap = pNode;
+    self->mpNodeBase = *pNode;
+    self->mpNodeEnd = self->mpNodeBase + 64;
+}
 // @ 0x00bd1080
 // Pop the front element of the deque<...,64> at +0x200 of the object, freeing
 // the old node block when the iterator has run off the end of the node.
@@ -857,22 +863,15 @@ cStarRecordPtr __fastcall PopStarRecord(StarRecordDequeOwner* self)
     if (pCur == self->mpEnd)
         return 0;
 
-    cStarRecordPtr* pNext = pCur + 1;
-    cStarRecordPtr value = *pCur;
-    if (pNext != self->mpNodeEnd) {
-        self->mpCurrent = pNext;
+    cStarRecordPtr* pOld = pCur++;
+    cStarRecordPtr value = *pOld;
+    if (pCur != self->mpNodeEnd) {
+        self->mpCurrent = pCur;
         return value;
     }
-
     if (self->mpNodeBase != 0)
         operator_delete__(self->mpNodeBase);
-
-    cStarRecordPtr** pNode = self->mpNodeMap;
-    ++pNode;
-    self->mpNodeMap = pNode;
-    cStarRecordPtr* pNodeBase = *pNode;
-    self->mpNodeBase = pNodeBase;
-    self->mpNodeEnd = pNodeBase + 64;
+    SetNode_bd1080(self, self->mpNodeMap + 1);
     self->mpCurrent = self->mpNodeBase;
     return value;
 }
