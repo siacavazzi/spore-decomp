@@ -940,6 +940,7 @@ struct HMap {
     uint32_t EraseKey(const unsigned __int64* key);     // 0x006a43b0
     HIter* Erase(HIter* ret, HIter pos);                // 0x006a4450 (hidden return slot pushed explicitly)
     void ClearBuckets(void** b, uint32_t n);       // 0x042a7b0 (thiscall)
+    HIter end() const { HIter it; it.node = mpBuckets[mnBucketCount]; it.bucket = &mpBuckets[mnBucketCount]; return it; }
 };
 struct HashMapKey8 {
     void* operator[](const void* key);                 // 0x0041cd60
@@ -1377,16 +1378,15 @@ bool cPropertyManager::HasPropertyList(unsigned int instanceID, unsigned int gro
 bool cPropertyManagerOps::AnyPropertyListInUse(int count, const Key* keys)
 {
     HMap* lists = (HMap*)&mPropertyLists;
-    void* endNode = lists->mpBuckets[lists->mnBucketCount];
+    const HIter endIt = lists->end();
     for (int i = 0; i < count; ++i, ++keys) {
         unsigned __int64 key64 = (unsigned __int64)keys->mInstance | ((unsigned __int64)keys->mGroup << 32);
         HIter iter;
         lists->Find2(&iter, &key64);
-        if (iter.node != endNode) {
+        if (iter.node != endIt.node) {
             PropertyListRefView* list = static_cast<PropertyListRefView*>(static_cast<HNode*>(iter.node)->mpValue);
             if (list) {
-                long refs = _InterlockedExchangeAdd(&list->mRefCount, 0);
-                if (((refs >> 1) - 1) > 1)
+                if (((_InterlockedExchangeAdd(&list->mRefCount, 0) >> 1) - 1) > 1)
                     return true;
             }
         }
