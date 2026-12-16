@@ -205,19 +205,27 @@ void* Tree::m012040b0(int a1, int a2, int a3)
     return this;
 }
 
+// RenderWare resource descriptor: four {size, alignment} pairs, default {0, 1}; the (size, align)
+// ctor sets the first pair. Returned by value (hidden result pointer).
+struct RwBaseResourceDescriptor {
+    unsigned int size;
+    unsigned int alignment;
+    RwBaseResourceDescriptor() : size(0), alignment(1) {}
+    RwBaseResourceDescriptor(unsigned int s, unsigned int a) : size(s), alignment(a) {}
+};
+struct RwResourceDescriptor {
+    RwBaseResourceDescriptor m_base[4];
+    RwResourceDescriptor(unsigned int size, unsigned int alignment)
+    {
+        m_base[0] = RwBaseResourceDescriptor(size, alignment);
+    }
+};
+
 // @ 0x01204110
-void m01204110(int* p, int a2, int a3)
+RwResourceDescriptor m01204110(int a2, int a3)
 {
-    p[1] = 1;
-    p[3] = 1;
-    p[0] = 0;
-    p[2] = 0;
-    p[5] = 1;
-    p[4] = 0;
-    p[7] = 1;
-    p[6] = 0;
-    p[0] = ((a2 + a3 + 2) << 7) + ((a3 * 3) << 5) + 0x27e0;
-    p[1] = 0x10;
+    unsigned int size = ((a2 + a3 + 2) << 7) + ((a3 * 3) << 5);
+    return RwResourceDescriptor(size + 0x27e0, 0x10);
 }
 
 // @ 0x01204180
