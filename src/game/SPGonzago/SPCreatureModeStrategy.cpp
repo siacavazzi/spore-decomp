@@ -1575,19 +1575,24 @@ struct cCreatureModeStrategy_s00d3_b920 {                     // SP::cCreatureMo
     void  Deactivate();                            // 0x00d3c380
     void  dtor();                                  // 0x00d3bb10
 };
+extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned int n);   // 0x011e0744 memcpy
 struct cCreatureModeGlobals {                      // 0x0169e2a8 block
     u32* mpSoundIds;                               // 0x00 (0x0169e2a8)
     u32* mpSoundIdsEnd;                            // 0x04 (0x0169e2ac)
     u8   mPad008[0x18 - 0x08];
-    u8   mbField018;                               // 0x18 (0x0169e2c0)
-    u8   mPad019[0x20 - 0x19];
-    u8   mbNeedsSoundFlush;                        // 0x20 (0x0169e2c8)
-    u8   mPad021[0x24 - 0x21];
+    double mTime018;                               // 0x18 (0x0169e2c0)
+    int  mbNeedsSoundFlush;                        // 0x20 (0x0169e2c8)
     u8   mbField024;                               // 0x24 (0x0169e2cc)
-    u8   mPad025[0x28 - 0x25];
     void* mpCurrentAudio;                          // 0x28 (0x0169e2d0)
-    u16  mPad02c;
     void* mpPreviousAudio;                         // 0x2c (0x0169e2d4)
+    // eastl::vector<uint32_t>::erase(first, last), inlined; clear() is erase(begin, end).
+    u32* EraseSoundIds(u32* first, u32* last)
+    {
+        FUN_011e0744(first, last, (unsigned int)((char*)mpSoundIdsEnd - (char*)last));
+        mpSoundIdsEnd -= (last - first);
+        return first;
+    }
+    void ClearSoundIds() { EraseSoundIds(mpSoundIds, mpSoundIdsEnd); }
 };
 extern "C" void* __cdecl   CursorManager_0067caf0() throw(...);                    // 0x0067caf0
 void* __stdcall FUN_00b3d240(int a);               // 0x00b3d240
@@ -1611,7 +1616,8 @@ struct cVectorBase           { void dtor(); };                // 0x005c7f10
 void  __cdecl   FUN_00f47380(void* p);             // 0x00f47380 (operator_delete_array)
 void  __cdecl   FUN_00571db0(int a, void* b, void* c, void* d, u32 e);  // 0x00571db0
 void* __cdecl   FUN_009215c0(void* node);          // 0x009215c0 (eastl::RBTreeDecrement)
-static cCreatureModeGlobals& gModes = *(cCreatureModeGlobals*)0x0169e2a8;
+extern "C" cCreatureModeGlobals g_169e2a8;                              // 0x0169e2a8
+#define gModes g_169e2a8
 extern cCreatureModeStrategy_s00d3_b920* gStrategy;       // 0x0169e294 _spInstance_cCreatureModeStrategy
 static inline void  VT_04_0(void* p) { ((void (__thiscall*)(void*))(*(void***)p)[1])(p); }
 static inline void  VT_08_0(void* p) { ((void (__thiscall*)(void*))(*(void***)p)[2])(p); }
@@ -1962,7 +1968,6 @@ extern "C" void*       __cdecl FUN_00d2b6e0(int, int);  // 0x00d2b6e0
 extern "C" int         __cdecl FUN_00d38800(int);       // 0x00d38800 cCreatureLevelUpScenario::EvaluateEvent
 extern "C" void        __cdecl FUN_00ba5e10(void*, int); // 0x00ba5e10
 struct cCombatantStub { void FUN_00f924e0(float hp); };   // 0x00f924e0 SetHealthPoints (this in ecx, pops 4)
-extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned int n);   // 0x011e0744 memcpy
 struct cSpeciesKeyStub { void* FUN_00c0bc00(); };         // 0x00c0bc00 GetSpeciesKey (this in ecx, no arguments)
 extern "C" void        __cdecl FUN_00e39710(unsigned int id, void* key, void* a, void* b, void* c); // 0x00e39710 (cdecl, 5 arguments)
 extern "C" int         __cdecl FUN_0040cf10(void*, unsigned, void*); // GetPropertyT<int>
@@ -5609,17 +5614,18 @@ void cCreatureModeStrategy_s00d3_b920::dtor()
 // @ 0x00d3bdb0
 void FUN_00d3bdb0(char enable)
 {
-    u32 i = 0;
     if (gModes.mpPreviousAudio != 0) {
         VT_0C_1(gModes.mpPreviousAudio, enable != 0);
-        void* p = gModes.mpPreviousAudio;
-        gModes.mpPreviousAudio = 0;
-        VT_04_0(p);
+        // AutoRefCount reset: reload, clear, then release.
+        if (void* const p = gModes.mpPreviousAudio) {
+            gModes.mpPreviousAudio = 0;
+            VT_04_0(p);
+        }
     }
     if (enable != 0 && gModes.mpSoundIds != gModes.mpSoundIdsEnd) {
-        u32 count = (u32)(gModes.mpSoundIdsEnd - gModes.mpSoundIds);
-        do {
-            u32 id = gModes.mpSoundIds[i];
+        const u32 count = (u32)(gModes.mpSoundIdsEnd - gModes.mpSoundIds);
+        for (u32 i = 0; i < count; ++i) {
+            const u32 id = gModes.mpSoundIds[i];
             void* sys = GetSystemAT();
             if (sys) {
                 VT_38_1(sys, 0x347536b);
@@ -5627,12 +5633,8 @@ void FUN_00d3bdb0(char enable)
                 VT_40_1(sys, 0x34753a0, 1);
                 VT_58_0(sys);
             }
-            ++i;
-        } while (i < count);
-        u32* begin = gModes.mpSoundIds;
-        u32* end = gModes.mpSoundIdsEnd;
-        FUN_011e0744(begin, end, 0);
-        gModes.mpSoundIdsEnd = end - (end - begin);
+        }
+        gModes.ClearSoundIds();
         gModes.mbNeedsSoundFlush = 0;
     }
 }
@@ -5642,18 +5644,17 @@ void FUN_00d3bea0()
 {
     if (gModes.mpCurrentAudio != 0) {
         VT_0C_1(gModes.mpCurrentAudio, 1);
-        void* p = gModes.mpCurrentAudio;
-        gModes.mpCurrentAudio = 0;
-        VT_04_0(p);
+        // AutoRefCount reset: reload, clear, then release.
+        if (void* const p = gModes.mpCurrentAudio) {
+            gModes.mpCurrentAudio = 0;
+            VT_04_0(p);
+        }
     }
     gModes.mbField024 = 1;
     FUN_00d3bdb0(1);
-    u32* begin = gModes.mpSoundIds;
-    u32* end = gModes.mpSoundIdsEnd;
     gModes.mbField024 = 0;
-    FUN_011e0744(begin, end, 0);
-    gModes.mbField018 = 0;
-    gModes.mpSoundIdsEnd = end - (end - begin);
+    gModes.ClearSoundIds();
+    gModes.mTime018 = 0.0;
     gModes.mbNeedsSoundFlush = 0;
 }
 
