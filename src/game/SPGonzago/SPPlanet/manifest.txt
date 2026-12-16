@@ -122,3 +122,5 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?F05c60@EffectVec@@QAEPAU1@PAU1@@Z  00b05c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?sort_heap_range@@YAXPAPAX0UHeapPos@@@Z  00b03dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?sort_heap_range2@@YAXPAPAX0UHeapPos@@@Z  00b03ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?SimCivObject_CountBuildings@@YAHPAUSimCivObject_c7@@@Z  00c702f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?SimCivObject_AnyCityHasBuildings@@YA_NPAUSimCivObject_c7@@@Z  00c70260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
