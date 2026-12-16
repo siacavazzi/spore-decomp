@@ -677,8 +677,8 @@ struct cStateOps { void Finalize(void* txf); };
 // The helper functions eastl::vector's insert, assign and resize call for AnimCurve and SplitCtrl
 // elements (cdecl unless a member), named by address.
 extern "C" {
-AnimCurve* __cdecl FUN_007d1230(AnimCurve* first, AnimCurve* last, AnimCurve* dest);          // uninitialized copy, returns the end
-void __cdecl FUN_007d0630(AnimCurve* first, AnimCurve* last, AnimCurve* dest);                // destroys [first, last)
+AnimCurve* __cdecl FUN_007d1230(AnimCurve* first, AnimCurve* last, AnimCurve* dest) throw(...);  // uninitialized copy, returns the end (can throw: copies elements)
+void __cdecl FUN_007d0630(AnimCurve* first, AnimCurve* last, AnimCurve* dest) throw(...);        // destroys [first, last)
 void __cdecl FUN_007d13d0(AnimCurve* first, unsigned n, const AnimCurve* value, AnimCurve* unused); // uninitialized fill_n
 AnimCurve** __cdecl FUN_007d11b0(AnimCurve** out, AnimCurve* first, AnimCurve* last, AnimCurve* dest, void* unused); // uninitialized copy, cursor in *out
 void __cdecl FUN_007d1380(AnimCurve* first, AnimCurve* last, const AnimCurve* src);           // assigns *src to every element
@@ -1295,6 +1295,18 @@ static inline void FreeVecBlock(void* p)
     if (p && ((int*)p)[-1])
         operator delete[](p);
 }
+struct AnimCurveXY_7d3210 { float x, y; };   // mX/mY, which the element's operator= copies as one struct
+struct FloatVecOps_7d3210 { FloatVecOps_7d3210& Assign(const FloatVecOps_7d3210& o); };   // 0x0050d4e0 FloatVec::operator=
+static __forceinline AnimCurve* CurveDoAllocate_7d3210(int n)
+{
+    return n ? (AnimCurve*)AllocVecBlock(n * sizeof(AnimCurve)) : 0;
+}
+static __forceinline AnimCurve* CurveUninitCopyPtr_7d3210(AnimCurve* first, AnimCurve* last, AnimCurve* dest)
+{
+    AnimCurve* const r = FUN_007d1230(first, last, dest);
+    FUN_007d0630(first, last, dest);
+    return r;
+}
 
 // @ 0x007d2a30
 template <> void ModelVec<AnimCurve>::DoInsertValues(AnimCurve* pos, unsigned n, const AnimCurve& value)
@@ -1443,39 +1455,34 @@ template <> ModelVec<SplitCtrl>& ModelVec<SplitCtrl>::AssignCopy(const ModelVec<
     return *this;
 }
 
-// @ 0x007d3210
+// @ 0x007d3210 ?DoInsert@?$ModelVec@UAnimCurve@@@@QAEXPAUAnimCurve@@ABU2@@Z
 template <> void ModelVec<AnimCurve>::DoInsert(AnimCurve* pos, const AnimCurve& value)
 {
     if (mpEnd != mpCapacity) {
-        const AnimCurve* p = &value;
-        if (p >= pos && p < mpEnd)
-            ++p;
-        if (mpEnd)
-            ::new ((void*)mpEnd) AnimCurve(*(mpEnd - 1));
+        const AnimCurve* pValue = &value;
+        if ((pValue >= pos) && (pValue < mpEnd))
+            ++pValue;
+        ::new ((void*)mpEnd) AnimCurve(*(mpEnd - 1));
         FUN_007d1450(pos, mpEnd - 1, mpEnd);
-        pos->mX = p->mX;
-        pos->mY = p->mY;
-        pos->mCurve = p->mCurve;
-        pos->mA = p->mA;
-        pos->mB = p->mB;
-        pos->mC = p->mC;
-        pos->mMode = p->mMode;
-        mpEnd += 1;
-        return;
+        *(AnimCurveXY_7d3210*)&pos->mX = *(const AnimCurveXY_7d3210*)&pValue->mX;
+        ((FloatVecOps_7d3210*)&pos->mCurve)->Assign(*(const FloatVecOps_7d3210*)&pValue->mCurve);
+        pos->mA = pValue->mA;
+        pos->mB = pValue->mB;
+        pos->mC = pValue->mC;
+        pos->mMode = pValue->mMode;
+        ++mpEnd;
+    } else {
+        const int nPrevSize = (int)(mpEnd - mpBegin);
+        const int nNewSize = nPrevSize ? (2 * nPrevSize) : 1;
+        AnimCurve* const pNewData = CurveDoAllocate_7d3210(nNewSize);
+        AnimCurve* pNewEnd = CurveUninitCopyPtr_7d3210(mpBegin, pos, pNewData);
+        ::new ((void*)pNewEnd) AnimCurve(value);
+        pNewEnd = CurveUninitCopyPtr_7d3210(pos, mpEnd, ++pNewEnd);
+        FreeVecBlock(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-    unsigned oldSize = (unsigned)size();
-    unsigned newCap = oldSize ? oldSize * 2 : 1;
-    AnimCurve* newData = newCap ? (AnimCurve*)AllocVecBlock(newCap * sizeof(AnimCurve)) : 0;
-    AnimCurve* newPos = FUN_007d1230(mpBegin, pos, newData);
-    FUN_007d0630(mpBegin, pos, newData);
-    if (newPos)
-        ::new ((void*)newPos) AnimCurve(value);
-    AnimCurve* newEnd = FUN_007d1230(pos, mpEnd, newPos + 1);
-    FUN_007d0630(pos, mpEnd, newPos + 1);
-    FreeVecBlock(mpBegin);
-    mpBegin = newData;
-    mpEnd = newEnd;
-    mpCapacity = newData + newCap;
 }
 
 // @ 0x007d33e0
