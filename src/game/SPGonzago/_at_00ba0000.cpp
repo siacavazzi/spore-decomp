@@ -273,7 +273,6 @@ struct cPlanetModel
 cPlanetModel* __cdecl SP_PlanetModel();              // 0x00b3d350
 void*         __cdecl SP_NounManager();              // 0x00b3d300
 void*         __cdecl SP_TerraformingManager();      // 0x00b3d430
-void*         __cdecl SP_StarManager(unsigned id);   // 0x00b3d2a0
 void*         __cdecl SP_PropertyManager();          // 0x0067de30
 void*         __cdecl SP_LivingUniverse_GetPlayerEmpire();   // 0x01021300
 struct GameData
@@ -949,11 +948,17 @@ struct GoalVec {
 struct Telemetry {
     void Reset(int);                      // 0x007ebb60
 };
-struct ResMgr { int* Get(); };
-struct IntVector { void resize(uint); };
-struct TimeMgr { unsigned __int64 Get(); };
-struct CommRef { void* GetCommContext(); };
-struct Obj94 { void* Get(); };
+struct ResMgr { int* FUN_007ec160(int prov, int a); };          // 0x007ec160 add a telemetry entry (thiscall)
+struct IntVector { void FUN_007eb820(uint n); };                 // 0x007eb820 resize (thiscall)
+struct TimeMgr { unsigned __int64 FUN_00b316c0(); };             // 0x00b316c0 (thiscall)
+struct CommRef { void* FUN_00ce6950(); };                        // 0x00ce6950 GetCommContext (thiscall)
+struct Obj94 { void* FUN_00c71e30(); };                          // 0x00c71e30 (thiscall)
+struct TelemRec_s00ba_5270 {
+    int   mClock, mKey1, mKey0, mKey2, mModeType;
+    void* mComm;
+    int   mKind, mColorID, mValue, mPlanetID, mFlags;
+};
+static inline TelemRec_s00ba_5270* TelemRecOf(int* vec) { return *(TelemRec_s00ba_5270**)((char*)vec + 0xc); }
 struct VecElem {
     void CopyFrom(void* src);             // 0x00ba3ca0
 };
@@ -965,7 +970,7 @@ int __cdecl FUN_00ba3f90(int, int*, int);                // 0x00ba3f90
 namespace SP { namespace Achievements { void* __cdecl GetController(uint, int); } }                   // 0x00675250
 void* __cdecl FUN_00d37cb0();                            // 0x00d37cb0
 void* __cdecl FUN_00cd3440();                            // 0x00cd3440
-void* __cdecl FUN_0067de90(...);                         // 0x0067de90
+void* __cdecl FUN_0067de90();                            // 0x0067de90 (returns [0x15fd910], no arguments)
 void* __cdecl FUN_00ba2f90();                            // 0x00ba2f90
 void __cdecl FUN_00ba2f20(void* self);                   // 0x00ba2f20
 int __cdecl FUN_00c72540(void*, void*, void*, char);     // 0x00c72540
@@ -1194,8 +1199,8 @@ extern "C" void* __fastcall FUN_00ba8010(void* self, int, void* out, int x);    
 extern "C" void  __fastcall FUN_00b8dde0(void* self, int, void* x, int y); // 0xb8dde0
 extern "C" void* __cdecl FUN_00f48a80();                               // 0xf48a80
 extern "C" void* __fastcall FUN_00b8d8e0(void* self, int, void* out);  // 0xb8d8e0
-extern "C" void* __cdecl FUN_00b3d3d0(void* o, int x);                 // 0xb3d3d0
-extern "C" void  __fastcall FUN_0103ca40(void* self, int);             // 0x103ca40
+struct cBodyRegistry_s00ba_8830 { void FUN_0103ca40(void* body, int a); };   // 0x103ca40 (thiscall)
+cBodyRegistry_s00ba_8830* FUN_00b3d3d0();                               // 0xb3d3d0 (returns [0x167eb20], no arguments)
 extern "C" bool  __fastcall FUN_00bb9af0(void* self, int, int x);      // 0xbb9af0
 extern "C" void  __fastcall FUN_00bb9b00(void* self, int, int a, int b); // 0xbb9b00
 extern "C" void  __cdecl FUN_00b2af00(int* a, int* b);                 // 0xb2af00
@@ -1584,7 +1589,7 @@ void FUN_00ba0080(SimCtx* ctx)
     arith.ArithReset();
 
     unsigned empireID = ctx->mEmpire.GetEmpireID();
-    cEmpire* empire = ((cStarManager*)SP_StarManager(empireID))->GetEmpireByID(empireID);
+    cEmpire* empire = ((cStarManager*)SP_StarManager())->GetEmpireByID(empireID);
     if (empire == 0)
     {
         arith.Destroy();
@@ -3092,26 +3097,27 @@ int* __cdecl FUN_00ba5270(int obj, uint arg)
 {
     if (obj == 0)
         return 0;
-    void* res = FUN_0067de90(FUN_00ba5220(), 0);
-    int* vec = (int*)((ResMgr*)res)->Get();
-    if (vec == 0)
-        return 0;
-    ((IntVector*)vec)->resize(0xc);
-    void* gt = SP::GameTimeManager();
-    unsigned __int64 t = ((TimeMgr*)gt)->Get();
-    int* p = (int*)vec[3];
-    p[0] = (int)(t / 1000);
-    p[1] = 0;
-    p[2] = 0;
-    p[3] = 0;
-    p[4] = arg;
-    p[5] = (int)((CommRef*)(obj + 0x13c))->GetCommContext();
-    p[6] = 5;
-    void* x = ((Obj94*)(void*)obj)->Get();
-    p[7] = x ? *(int*)((char*)x + 0x10) : 0xff576f79;
-    p[8] = 0;
-    p[9] = ((int(__thiscall*)(void*))((void**)*(void**)(obj + 0xd4))[0x13])((void*)(obj + 0xd4));
-    p[10] = 0xf4c9dc5a;
+    int prov = FUN_00ba5220();
+    int* vec = ((ResMgr*)FUN_0067de90())->FUN_007ec160(prov, 0);
+    if (vec != 0) {
+        ((IntVector*)vec)->FUN_007eb820(0xc);
+        int clock = (int)(((TimeMgr*)SP::GameTimeManager())->FUN_00b316c0() / 1000);
+        TelemRecOf(vec)->mClock = clock;
+        TelemRecOf(vec)->mKey1 = 0;
+        TelemRecOf(vec)->mKey0 = 0;
+        TelemRecOf(vec)->mKey2 = 0;
+        TelemRecOf(vec)->mModeType = arg;
+        void* comm = (*(CommRef**)(obj + 0x13c))->FUN_00ce6950();
+        TelemRecOf(vec)->mComm = comm;
+        TelemRecOf(vec)->mKind = 5;
+        void* x = ((Obj94*)(void*)obj)->FUN_00c71e30();
+        int color = x ? *(int*)((char*)x + 0x10) : (int)0xff576f79;
+        TelemRecOf(vec)->mColorID = color;
+        TelemRecOf(vec)->mValue = 0;
+        int planetID = ((int(__thiscall*)(void*))((void**)*(void**)(obj + 0xd4))[0x13])((void*)(obj + 0xd4));
+        TelemRecOf(vec)->mPlanetID = planetID;
+        TelemRecOf(vec)->mFlags = (int)0xf4c9dc5a;
+    }
     return vec;
 }
 
@@ -4086,8 +4092,7 @@ void cStarManager_s00ba_8830::GenerateStarField(void* starPtr)
         body->mfB0 = orbit[3];   // +0xb0
         body->mfB4 = orbit[2];   // +0xb4
 
-        void* r = FUN_00b3d3d0(body, 1);
-        FUN_0103ca40(r, 0);
+        FUN_00b3d3d0()->FUN_0103ca40(body, 1);
 
         star->mnBodyIndex++;
         StarBody_Release(obj);
