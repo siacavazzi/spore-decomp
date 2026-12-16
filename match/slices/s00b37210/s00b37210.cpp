@@ -17,6 +17,8 @@ typedef unsigned char uchar;
 void* __cdecl EAAllocate(unsigned size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
 void  __cdecl opdel(void* p);                                                                        // 0x00f47380
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);
+extern "C" unsigned __cdecl strlen(const char* s);
+#pragma intrinsic(strlen)
 extern "C" void* __cdecl memset(void* dst, int v, unsigned n);
 
 extern wchar_t gEmptyString16[];   // 0x01667bac  eastl::gEmptyString16
@@ -33,33 +35,41 @@ struct cArguments {
 bool __cdecl eStringEq(const void* str, const char* text);   // 0x00555020
 void* __cdecl eStringAssign(void* self, const char* first, const char* last); // 0x00454cb0
 
+struct eStringAlloc_b37210 {};
 struct eString {
     char* mpBegin;
     char* mpEnd;
     char* mpCap;
+    eStringAlloc_b37210 mAllocator;
 
     eString() : mpBegin(0), mpEnd(0), mpCap(0) {}
 
     // eastl::basic_string<char>::basic_string(const char*)
-    eString(const char* p)
+    __forceinline void AllocateSelf(unsigned n)
     {
-        const char* e = p;
-        while (*e)
-            ++e;
-        unsigned len = (unsigned)(e - p);
-        if (len + 1 > 1) {
-            char* b = (char*)EAAllocate(len + 1, "Simulator", 0, 0, ALLOC_FILE, 0xd1);
-            memcpy(b, p, len);
-            b[len] = 0;
-            mpBegin = b;
-            mpEnd   = b + len + 1;
-            mpCap   = b + len + 1;
+        if (n > 1) {
+            mpBegin = (char*)EAAllocate(n, "Simulator", 0, 0, ALLOC_FILE, 0xd1);
+            mpCap = mpBegin + n;
         } else {
-            char* b = (char*)gEmptyString16;
-            mpBegin = b;
-            mpEnd   = b + 1;
-            mpCap   = b + 1;
+            mpBegin = (char*)gEmptyString16;
+            mpCap = mpBegin + 1;
         }
+    }
+    static __forceinline char* UninitCopy(const char* first, const char* last, char* dest)
+    {
+        memcpy(dest, first, (unsigned)(last - first));
+        return dest + (last - first);
+    }
+    __forceinline void RangeInitialize(const char* first, const char* last)
+    {
+        const unsigned n = (unsigned)(last - first);
+        AllocateSelf(n + 1);
+        mpEnd = UninitCopy(first, last, mpBegin);
+        *mpEnd = 0;
+    }
+    __forceinline eString(const char* p)
+    {
+        RangeInitialize(p, p + strlen(p));
     }
 
     __declspec(noinline) eString& assign(const char* first, const char* last)
@@ -77,7 +87,7 @@ struct cEditorGame {
     virtual void v10(); virtual void v14(); virtual void v18();
     virtual void gv1c(int value, int flag);                 // +0x1c
     virtual void v20();
-    virtual void gv24(int enabled);                         // +0x24
+    virtual void gv24(bool enabled);                         // +0x24
     virtual void v28();
     virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
     virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
@@ -104,10 +114,7 @@ void __stdcall EditorConsoleCommand(EA::ArgScript::cArguments* args)
 
     if (strEq(cmd, "views") && n > 2) {
         const char* p = args->operator[](2);
-        const char* e = p;
-        while (*e)
-            ++e;
-        cmd.assign(p, e);
+        cmd.assign(p, p + strlen(p));
 
         int value = -1;
         if (strEq(cmd, "off")) {
@@ -124,18 +131,15 @@ void __stdcall EditorConsoleCommand(EA::ArgScript::cArguments* args)
 
     if (strEq(cmd, "updates") && n > 2) {
         const char* p = args->operator[](2);
-        const char* e = p;
-        while (*e)
-            ++e;
-        cmd.assign(p, e);
+        cmd.assign(p, p + strlen(p));
 
-        int enabled = 1;
+        bool enabled = true;
         if (strEq(cmd, "off"))
-            enabled = 0;
+            enabled = false;
         GetEditorGame()->gv24(enabled);
     }
 
-    if (cmd.mpEnd - cmd.mpBegin > 1 && cmd.mpBegin)
+    if (cmd.mpCap - cmd.mpBegin > 1 && cmd.mpBegin)
         opdel(cmd.mpBegin);
 }
 
