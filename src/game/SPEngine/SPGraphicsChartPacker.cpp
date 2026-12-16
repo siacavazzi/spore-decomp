@@ -581,22 +581,20 @@ void ChartSet::ScaleCluster(Cluster* cluster, float factor)
 // @ 0x006dede0
 extern "C" void InsertionSortCR_Body(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last) throw(...)
 {
-    if (first == last)
-        return;
-
-    for (SP::cClusterRect_s006d_eee0* cur = first + 1; cur != last; ++cur)
-    {
-        SP::cClusterRect_s006d_eee0 tmp = *cur;
-        uint key = AreaKey(tmp);
-        SP::cClusterRect_s006d_eee0* dst = cur;
-        while (dst != first && AreaKey(dst[-1]) < key)
-        {
-            *dst = dst[-1];
-            --dst;
+    // eastl::insertion_sort
+    cRectAreaSort compare;
+    if (first != last) {
+        SP::cClusterRect_s006d_eee0 *iCurrent, *iNext, *iSorted = first;
+        for (++iSorted; iSorted != last; ++iSorted) {
+            const SP::cClusterRect_s006d_eee0 temp(*iSorted);
+            iNext = iCurrent = iSorted;
+            for (--iCurrent; (iNext != first) && compare(temp, *iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+            *iNext = temp;
         }
-        *dst = tmp;
     }
 }
+
 
 // @ 0x006deee0
 void InsertionSortSimpleCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, const cRectAreaSort& compare)
