@@ -479,6 +479,14 @@ extern "C" void __cdecl FUN_00929da0(void*, void*, void*);
 struct SmoothRamp {
     SmoothRamp* init(float a, float b);   // 0x007fd570
 };
+struct CalloutTimer {
+    CalloutTimer(float a, float b);   // 0x007fd570 (same body as SmoothRamp::init)
+    static void* operator new(unsigned int, const char* name)
+    {
+        void* u = FUN_009512c0();
+        return FUN_009512d0(0x48, 4, name, u);
+    }
+};
 
 struct Sub1b4 {
     void Register(void* cb, void* a, void* b);   // 0x00929da0
@@ -497,14 +505,6 @@ struct HM880 {
     void Start();            // 0x0067a120
 };
 
-static SmoothRamp* MakeCallout_67a880(float a, float b)
-{
-    void* u = FUN_009512c0();
-    void* mem = FUN_009512d0(0x48, 4, "CalloutTimer", u);
-    if (!mem)
-        return 0;
-    return ((SmoothRamp*)mem)->init(a, b);
-}
 
 static void SetTimer_67a880(SmoothRamp** slot, SmoothRamp* nv)
 {
@@ -524,13 +524,13 @@ void HM880::setup()
     ((Sub1b4*)((char*)this + 0x1b4))->Register((void*)FUN_00678670, this, this ? (char*)this + 8 : 0);
     ((Sub1b4*)((char*)this + 0x1d8))->Register((void*)FUN_00678910, this, this ? (char*)this + 8 : 0);
     ((Sub1b4*)((char*)this + 0x1fc))->Register((void*)cb_67a850, this, this ? (char*)this + 8 : 0);
-    SetTimer_67a880(&t1, MakeCallout_67a880(0.0f, g_1488874));
+    SetTimer_67a880(&t1, (SmoothRamp*)new ("CalloutTimer") CalloutTimer(0.0f, g_1488874));
     ((void (__thiscall*)(void*, int, float))VT(t1)[0x40 / 4])(t1, 0, g_13ec480);
-    SetTimer_67a880(&t2, MakeCallout_67a880(g_1488874, g_1488874));
+    SetTimer_67a880(&t2, (SmoothRamp*)new ("CalloutTimer") CalloutTimer(g_1488874, g_1488874));
     ((void (__thiscall*)(void*, int, float))VT(t2)[0x40 / 4])(t2, 0, g_1486374);
-    SetTimer_67a880(&t3, MakeCallout_67a880(g_1488874, g_1488874));
+    SetTimer_67a880(&t3, (SmoothRamp*)new ("CalloutTimer") CalloutTimer(g_1488874, g_1488874));
     ((void (__thiscall*)(void*, int, float))VT(t3)[0x40 / 4])(t3, 0, g_140141c);
-    SetTimer_67a880(&t4, MakeCallout_67a880(g_1488874, g_1488874));
+    SetTimer_67a880(&t4, (SmoothRamp*)new ("CalloutTimer") CalloutTimer(g_1488874, g_1488874));
     ((void (__thiscall*)(void*, int, float))VT(t4)[0x40 / 4])(t4, 0, g_1401418);
     Start();
     void* ms = MessageServer();
