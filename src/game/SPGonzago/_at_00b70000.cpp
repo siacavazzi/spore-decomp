@@ -646,12 +646,24 @@ void __cdecl FUN_00b737d0(int begin, int i, int n, int idx, Vec3 v, void* cmp);
 void __cdecl FUN_00b73920(int a, void* b, int c, void* d, Vec3 v);
 bool __cdecl WriteUint32_s00b7_3e70(void* stream, const void* p, int n, int flag);     // 0x93aa70
 void __cdecl FUN_00ae2e40(void* a, int b);                                  // 0xae2e40
-void* __stdcall FUN_00b3d420_p(void* a);                                    // 0xb3d420
-void* __stdcall FUN_00b3d440_0();                                            // 0xb3d440 (0 args)
-void __stdcall FUN_00b3d440_2(void* out, void* a);                          // 0xb3d440 (2 args)
-void* __stdcall FUN_00b3d440_3(void* a, void* b, void* c);                  // 0xb3d440 (3 args)
-void* __fastcall FUN_00b04c20_3(void* a, void* b, void* c);                 // 0xb04c20
-void* __fastcall FUN_00e5c780(void* self);                                  // 0xe5c780
+struct ObsSpeciesMgr {
+    void* GetSpecies(void* key);                    // 0x00b90410
+};
+ObsSpeciesMgr* ObsSpeciesMgr_b3d420();              // 0x00b3d420  mov eax,[0x167eb2c]; ret
+struct ObsPartMap {
+    void Find(void** out, void* key);               // 0x00e5c780
+};
+struct ObsCreatureMgr {
+    void* FindCreature(void* sp, void* owner, int index);  // 0x00b03320
+    void* FindPart(void* a, void* b, void* c);      // 0x00b04c20
+};
+ObsCreatureMgr* ObsCreatureMgr_b3d440();            // 0x00b3d440  mov eax,[0x167eb34]; ret
+struct ObsModel {
+    void SetAlpha(int index, float a);              // 0x00a887b0
+};
+struct ObsEffect {
+    void SetAlpha(float a);                         // 0x00c3e240
+};
 unsigned int __fastcall FUN_00b058f0(void* self);                           // 0xb058f0
 void* SP_ModelManager();                                                    // 0x67dd80
 void __stdcall FUN_00571d40(void* a);                                       // 0x571d40
@@ -3778,52 +3790,42 @@ void Simulator_cObstacle::FUN_00b73f30(float f, int arg)
 {
     EffectRec* rec = (EffectRec*)this;
     rec->mAlpha = f;
-    if (arg == 0) {
-        if (rec->mpInstance != 0 && g_1687ad0 == 0) {
-            rec->mpInstance->mAlpha = f;
-            rec->mpInstance->mFlags |= 2;
+    if (arg != 0) {
+        ObsEffect* e = *(ObsEffect**)(arg + 0x10);
+        if (e != 0) {
+            e->SetAlpha(g_1687ad0 == 0 ? f : (f != 1.0f ? 0.0f : 1.0f));
         }
-    } else if (*(int*)(arg + 0x10) != 0) {
-        if (g_1687ad0 == 0) {
-            ((Fn_vf)FUN_00c3e240)(*(void**)(arg + 0x10), f);
-        } else if (f == 1.0f) {
-            ((Fn_vf)FUN_00c3e240)(*(void**)(arg + 0x10), 1.0f);
-        } else {
-            ((Fn_vf)FUN_00c3e240)(*(void**)(arg + 0x10), 0.0f);
-        }
+    } else if (rec->mpInstance != 0 && g_1687ad0 == 0) {
+        rec->mpInstance->mAlpha = f;
+        rec->mpInstance->mFlags |= 2;
     }
     if ((*(unsigned char*)&rec->mFlags & 1) == 0 && rec->mpModel != 0)
-        ((Fn_vif)FUN_00a887b0)(rec->mpModel, rec->mModelIndex, 1.0f);
+        ((ObsModel*)rec->mpModel)->SetAlpha(rec->mModelIndex, 1.0f);
 
     if (rec->mType != 3 && rec->mType != 4) {
-        void* p = FUN_00b3d420_p(rec->mSub7c);
-        void* sp = FUN_00b90410(p);
+        void* sp = ObsSpeciesMgr_b3d420()->GetSpecies(rec->mSub7c);
         if (sp != 0) sp = FUN_00b8f860(sp);
         else sp = 0;
-        void* obj = FUN_00b3d440_3(sp, rec->mpOwner, (void*)rec->mModelIndex);
-        void* esi = FUN_00b03320(obj);
+        char* esi = (char*)ObsCreatureMgr_b3d440()->FindCreature(sp, rec->mpOwner, rec->mModelIndex);
         if (esi != 0) {
-            void* pa;
-            FUN_00b3d440_2(&pa, (char*)esi + 0x1c8);
-            FUN_00e5c780((char*)FUN_00b3d440_0() + 0x8080);
-            if (pa != (void*)((char*)FUN_00b3d440_0() + 0x8084)) {
-                void* ebx = FUN_00b04c20_3(*(void**)((char*)esi + 0x4c),
-                                           *(void**)((char*)esi + 0x50),
-                                           *(void**)((char*)esi + 0x54));
+            char* pa;
+            ((ObsPartMap*)((char*)ObsCreatureMgr_b3d440() + 0x8080))->Find((void**)&pa, esi + 0x1c8);
+            if (pa != (char*)ObsCreatureMgr_b3d440() + 0x8084) {
+                char* q = pa + 0x18;
+                char* part = (char*)ObsCreatureMgr_b3d440()->FindPart(*(void**)(esi + 0x4c),
+                                                                  *(void**)(esi + 0x50),
+                                                                  *(void**)(esi + 0x54));
                 unsigned int i = 0;
                 unsigned int n = FUN_00b058f0(esi);
-                if ((char*)pa + 0x18 != 0) {
-                    for (; ebx != 0 && i < n; i++) {
-                        if (*(int*)((char*)pa + 0x18 + 0x14) != 0) {
-                            unsigned long long m = __allshl(1, 0, (int)i);
-                            if (((unsigned int)m & *(unsigned int*)((char*)ebx + 0x48)) ||
-                                ((unsigned int)(m >> 32) & *(unsigned int*)((char*)ebx + 0x4c))) {
+                if (q != 0) {
+                    for (; part != 0 && i < n; i++) {
+                        if (*(int*)(q + 0x14) != 0) {
+                            if (*(unsigned long long*)(part + 0x48) & ((unsigned long long)1 << i)) {
                                 float v;
                                 if (g_1687ad0 == 0) v = rec->mAlpha;
                                 else { v = 1.0f; if (rec->mAlpha != 1.0f) v = 0.0f; }
-                                ((Fn_vif)FUN_00a887b0)(
-                                    *(void**)((char*)pa + 0x2c),
-                                    *(int*)(*(int*)((char*)esi + 0x19c) + i * 4), v);
+                                (*(ObsModel**)(q + 0x14))->SetAlpha(
+                                    *(int*)(*(int*)(esi + 0x19c) + i * 4), v);
                             }
                         }
                     }
