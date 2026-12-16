@@ -918,19 +918,23 @@ extern "C" void* DestroyTimerRange(void* first, void* last, void* dest) throw(..
     return dest;
 }
 
+struct CivVector_100dae0 {
+    cCivData** mpBegin;
+    cCivData** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    cCivData* operator[](int i) const { return mpBegin[i]; }
+};
+
 // @ 0x0100dae0
 int SumOfOtherCivValues()
 {
     int total = 0;
-    cCivEntryList* pList = SpaceGameGet_s0100_d0d0()->mp30;
-    int count = (int)(pList->mp30 - pList->mp2c);
-    cCivData* pHome = (cCivData*)GetPlayerHomePlanet();
-    if (count <= 0)
-        return 0;
+    const CivVector_100dae0& civs = *(const CivVector_100dae0*)&SpaceGameGet_s0100_d0d0()->mp30->mp2c;
+    const int count = civs.size();
+    cCivData* const pHome = (cCivData*)GetPlayerHomePlanet();
     for (int i = 0; i < count; ++i) {
-        cCivData* pCiv = pList->mp2c[i];
-        if (pCiv != pHome)
-            total += GetCivValue(pCiv);
+        if (civs[i] != pHome)
+            total += GetCivValue(civs[i]);
     }
     return total;
 }
