@@ -9,6 +9,7 @@
 
 static inline void** VT(void* p) { return *(void***)p; }
 inline void* operator new(uint32_t, void* p) { return p; }
+inline void operator delete(void*, void*) {}
 
 struct IWrt {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -145,7 +146,8 @@ struct VV12 { char* b; char* e; char* c; ~VV12(); VV12(){} VV12(const VV12& o); 
 struct Pod16 { uint32_t w[4]; };
 struct ObjA {
     Pod16 m0; V20 mF0; V20 mF1; V20 mF2; V20 mF3;
-    ObjA(const ObjA&); ~ObjA() {}
+    ObjA(const ObjA&); ~ObjA() {}                 // copy 0x0681a10
+    ObjA& operator=(const ObjA&);                   // 0x0681c40
 };
 struct Obj1800 {
     uint32_t w0[24]; uint32_t flag; uint8_t pad64[0x10];
@@ -243,41 +245,43 @@ struct VecA {
     ObjA* begin; ObjA* end; ObjA* cap;
     void insert(ObjA* pos, const ObjA& x);
 };
+// C++ (may throw) views of the ObjA range helpers, so the EH state is reset before them.
+void  ACopyBackward(ObjA* first, ObjA* last, ObjA* dest);    // 0x0681e80
+ObjA* AUninitMove(ObjA* first, ObjA* last, ObjA* dest);      // 0x0681db0
+void  ADestroyMoved(ObjA* first, ObjA* last, ObjA* dest);    // 0x0680800
+template <class V, class T>
+static __forceinline void ADoInsertValue(V* self, T* position, const T& value)
+{
+    if (self->end != self->cap) {
+        const T* pValue = &value;
+        if (pValue >= position && pValue < self->end)
+            ++pValue;
+        ::new ((void*)self->end) T(*(self->end - 1));
+        ACopyBackward(position, self->end - 1, self->end);
+        *position = *pValue;
+        ++self->end;
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(self->end - self->begin);
+        const uint32_t nNewSize = nPrevSize ? 2 * nPrevSize : 1;
+        T* const pNewData = nNewSize ? (T*)EASTL_alloc6(nNewSize * sizeof(T), g_allocTag_13ebb38, 0, 0, g_fileEASTL_13ebc58, 0xd1) : 0;
+        T* pNewEnd = AUninitMove(self->begin, position, pNewData);
+        ADestroyMoved(self->begin, position, pNewData);
+        ::new ((void*)pNewEnd) T(value);
+        ++pNewEnd;
+        T* const pEnd = self->end;
+        T* const pEnd2 = AUninitMove(position, pEnd, pNewEnd);
+        ADestroyMoved(position, pEnd, pNewEnd);
+        if (self->begin && ((int*)self->begin)[-1])
+            EASTL_dealloc(self->begin);
+        self->begin = pNewData;
+        self->end = pEnd2;
+        self->cap = pNewData + nNewSize;
+    }
+}
+
 // @ 0x006831f0
 void VecA::insert(ObjA* pos, const ObjA& x) {
-    ObjA* end = this->end;
-    if (end != this->cap) {
-        // If the source element lives inside the vector it will move: skip past it.
-        const ObjA* src = &x;
-        if (src >= pos && src < end)
-            src = (const ObjA*)((const char*)src + 0x60);
-        if (end)
-            ((ObjACtorT*)end)->ctor((const char*)end - 0x60);
-        CopyBackwardA(pos, (char*)this->end - 0x60, this->end);
-        ((ObjAAssignT*)pos)->assign(src);
-        this->end = (ObjA*)((char*)this->end + 0x60);
-        return;
-    }
-
-    // Grow: double the old capacity (or 1 when empty).
-    int count = (int)((char*)end - (char*)this->begin) / 0x60;
-    int cap = (count == 0) ? 1 : count * 2;
-    char* buf = cap ? (char*)EASTL_alloc6((uint32_t)cap * 0x60, g_allocTag_13ebb38, 0, 0, g_fileEASTL_13ebc58, 0xd1)
-                    : (char*)0;
-
-    ObjA* oldBegin = this->begin;
-    char* mid = (char*)MoveBackNA(oldBegin, pos, buf);
-    DestroyA(oldBegin, pos, buf);
-    if (mid)
-        ((ObjACtorT*)mid)->ctor((const char*)&x);
-    ObjA* oldEnd = this->end;
-    char* newEnd = (char*)MoveBackNA(pos, oldEnd, mid + 0x60);
-    DestroyA(pos, oldEnd, mid + 0x60);
-    if (oldBegin && ((int*)oldBegin)[-1])
-        EASTL_dealloc(oldBegin);
-    this->begin = (ObjA*)buf;
-    this->end = (ObjA*)newEnd;
-    this->cap = (ObjA*)(buf + cap * 0x60);
+    ADoInsertValue(this, pos, x);
 }
 
 // =====================================================================
