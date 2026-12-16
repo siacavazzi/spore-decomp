@@ -2870,28 +2870,24 @@ void cLightingWorld_s0070_8100::ReleaseLocalCache(void* e)
 }
 
 // @ 0x007077f0
+// eastl::vector<Vector4>::operator=.
 Vec4& Vec4::operator=(const Vec4& x)
 {
-    if (this != &x) {
-        const Vector4* first = x.mpBegin;
-        const Vector4* last = x.mpEnd;
-        const uint32_t n = (uint32_t)(last - first);
+    if (&x != this) {
+        const uint32_t n = (uint32_t)(x.mpEnd - x.mpBegin);
         if (n > (uint32_t)(mpCapacity - mpBegin)) {
-            Vector4* pNewData = DoRealloc(n, first, last);
+            Vector4* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
             if (mpBegin && ((int*)mpBegin)[-1] != 0)
                 EastlFree(mpBegin);
             mpBegin = pNewData;
-            mpEnd = pNewData + n;
-            mpCapacity = mpEnd;
-        } else if (n <= (uint32_t)(mpEnd - mpBegin)) {
-            CopyVec4((Vector4*)first, (Vector4*)last, mpBegin);
-            mpEnd = mpBegin + n;
+            mpCapacity = mpBegin + n;
+        } else if (n > (uint32_t)(mpEnd - mpBegin)) {
+            CopyVec4((Vector4*)x.mpBegin, (Vector4*)(x.mpBegin + (mpEnd - mpBegin)), mpBegin);
+            UninitCopyVec4((Vector4*)(x.mpBegin + (mpEnd - mpBegin)), (Vector4*)x.mpEnd, mpEnd);
         } else {
-            const Vector4* position = first + (mpEnd - mpBegin);
-            CopyVec4((Vector4*)first, (Vector4*)position, mpBegin);
-            UninitCopyVec4((Vector4*)position, (Vector4*)last, mpEnd);
-            mpEnd = mpBegin + n;
+            CopyVec4((Vector4*)x.mpBegin, (Vector4*)x.mpEnd, mpBegin);
         }
+        mpEnd = mpBegin + n;
     }
     return *this;
 }
