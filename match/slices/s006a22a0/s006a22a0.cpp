@@ -412,19 +412,13 @@ void eastl::pvector::resize(unsigned int n) {
 // ---------------------------------------------------------------------------
 // @ 0x006A2E20
 void SP::cPropertyList::SetProperty(unsigned int key, EA::Variant* value) {
-  VariantPair* end = mPropertyMap.mpEnd;
-  VariantPair* it = eastl::lower_bound(mPropertyMap.mpBegin, end, &key, mPropertyMap.mCompare);
-  if (it == mPropertyMap.mpEnd || key < it->first)
-    it = end;
-  else if (it == it + 1)
-    it = end;
-  if (it == end) {
-    VariantPair v;
-    v.second = *value;
-    v.first = key;
-    mPropertyMap.insert_pos(it, v);
-  } else {
+  VariantPair* it = mPropertyMap.find(key);
+  if (it != mPropertyMap.mpEnd) {
     it->second = *value;
+  } else {
+    VariantPair v = { key, *value };
+    struct { VariantPair* it; bool inserted; } out;   // pair<iterator, bool>
+    mPropertyMap.insert((VariantPair*)&out, v);
   }
   mModificationCount++;
 }
