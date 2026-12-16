@@ -53,6 +53,7 @@ class Key { public:
 
 struct Variant {
   Variant() : mFlags(0), mTypeId(0) {}
+  Variant(const Variant& o) : mFlags(0), mTypeId(0) { *this = o; }
   Variant& operator=(const bool& v);   // 0x00422e20
   Variant& operator=(const int& v);    // 0x00422eb0
   Variant& operator=(const float& v);  // 0x00428060
@@ -156,6 +157,17 @@ struct VariantMap : public eastl::pvector {
     return *this;
   }
   unsigned int erase(const unsigned int& key);
+  // eastl vector_map::find via equal_range (inlined at its callers)
+  __forceinline VariantPair* find(const unsigned int& key) {
+    VariantPair* end = mpEnd;
+    VariantPair* lo = eastl::lower_bound(mpBegin, end, &key, mCompare);
+    VariantPair* hi;
+    if (lo == end || key < lo->first)
+      hi = lo;
+    else
+      hi = lo + 1;
+    return (lo != hi) ? lo : end;
+  }
   VariantPair* insert(VariantPair* out, const VariantPair& value);
   VariantPair* InsertOrGet(const unsigned int& key, const EA::Variant& value);
   VariantPair* insert_pos(VariantPair* position, const VariantPair& value);
