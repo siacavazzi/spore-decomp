@@ -66,3 +66,4 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?init_15833f0@@YAXXZ  01364b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  _CreatureModeStrategy  00d38840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?Assign@cIntVector@@QAEPAU1@PAU1@@Z  00d3c970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?QuickSort@@YAXPAUSortEntry@@00USortCompare@@@Z  00d3b620  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
