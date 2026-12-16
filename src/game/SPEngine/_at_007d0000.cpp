@@ -1464,22 +1464,39 @@ void cSwarmThis::Sub_7d6c10(int arg)
     }
 }
 
+// 0x007d5aa0 as eastl declares it: uninitialized_copy_impl(generic_iterator first, last, result, tag), returning
+// a generic_iterator through a hidden slot; the empty tag struct goes by value.
+struct ElemTag_7d7080 {};
+template <typename It> struct ElemGenIter_7d7080 {
+    It mIterator;
+    ElemGenIter_7d7080() : mIterator(It()) {}
+    explicit ElemGenIter_7d7080(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+ElemGenIter_7d7080<cElement*> __cdecl ElemUninitCopy_7d7080(ElemGenIter_7d7080<const cElement*> first, ElemGenIter_7d7080<const cElement*> last,
+                                                           ElemGenIter_7d7080<cElement*> result, ElemTag_7d7080 tag);
+static __forceinline cElement* ElemUninitCopyNoTag_7d7080(const cElement* first, const cElement* last, cElement* result)
+{
+    ElemTag_7d7080 tag;
+    const ElemGenIter_7d7080<cElement*> i(ElemUninitCopy_7d7080(ElemGenIter_7d7080<const cElement*>(first), ElemGenIter_7d7080<const cElement*>(last),
+                                                               ElemGenIter_7d7080<cElement*>(result), tag));
+    return i.base();
+}
 // @ 0x007d7080
+// eastl::vector<cElement>::operator= (cElement has a trivial destructor, so no destroy calls).
 CElementVector& CElementVector::operator=(const CElementVector& x)
 {
-    if (this != &x) {
-        size_type n = (size_type)(x.mpEnd - x.mpBegin);
-        if ((size_type)(mpCapacity - mpBegin) < n) {
-            cElement* pNew = AllocElementArray(n, x.mpBegin, x.mpEnd);
-            if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+    if (&x != this) {
+        const size_type n = (size_type)(x.mpEnd - x.mpBegin);
+        if (n > (size_type)(mpCapacity - mpBegin)) {
+            cElement* const pNewData = AllocElementArray(n, x.mpBegin, x.mpEnd);
+            if (mpBegin && ((int*)mpBegin)[-1] != 0)
                 operator delete[](mpBegin);
-            mpBegin = pNew;
-            mpCapacity = pNew + n;
-        } else if ((size_type)(mpEnd - mpBegin) < n) {
-            size_type nOld = (size_type)(mpEnd - mpBegin);
-            AssignElements(x.mpBegin, x.mpBegin + nOld, mpBegin);
-            cElement* cur = mpEnd;
-            UninitCopyElements(&cur, x.mpBegin + nOld, x.mpEnd, mpEnd);
+            mpBegin = pNewData;
+            mpCapacity = mpBegin + n;
+        } else if (n > (size_type)(mpEnd - mpBegin)) {
+            AssignElements(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            ElemUninitCopyNoTag_7d7080(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
         } else {
             AssignElements(x.mpBegin, x.mpEnd, mpBegin);
         }
