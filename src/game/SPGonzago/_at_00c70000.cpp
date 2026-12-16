@@ -78,9 +78,11 @@ static const float g_13f08c0 = 40.0f;   // 0x013f08c0
 extern "C" void* eastl_lower_bound_00ba2e50(void* b, void* e, void* k, unsigned char c) throw(...);       // 0x00ba2e50
 extern "C" void* LowerBoundId(void* b, void* e, void* k, unsigned char c) throw(...);            // 0x00d01260
 void* FUN_00ba57f0(void* key, int n);                                      // 0x00ba57f0
-void* __stdcall FUN_00b3d4f0(void* x);                                     // 0x00b3d4f0
 void* FUN_00b21340(void* mgr, void* f1, void* f2, void* f3, void* f4, void* id); // 0x00b21340
-struct Notifier { void Notify(); };
+struct Notifier {
+    void Notify(void* msg);  // 0x00e30d20
+};
+Notifier* FUN_00b3d4f0();  // 0x00b3d4f0  mov eax,[0x167eb64]; ret
 struct EaMap {
     void*         begin;          // +0x00
     void*         end;            // +0x04
@@ -117,6 +119,12 @@ struct NounMgr {                   // SP::NounManager() result
 struct CivData {
     EaVec* GetCities();                // 0x005c65e0
     void*  GetResourceKey(void* elem); // 0x00ff0cd0
+};
+template <class T> struct EaVecT { T* begin; T* end; };
+struct ScanBuilding { char mData[0x38]; };
+struct ScanCity {
+    char mPad00[0x7c];
+    EaVecT<ScanBuilding> mBuildings;  // +0x7c
 };
 struct ScanNode {                  // rbtree node of ComCtxRef's +0x11c0 map
     char mPad00[8];                // +0x000
@@ -516,23 +524,22 @@ void PlanetCls::FUN_00c73ff0()
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* m = &node->mMaps[1];
 
-    ComCtxRef* pd = mPData;
-    int nCiv = (int)((char*)pd->mCivVec.end - (char*)pd->mCivVec.begin) / 4;
+    EaVecT<CivData*>* civs = (EaVecT<CivData*>*)&mPData->mCivVec;
+    int nCiv = civs->end - civs->begin;
     for (int i = 0; i < nCiv; ++i) {
-        void* civ = ((void**)pd->mCivVec.begin)[i];
-        EaVec* cities = ((CivData*)civ)->GetCities();
-        int nCity = (int)((char*)cities->end - (char*)cities->begin) / 4;
+        EaVecT<ScanCity*>* cities = (EaVecT<ScanCity*>*)civs->begin[i]->GetCities();
+        int nCity = cities->end - cities->begin;
         for (int j = 0; j < nCity; ++j) {
-            char* city = ((char**)cities->begin)[j];
-            int nBuild = (*(int*)(city + 0x80) - *(int*)(city + 0x7c)) / 0x38;
+            EaVecT<ScanBuilding>* bv = &cities->begin[j]->mBuildings;
+            int nBuild = bv->end - bv->begin;
             for (int p = 0; p < nBuild; ++p) {
-                void* key = ((CivData*)civ)->GetResourceKey(
-                                (void*)(*(int*)(city + 0x7c) + p * 0x38));
-                void* r = eastl_lower_bound_00ba2e50(m->begin, m->end, key, m->mCmp14);
-                if (r == m->end || KeyLess(key, r) || r == (void*)((char*)r + 0x10))
-                    r = m->end;
-                if (r == m->end)
-                    ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(key, 2)))->Notify();
+                void* key = civs->begin[i]->GetResourceKey(&bv->begin[p]);
+                void* end = m->end;
+                void* r = eastl_lower_bound_00ba2e50(m->begin, end, key, m->mCmp14);
+                if (r == end || KeyLess(key, r) || r == (void*)((char*)r + 0x10))
+                    r = end;
+                if (r == end)
+                    FUN_00b3d4f0()->Notify(FUN_00ba57f0(key, 2));
                 *(char*)((VBlk*)m)->FindOrAdd2((WKey const*)key) = 1;
             }
         }
@@ -548,7 +555,7 @@ void PlanetCls::FUN_00c74210(void* key)
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* m = &node->mMaps[2];
     if (!FUN_00c741a0(key))
-        ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(key, 2)))->Notify();
+        FUN_00b3d4f0()->Notify(FUN_00ba57f0(key, 2));
     *(char*)((VBlk*)m)->FindOrAdd2((WKey const*)key) = 1;
 }
 
@@ -572,7 +579,7 @@ void PlanetCls::FUN_00c74280()
         if (r == m->end || KeyLess(key, r) || r == (void*)((char*)r + 0x10))
             r = m->end;
         if (r == m->end)
-            ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(obj->GetKey(2), 2)))->Notify();
+            FUN_00b3d4f0()->Notify(FUN_00ba57f0(obj->GetKey(2), 2));
         *(char*)((VBlk*)m)->FindOrAdd2((WKey const*)(obj->GetKey(0))) = 1;
     }
 }
@@ -586,7 +593,7 @@ void PlanetCls::FUN_00c74470(void* key)
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* m = &node->mMaps[3];
     if (!FUN_00c74400(key))
-        ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(key, 2)))->Notify();
+        FUN_00b3d4f0()->Notify(FUN_00ba57f0(key, 2));
     *(char*)((VBlk*)m)->FindOrAdd2((WKey const*)key) = 1;
 }
 
