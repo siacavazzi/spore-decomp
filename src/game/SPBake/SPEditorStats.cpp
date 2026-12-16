@@ -318,6 +318,7 @@ template <class T> struct AutoRefCountOut {
     AutoRefCountOut(T* p = 0) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
     ~AutoRefCountOut() { if (mpObject) mpObject->Release(); }
     T** GetAddress();                                     // 0x0041d870
+    T** AddressOf() { return GetAddress(); }
 };
 struct cSPEditorVerbIconData_s004e_7990 {
     virtual int AddRef();
@@ -405,30 +406,35 @@ struct EntryOwner {
 };
 void __cdecl ApplyOwnerEntries(EntryOwner* owner, EntryVec* out);                  // 0x00433210
 struct EditorRig;
-struct AbilityVec {                                       // eastl::vector<ability*>
-    VerbAbility** mBegin;
-    VerbAbility** mEnd;
-    VerbAbility** mCap;
-    int size() const { return (int)(mEnd - mBegin); }
-    VerbAbility*& operator[](int i) { return mBegin[i]; }
+struct AbilityRef {
+    VerbAbility* mp;
+    operator VerbAbility*() const { return mp; }
 };
+struct AbilityVec {                                       // eastl::vector<ability*>
+    AbilityRef* mBegin;
+    AbilityRef* mEnd;
+    AbilityRef* mCap;
+    int size() const { return (int)(mEnd - mBegin); }
+    AbilityRef& operator[](int i) { return mBegin[i]; }
+};
+struct SpeciesVecHead { void* p; };
 struct SpeciesVecInit {
-    void* a; void* b; void* c;
-    SpeciesVecInit() { a = 0; b = 0; c = 0; }
+    SpeciesVecHead a; void* b; void* c;
+    SpeciesVecInit() : a(), b(0), c(0) {}
 };
 struct cSpeciesProfile {
-    char pad0[0x56c];
+    uint32_t pad0[(0x56c) / 4];
     float mBoundsZ;                                       // +0x56c (aabb_origin.z)
-    char pad570[0x604 - 0x570];
+    uint32_t pad570[(0x604 - 0x570) / 4];
     uint32_t carnivore_level;                             // +0x604
     uint32_t herbivore_level;                             // +0x608
     uint32_t jump_level;                                  // +0x60c
-    char pad610[0x6d4 - 0x610];
+    uint32_t pad610[(0x6d4 - 0x610) / 4];
     AbilityVec abilities;                                 // +0x6d4
-    char pad6e0[0x73c - 0x6e0];
+    uint32_t pad6e0[(0x73c - 0x6e0) / 4];
     AbilityVec passiveAbilities;                          // +0x73c
-    char pad748[0xa18 - 0x748];
-    cSpeciesProfile(SpeciesVecInit* v, int a);            // 0x004d3dd0
+    uint32_t pad748[(0xa18 - 0x748) / 4];
+    cSpeciesProfile(const SpeciesVecInit& v, int a);            // 0x004d3dd0
     ~cSpeciesProfile();                                   // 0x004d44e0
     bool Update(EditorRig* rig);                          // 0x004d5020
 };
@@ -872,65 +878,62 @@ extern "C" void ConvertOwnerEntries(EntryOwner* owner, VerbSink_s004e_7990* sink
 extern "C" void BigBuilder2368(EditorRig* rig, RefVec_s004e_7990* out, void* arg3, float minValue) throw(...)
 {
     if (rig) {
-        SpeciesVecInit vecInit;
-        cSpeciesProfile profile(&vecInit, 0);
-        profile.Update(rig);
-        int total = profile.abilities.size() + profile.passiveAbilities.size();
-        uint32_t propId = GetPropIDForAbility(0x31c3e5b2, 0);
-        AutoRefCountOut<IRefObj> carnProp(0);
-        if (propId != 0) {
-            IPropertyManager* pm = PropertyManager();
-            pm->GetProperty(propId, 0xdd91ac58, carnProp.GetAddress());
-        }
-        float scale = FUN_4d12a0(arg3);
-        ((IPtrVec*)out)->resize(total + 3);
-        cSPEditorVerbIconData_s004e_7990* carnIcon = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData_s004e_7990();
-        carnIcon->SetIcon(carnProp.mpObject);
-        carnIcon->mValue = (float)profile.carnivore_level;
-        cSPEditorVerbIconData_s004e_7990* sizeIcon = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData_s004e_7990();
-        AutoRefCountOut<IRefObj> sizeProp(0);
-        IPropertyManager* pm2 = PropertyManager();
-        pm2->GetProperty(0x5ce214c5, 0xdd91ac58, sizeProp.GetAddress());
-        sizeIcon->SetIcon(sizeProp.mpObject);
-        sizeIcon->mValue = scale + profile.mBoundsZ;
+        cSpeciesProfile idx(SpeciesVecInit(), 0);
+        idx.Update(rig);
+        int hasJump = idx.passiveAbilities.size() + idx.abilities.size();
+        int unused;
+        uint32_t hasHerb = GetPropIDForAbility(0x31c3e5b2, 0);
+        AutoRefCountOut<IRefObj> dietProp(0);
+        if (hasHerb != 0)
+            PropertyManager()->GetProperty(hasHerb, 0xdd91ac58, dietProp.AddressOf());
+        ScratchSlots<3>();
+        float levelSum = FUN_4d12a0(arg3);
+        ((IPtrVec*)out)->resize(hasJump + 3);
+        cSPEditorVerbIconData_s004e_7990* tsz = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData_s004e_7990();
+        tsz->SetIcon(dietProp.mpObject);
+        tsz->mValue = (float)idx.carnivore_level;
+        cSPEditorVerbIconData_s004e_7990* amz = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData_s004e_7990();
+        AutoRefCountOut<IRefObj> nv(0);
+        PropertyManager()->GetProperty(0x5ce214c5, 0xdd91ac58, nv.AddressOf());
+        amz->SetIcon(nv.mpObject);
+        amz->mValue = levelSum + idx.mBoundsZ;
         if (minValue > 0.0f)
-            sizeIcon->mValue = minValue;
-        int idx = 0;
-        (*out)[idx++] = carnIcon;
-        (*out)[idx++] = sizeIcon;
-        int nPassive = profile.passiveAbilities.size();
-        int nAbilities = profile.abilities.size();
-        bool hasJump = profile.jump_level != 0;
-        bool hasHerb = profile.herbivore_level != 0;
-        bool both = hasJump && hasHerb;
-        AutoRefCount_s004e_7990<IRefObj> dietProp(0);
-        float levelSum = (float)(profile.jump_level + profile.herbivore_level);
-        uint32_t dietId;
-        if (both)
-            dietId = GetPropIDForAbility(0x4d18972, 0);
-        else if (hasJump)
-            dietId = GetPropIDForAbility(0x22e785c, 0);
-        else if (hasHerb)
-            dietId = GetPropIDForAbility(0x22e7847, 0);
+            amz->mValue = minValue;
+        int total = 0;
+        (*out)[total++] = tsz;
+        (*out)[total++] = amz;
+        int ri = idx.passiveAbilities.size();
+        int rhm = idx.abilities.size();
+        bool xc = idx.jump_level > 0;
+        bool phw = idx.herbivore_level > 0;
+        bool vs = xc && phw;
+        AutoRefCount_s004e_7990<IRefObj> dietId(0);
+        float dietIcon = (float)(idx.jump_level + idx.herbivore_level);
+        uint32_t d;
+        if (vs)
+            d = GetPropIDForAbility(0x4d18972, 0);
+        else if (xc)
+            d = GetPropIDForAbility(0x22e785c, 0);
+        else if (phw)
+            d = GetPropIDForAbility(0x22e7847, 0);
         else
-            dietId = GetPropIDForAbility(0x4d18c4c, 0);
-        IPropertyManager* pm3 = PropertyManager();
-        pm3->GetProperty(dietId, 0xdd91ac58, dietProp.GetAddress());
-        cSPEditorVerbIconData_s004e_7990* dietIcon = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData_s004e_7990();
-        dietIcon->SetIcon(dietProp.mpObject);
-        dietIcon->mValue = levelSum;
-        (*out)[idx++] = dietIcon;
-        for (int i = idx; i < total + idx; i++) {
-            int j = i - idx;
-            VerbAbility* ability;
-            if (j < profile.abilities.size())
-                ability = profile.abilities[j];
+            d = GetPropIDForAbility(0x4d18c4c, 0);
+        PropertyManager()->GetProperty(d, 0xdd91ac58, dietId.GetAddress());
+        cSPEditorVerbIconData_s004e_7990* nPassive = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData_s004e_7990();
+        nPassive->SetIcon(dietId.mpObject);
+        nPassive->mValue = dietIcon;
+        (*out)[total++] = nPassive;
+        for (int i = total; i < hasJump + total; i++) {
+            int isDiet = i - total;
+            VerbAbility* oix;
+            if (isDiet < idx.abilities.size())
+                oix = idx.abilities[isDiet];
             else
-                ability = profile.passiveAbilities[j - profile.abilities.size()];
-            bool isDiet = IsDietCategory(GetVerbCategory(ability->GetVerbType()));
-            if (!isDiet) {
+                oix = idx.passiveAbilities[isDiet - idx.abilities.size()];
+            bool x = IsDietCategory(GetVerbCategory(oix->GetVerbType()));
+            if (!x) {
                 cSPCreatureVerbIconData* cv = new("Editor", 0, 0, 0, 0) cSPCreatureVerbIconData();
-                cv->Init(&profile, ability, i);
+                cv->Init(&idx, oix, i);
                 (*out)[i] = cv;
             } else {
                 (*out)[i] = 0;
