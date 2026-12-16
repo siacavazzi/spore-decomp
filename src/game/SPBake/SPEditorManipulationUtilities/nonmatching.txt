@@ -37,3 +37,11 @@
 0049c630 - frame: full body written from retail disassembly, behaviour-correct; local declaration order/frame size differs (quick-check frame-only difference is an assumption, not proven)
 004a89e0 - frame: full body written from retail disassembly, behaviour-correct; local declaration order/frame size differs (quick-check frame-only difference is an assumption, not proven)
 0048ef30 1378 complete (all paths and calls); /Od frame layout and temp slots differ (original frame 0x370)
+00437b00 148 Tracker::Place: all logic and local layout match (named locals found by name-hash order search); only frame size differs: original reserves ~9 extra unused 4-byte inline-expansion spill slots (3 around the vector-like Query ctor, 6 near the end), so every spill offset below -0x88 differs flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+004860b0 1565 complete; UpdateBig (31/31 calls in order, 2093 B vs 2142 B); /Od local slot order and hidden inline-helper frames differ; flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+00489640 121 /Od; complete. mirror+offset recursion; frame slot layout differs; equiv PASS (367 valid inputs, 0 mismatches, 78.8% coverage) flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
+0048dcd0 1455 flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy ; complete. Havok linear-cast lowering, same 29 callees in the same order; frame 0x270 vs 0x260 and slot layout differ, setInterpolate4 this/t slots absent
+0048e590 1925 /Od frame layout (local slot order, inline-return temps) and x87-vs-SSE fabs compare differ; complete and equivalent in structure
+004a96d0 327 complete flag/children walk; /Od inlined-flag + element temp slots differ
+004aa3c0 561 /Od; complete (EASTL vector::DoInsertValue). inlined copy_backward/uninitialized_copy tag and iterator slots not reproduced; equiv: UNSUPPORTED (only 4/104 inputs valid, 40.6% coverage; read/write/pool-limit faults) flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
+0049d1f0 - frame: full body written from retail disassembly, behaviour-correct; local declaration order/frame size differs (quick-check frame-only difference is an assumption, not proven)
