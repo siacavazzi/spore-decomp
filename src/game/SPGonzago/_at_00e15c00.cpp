@@ -234,3 +234,47 @@ bool cUIMissionCardPanel::RemoveBadgeCard(uint32_t badgeId)
 }
 
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e15f20 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e15f20 {
+    Obj_e15f20* mpObject;
+    Ref_e15f20(const Ref_e15f20& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e15f20() { if (mpObject) mpObject->Release(); }
+    Ref_e15f20& operator=(const Ref_e15f20& x) { return operator=(x.mpObject); }
+    Ref_e15f20& operator=(Obj_e15f20* pObject) {
+        if (pObject != mpObject) {
+            Obj_e15f20* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e15f20*() const { return mpObject; }
+};
+struct Cmp_e15f20 {
+    bool operator()(Obj_e15f20* a, Obj_e15f20* b) const;   // 0x00e13160
+};
+void PromoteHeap_e15f20(Ref_e15f20* first, int topPosition, int position, Ref_e15f20 value, Cmp_e15f20 compare); // 0x00e14fb0 eastl::promote_heap
+// @ 0x00e15f20
+void AdjustHeap_e15f20(Ref_e15f20* first, int topPosition, int heapSize, int position, Ref_e15f20 value, Cmp_e15f20 compare)
+{
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
+    }
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
+    }
+    PromoteHeap_e15f20(first, topPosition, position, value, compare);
+}
+
