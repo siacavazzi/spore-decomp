@@ -343,11 +343,16 @@ void* hkKeyframedRigidMotion::applyForcesAndBuildAccumulator(const void* step, v
     return a + 0x80;
 }
 
+// hkMemory: allocate(nbytes, memoryClass) is vtable slot 4 (+0x10)
+class hkMemory_s0109_5ca0 { public:
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void* allocate(int nbytes, int cls);
+};
 // @ 0x01095ca0
 void* hkKeyframedRigidMotion::clone()
 {
-    void* mem = g_hkMemoryInstance;
-    hkKeyframedRigidMotion* p = ((hkKeyframedRigidMotion*(__fastcall*)(void*, int, unsigned int, int))(*(void***)mem)[4])(mem, 0, 0x100, 0x2b);
+    hkMemory_s0109_5ca0* mem = (hkMemory_s0109_5ca0*)g_hkMemoryInstance;
+    hkKeyframedRigidMotion* p = (hkKeyframedRigidMotion*)mem->allocate(0x100, 0x2b);
     p->mMemSizeAndFlags = 0x100;
     p->init(&hkVector4_zero, &g_hkQuaternionIdentity);
     p->mpVftable = (void*)g_hkKeyframedRigidMotionVtbl;
