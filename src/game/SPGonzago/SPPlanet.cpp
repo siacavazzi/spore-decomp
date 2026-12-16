@@ -1715,6 +1715,8 @@ struct VecEraser {
     void eraseElem(void* p);  // 0x00eeee40
 };
 struct Notifier { void Notify(); };
+struct Notifier1 { void Notify(void* e); };   // 0x00e30d20 (one argument)
+Notifier1* FUN_00b3d4f0_0();   // 0x00b3d4f0 (no arguments: mov eax,[g]; ret)
 struct EaMap {
     void*         begin;          // +0x00
     void*         end;            // +0x04
@@ -9425,6 +9427,28 @@ void* PlanetCls::FUN_00c73cd0(void* key)
     return (char*)mScanned.find(&key) + 0x68;
 }
 
+// eastl vector_map::find through equal_range: lower_bound, then (lb, lb) or (lb, lb + 1), first != second
+struct VMRange_00c73cf0 {
+    char* first; char* second;
+    VMRange_00c73cf0(char* a, char* b) : first(a), second(b) {}
+};
+static inline VMRange_00c73cf0 EqualRange_00c73cf0(char* lb, char* end, void* it)
+{
+    if (lb == end || KeyLess((Key12*)it, lb))
+        return VMRange_00c73cf0(lb, lb);
+    char* upper = lb;
+    upper += 0x10;
+    return VMRange_00c73cf0(lb, upper);
+}
+struct VMIter_00c73cf0 { char* p; VMIter_00c73cf0(char* q) : p(q) {} };
+static inline VMIter_00c73cf0 FindIt_00c73cf0(char* r, char* end, void* it)
+{
+    const VMRange_00c73cf0 range(EqualRange_00c73cf0(r, end, it));
+    if (range.first != range.second)
+        return VMIter_00c73cf0(range.first);
+    return VMIter_00c73cf0(end);
+}
+
 // @ 0x00c73cf0
 void PlanetCls::FUN_00c73cf0(int flag)
 {
@@ -9437,26 +9461,22 @@ void PlanetCls::FUN_00c73cf0(int flag)
     for (Key12* it = (Key12*)mPData->mVecBC.begin; it != (Key12*)mPData->mVecBC.end;
          it = (Key12*)((char*)it + 0xc)) {
         char* end = (char*)m->end;
-        char* r = (char*)eastl_lower_bound(m->begin, end, it, m->mCmp14);
-        if (r == end || KeyLess(it, r) || r == r + 0x10)
-            r = end;
-        if (r == end || *(char*)(r + 0xc) == 0) {
+        VMIter_00c73cf0 f(FindIt_00c73cf0((char*)eastl_lower_bound(m->begin, end, it, m->mCmp14), end, it));
+        if (f.p == end || *(char*)(f.p + 0xc) == 0) {
             *(char*)m->insert(it) = 1;
             void* e = FUN_00ba57f0(it, 2);
-            if ((char)flag) ((Notifier*)FUN_00b3d4f0(e))->Notify();
+            if ((char)flag) FUN_00b3d4f0_0()->Notify(e);
         }
     }
     for (Key12* it = (Key12*)mPData->mVecD0.begin; it != (Key12*)mPData->mVecD0.end;
          it = (Key12*)((char*)it + 0xc)) {
         char* end = (char*)m->end;
-        char* r = (char*)eastl_lower_bound(m->begin, end, it, m->mCmp14);
-        if (r == end || KeyLess(it, r) || r == r + 0x10)
-            r = end;
-        if (r == end || *(char*)(r + 0xc) == 0) {
+        VMIter_00c73cf0 f(FindIt_00c73cf0((char*)eastl_lower_bound(m->begin, end, it, m->mCmp14), end, it));
+        if (f.p == end || *(char*)(f.p + 0xc) == 0) {
             NotifyScannedCreatureSpecies(it, flag);
             *(char*)m->insert(it) = 1;
             void* e = FUN_00ba5650(it, 2);
-            if ((char)flag) ((Notifier*)FUN_00b3d4f0(e))->Notify();
+            if ((char)flag) FUN_00b3d4f0_0()->Notify(e);
         }
     }
 }
