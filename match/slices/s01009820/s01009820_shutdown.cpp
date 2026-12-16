@@ -71,7 +71,8 @@ static __forceinline void PostSim()
 {
     if (g_167a690 == 0) {
         void* mem = FUN_00f473a0(0x40, g_145f924, 0, 0, 0, 0);
-        g_167a690 = mem ? new (mem) cCitySimulator : 0;
+        cCitySimulator* n = mem ? new (mem) cCitySimulator : 0;
+        g_167a690 = n;
     }
     cCitySimulator* sim = g_167a690;
     sim->PostMsg();
@@ -175,8 +176,8 @@ void __fastcall SimSpaceGame_Shutdown(SP::cSPSimulatorSpaceGame* self)
         }
     }
     if (self->mpObj44 != 0) {
-        void* p = self->mpObj44;
-        if (p != 0) {
+        if (self->mpObj44 != 0) {
+            void* p = self->mpObj44;
             self->mpObj44 = 0;
             VRelease(p, 2);
         }
