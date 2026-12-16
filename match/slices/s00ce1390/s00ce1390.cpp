@@ -465,45 +465,50 @@ bool PLANNER_HUNTING_Activate(cTribePlannerContext* ctx, int, int, int, int, Hun
     st->mOrderType = -1;
     st->mOrderId = -1;
     cAgentOrder* order = ctx->mpTribePlanner->mpOrderManager->FirstPending();
-    if (!order) return false;
-    st->mOrderType = order->mType;
-    unsigned key = *order->mParam.GetUInt();
-    st->mOrderId = key;
-    cTribePlanData* plan = ctx->mpTribePlanner->GetPlanData(st->mOrderType, key);
-    if (!plan) return false;
-    int four = 4;
-    plan->mState = four;
-    order->mOption.SetInt(&four);
-    st->mTimer = 0.0f;
-    Vec3List* list;
-    if (ctx->mAttitudeToTarget == 2 && ctx->mpTarget) {
-        cTribe* other = (cTribe*)ctx->mpTarget->AsInterface(0x4f396a66);
-        if (other) list = other->GetPoints();
-        else list = pTribe->GetPoints();
+    if (order) {
+        st->mOrderType = order->mType;
+        unsigned key = *order->mParam.GetUInt();
+        st->mOrderId = key;
+        cTribePlanData* plan = ctx->mpTribePlanner->GetPlanData(st->mOrderType, key);
+        if (plan) {
+            plan->mState = 4;
+            int four = 4;
+            order->mOption.SetInt(&four);
+            st->mTimer = 0.0f;
+            Vec3List* list;
+            cTribe* other = 0;
+            IInterface* tgt;
+            if (ctx->mAttitudeToTarget == 2 && (tgt = ctx->mpTarget) != 0)
+                other = (cTribe*)tgt->AsInterface(0x4f396a66);
+            if (other) list = other->GetPoints();
+            else list = pTribe->GetPoints();
+            {
+                Vector3 tmp;
+                if (list->mpBegin != list->mpEnd) {
+                    unsigned n = (unsigned)(list->mpEnd - list->mpBegin);
+                    st->mTargetPos = *PlanetModel()->DirectionToSurfacePosition(
+                        &tmp, &list->mpBegin[g_random.RandomUint32Uniform(n)]);
+                }
+                else {
+                    float radius = pTribe->GetRadius();
+                    st->mTargetPos = *PlanetModel()->MakeRandomWorldPosition(
+                        &tmp, ((IGetRandomPos*)((char*)pTribe + 0x120))->GetRandomPos(),
+                        radius + radius, radius * g_f_01486114);
+                }
+            }
+            {
+                WorkerIter it(&plan->mWorkers);
+                if (it.mCur != it.mEnd && !it.mFilter.Pass(*it.mCur))
+                    it.Advance();
+                for (; it.mCur != it.mEnd; it.Advance()) {
+                    cAgentOrder* o = (*it.mCur)->GiveOrder(0x1c, 0, 0);
+                    o->mParam.SetVec3(&st->mTargetPos);
+                }
+            }
+            return true;
+        }
     }
-    else list = pTribe->GetPoints();
-    Vector3 pos;
-    if (list->mpBegin == list->mpEnd) {
-        float radius = pTribe->GetRadius();
-        Vector3 worldPos;
-        pos = *PlanetModel()->MakeRandomWorldPosition(
-            &worldPos, ((IGetRandomPos*)((char*)pTribe + 0x120))->GetRandomPos(),
-            radius + radius, radius * g_f_01486114);
-    }
-    else {
-        unsigned n = (unsigned)(list->mpEnd - list->mpBegin);
-        Vector3 surfPos;
-        pos = *PlanetModel()->DirectionToSurfacePosition(
-            &surfPos, &list->mpBegin[g_random.RandomUint32Uniform(n)]);
-    }
-    WorkerIter it(&plan->mWorkers);
-    for (; it.mCur != it.mEnd; it.Advance()) {
-        cCreature* c = *it.mCur;
-        if (((IBool11*)c)->IsBusy()) continue;
-        cAgentOrder* o = c->GiveOrder(0x1c, 0, 0);
-        o->mParam.SetVec3(&pos);
-    }
-    return true;
+    return false;
 }
 
 // @ 0x00ce1c90
@@ -639,8 +644,8 @@ bool PLANNER_WATERING_Activate(cTribePlannerContext* ctx, int, int, int, int, Wa
         st->mOrderId = key;
         cTribePlanData* plan = ctx->mpTribePlanner->GetPlanData(st->mOrderType, key);
         if (plan) {
+            plan->mState = 4;
             int four = 4;
-            plan->mState = four;
             order->mOption.SetInt(&four);
             st->mTimer = 0.0f;
             Vector3 water = *pTribe->GetClosestWater();
