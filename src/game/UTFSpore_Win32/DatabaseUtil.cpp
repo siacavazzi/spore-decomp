@@ -93,6 +93,7 @@ extern "C" bool FUN_008dd8f0(EA::ResourceMan::Key* key, const wchar_t* name, uns
     if (name == 0 || name[0] == 0)
         return false;
     key->mType = type;
+    const wchar_t* instanceBegin = name;
     const wchar_t* typeName = 0;
     const wchar_t* nameEnd = wcschr(name, L'.');
     if (nameEnd != 0)
@@ -101,31 +102,34 @@ extern "C" bool FUN_008dd8f0(EA::ResourceMan::Key* key, const wchar_t* name, uns
         nameEnd = name + wcslen(name);
 
     // Split [name, nameEnd) at the first '!' into group (before) and instance (after).
-    const wchar_t* instanceBegin = name;
-    const wchar_t* groupEnd = name;
-    unsigned int remaining = (unsigned int)(nameEnd - name);
-    const wchar_t* scan = name;
-    while (remaining != 0) {
-        if (*scan == L'!') {
-            groupEnd = scan;
-            instanceBegin = scan + 1;
-            key->mGroup = 0xffffffff;
-            break;
+    const wchar_t* groupEnd;
+    {
+        const wchar_t* p = name;
+        unsigned int n = (unsigned int)(nameEnd - name);
+        if (n != 0) {
+            do {
+                if (*p == L'!') {
+                    groupEnd = p;
+                    instanceBegin = p + 1;
+                    key->mGroup = 0xffffffff;
+                    goto split;
+                }
+                ++p;
+            } while (--n != 0);
         }
-        ++scan;
-        --remaining;
-    }
-    if (groupEnd == name && instanceBegin == name)
+        groupEnd = name;
         key->mGroup = group;
+    }
+split:
 
-    if (instanceBegin != nameEnd) {
+    if (instanceBegin == nameEnd) {
+        key->mInstance = 0xffffffff;
+    } else {
         const wchar_t* hex = (const wchar_t*)FUN_008dd820((unsigned short*)instanceBegin, (unsigned short*)nameEnd, 1, 1);
         if (hex != 0)
             key->mInstance = wcstoul(hex, 0, 0x10);
         else
             key->mInstance = FUN_008dd7d0((const unsigned short*)instanceBegin, (int)(nameEnd - instanceBegin));
-    } else {
-        key->mInstance = 0xffffffff;
     }
 
     if (name != groupEnd) {
@@ -143,30 +147,21 @@ extern "C" bool FUN_008dd8f0(EA::ResourceMan::Key* key, const wchar_t* name, uns
             const wchar_t* hex = (const wchar_t*)FUN_008dd820((unsigned short*)typeName, (unsigned short*)typeEnd, 0, 0);
             if (hex != 0) {
                 key->mType = wcstoul(hex, 0, 0x10);
-                return true;
-            }
-            if (holder != 0) {
-                void* byHolder = QueryByHolder(holder);
-                if (byHolder != 0) {
-                    unsigned int v = ((unsigned int (__thiscall*)(void*, const wchar_t*))
-                                      (((void**)*(void**)byHolder)[0x5c / 4]))(byHolder, typeName);
-                    if (v != 0xffffffff) {
-                        key->mType = v;
-                        return true;
-                    }
+            } else {
+                unsigned int v;
+                void* byHolder;
+                void* mgr;
+                if (holder != 0 && (byHolder = QueryByHolder(holder)) != 0 &&
+                    (v = ((unsigned int (__thiscall*)(void*, const wchar_t*))
+                          (((void**)*(void**)byHolder)[0x5c / 4]))(byHolder, typeName)) != 0xffffffff) {
+                } else if ((mgr = manager != 0 ? manager : (void*)FUN_008de1a0()) != 0 &&
+                           (v = ((unsigned int (__thiscall*)(void*, const wchar_t*))
+                                 (((void**)*(void**)mgr)[0x88 / 4]))(mgr, typeName)) != 0xffffffff) {
+                } else {
+                    v = FUN_008dd7d0((const unsigned short*)typeName, (int)(typeEnd - typeName));
                 }
+                key->mType = v;
             }
-            if (manager == 0)
-                manager = (void*)FUN_008de1a0();
-            if (manager != 0) {
-                unsigned int v = ((unsigned int (__thiscall*)(void*, const wchar_t*))
-                                  (((void**)*(void**)manager)[0x88 / 4]))(manager, typeName);
-                if (v != 0xffffffff) {
-                    key->mType = v;
-                    return true;
-                }
-            }
-            key->mType = FUN_008dd7d0((const unsigned short*)typeName, (int)(typeEnd - typeName));
         }
     }
     return true;
