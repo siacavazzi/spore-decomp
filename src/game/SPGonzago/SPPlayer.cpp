@@ -2966,22 +2966,28 @@ CElemTimer* __cdecl FUN_00c771e0(const CElemTimer* pSrcBegin, const CElemTimer* 
     return pDst;
 }
 
+// the element and timer copy-assignments (the timer keeps its own vtable and ref count)
+static inline void TimerAssign_c77250(cGonzagoTimerC* d, const cGonzagoTimerC* s)
+{
+    d->mElapsed = s->mElapsed;
+    d->mBase = s->mBase;
+    d->mbRunning = s->mbRunning;
+    d->mpFn = s->mpFn;
+}
+static inline void ElemAssign_c77250(CElemTimer* d, const CElemTimer* s)
+{
+    d->mId = s->mId;
+    TimerAssign_c77250(&d->mTimer, &s->mTimer);
+}
 // @ 0x00c77250
 CElemTimer* __cdecl FUN_00c77250(const CElemTimer* pFirst, const CElemTimer* pLast, CElemTimer* pResult)
 {
-    if (pFirst == pLast)
-        return pResult;
-    do {
-        --pLast;
-        --pResult;
-        pResult->mId = pLast->mId;
-        pResult->mTimer.mElapsed = pLast->mTimer.mElapsed;
-        pResult->mTimer.mBase = pLast->mTimer.mBase;
-        pResult->mTimer.mbRunning = pLast->mTimer.mbRunning;
-        pResult->mTimer.mpFn = pLast->mTimer.mpFn;
-    } while (pLast != pFirst);
+    // eastl::copy_backward
+    while (pLast != pFirst)
+        ElemAssign_c77250(--pResult, --pLast);
     return pResult;
 }
+
 
 // @ 0x00c772c0
 bool __thiscall cHashTableD::Contains(U32 nKey)
