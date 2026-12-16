@@ -1,6 +1,5 @@
 # va  diff-bytes  short reason
 00edd020  131  regalloc: W4 12-15: a goto-free rewrite fixes the layout: `int h = (int)0xe34e8a60; if (param_2 != -2) h = FUN_00eece20(MGR()->F3e8a0(param_2)); switch (h) { case b10e526f/d37c1045/5b3d1d0d: Load(5a4); break; case e34e8a60: Load(574); if (iVar3 == 2 && param_2 != -2) {...} break; case cf56099a/6031c03a: Load(5d4); break; }` (cl threads the -2 jump into the e34e8a60 case; the case-label order gives the block order). With `int* pb = (int*)(b + 0x70);` it is down to 28 lines, same size. Left: param_2 sits in ebx and m in edi; retail has them the other way round (edi = param_2 for the whole function, ebx pushed only around the mgr block). The 0x00edd130 twin probably takes the same rewrite
-00edd130  148  switch compare-tree / block layout differs (behavior complete)
 00edd370  40   callee-saved register swap esi/edi (behavior complete) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#5 edi]
 00edd440  282  SSE field interpretation approximate (behavior complete) flags: /O2 /MD /Gy /EHsc /TP /fp:fast /arch:SSE
 00edd580  148  MI base-vtable store order (behavior complete)
