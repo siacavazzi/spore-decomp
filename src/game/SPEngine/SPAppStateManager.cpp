@@ -57,7 +57,7 @@ inline void operator delete(void*, void*) throw() {}
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 extern "C" void* __cdecl FUN_00f473a0(size_t size, const char* name, int a, int b, int file, int line);   // EAAllocate
 extern "C" void* __cdecl ErrorStringCtor(void* self, const char* msg, ...) throw(...);   // SP::cError::cError(const char*, ...)
-extern "C" void __cdecl FUN_011e0912(void* obj, void* typeInfo);            // _CxxThrowException
+extern "C" __declspec(noreturn) void __cdecl FUN_011e0912(void* obj, void* typeInfo);            // _CxxThrowException
 extern "C" char g_14f9174[];                                                  // throw info of cError
 static __forceinline void ThrowCError(const char* msg) { char e[0x10]; ErrorStringCtor(e, msg); FUN_011e0912(e, g_14f9174); }
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
@@ -207,6 +207,17 @@ struct String16Local {
     eastl::allocator mAllocator;
     String16Local() : mpBegin(eastl::gEmptyString16), mpEnd(eastl::gEmptyString16), mpCapacity(eastl::gEmptyString16 + 1) {}
     ~String16Local() {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            EASTL_allocator_deallocate(mpBegin);
+    }
+};
+
+struct String16Ret {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    eastl::allocator mAllocator;
+    ~String16Ret() {
         if ((mpCapacity - mpBegin) > 1 && mpBegin)
             EASTL_allocator_deallocate(mpBegin);
     }
@@ -516,7 +527,7 @@ struct ResourceKeyLocal {
     uint32_t group;
 };
 namespace EA {
-eastl::string16 ConvertToString16(const char* p, int length = -1);                    // 0x0093c5a0
+String16Ret ConvertToString16(const char* p, int length = -1);                    // 0x0093c5a0
 void __cdecl SPKeyFromName(void* out, const void* name, int a, int b);                // 0x0068d840
 }
 
@@ -1429,8 +1440,7 @@ void __fastcall FUN_007e4760(cAppStateCmd* self, void* dummy, cArguments* args)
     const char* const* av = args->MainArguments(&count, 1, 4);
     ResourceKeyLocal key = { 0, 0, 0 };
     if (count == 1) {
-        eastl::string16 name = EA::ConvertToString16(av[0], -1);
-        EA::SPKeyFromName(&key, name.mpBegin, 0, 0);
+        EA::SPKeyFromName(&key, EA::ConvertToString16(av[0], -1).mpBegin, 0, 0);
     } else {
         if (count == 2)
             ThrowCError("need type, group, and instance");
