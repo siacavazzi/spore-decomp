@@ -81,6 +81,12 @@ class hkArray
 		m_data[m_size] = t;
 		m_size = m_size + 1;
 	}
+	T& expandOne()
+	{
+		if (m_size == getCapacity())
+			hkArrayUtil::_reserveMore(this, (int)sizeof(T));
+		return m_data[m_size++];
+	}
 	void setSize(int n)
 	{
 		int cap = getCapacity();

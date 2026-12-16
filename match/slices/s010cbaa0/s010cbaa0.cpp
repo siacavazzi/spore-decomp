@@ -238,15 +238,17 @@ struct hkAllRayHitCollector : hkRayHitCollector          // vtable 0x0146494C
 // @ 0x010cbfb0
 void hkAllRayHitCollector::addRayHit(const hkCdBody& cdBody, const hkShapeRayCastOutput& hitInfo)
 {
-	if (m_hits.m_size == m_hits.getCapacity())
-		hkArrayUtil::_reserveMore(&m_hits, 0x30);
-	hkWorldRayCastOutput* e = &m_hits.m_data[m_hits.m_size];
-	m_hits.m_size = m_hits.m_size + 1;
-	memcpy(e, &hitInfo, 0x18);                              // six raw dwords (padding is not copied)
+	hkWorldRayCastOutput& hit = m_hits.expandOne();
+	hit.m_normal.x = hitInfo.m_normal.x;
+	hit.m_normal.y = hitInfo.m_normal.y;
+	hit.m_normal.z = hitInfo.m_normal.z;
+	hit.m_normal.w = hitInfo.m_normal.w;
+	hit.m_shapeKey = hitInfo.m_shapeKey;
+	hit.m_hitFraction = hitInfo.m_hitFraction;
 	const hkCdBody* root = &cdBody;
 	while (root->m_parent)
 		root = root->m_parent;
-	e->m_rootCollidable = (const hkCollidable*)root;
+	hit.m_rootCollidable = (const hkCollidable*)root;
 }
 
 // Element copy used by the swap in the quick sort: the first six dwords plus m_rootCollidable.
