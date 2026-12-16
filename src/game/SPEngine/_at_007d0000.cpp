@@ -1522,16 +1522,25 @@ void AssignValueRange(cSplitInstanceList* first, cSplitInstanceList* last, const
     }
 }
 
+// eastl::vector<cSplitInstanceList>::resize: DoInsertValues(mpEnd, n - size(), value_type()) or erase.
+// The value_type() temporary: mNextFree = -1, an empty element vector (begin/end/capacity, allocator
+// not touched), mExtra = 0; its inline destructor frees the vector buffer.
+struct SplitListTemp_s007d7560 {
+    int   mNextFree;
+    void* mpBegin; void* mpEnd; void* mpCapacity; int mAlloc;
+    int   mUnk14;
+    int   mExtra;
+    SplitListTemp_s007d7560() : mNextFree(-1), mpBegin(0), mpEnd(0), mpCapacity(0), mExtra(0) {}
+    ~SplitListTemp_s007d7560() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+};
+
 // @ 0x007d7560
 void ListVector::resize(size_type n)
 {
-    const size_type nSize = (size_type)(mpEnd - mpBegin);
-    if (n > nSize) {
-        cSplitInstanceList value;
-        DoInsertValues(mpEnd, n - nSize, value);
-    } else {
+    if (n > (size_type)(mpEnd - mpBegin))
+        DoInsertValues(mpEnd, n - (size_type)(mpEnd - mpBegin), (const cSplitInstanceList&)SplitListTemp_s007d7560());
+    else
         erase(mpBegin + n, mpEnd);
-    }
 }
 
 // @ 0x007d7ce0
