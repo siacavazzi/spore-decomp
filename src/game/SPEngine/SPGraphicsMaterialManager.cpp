@@ -1919,28 +1919,65 @@ void** VecB::Shrink(void** first, void** last)
     return first;
 }
 
-// @ 0x0070fb00
-void __fastcall VecARef_Insert(VecARef* self, int, void** pos, unsigned n, void** value)
+// eastl::vector<AutoRefCount<T>>::DoInsertValues (RC3c family): element = one AddRef'd pointer
+struct CRef {
+    ShaderStateRaw* p;
+    CRef(const CRef& o) : p(o.p) { if (p) p->AddRef(); }
+    ~CRef() { if (p) p->Release(); }
+};
+struct CRefTag {};
+struct CRefIt { CRef* p; CRefIt() {} };
+CRefIt CRefUninitCopy(CRef* first, CRef* last, CRef* dest, CRefTag);   // 0x0070e8c0
+void CRefFillN(CRef* dest, unsigned n, const CRef& v, CRefTag);        // 0x0070e9a0
+CRef* CRefCopyBackward(CRef* first, CRef* last, CRef* dest);           // 0x0070e3e0
+void CRefFill(CRef* first, CRef* last, const CRef& v);                 // 0x0070e950
+static inline CRef* CRefRelocate(CRef* first, CRef* last, CRef* dest)
 {
-    unsigned cap = (unsigned)((self->mpEnd - self->mpBegin) >> 2);
-    if (cap < n)
-    {
-        unsigned prev = (unsigned)((self->mpEnd - self->mpBegin) >> 2);
-        unsigned grow = prev ? prev * 2 : 1;
-        unsigned nw = prev + n;
-        if (nw < grow) nw = grow;
-        void** nd = (nw == 0) ? 0 : (void**)operator new[](nw * 4, "Graphics", 0, 0, ALLOC_FILE, 0xd1);
-        void** p = (void**)MemCopyThunk(nd, self->mpBegin, (char*)pos - (char*)self->mpBegin);
-        p = (void**)((char*)p + ((pos - self->mpBegin)));
-        // construct n copies of *value
-        for (unsigned i = 0; i < n; i++)
-            *p++ = *value;
-        p = (void**)MemCopyThunk(p, pos, (char*)self->mpEnd - (char*)pos);
-        if (self->mpBegin != 0 && *(int*)((char*)self->mpBegin - 4) != 0)
-            operator delete[](self->mpBegin);
-        self->mpBegin = nd;
-        self->mpEnd = p;
-        self->mpCap = nd + nw;
+    return (CRef*)MemCopyThunk(dest, first, (char*)last - (char*)first) + (last - first);
+}
+struct CRefVec {
+    CRef* mpBegin;
+    CRef* mpEnd;
+    CRef* mpCapacity;
+    void DoInsertValues(CRef* position, unsigned n, const CRef& value);
+};
+
+// @ 0x0070fb00
+void CRefVec::DoInsertValues(CRef* position, unsigned n, const CRef& value)
+{
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const CRef temp = value;
+            CRefTag tag;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            CRef* const pEnd = mpEnd;
+            if (n < nExtra) {
+                CRefUninitCopy(pEnd - n, pEnd, pEnd, tag);
+                mpEnd += n;
+                CRefCopyBackward(position, pEnd - n, pEnd);
+                CRefFill(position, position + n, temp);
+            } else {
+                CRefFillN(pEnd, n - nExtra, temp, tag);
+                mpEnd += n - nExtra;
+                CRefUninitCopy(position, pEnd, mpEnd, tag);
+                mpEnd += nExtra;
+                CRefFill(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        CRefTag tag;
+        const unsigned nGrowSize = (nPrevSize > 0) ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
+        CRef* const pNewData = nNewSize ? (CRef*)operator new[](nNewSize * sizeof(CRef), "Graphics", 0, 0, ALLOC_FILE, 0xd1) : 0;
+        CRef* const pMid = CRefRelocate(mpBegin, position, pNewData);
+        CRefFillN(pMid, n, value, tag);
+        CRef* const pNewEnd = CRefRelocate(position, mpEnd, pMid + n);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
 
