@@ -1686,12 +1686,12 @@ float __fastcall hkGenericConstraint_calcAngle(int axis, const hkVector4_s0108_8
 {
     int a = s_mod3[axis + 1];
     int b = s_mod3[axis + 2];
-    const hkVector4_s0108_8960& w = rows[a + 5];
     const hkVector4_s0108_8960& v1 = rows[b + 8];
-    const hkVector4_s0108_8960& v2 = rows[a + 8];
+    const hkVector4_s0108_8960& w = rows[a + 5];
     // X87-PRECISION: each dot product accumulates ((z*z' + y*y') + x*x') in extended precision and is
     // rounded to float only once, when stored to the stack slot before the call.
     float d1 = (float)((((hkX87Real)v1.z * w.z) + ((hkX87Real)v1.y * w.y)) + ((hkX87Real)v1.x * w.x));
+    const hkVector4_s0108_8960& v2 = rows[a + 8];
     float d2 = (float)((((hkX87Real)v2.z * w.z) + ((hkX87Real)v2.y * w.y)) + ((hkX87Real)v2.x * w.x));
     return hkMath::atan2fApproximation(d1, d2);
 }
