@@ -71,7 +71,7 @@ struct Key3 { int h0, h4, h8; };
 
 extern "C" void* FUN_00f473a0(int, const char*, int, int, int, int);  // 0x00f473a0
 extern "C" void* __fastcall FUN_005c66a0(void*);                      // 0x005c66a0 constructor: this in ecx, no stack arguments
-extern "C" void* FUN_005c64e0(void*);                                // 0x005c64e0
+extern "C" void* __fastcall FUN_005c64e0(void*);                      // 0x005c64e0 constructor: this in ecx, no stack arguments
 extern "C" void* FUN_005c6810(void*, Key3*, int, int);               // 0x005c6810
 extern "C" void* __fastcall FUN_00ece990(void*);                      // 0x00ece990 constructor: this in ecx, no stack arguments
 extern "C" char  FUN_008068d0(void*, int, int);                      // 0x008068d0
@@ -687,6 +687,11 @@ struct PaletteInfo {
     char  pad14[4];
     u16   m18;        // +0x18
 };
+// the swatch's embedded cSPPaletteItemUI interface at +0x24
+struct PaletteItemUI {
+    virtual void v00();
+    virtual void Bind(void* item, void* win, void* prev, void* info);   // +0x04
+};
 // @ 0x00edf510
 void Ed::F510()
 {
@@ -717,9 +722,8 @@ void Ed::F510()
         return;
     }
 
-    SwatchItem* sw = (SwatchItem*)FUN_00f473a0(0x6c, "UI/cScenarioEditModeBehaviorUI/SwatchItemUI", 0, 0, 0, 0);
-    if (sw != 0)
-        sw = (SwatchItem*)FUN_00ece990(sw);
+    void* raw2 = FUN_00f473a0(0x6c, "UI/cScenarioEditModeBehaviorUI/SwatchItemUI", 0, 0, 0, 0);
+    SwatchItem* sw = (SwatchItem*)(raw2 != 0 ? FUN_00ece990(raw2) : 0);
     self->m14 = sw;
     VC0(sw, 4);
 
@@ -732,9 +736,7 @@ void Ed::F510()
     if (info->m08 != 0) {
         int* rc = (int*)info->m08;
         info->m08 = 0;
-        int n = rc[1] - 1;
-        rc[1] = n;
-        if (n == 0) {
+        if (--rc[1] == 0) {
             rc[1] = 1;
             ((void(__thiscall*)(void*, int))((void**)rc[0])[0])(rc, 1);
         }
@@ -748,10 +750,8 @@ void Ed::F510()
 
     VC2(palWin, 0x7c, 0x10, 1);
 
-    void* sub = (char*)sw + 0x24;
-    void* prev = VCP1(palWin, 0x10, (int)info);
-    void** secVt = *(void***)((char*)this + 4);
-    ((void(__thiscall*)(void*, int, int, int))secVt[1])(sub, (int)sw->m24, (int)palWin, (int)prev);
+    SwatchItem* s2 = (SwatchItem*)self->m14;
+    ((PaletteItemUI*)((char*)s2 + 0x24))->Bind(pal, palWin, VCP0(palWin, 0x10), info);
 
     ((void(__thiscall*)(void*, int))FUN_005f2290)(sw->m4c, 0);
 
