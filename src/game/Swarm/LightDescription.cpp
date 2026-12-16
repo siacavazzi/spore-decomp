@@ -274,6 +274,7 @@ struct ArgCommand {
     void ExecuteEffect(void* args);
     void OnRegister(void* parser, void* state);
 };
+extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned int n);   // 0x011e0744 memmove
 struct FloatVec {
     float* mpBegin;
     float* mpEnd;
@@ -286,6 +287,14 @@ struct FloatVec {
         if (mpEnd < mpCapacity) { float* p = mpEnd; mpEnd = p + 1; if (p) *p = v; }
         else DoInsertValue(mpEnd, v);
     }
+    // eastl::vector::erase(first, last), inlined; clear() is erase(begin, end).
+    float* erase(float* first, float* last)
+    {
+        FUN_011e0744(first, last, (unsigned int)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
 };
 void AddToScript(void* state, void* parser);
 static void* MakeCommand(unsigned int sz, const char* name, void* vtbl);
@@ -625,25 +634,18 @@ void ArgCommand::ExecuteColor(void* argsRaw)
 void ArgCommand::ExecuteSpotWidth(void* argsRaw)
 {
     cArguments* args = (cArguments*)argsRaw;
-    int n = 0;
+    int n;
     const char** a = args->MainArguments(&n, 1, 0x7fffffff);
-    unsigned char* sub = (unsigned char*)p0c;
-
-    FloatVec* v = (FloatVec*)(sub + 0x44);
-    float* begin = v->mpBegin;
-    float* end   = v->mpEnd;
-    VecClear3(begin, end, 0);
-    v->mpEnd = v->mpEnd - (end - begin);
+    ((FloatVec*)((unsigned char*)p0c + 0x44))->clear();
 
     for (int i = 0; i < n; ++i) {
         float f = ((IVtParser2*)p04)->ParseScalar(a[i]);
-        v->push_back(f);
+        ((FloatVec*)((unsigned char*)p0c + 0x44))->push_back(f);
     }
 
     const char** opt = args->OptionArguments(g_str_penumbra, 1);
     if (opt) {
-        float f = ((IVtParser2*)p04)->ParseScalar(opt[0]);
-        *(float*)((unsigned char*)p0c + 0x58) = f;
+        *(float*)((unsigned char*)p0c + 0x58) = ((IVtParser2*)p04)->ParseScalar(opt[0]);
     }
 }
 
