@@ -372,6 +372,30 @@ struct PopupCalls {                                                             
 };
 struct UIMgrCalls { bool FUN_00e3b390(int kind, int a, int b); };                   // 0x00e3b390 HandleMessage (thiscall, ret 12)
 extern "C" UIMgrCalls* __cdecl UIMgr_00b3d410();                                       // 0x00b3d410 (global getter, ignores pushed arguments)
+struct E463Vec2 { float x, y; E463Vec2() {} E463Vec2(float a, float b) : x(a), y(b) {} E463Vec2(const E463Vec2& o) : x(o.x), y(o.y) {} };
+struct E463Src { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual uint32_t GetType(); };   // +0x1c
+struct E463Msg { int m0, m4, m8; float x, y; int m14, m18; };
+struct E463Win {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74();
+    virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4();
+    virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual E463Vec2 ToScreen(E463Vec2 p);          // +0xc0
+    virtual E463Vec2* ToLocal(E463Vec2* out, E463Vec2 p);   // +0xc4
+};
+struct E463Sink {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void Post(E463Win* view, E463Msg* msg); // +0x18
+    void PostMsg(E463Win* v, E463Msg* m) { Post(v, m); }
+};
+struct E463UIMgr { char pad0[4]; E463Sink mSink; char pad8[0x34]; E463Win* m3c;
+    void PostMsg(E463Win* v, E463Msg* m) { mSink.Post(v, m); } };   // +0x04 sink, +0x3c view
+extern "C" E463UIMgr* __cdecl E463Mgr();                                             // 0x00b3d410
 uint8_t DAT_015a5a85 = 1;                                // 0x015a5a85 (used in a goto function)
 struct TimelineItemColor { float r, g, b; };
 TimelineItemColor gDefaultTimelineItemColor = { 1.0f, 1.0f, 1.0f };
@@ -407,7 +431,7 @@ class cSPUIPropertyLayout_s00e4_5760 : public cSPUILayout_s00e4_5760 { public:
     void*                   mpPopup;                        // +0xa4
     void SetRootWindowId(uint32_t id);                      // 0x00c87bc0
     char InitLayout(EA::UTFWin::IWindow* pParent);                            // 0x00e462c0
-    uint32_t OnLayoutMessage(int a, int* msg);              // 0x00e463d0
+    bool OnLayoutMessage(int a, int* msg);                  // 0x00e463d0
 };
 struct AnimatorS { void Update(); };                        // 0x007f63b0
 struct RenderCtx {
@@ -2490,74 +2514,61 @@ char cSPUIPropertyLayout_s00e4_5760::InitLayout(EA::UTFWin::IWindow* pParent)
 }
 
 // @ 0x00e463d0
-uint32_t cSPUIPropertyLayout_s00e4_5760::OnLayoutMessage(int a, int* msg)
+bool cSPUIPropertyLayout_s00e4_5760::OnLayoutMessage(int a, int* msg)
 {
-    uint32_t result = 0;
     switch (*(uint32_t*)((char*)msg + 8)) {
-    case 6: case 7: case 8: case 9: {
-        int v = (int)f_b3d410(0);
-        if (*(int*)(v + 0x3c) == 0)
-            break;
-        int uVar2 = *(int*)((char*)msg + 0xc);
-        int* piVar3 = (int*)mpWin20;
-        int uVar1 = *(int*)((char*)msg + 0x10);
-        int iVar7 = (int)f_b3d410(0);
-        int* piVar4 = *(int**)(iVar7 + 0x3c);
-        uint32_t loc[8];
-        ((void(__thiscall*)(int*, uint32_t*, int, int))*(void**)(*piVar3 + 0xc0))(piVar3, loc, uVar2, uVar1);
-        uint32_t loc2[8];
-        ((void(__thiscall*)(int*, uint32_t*))*(void**)(*piVar4 + 0xc4))(piVar4, loc2);
-        for (int i = 0; i < 7; ++i)
-            loc2[i] = *(uint32_t*)((char*)msg + i * 4);
-        int iVar8 = (int)f_b3d410(0);
-        result = ((uint32_t(__thiscall*)(int*, int, uint32_t*))*(void**)(*(int*)(iVar8 + 4) + 0x18))(*(int**)(iVar8 + 4), *(int*)(iVar8 + 0x3c), loc2);
-        break;
-    }
     case 0x1b: {
         uint8_t flag = 0;
-        result = (uint32_t)GetBoolProperty(mpProps, 0x95503503, &flag);
-        if ((char)result != 0 && flag != 0) {
-            if (mpPopup == 0) {
-                int* p1 = *(int**)((char*)msg + 4);
-                int v = ((int(__thiscall*)(int*))*(void**)(*p1 + 0x1c))(p1);
-                if (v == 0x94e2c6d2) {
-                    UIMgr_00b3d410()->FUN_00e3b390(1, (int)(uintptr_t)this, (int)(uintptr_t)p1);
-                }
-            } else {
+        if (GetBoolProperty(mpProps, 0x95503503, &flag) && flag != 0) {
+            if (mpPopup != 0) {
                 ((PopupCalls*)mpPopup)->FUN_005e4560(mpWin20);
                 cSPUIPropertyLayout_s00e4_5760* pcVar6 = (cSPUIPropertyLayout_s00e4_5760*)((PopupCalls*)mpPopup)->FUN_005e2cb0();
                 if (pcVar6 != 0) {
-                    void* root = pcVar6->GetRootWindow();
-                    SPUIHelpers::AnchorTooltipToWindow(mpWin20, root, 0);
+                    SPUIHelpers::AnchorTooltipToWindow(mpWin20, pcVar6->GetRootWindow(), 1);
+                    return false;
+                }
+            } else {
+                if ((*(E463Src**)((char*)msg + 4))->GetType() == 0x94e2c6d2) {
+                    UIMgr_00b3d410()->FUN_00e3b390(1, (int)(uintptr_t)this, *(int*)((char*)msg + 4));
+                    return false;
                 }
             }
         }
-        result &= 0xffffff00u;
         break;
     }
     case 0x1c: {
         uint8_t flag = 0;
-        result = (uint32_t)GetBoolProperty(mpProps, 0x95503503, &flag);
-        if ((char)result != 0 && flag != 0) {
+        if (GetBoolProperty(mpProps, 0x95503503, &flag) && flag != 0) {
             if (mpPopup != 0) {
                 ((PopupCalls*)mpPopup)->FUN_005e2ca0();
-                result &= 0xffffff00u;
-                break;
+                return false;
             }
-            int* p1 = *(int**)((char*)msg + 4);
-            int v = ((int(__thiscall*)(int*))*(void**)(*p1 + 0x1c))(p1);
-            if (v == 0x94e2c6d2) {
-                UIMgr_00b3d410()->FUN_00e3b390(0, (int)(uintptr_t)this, (int)(uintptr_t)p1);
+            if ((*(E463Src**)((char*)msg + 4))->GetType() == 0x94e2c6d2) {
+                UIMgr_00b3d410()->FUN_00e3b390(0, (int)(uintptr_t)this, *(int*)((char*)msg + 4));
+                return false;
             }
         }
-        result &= 0xffffff00u;
         break;
     }
-    default:
-        result &= 0xffffff00u;
+    case 6: case 7: case 8: case 9: {
+        if (E463Mgr()->m3c == 0)
+            break;
+        E463Vec2 pos(((E463Msg*)msg)->x, ((E463Msg*)msg)->y);
+        E463Win* win = (E463Win*)mpWin20;
+        E463Win* view = E463Mgr()->m3c;
+        E463Vec2 tmp;
+        const E463Vec2* local = view->ToLocal(&tmp, win->ToScreen(pos));
+        float lx = local->x;
+        float ly = local->y;
+        E463Msg copy = *(E463Msg*)msg;
+        copy.x = lx;
+        copy.y = ly;
+        E463UIMgr* mgr = E463Mgr();
+        mgr->PostMsg(E463Mgr()->m3c, &copy);
         break;
     }
-    return result & 0xffffff00u;
+    }
+    return false;
 }
 
 // @ 0x00e46600
