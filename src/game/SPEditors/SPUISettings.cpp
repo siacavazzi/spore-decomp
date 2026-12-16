@@ -3281,8 +3281,8 @@ void GraphicsTabF10::init_lmh_control(uint32_t id)
     ChildIter14 it, tmp;
     list->ChildBegin(&it);
     while (it.mpLink != list->ChildEnd(&tmp)->mpLink) {
-      ChildWin14* node = (ChildWin14*)((char*)it.mpLink + g_1440aec);
-      if (node->vt20() == target) {
+      if (((ChildWin14*)((char*)it.mpLink + g_1440aec))->vt20() == target) {
+        ChildWin14* node = (ChildWin14*)((char*)it.mpLink + g_1440aec);
         if (node) {
           Obj14* b = (Obj14*)node->vt0c(0x8ed27e7a);
           if (b) b->vt28(4, true);
