@@ -4168,7 +4168,7 @@ inline cSPUISpace_s0106_f5b0* GetUISpace()                        // inlined eve
 }
 }
 namespace SP {
-bool GetPropertyAsKeyInstance(const void* pList, const Key_s0106_f5b0* pKey, uint32_t& keyInstance);   // 0x006a12a0
+bool GetPropertyAsKeyInstance(const void* pList, uint32_t id, uint32_t& keyInstance);   // 0x006a12a0
 }
 namespace SP {
 struct cSPPlayerInventory
@@ -4316,7 +4316,6 @@ class cSPUISpace_s0106_f5b0 : public BaseRes, public BaseCount, public BaseMsg {
 };
 }
 namespace SP {
-extern const Key_s0106_f5b0 g_propKeyToolSlot;
 }
 // ---- items of slice s0106f5b0 end
 
@@ -10099,9 +10098,10 @@ bool cSPUISpace_s0106_f5b0::DoFocusChange(IFocusTarget* pOld, const cFocusChange
 namespace SP {
 uint32_t SelectToolFromProperties(const void* pList)
 {
+    uint32_t result = 0;
     uint32_t keyInstance = 0;
     Key_s0106_f5b0 toolId;
-    if (GetPropertyAsKeyInstance(pList, &g_propKeyToolSlot, keyInstance))
+    if (GetPropertyAsKeyInstance(pList, 0x678b59a, keyInstance))
     {
         toolId.mHash = keyInstance;
         toolId.mPad04 = 0;
@@ -10111,11 +10111,10 @@ uint32_t SelectToolFromProperties(const void* pList)
         if (pTool != 0)
         {
             GetUISpace()->FUN_0106e680(pTool);
-            return GetUISpace()->FUN_0106edc0(pTool);
+            result = GetUISpace()->FUN_0106edc0(pTool);
         }
-        return 0;
     }
-    return 0;
+    return result;
 }
 }  // namespace SP
 
