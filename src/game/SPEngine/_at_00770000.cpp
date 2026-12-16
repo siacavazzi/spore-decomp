@@ -586,13 +586,13 @@ void operator delete(void* p, const char* pName, int flags, unsigned debugFlags,
 extern char g_matDesc[];                 // 0x1631058
 float g_xfInit[3];                // 0x1630df8
 float g_vec4[4] = { 1.0f, 1.0f, 1.0f, 1.0f };                   // 0x1539bc8
-extern "C" float DAT_01485720;                       // 0x1485720 (1.0f)
+extern "C" float DAT_01485720;                           // 0x1485720 (1.0f)
 extern float g_two;                       // 0x1470f1c (2.0f)
 float g_vec3[3];                   // 0x1630eb8
 extern char g_emptyBuckets[];             // 0x154df28
 struct Matrix3_s0077_6730 {
     float m[9];
-    void Assign(const Matrix3_s0077_6730* src);
+    void Assign(const Matrix3_s0077_6730* src) throw();   // 0x41cb40
 };
 struct Xform {
     uint16_t a, b;
@@ -651,6 +651,7 @@ struct ImgPtr {
     cImageRes* p;
     void Assign(void* res);   // 0x576650
 };
+struct ImgPtrC : ImgPtr { ImgPtrC() { p = 0; } };
 struct ImgRef {
     void* p;
     ImgRef() : p(0) {}
@@ -739,11 +740,11 @@ extern "C" IResSource*       __cdecl GraphicsSystem_0067dda0() throw(...);      
 extern "C" IResSource*       __cdecl GetResSourceB();         // 0x67dd40
 extern Matrix3_s0077_6730 g_identityB;              // 0x1630f38
 struct cRefObjBase {
-    virtual ~cRefObjBase() {}
+    virtual ~cRefObjBase();                 // 0x5725a0 (folded vptr reset)
     int refCount;
     cRefObjBase() : refCount(0) {}
 };
-struct cListenerBase { virtual ~cListenerBase() {} virtual void l0(); };
+struct cListenerBase { virtual ~cListenerBase(); virtual void l0(); };   // dtor 0x7c6190
 struct SlotVec {                 // fixed vector header at +0x10c
     SlotEntry** mpBegin; SlotEntry** mpEnd; SlotEntry** mpCap;
 };
@@ -779,12 +780,48 @@ struct cShaderBase : cRefObjBase, cListenerBase {
         slots.mpEnd += -(e - b);
     }
 };
-struct cShaderPreviewA : cShaderBase {
+struct SlotVecC { SlotEntry** mpBegin; SlotEntry** mpEnd; SlotEntry** mpCap; SlotVecC() : mpBegin(0), mpEnd(0), mpCap(0) {} ~SlotVecC(); };   // dtor 0x7a41a0
+struct BKey { uint32_t key[2]; uint16_t mode; uint16_t pad; BKey() { key[0] = 0xffffffff; key[1] = 0xffffffff; mode = 0; } };
+struct BVec { float v[4]; BVec(float x, float y, float z, float w) { v[0] = x; v[1] = y; v[2] = z; v[3] = w; } explicit BVec(float f) { v[0] = f; v[1] = f; v[2] = f; v[3] = f; } float& operator[](int i) { return v[i]; } };
+struct BGapC {
+    struct BB : BKey { BVec vec; uint8_t flagA; uint8_t flagB; uint16_t pad2; BB() : vec(DAT_01485720) { flagA = 0; flagB = 0; } } b;
+};
+// cShaderPreviewB keeps the named globals until its last schedule difference is solved (a literal 1.0f/2.0f is
+// what cShaderPreviewA matched with; unmatched_check cannot pair a literal with retail's pooled address)
+struct TexHashD { uint32_t pad0; void* mpBuckets; uint32_t mnBuckets; uint32_t mnCount; float mfLoad; float mfGrow; uint32_t mnRehash; uint32_t pad1;
+    int* Find(const ResKey* key) { return ((TexHash*)this)->Find(key); }
+    TexHashD() { mfLoad = DAT_01485720; mfGrow = g_two; mnRehash = 0; mnBuckets = 1; mpBuckets = g_emptyBuckets; mnCount = 0; mnRehash = 0; } };
+struct RehashPolicyC { float mfMaxLoadFactor, mfGrowthFactor; uint32_t mnNextResize; RehashPolicyC(float f = 1.0f) : mfMaxLoadFactor(f), mfGrowthFactor(2.0f), mnNextResize(0) {} }; struct TexHashC { uint32_t pad0; void* mpBuckets; uint32_t mnBuckets; uint32_t mnCount; RehashPolicyC rp; uint32_t pad1; int* Find(const ResKey* key) { return ((TexHash*)this)->Find(key); }  TexHashC() : rp() { mnBuckets = 1; mpBuckets = g_emptyBuckets; mnCount = 0; rp.mnNextResize = 0; } };
+struct TexPtrVecC : TexPtrVec { TexPtrVecC() { mpBegin = 0; mpEnd = 0; mpCap = 0; } };
+struct AGapC {
+    struct AA {
+        float vec[4]; uint32_t key[2]; uint16_t mode; uint8_t has; uint8_t flagB; cViewer* viewer;
+        AA() {
+            vec[0] = g_vec4[0]; vec[1] = g_vec4[1]; vec[2] = g_vec4[2]; vec[3] = g_vec4[3];
+            key[0] = 0xffffffff; key[1] = 0xffffffff;
+            has = 0; flagB = 0; viewer = 0; mode = 0;
+        }
+    } a;
+};
+// Data members in the class itself, as cShaderPreviewB (retail stores the final vptrs before the ShConst ctor).
+struct cShaderPreviewA : cRefObjBase, cListenerBase {
+    ShConst  sh;                          // +0x0c
+    SlotVecC slots;                       // +0x10c
+    uint32_t pad118[2];
+    AGapC    g;                           // +0x120
+    TexHashC hash;                        // +0x140
+    TexPtrVecC texVec;                    // +0x160
+    cShaderBase* Base() { return (cShaderBase*)this; }
+    void BaseInit() { Base()->BaseInit(); }
+    bool LoadTexture(ResKey key) { return Base()->LoadTexture(key); }
+    void ClearTexVec() { Base()->ClearTexVec(); }
+    void ClearSlotVec() { Base()->ClearSlotVec(); }
+    bool LoadImg(uint32_t k0, uint32_t k1, void** out) { return Base()->LoadImg(k0, k1, out); }
     uint32_t pad16c[2];
-    ImgPtr   imgRes;                      // +0x174
+    ImgPtrC  imgRes;                      // +0x174
     uint16_t scaleFlags;                  // +0x178 (low flag bits tested with 6)
     uint16_t pad17a;
-    float    v17c[3];
+    struct V3C { float v[3]; V3C(const float* s) { v[0] = s[0]; v[1] = s[1]; v[2] = s[2]; } float& operator[](int i) { return v[i]; } } v17c;
     float    scale;                       // +0x188
     Matrix3_s0077_6730  mat;                         // +0x18c
     IResSource* res1b0;
@@ -801,7 +838,20 @@ struct cShaderPreviewA : cShaderBase {
     virtual void r0();
     virtual void l0();
 };
-struct cShaderPreviewB : cShaderBase {
+// The shader data members are members of the preview class itself: retail stores the final vptrs before the
+// ShConst ctor call (EH states 0 cRefObjBase, 1 cListenerBase, 2 slots), which no intermediate base can give.
+struct cShaderPreviewB : cRefObjBase, cListenerBase {
+    ShConst  sh;                          // +0x0c
+    SlotVecC slots;                       // +0x10c
+    uint32_t pad118[2];
+    BGapC    g;                           // +0x120
+    TexHashD hash;                        // +0x140
+    TexPtrVecC texVec;                    // +0x160
+    cShaderBase* Base() { return (cShaderBase*)this; }
+    void BaseInit() { Base()->BaseInit(); }
+    bool LoadTexture(ResKey key) { return Base()->LoadTexture(key); }
+    void ClearTexVec() { Base()->ClearTexVec(); }
+    void ClearSlotVec() { Base()->ClearSlotVec(); }
     uint32_t pad16c[2];
     uint8_t  flag174;
     uint8_t  pad175[3];
@@ -1925,16 +1975,11 @@ void ShaderPreviewB::Destroy()
 }
 
 // @ 0x00776730
-cShaderPreviewA::cShaderPreviewA()
+cShaderPreviewA::cShaderPreviewA() : scaleFlags(0), pad17a(0), v17c(g_vec3)
 {
-    g.a.vec[0] = g_vec4[0]; g.a.vec[1] = g_vec4[1]; g.a.vec[2] = g_vec4[2]; g.a.vec[3] = g_vec4[3];
-    g.a.key[0] = 0xffffffff; g.a.key[1] = 0xffffffff;
-    g.a.has = 0; g.a.flagB = 0; g.a.viewer = 0; g.a.mode = 0;
-    imgRes.p = 0; scaleFlags = 0; pad17a = 0;
-    v17c[0] = g_vec3[0]; v17c[1] = g_vec3[1]; v17c[2] = g_vec3[2];
-    scale = DAT_01485720;
+    scale = 1.0f;
     mat.Assign(&g_identity3);
-    f1b8 = DAT_01485720;
+    f1b8 = 1.0f;
     res1b0 = 0; res1b4 = 0;
     mode1bc = -1;
     f1c0 = 0.0f; f1c4 = 0.0f;
@@ -1943,10 +1988,6 @@ cShaderPreviewA::cShaderPreviewA()
 // @ 0x00776920
 cShaderPreviewB::cShaderPreviewB()
 {
-    g.b.key[0] = 0xffffffff; g.b.key[1] = 0xffffffff;
-    g.b.mode = 0;
-    g.b.vec[0] = DAT_01485720; g.b.vec[1] = DAT_01485720; g.b.vec[2] = DAT_01485720; g.b.vec[3] = DAT_01485720;
-    g.b.flagA = 0; g.b.flagB = 0;
     flag174 = 0; res178 = 0; res17c = 0;
 }
 
@@ -2054,7 +2095,7 @@ void cShaderPreviewB::Draw(int unused, int unused2, cViewer** ppViewer, uint32_t
     cs->Dispatch();
     ActiveState::SetTexture(0, tex);
     g_rasterDelta |= 1;
-    FUN_00761f90(cs, g.b.vec, flags);
+    FUN_00761f90(cs, g.b.vec.v, flags);
     ((SP::cViewer*)(*ppViewer))->EndUpdate();
 }
 
