@@ -30,3 +30,4 @@
 ../src/game/SPEditors/SPUISettings.cpp  ?InitUIState@cOnlineTab_s0060_2940@@QAEXE@Z  00602940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?Init@cSPUISettings_s0060_2940@@QAE_NH@Z  00603260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ??0SettingsTab_600da0@@QAE@XZ  00600da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUISettings.cpp  ?load_config_options@GraphicsTabF10@@QAEX_N0@Z  00603820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
