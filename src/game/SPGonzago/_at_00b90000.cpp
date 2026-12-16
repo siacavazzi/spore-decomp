@@ -2844,46 +2844,49 @@ void BucketArray::FUN_00b939f0(int param_2)
     h->mpBucketArray = pNewBucketArray;
 }
 
-// @ 0x00b93a90
-void FUN_00b93a90(int* arr, int top, int end, int start, int* elem, float kx, float ky, float kz)
-{
-    int i = start;
-    int j = i * 2 + 2;
-    if (j < end) {
-        do {
-            if (((CmpStub*)(void*)&kx)->FUN_00ac0730((void*)arr[j], (void*)arr[j - 1]))
-                --j;
-            int* cur = (int*)arr[i];
-            int* child = (int*)arr[j];
-            if (child != cur) {
-                if (child != 0)
-                    ((TCV)(*(void***)child)[0xbc / 4])((void*)child);
-                arr[i] = (int)child;
-                if (cur != 0)
-                    ((TCV)(*(void***)cur)[0xc0 / 4])((void*)cur);
-            }
-            i = j;
-            j = i * 2 + 2;
-        } while (j < end);
-    }
-    if (j == end) {
-        int* cur = (int*)arr[i];
-        int* child = (int*)arr[j - 1];
-        if (child != cur) {
-            if (child != 0)
-                ((TCV)(*(void***)child)[0xbc / 4])((void*)child);
-            arr[i] = (int)child;
-            if (cur != 0)
-                ((TCV)(*(void***)cur)[0xc0 / 4])((void*)cur);
+// heap elements are ref-counted objects (AddRef/Release at vtable +0xbc/+0xc0) held through intrusive pointers;
+// the comparator is the distance functor around a Vector3 whose copy ctor is memberwise
+struct HeapObj_b93a90 { virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c(); virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c(); virtual void s70(); virtual void s74(); virtual void s78(); virtual void s7c(); virtual void s80(); virtual void s84(); virtual void s88(); virtual void s8c(); virtual void s90(); virtual void s94(); virtual void s98(); virtual void s9c(); virtual void sa0(); virtual void sa4(); virtual void sa8(); virtual void sac(); virtual void sb0(); virtual void sb4(); virtual void sb8();  virtual int AddRef(); virtual int Release(); };
+struct HeapRef_b93a90 {
+    HeapObj_b93a90* mpObject;
+    HeapRef_b93a90(const HeapRef_b93a90& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    operator HeapObj_b93a90*() const { return mpObject; }
+    ~HeapRef_b93a90() { if (mpObject) mpObject->Release(); }
+    HeapRef_b93a90& operator=(const HeapRef_b93a90& x) { return operator=(x.mpObject); }
+    HeapRef_b93a90& operator=(HeapObj_b93a90* pObject) {
+        if (pObject != mpObject) {
+            HeapObj_b93a90* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
         }
-        i = j - 1;
+        return *this;
     }
-    if (elem != 0)
-        ((TCV)(*(void***)elem)[0xbc / 4])((void*)elem);
-    FUN_00b90b10(arr, top, i, elem, kx, ky, kz);
-    if (elem != 0)
-        ((TCV)(*(void***)elem)[0xc0 / 4])((void*)elem);
+};
+struct HeapPos_b93a90 { float x, y, z; HeapPos_b93a90(const HeapPos_b93a90& v) : x(v.x), y(v.y), z(v.z) {} };
+struct HeapCmp_b93a90 {
+    HeapPos_b93a90 mPos;
+    bool operator()(HeapObj_b93a90* a, HeapObj_b93a90* b) { return ((CmpStub*)this)->FUN_00ac0730(a, b) != 0; }
+};
+void PromoteHeap_b93a90(HeapRef_b93a90* first, int topPosition, int position, HeapRef_b93a90 value, HeapCmp_b93a90 compare); // 0x00b90b10
+// @ 0x00b93a90
+void FUN_00b93a90(HeapRef_b93a90* first, int topPosition, int heapSize, int position, HeapRef_b93a90 value, HeapCmp_b93a90 compare)
+{
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
+    }
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
+    }
+    PromoteHeap_b93a90(first, topPosition, position, value, compare);
 }
+
 
 // @ 0x00b93ba0
 int* FUN_00b93ba0(int* begin, int* end)
