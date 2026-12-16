@@ -206,7 +206,8 @@ struct RandomLCG {
 };
 extern RandomLCG gMathRandom;                    // 0x01601760
 struct PropValue {
-  u8  mPad_00[0x12];
+  u32 mPad_00[4];
+  u16 mPad_10;
   u16 mType_12;                  // 0x12  type tag (0xd = float)
 };
 struct PropertyVtbl {
@@ -267,7 +268,8 @@ struct cStar {
   void       Destroy();          // 0x00c8be70
 };
 void SP_GenerateNewStarName(cStar* star);        // 0x00c8bff0
-void* __cdecl FUN_00b3d450(u32 key);             // 0x00b3d450
+struct B3d450Mgr { void* FUN_00ac10a0(u32 key); };   // 0x00ac10a0 (ret 4)
+B3d450Mgr* __cdecl FUN_00b3d450();             // 0x00b3d450 (mov eax,[g])
 template <class T> const T& MaxRef(const T& a, const T& b) { return a < b ? b : a; }
 inline float* FloatMap::Insert(const u32& key)
 {
@@ -297,6 +299,7 @@ extern RandomLCG gMathRandom;                    // 0x01601760
 // ---- items of slice s00c8aa60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int __cdecl FUN_00801920(void* a, void* b);
 static const float g_13ec4d0 = 100.0f;   // 0x013ec4d0 = 100.0f
+extern "C" const float g_1471064;        // 0x01471064 = 0.5f
 struct Sub48 {
     uint32_t mReserved00[0x70 / 4];
     int mField70;
@@ -715,16 +718,15 @@ extern "C" void FUN_00c8bc10(cSim* sim) throw(...)
   s32 nounCount = nouns->mpEnd - nouns->mpBegin;
   cNoun* noun = 0;
   for (s32 i = 0; i < nounCount; ++i) {
-    cNoun* candidate = (cNoun*)nouns->mpBegin[i];
-    if (candidate->GetMode() == mode && candidate->mKind_28 > 2) {
-      noun = candidate;
+    if (((cNoun*)nouns->mpBegin[i])->GetMode() == mode && (s32)((cNoun*)nouns->mpBegin[i])->mKind_28 > 2) {
+      noun = (cNoun*)nouns->mpBegin[i];
       break;
     }
   }
   if (!noun)
     return;
 
-  unsigned __int64 stamp = ((SP::cGameTimeManager*)SP::GameTimeManager())->GetTimeAtStartOfFrame() / 60000;
+  u32 stamp = (u32)(((SP::cGameTimeManager*)SP::GameTimeManager())->GetTimeAtStartOfFrame() / 60000);
   if (sim->mLastMinute_0c == 0)
     sim->mLastMinute_0c = (u32)stamp;
   s32 elapsed = (s32)((u32)stamp - sim->mLastMinute_0c);
@@ -744,36 +746,35 @@ extern "C" void FUN_00c8bc10(cSim* sim) throw(...)
 
   float rate = 240.0f;
   if (prop) {
-    PropValue value;
-    bool found = ((bool (__thiscall*)(Property*, u32, PropValue*))
+    PropValue* value;
+    bool found = ((bool (__thiscall*)(Property*, u32, PropValue**))
         prop->mpVtbl_00->mValueByKey_24)(prop, 0x5ff5b59, &value);
-    if (found && value.mType_12 == 0xd) {
-      rate = *((EA::Variant*)&value)->GetFloat();
+    if (found && value->mType_12 == 0xd) {
+      rate = *((EA::Variant*)value)->GetFloat();
       if (rate <= 0.0f)
         rate = 240.0f;
     }
   }
 
-  if (((EA::Random::RandomLinearCongruential*)&gMathRandom)->RandomDoubleUniform() > 1.0 - exp((double)elapsed / rate * -0.30103f)) {
+  if (((EA::Random::RandomLinearCongruential*)&gMathRandom)->RandomDoubleUniform() < 1.0 - exp((double)(elapsed / rate * -0.30103f))) {
     ((cPlanetModel_s00b8_d190*)noun)->FUN_00b8de60();
     ((cPlanetModel_s00b8_d190*)noun)->FUN_00b8df20();
     switch (noun->GetMode()) {
     case 1:
       SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)noun, 2);
       if (*((u32*)((cPlanetModel_s00b8_d190*)noun)->FUN_00b8e090()) == 0) {
-        void* manager = FUN_00b3d450(0x876201aa);
-        void* world = ((void* (__thiscall*)(void*))0x00ac10a0)(manager);
+        void* world = FUN_00b3d450()->FUN_00ac10a0(0x876201aa);
         if (world)
           ((::MC_s00bb_9b90*)sim)->f_00bb9b90((*(V3_ const*)((char*)world + 0x504)));
       }
       FUN_00b96f40(noun, 2);
       break;
     case 2:
-      if (((EA::Random::RandomLinearCongruential*)&gMathRandom)->RandomDoubleUniform() <= 0.5) {
-        SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)noun, 1);
-      } else {
+      if (((EA::Random::RandomLinearCongruential*)&gMathRandom)->RandomDoubleUniform() > g_1471064) {
         SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)noun, 4);
         FUN_00b96f40(noun, 4);
+      } else {
+        SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)noun, 1);
       }
       break;
     case 4:
@@ -783,11 +784,8 @@ extern "C" void FUN_00c8bc10(cSim* sim) throw(...)
     }
   }
 
-  if (prop) {
-    Property* old = prop;
-    prop = 0;
-    ((void (__thiscall*)(Property*))((void**)old->mpVtbl_00)[1])(old);
-  }
+  if (prop)
+    ((void (__thiscall*)(Property*))((void**)prop->mpVtbl_00)[1])(prop);
 }
 
 // @ 0x00c8be70
