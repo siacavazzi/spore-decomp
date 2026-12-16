@@ -5,7 +5,7 @@
 01089550 160 havok-equivalent flags: /vc71 /O2 /MD /Gy /TP
 01089700 149 havok-equivalent flags: /vc71 /O2 /MD /Gy /TP
 010897d0 146 havok-equivalent flags: /vc71 /O2 /MD /Gy /TP
-01089870 97 logic: the retail helper uses the __fastcall register convention (axis in ecx, rows in edx); the source declared it cdecl and read the stack, so it now uses __fastcall. Size now matches retail; only the register holding &v2 differs (retail reuses ecx, cl uses esi). The emulator's remaining DIFFERS is an out-of-range axis (it feeds axis=7, so both read different out-of-bounds s_mod3 neighbours); valid axis 0..2 behaves identically. fix1: quick check DIFFERS (emulator, axis=7 out-of-bounds). flags: /vc71 /O2 /MD /Gy /TP [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp]
+01089870 97 schedule: W2e: v2 reference declared after d1 (retail reuses ecx for it): 6 lines left, retail loads v.x into st then computes the v2 address in ecx before fmul w.x; cl loads w.x first. Operand swaps and plain-float sums tried | was: logic: the retail helper uses the __fastcall register convention (axis in ecx, rows in edx); the source declared it cdecl and read the stack, so it no
 010898f0 253 flags: /vc71 /O2 /MD /Gy /TP
 01089a20 321 flags: /vc71 /O2 /MD /Gy /TP
 01089c60 7 flags: /vc71 /O2 /MD /Gy /TP
