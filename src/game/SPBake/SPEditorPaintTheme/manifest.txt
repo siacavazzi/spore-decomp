@@ -32,3 +32,4 @@
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?ExtractFromModel@cSPEditorPaintThemeRetail@SP@@QAE_NPAVcSPEditorModel@2@@Z  004b2800  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorPaintTheme.cpp  _ApplyPaintThemeStub  004badd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?Apply@cSPEditorPaintThemeRetail@SP@@QAEXPAUcMWModel@2@PAVcIModelWorld@2@PAVcPropertyList@2@PAVcSPEditorBlock@2@@Z  004b31d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorPaintTheme.cpp  ?FindOrInsert@PaintModelTree@@QAEPAUPaintMapVector@@PBI@Z  004b5080  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
