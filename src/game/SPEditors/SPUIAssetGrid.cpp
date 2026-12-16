@@ -4148,6 +4148,34 @@ void GridVec_s0065_35b0::reserve(unsigned n)
     }
 }
 
+struct Elem_6545d0 { char mData[32]; };
+struct Cmp_6545d0 { unsigned int mPad; };
+void FUN_00653f50(Elem_6545d0* first, Elem_6545d0* last, int kRecursionCount, Cmp_6545d0 compare); // 0x00653f50 eastl::quick_sort_impl
+void FUN_006511b0(Elem_6545d0* first, Elem_6545d0* last, Cmp_6545d0 compare);   // 0x006511b0 eastl::insertion_sort
+void FUN_00651390(Elem_6545d0* first, Elem_6545d0* last, Cmp_6545d0 compare);   // 0x00651390 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_6545d0(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x006545d0
+void Sort_6545d0(Elem_6545d0* first, Elem_6545d0* last, Cmp_6545d0 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_00653f50(first, last, 2 * Log2_6545d0(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_006511b0(first, first + 28, compare);
+            FUN_00651390(first + 28, last, compare);
+        }
+        else
+            FUN_006511b0(first, last, compare);
+    }
+}
+
 // @ 0x00654650
 void cSPUIAssetGrid_s0065_35b0::GridShutdown()
 {
