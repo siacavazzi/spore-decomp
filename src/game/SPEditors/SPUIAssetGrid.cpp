@@ -2460,14 +2460,22 @@ SP::cSPAssetGridEntry_s0064_eb60* DestroyEntries(SP::cSPAssetGridEntry_s0064_eb6
     return result;
 }
 
+// The grid entry as the fill loop copies it (same layout as cSPAssetGridEntry_s0064_eb60).
+struct GridEntryFillV_64f8d0 {
+    struct Key { unsigned int t, i, g; } mAssetKey;
+    EA::AutoRefCount_s0064_eb60<SP::cSPAssetData_s0064_eb60> mAssetData;
+    EA::AutoRefCount_s0064_eb60<SP::cSPAssetView> mAssetView;
+    struct Pos { float x, y; Pos(const Pos& o) : x(o.x), y(o.y) {} } mPos;
+    bool mFlag1C;
+    bool mFlag1D;
+};
+
 // @ 0x0064f8d0
 extern "C" void UninitFillNEntries(SP::cSPAssetGridEntry_s0064_eb60* dest, unsigned int n, const SP::cSPAssetGridEntry_s0064_eb60* value) throw(...)
 {
-    while (n--) {
-        if (dest)
-            ::new (dest) SP::cSPAssetGridEntry_s0064_eb60(*value);
-        ++dest;
-    }
+    GridEntryFillV_64f8d0* cur = (GridEntryFillV_64f8d0*)dest;
+    for (; n > 0; --n, ++cur)
+        ::new (cur) GridEntryFillV_64f8d0(*(const GridEntryFillV_64f8d0*)value);
 }
 
 // ---- items of slice s0064fa20 (scrolling, pending card, message handling) begin
