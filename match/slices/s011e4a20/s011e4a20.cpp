@@ -575,16 +575,20 @@ void __cdecl rw_ArenaSectionExternalArenas_ser(ArenaSection* section, uint32, Ar
 // @ 0x011e5610
 uint32 __cdecl rw_ArenaSectionAtoms_serialize(ArenaSection* section, Arena* arena)
 {
-    section->dataOffset += (uint32)section;
-    SetExternalArena(section, 0, arena->object->id, arena->object);
+    uint32* ids = (uint32*)(section->dataOffset += (uint32)section);
+    ids[0] = arena->object->id;
+    section->arenas[0] = arena->object;
     ArenaObject* shared = ArenaManager().Data()->arena;
     SetExternalArena(section, 1, shared->id, shared);
     char* base = (char*)arena->HeaderLookup();
     uint32 headerOffset = arena->object->headerOffset;
-    section->ids[2] = (uint32)(base + headerOffset) + ((ArenaHeader*)(base + headerOffset))->idOffset;
+    uint32 idOffset = ((ArenaHeader*)(base + headerOffset))->idOffset;
+    section->ids[2] = idOffset + (uint32)(base + headerOffset);
     section->arenas[2] = arena->object;
     for (uint32 i = 3; i < section->count; ++i) {
-        ArenaObject* external = arena->object->registry->Find(section->arenas[i]);
+        ArenaObject* a = section->arenas[i];
+        ArenaObject* obj = arena->object;
+        ArenaObject* external = obj->registry->Find(a);
         if (external)
             section->ids[i] = external->id;
         else

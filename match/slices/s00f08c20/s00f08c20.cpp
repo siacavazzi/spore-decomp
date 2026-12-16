@@ -513,14 +513,14 @@ InsertRet HashTbl::insert(const void* value, uint unused)
 // @ 0x00f093a0
 int* PartitionTasks(int* first, int* last, int* pivot, void* ctx)
 {
-    int pv = *pivot;
     for (;;) {
-        int v = *first;
-        while (TaskRank(*(int*)(*first + 0x24)) <= TaskRank(*(int*)(pv + 0x24)))
+        int v;
+        while (TaskRank(*(int*)((v = *first) + 0x24)) <= TaskRank(pivot[9]))
             first++;
+        int w;
         do {
-            last--;
-        } while (TaskRank(*(int*)(pv + 0x24)) <= TaskRank(*(int*)(*last + 0x24)));
+            w = *--last;
+        } while (TaskRank(pivot[9]) <= TaskRank(*(int*)(w + 0x24)));
         if (first >= last)
             return first;
         *first = *last;
