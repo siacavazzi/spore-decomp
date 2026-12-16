@@ -1164,14 +1164,15 @@ bool GaitChannel::ValidBlocks()
     return true;
 }
 
+// 0x009dd780 is GaitStaticTable::WriteGaitKeysBinary (thiscall, ret 4). At this call site retail
+// does not reload ecx: it relies on the preceding WriteStepLengthBinary call leaving ecx == t
+// (0x009dc760 never writes ecx; a link-time-codegen artifact). Declared here as a stack-only view so the call emits no
+// `mov ecx, t`; at run time ecx still holds t, exactly as in retail.
+void __stdcall GaitWriteKeys_9dd780(void* dst);
 // @ 0x009de6e0
 bool __cdecl WriteBinaryGaitRecord(GaitStaticTable* t, BinaryGaitSerializer* serializer)
 {
-    int items = t->ItemCount();
-    int sub = t->TotalItems();
-    int rows = t->arr.count;
-    int blocks = (rows << 3) + rows * 0x7c;
-    uint32 size = 0x18 + items + sub + blocks;
+    uint32 size = t->ItemCount() + t->TotalItems() + 0x18 + t->count * 8 + t->arr.count * 0x7c;
 
     BinaryGaitHeader* hdr = (BinaryGaitHeader*)EAAllocate(size, "Anim/bingr", 0, 0, 0, 0);
     hdr->magic = 0x54494147;  // 'GAIT'
@@ -1180,13 +1181,11 @@ bool __cdecl WriteBinaryGaitRecord(GaitStaticTable* t, BinaryGaitSerializer* ser
     hdr->flags = 1;
 
     t->WriteStepLengthBinary((char*)hdr);
-    t->WriteGaitKeysBinary(hdr);
+    GaitWriteKeys_9dd780(hdr);  // t->WriteGaitKeysBinary(hdr), see the declaration
 
-    uint32 expect = hdr->size;
-    int got = serializer->Write(hdr, expect);
-
+    bool ok = serializer->Write(hdr, hdr->size) == (int)hdr->size;
     operator delete[](hdr);
-    return got == (int)expect;
+    return ok;
 }
 
 // @ 0x009de770
