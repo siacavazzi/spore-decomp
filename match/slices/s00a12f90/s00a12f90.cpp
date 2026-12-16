@@ -30,6 +30,8 @@ struct PHTable {
     HashIter find(const u32& key) const;   // 0x00645ed0
     HashIter begin() const;                // 0x00594410
     HashIter erase(HashIter it);           // 0x00d2c9f0
+    struct MixeeIter_a13c40 EraseMixee(struct MixeeIter_a13c40 it);   // 0x00d2c9f0
+    void InsertMixee(struct InsertResult_a13c40* out, const struct MixeePair_a13c40& v, struct TrueTag_a13c40 tag);  // 0x00a136f0
     HashIter* EraseAt(HashIter* out, PHNode* node, PHNode** bucket);   // 0x00d2c9f0 (cNodeList::Erase: out, node, bucket)
 
     PHNode* AllocNode(const NodePair* pair);   // 0x00a135c0
@@ -290,21 +292,58 @@ bool Group::Unsubscribe(void* m)
     return true;
 }
 
+// The mixee interface as Group::Empty uses it: AddRef +0, Release +4, GetId +8.
+struct IMixee_a13c40 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual u32  GetId();
+};
+// intrusive_ptr<IMixee> held across the re-insert
+struct MixeeRef_a13c40 {
+    IMixee_a13c40* mp;
+    MixeeRef_a13c40(IMixee_a13c40* p) : mp(p) { if (mp) mp->AddRef(); }
+    ~MixeeRef_a13c40() { if (mp) mp->Release(); }
+};
+struct MixeePair_a13c40 {
+    u32 first;
+    MixeeRef_a13c40 second;
+    MixeePair_a13c40(u32 k, IMixee_a13c40* p) : first(k), second(p) {}
+};
+struct InsertResult_a13c40 { HashIter it; bool inserted; };
+struct TrueTag_a13c40 {};
+// hashtable iterator as erase takes it: a class with a user copy ctor, so the by-value argument is built in place
+struct MixeeIter_a13c40 {
+    PHNode*  node;
+    PHNode** bucket;
+    MixeeIter_a13c40(const HashIter& x) : node(x.node), bucket(x.bucket) {}
+    MixeeIter_a13c40(const MixeeIter_a13c40& x) : node(x.node), bucket(x.bucket) {}
+    MixeeIter_a13c40(PHNode* n, PHNode** b) : node(n), bucket(b) {}
+};
+static inline HashIter EndIter_a13c40(PHTable* t)
+{
+    HashIter e;
+    PHNode** b = t->mpBuckets + t->mnBucketCount;
+    e.node = *b;
+    e.bucket = b;
+    return e;
+}
+
 // @ 0x00a13c40
 bool Group::Empty(u32 id, void* m)
 {
     PHTable* t = &mMixees;
     HashIter it = t->find(id);
-    if (it.node == t->mpBuckets[t->mnBucketCount])
+    PHNode* n = it.node;
+    if (n == EndIter_a13c40(t).node)
         return false;
 
-    ((void (__thiscall*)(void*))(*(void***)m)[0])(m);
-    struct Pair { u32 key; void* value; } pair;
-    pair.key = ((u32 (__thiscall*)(void*))(*(void***)m)[2])(m);
-    ((void (__thiscall*)(void*))(*(void***)m)[0])(m);
-    pair.value = m;
-    FUN_00a136f0(t, &pair, 0);
-    t->erase(it);
+    {
+        MixeeRef_a13c40 p((IMixee_a13c40*)m);
+        InsertResult_a13c40 r;
+        TrueTag_a13c40 tag = TrueTag_a13c40();
+        t->InsertMixee(&r, MixeePair_a13c40(p.mp->GetId(), p.mp), tag);
+    }
+    t->EraseMixee(MixeeIter_a13c40(n, it.bucket));
     return true;
 }
 
