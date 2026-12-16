@@ -216,8 +216,10 @@ struct SlotDCArg {
     uint32_t pad28[(0x4c - 0x28) / 4];
     int8_t   m4c;
     uint8_t  pad4d[3];
-    uint32_t m50, m54, m58, m5c;
-    float    m60, m64, m68, m6c, m70;
+    float    m50, m54, m58;
+    uint32_t m5c;
+    float    m60, m64, m68, m6c;
+    uint32_t m70;
 };
 }
 namespace SP {
@@ -582,23 +584,23 @@ bool SP::WARN_AVATAR_Activate(SP::cSPCreatureBase_s00d7_0080* self, int, int, in
 
             SP::SlotDCArg arg;
             arg.m00 = 0;
+            arg.m04 = 0;
+            arg.m08 = 0;
             arg.m14 = SP::kA_169edd0;
             arg.m18 = SP::kA_169edd4;
             arg.m1c = SP::kA_169edd8;
             arg.m20 = SP::kOne;
+            arg.m24 = 0;
+            arg.m4c = 0;
+            arg.m50 = 0.0f;
+            arg.m54 = 0.0f;
+            arg.m58 = 0.0f;
+            arg.m5c = 0;
             arg.m60 = SP::kTwo;
             arg.m64 = SP::kA_13ec4b4;
             arg.m68 = SP::kA_147bcd8;
-            arg.m04 = 0;
-            arg.m08 = 0;
-            arg.m24 = 0;
-            arg.m4c = 0;
-            arg.m50 = 0;
-            arg.m54 = 0;
-            arg.m58 = 0;
-            arg.m5c = 0;
             arg.m6c = 0.0f;
-            arg.m70 = 0.0f;
+            arg.m70 = 0;
             self->mLoco.SlotDC(&arg);
 
             if (arg.m00 && *(int*)((char*)arg.m00 - 4) != 0)
