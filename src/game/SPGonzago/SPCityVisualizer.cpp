@@ -2546,19 +2546,32 @@ void CCreature::FUN_00acd790()
     }
 }
 
+// The 12-byte element of this vector: a vtable, a flag its default constructor leaves alone, and a
+// ref-counted pointer it clears.
+extern "C" void* g_145a158[];                                        // 0x0145a158
+struct Elem_acd920 {
+    void** mpVtbl;   // +0x00
+    uint8_t mb4;     // +0x04
+    RCObj* mp8;      // +0x08
+    Elem_acd920() : mpVtbl(g_145a158), mp8(0) {}
+};
+struct ElemVec_acd920 {
+    Elem_acd920* mpBegin;
+    Elem_acd920* mpEnd;
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    Elem_acd920* erase(Elem_acd920* first, Elem_acd920* last);                                    // 0x00acbed0
+    void DoInsertValues(Elem_acd920* position, unsigned int n, const Elem_acd920& value);       // 0x00acbf30
+};
+
 // @ 0x00acd920
+// eastl::vector::resize(n)
 void Vec3_s00ac_d4a0::FUN_00acd920(unsigned n)
 {
-    unsigned cnt = (unsigned)((mpEnd - mpBegin) / 0xc);
-    if (cnt < n) {
-        Pair tmp;
-        tmp.mpVtbl = (void*)0x145a158;
-        tmp.mb4 = 0;
-        tmp.mp8 = 0;
-        ((VO*)this)->FUN_00acbf30((int)mpEnd, n - cnt, (int)&tmp);
-    } else {
-        ((VO*)this)->FUN_00acbed0((int)(mpBegin + n * 0xc), (int)mpEnd);
-    }
+    ElemVec_acd920* const v = (ElemVec_acd920*)this;
+    if (n > v->size())
+        v->DoInsertValues(v->mpEnd, n - v->size(), Elem_acd920());
+    else
+        v->erase(v->mpBegin + n, v->mpEnd);
 }
 
 // @ 0x00acda30
