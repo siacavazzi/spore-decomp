@@ -822,6 +822,34 @@ void __stdcall DestroyRange58(Elem58* first, Elem58* last)
     }
 }
 
+struct Elem_6dfa80 { char mData[4]; };
+struct Cmp_6dfa80 { unsigned int mPad; };
+void FUN_006df830(Elem_6dfa80* first, Elem_6dfa80* last, int kRecursionCount, Cmp_6dfa80 compare); // 0x006df830 eastl::quick_sort_impl
+void FUN_006de440(Elem_6dfa80* first, Elem_6dfa80* last, Cmp_6dfa80 compare);   // 0x006de440 eastl::insertion_sort
+void FUN_006de490(Elem_6dfa80* first, Elem_6dfa80* last, Cmp_6dfa80 compare);   // 0x006de490 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_6dfa80(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x006dfa80
+void Sort_6dfa80(Elem_6dfa80* first, Elem_6dfa80* last, Cmp_6dfa80 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_006df830(first, last, 2 * Log2_6dfa80(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_006de440(first, first + 28, compare);
+            FUN_006de490(first + 28, last, compare);
+        }
+        else
+            FUN_006de440(first, last, compare);
+    }
+}
+
 // @ 0x006dfb00
 void QuickSortImplCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, int kRecursionCount, const cRectAreaSort& compare)
 {
