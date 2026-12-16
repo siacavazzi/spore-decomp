@@ -239,24 +239,22 @@ u8 cSPSimulatorWalkAround::ClearOldestPlant()
 {
     if (mHighLODPlantsBegin != mHighLODPlantsEnd &&
         mHighLODObstaclesBegin != mHighLODObstaclesEnd) {
-        void* plant = *mHighLODPlantsBegin;
-        ((SP::cGameNounManager*)SP_NounManager((int)plant))->RemoveNoun((SP::cGameData*)plant);
-        void** p5 = mHighLODPlantsBegin;
-        void** p6 = mHighLODPlantsEnd;
-        if ((char*)p5 + 4 < (char*)p6)
-            copy_impl((char*)p5 + 4, p6, p5);
-        mHighLODPlantsEnd = (void**)((char*)mHighLODPlantsEnd - 4);
-        void* q = *(void**)mHighLODPlantsEnd;
-        if (q != 0)
-            (**(void(__thiscall**)(void*))(*(void***)q + 1))(q);
-        void** r5 = mHighLODObstaclesBegin;
-        void** r6 = mHighLODObstaclesEnd;
-        if ((char*)r5 + 4 < (char*)r6)
-            copy_impl((char*)r5 + 4, r6, r5);
-        mHighLODObstaclesEnd = (void**)((char*)mHighLODObstaclesEnd - 4);
-        void* t = *(void**)mHighLODObstaclesEnd;
-        if (t != 0)
-            (**(void(__thiscall**)(void*))(*(void***)t + 1))(t);
+        void** const& b = mHighLODPlantsBegin;
+        ((SP::cGameNounManager*)SP_NounManager())->RemoveNoun((SP::cGameData*)*b);
+        void** p = mHighLODPlantsBegin;
+        void** next = p + 1;
+        if (next < mHighLODPlantsEnd)
+            copy_impl(next, mHighLODPlantsEnd, p);
+        --mHighLODPlantsEnd;
+        if (WalkRef_01016540* q = *(WalkRef_01016540**)mHighLODPlantsEnd)
+            q->Release();
+        void** o = mHighLODObstaclesBegin;
+        void** onext = o + 1;
+        if (onext < mHighLODObstaclesEnd)
+            copy_impl(onext, mHighLODObstaclesEnd, o);
+        --mHighLODObstaclesEnd;
+        if (WalkRef_01016540* t = *(WalkRef_01016540**)mHighLODObstaclesEnd)
+            t->Release();
         return 1;
     }
     return 0;

@@ -1787,7 +1787,8 @@ struct Self72a0 {
 // ---- items of slice s00ca75e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_0093c5a0(void* out, int value, int unused);                               // 0x0093c5a0 EA::ConvertToString16
 extern "C" char  __cdecl FUN_00ac8050(void* archive, int key, void* elem);                             // 0x00ac8050 read list element
-extern "C" void* __cdecl FUN_00b3d290(void* str, void* v);                                             // 0x00b3d290
+struct RcObj;
+extern "C" RcObj* __cdecl FUN_00b3d290();   /* 0x00b3d290 (no arguments: mov eax,[g]; ret) */                                             // 0x00b3d290
 extern "C" void* __cdecl FUN_01021300();                                                               // 0x01021300 SP::cSPLivingUniverse::GetPlayerEmpire
 float g_01473c70 = 10.0f;   // 0x01473c70
 float g_013ef568 = 0.33f;   // 0x013ef568
@@ -1895,7 +1896,8 @@ struct cCity_s00ca_75e0 {
     void*       GetContinent();  // 0x00bd8210 GetContinent
 };
 struct OrderMgr { void FUN_00bcae90(); };  // 0x00bcb2a0 ctor / 0x00bcae90 dtor
-struct RcObj    { void FUN_00ac65d0(); };                        // 0x00ac65d0
+static inline bool IsUbc8One(uint32_t v) { return v == 1; }
+struct RcObj    { void FUN_00ac65d0(const void* id, const void* pos, const void* target, float f1, float f2, void* a, void* b, int flag, uint32_t d); };   // 0x00ac65d0 ret 0x24
 namespace Simulator {
 struct IReleaseAt4 { virtual void v00(); virtual void Release(); };
 struct IReleaseAt8 { virtual void v00(); virtual void v04(); virtual void Release(); };
@@ -2078,7 +2080,7 @@ public:
     void FUN_00ca80e0(uint32_t v);
     void ContinueAngryCrowdAttack(bool force);  // 0x00ca8120 (cVehicle::ContinueAngryCrowdAttack)
     void EndAngryCrowdAttack();  // 0x00ca8180 (cVehicle::EndAngryCrowdAttack)
-    void FUN_00ca81d0(cSPVector3_s00ca_75e0* a, float b, float c, int d);
+    void FUN_00ca81d0(cSPVector3_s00ca_75e0* a, float b, float c, bool d);
     bool FUN_00ca8340(cCity_s00ca_75e0* city);
 };  // namespace Simulator
 }
@@ -6029,7 +6031,7 @@ void Simulator::cVehicle_s00ca_75e0::EndAngryCrowdAttack()
 }
 
 // @ 0x00ca81d0
-void Simulator::cVehicle_s00ca_75e0::FUN_00ca81d0(cSPVector3_s00ca_75e0* a, float b, float c, int d)
+void Simulator::cVehicle_s00ca_75e0::FUN_00ca81d0(cSPVector3_s00ca_75e0* a, float b, float c, bool d)
 {
     typedef cSPVector3_s00ca_75e0* (__thiscall *GetPosFn)(void*);
     FUN_00ca72a0();
@@ -6041,6 +6043,7 @@ void Simulator::cVehicle_s00ca_75e0::FUN_00ca81d0(cSPVector3_s00ca_75e0* a, floa
     mF1F8 = c;
     mI2A4 = 4;
     mVecD34 = *a;
+    mId30 = 0;
 
     void* p = ((void*(__thiscall*)(void*, uint32_t))VF(this, 0xc / 4))(this, 0x17f243b);
     if (p) {
@@ -6058,12 +6061,8 @@ void Simulator::cVehicle_s00ca_75e0::FUN_00ca81d0(cSPVector3_s00ca_75e0* a, floa
     if (d)
         ((void(__thiscall*)(void*, float, int))VF(&mpVtbl034, 0xc4 / 4))(&mpVtbl034, 0.0f, 0);
 
-    typedef void* (__thiscall *Slot2CFn)(void*, const cSPVector3_s00ca_75e0*, float, float, void*, void*, int, uint32_t);
-    void* r = ((Slot2CFn)VF(&mpVtbl034, 0x2c / 4))(
-        &mpVtbl034, a, b, c, &mU4EC, &mpVtbl108, (mUbc8 == 1) ? 1 : 0, mUd24);
-
-    void* r2 = FUN_00b3d290((void*)nm, r);
-    ((RcObj*)r2)->FUN_00ac65d0();
+    FUN_00b3d290()->FUN_00ac65d0(nm, ((GetPosFn)VF(&mpVtbl034, 0x2c / 4))(&mpVtbl034),
+        a, b, c, &mU4EC, &mpVtbl108, IsUbc8One(mUbc8), mUd24);
 
     mUbc8 = 0;
     ((SP::cSPTimer*)&mTimerBA0)->Stop();
