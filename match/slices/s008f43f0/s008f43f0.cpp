@@ -94,6 +94,15 @@ struct String {
         }
     }
 
+    // eastl::basic_string::swap: eastl::swap on each pointer, through references
+    void swapRef(String& o)
+    {
+        SwapPtr(mpBegin, o.mpBegin);
+        SwapPtr(mpEnd, o.mpEnd);
+        SwapPtr(mpCapacity, o.mpCapacity);
+    }
+    static void SwapPtr(wchar_t*& a, wchar_t*& b) { wchar_t* const t = a; a = b; b = t; }
+
     void swap(String& o)
     {
         wchar_t* t;
@@ -498,21 +507,21 @@ bool CSSParser::ParseCounterReset(Property** pList)
 
     for (;;) {
         if (mToken == TokenIdent) {
-            mTokenValue.swap(mReader.mMatchText);
+            mTokenValue.swapRef(mReader.mMatchText);
         } else if (mToken == TokenString) {
-            mTokenValue.swap(mReader.mMatchText);
+            mTokenValue.swapRef(mReader.mMatchText);
         } else {
             return true;
         }
         Advance();
 
+        float f = 1.0f;
         unsigned int nChars = (unsigned int)(mTokenValue.mpEnd - mTokenValue.mpBegin);
         unsigned int cbName = nChars * 2;
         wchar_t* name = (wchar_t*)mAllocator->Allocate((cbName + 9) & 0xfffffff8);
         memcpy(name, mTokenValue.mpBegin, cbName);
         *(wchar_t*)((char*)name + cbName) = 0;
 
-        float f = 1.0f;
         while (mToken == TokenWS) {
             mTokenValue.Empty();
             Advance();
@@ -553,21 +562,21 @@ bool CSSParser::ParseCounterIncrement(Property** pList)
 
     for (;;) {
         if (mToken == TokenIdent) {
-            mTokenValue.swap(mReader.mMatchText);
+            mTokenValue.swapRef(mReader.mMatchText);
         } else if (mToken == TokenString) {
-            mTokenValue.swap(mReader.mMatchText);
+            mTokenValue.swapRef(mReader.mMatchText);
         } else {
             return true;
         }
         Advance();
 
+        float f = 1.0f;
         unsigned int nChars = (unsigned int)(mTokenValue.mpEnd - mTokenValue.mpBegin);
         unsigned int cbName = nChars * 2;
         wchar_t* name = (wchar_t*)mAllocator->Allocate((cbName + 9) & 0xfffffff8);
         memcpy(name, mTokenValue.mpBegin, cbName);
         *(wchar_t*)((char*)name + cbName) = 0;
 
-        float f = 1.0f;
         while (mToken == TokenWS) {
             mTokenValue.Empty();
             Advance();
