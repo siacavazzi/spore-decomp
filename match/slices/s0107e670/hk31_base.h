@@ -276,10 +276,10 @@ public:
 class hkOstream : public hkReferencedObject
 {
 public:
-	hkOstream(void* buf, int bufSize, hkBool nullTerminate);      // 0x0107EF80
-	virtual ~hkOstream();                                         // 0x0107EFD0 (deleting 0x0107F000)
+	__declspec(noinline) hkOstream(void* buf, int bufSize, hkBool nullTerminate);      // 0x0107EF80
+	__declspec(noinline) virtual ~hkOstream();                    // 0x0107EFD0 (deleting 0x0107F000)
 	hkOstream& operator<<(char c);                                // 0x0107EE10
-	hkOstream& operator<<(const char* s);                         // 0x0107EE30
+	__declspec(noinline) hkOstream& operator<<(const char* s);    // 0x0107EE30
 	hkOstream& operator<<(int i);                                 // 0x0107EE80 ("%i")
 	hkOstream& operator<<(unsigned int u);                        // 0x0107EED0 ("%u")
 	void printf(const char* fmt, ...);                            // 0x0107EF20
