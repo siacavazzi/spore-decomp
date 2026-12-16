@@ -1370,16 +1370,23 @@ void hkConvexTransformShape::convertVertexIdsToVertices(const void* p1, int numI
     }
 }
 
+__declspec(align(16)) class hkVector4A_s010c_adb0 { public: float x, y, z, w; };
+struct hkConvexChild_s010c_adb0 {   // the child shape's vtable as getFirstVertex sees it (slot 11, +0x2c)
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v10();
+    virtual void getFirstVertex(hkVector4A_s010c_adb0& v);
+};
 // @ 0x010cadb0
 void hkConvexTransformShape::getFirstVertex(hkVector4_s010c_aa30& out)
 {
-    hkAabb_s010c_aa30 v;
-    ((hkConvexTransformShape*)m_childShape)->getFirstVertex(v.m_min);
+    hkVector4A_s010c_adb0 v;
+    ((hkConvexChild_s010c_adb0*)m_childShape)->getFirstVertex(v);
 
     const float* m = m_transform.m_col;
-    out.x = m[0] * v.m_min.x + m[4] * v.m_min.y + m[8]  * v.m_min.z + m[12];
-    out.y = m[1] * v.m_min.x + m[5] * v.m_min.y + m[9]  * v.m_min.z + m[13];
-    out.z = m[2] * v.m_min.x + m[6] * v.m_min.y + m[10] * v.m_min.z + m[14];
+    out.x = m[0] * v.x + m[4] * v.y + m[8]  * v.z + m[12];
+    out.y = m[1] * v.x + m[5] * v.y + m[9]  * v.z + m[13];
+    out.z = m[2] * v.x + m[6] * v.y + m[10] * v.z + m[14];
     out.w = 0.0f;
 }
 
