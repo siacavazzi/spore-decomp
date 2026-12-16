@@ -222,6 +222,7 @@ struct ChildCacheTable {
   ChildCacheInsertResult* DoInsertValue(ChildCacheInsertResult* out, const ChildCacheValue& val, ChildCacheTrueType) throw();  // 0x00961c80
   ChildCacheIter* EraseNode(ChildCacheIter* outIter, ChildCacheNode* node, ChildCacheNode** bucket); // 0x00962180
   ChildCacheIter* EraseNode(ChildCacheIter* outIter, ChildCacheIter iter);               // 0x00962180
+  ChildCacheIter DoErase(ChildCacheIter i);                                              // 0x00962180 (eastl erase(iterator))
   void FindBucketIter(ChildCacheIter* outIter, ChildCacheKey64* key);              // 0x00a7bf40
   IRetailWindow* GetChild(IRetailWindow* root, unsigned int id, bool recursive);         // 0x00962360
   IRetailWindow* GetWindowChild(IRetailWindow* root, unsigned int id, bool recursive);   // 0x0095fcc0
@@ -1637,34 +1638,33 @@ EA::COM::IUnknown32** UserDataMap::GetOrInsert(const unsigned int* key)
 }
 
 // @ 0x00962180
-ChildCacheIter* ChildCacheTable::EraseNode(ChildCacheIter* outIter, ChildCacheNode* node, ChildCacheNode** bucket)
+ChildCacheIter ChildCacheTable::DoErase(ChildCacheIter i)
 {
-  ChildCacheNode* next = node->mpNext;
-  outIter->mpBucket = bucket;
-  outIter->mpNode = next;
-  while (next == 0) {
-    outIter->mpBucket++;
-    next = *outIter->mpBucket;
-    outIter->mpNode = next;
-  }
-  ChildCacheNode* head = *bucket;
-  if (head == node) {
-    *bucket = head->mpNext;
+  ChildCacheIter iNext;
+  iNext.mpBucket = i.mpBucket;
+  iNext.mpNode = i.mpNode->mpNext;
+  while (iNext.mpNode == 0)
+    iNext.mpNode = *++iNext.mpBucket;
+
+  ChildCacheNode* pNode = i.mpNode;
+  ChildCacheNode* pNodeCurrent = *i.mpBucket;
+  if (pNodeCurrent == pNode) {
+    *i.mpBucket = pNodeCurrent->mpNext;
   } else {
-    ChildCacheNode* cur = head->mpNext;
-    while (cur != node) {
-      head = cur;
-      cur = cur->mpNext;
+    ChildCacheNode* pNodeNext = pNodeCurrent->mpNext;
+    while (pNodeNext != pNode) {
+      pNodeCurrent = pNodeNext;
+      pNodeNext = pNodeCurrent->mpNext;
     }
-    head->mpNext = cur->mpNext;
+    pNodeCurrent->mpNext = pNodeNext->mpNext;
   }
-  if (node->mpWindowParent != 0)
-    node->mpWindowParent->Release();
-  if (node->mpWindow != 0)
-    node->mpWindow->Release();
-  mpAllocator->Free(node, sizeof(ChildCacheNode));
-  mnElementCount--;
-  return outIter;
+  if (IRetailWindow* const p = pNode->mpWindowParent)
+    p->Release();
+  if (IRetailWindow* const p = pNode->mpWindow)
+    p->Release();
+  mpAllocator->Free(pNode, sizeof(ChildCacheNode));
+  --mnElementCount;
+  return iNext;
 }
 
 inline ChildCacheInfo::~ChildCacheInfo()
