@@ -3486,10 +3486,14 @@ struct Vector3_s0044_f7c0 {
     Vector3_s0044_f7c0(const Vector3_s0044_f7c0& v) : x(v.x), y(v.y), z(v.z) {}
     float& operator[](int i) { return (&x)[i]; }
 };
-struct Matrix3_s0044_f7c0 {
+struct Matrix33_s0044_f7c0 {                 // rw::math::fpu::Matrix33Template<float>
     float m[9];
+    Matrix33_s0044_f7c0() {}
+    Matrix33_s0044_f7c0(const Matrix33_s0044_f7c0& other);            // 0x0041cb40 (out of line)
+};
+struct Matrix3_s0044_f7c0 : Matrix33_s0044_f7c0 {
     Matrix3_s0044_f7c0() {}
-    Matrix3_s0044_f7c0(const Matrix3_s0044_f7c0& other);              // 0x0041cb40 (out of line)
+    Matrix3_s0044_f7c0(const Matrix3_s0044_f7c0& other) : Matrix33_s0044_f7c0(other) {}
 };
 Matrix3_s0044_f7c0 MirrorMatrix(const Matrix3_s0044_f7c0& m, int flags);   // 0x004a8e10
 Vector3_s0044_f7c0 MirrorVector(const Vector3_s0044_f7c0& v);              // 0x004a8f40
@@ -3535,16 +3539,22 @@ struct bitset_s0044_f7c0 {
 };
 struct allocator_tag { allocator_tag() {} };
 template <class T>
-struct fixed_ref_vector {
+struct ref_vector_base {
     typedef AutoRefCount_s0044_f7c0<T> value_type;
     value_type* mpBegin;
     value_type* mpEnd;
     value_type* mpCapacity;
     char        mAllocator[0xc];
+    ~ref_vector_base();                                        // 0x00425990
+};
+template <class T>
+struct fixed_ref_vector : ref_vector_base<T> {
+    typedef AutoRefCount_s0044_f7c0<T> value_type;
     value_type* mBuffer[8];
 
     fixed_ref_vector(const allocator_tag& a) { BaseInit(a); FixedInit(); }
-    ~fixed_ref_vector();                                       // 0x00453eb0
+    ~fixed_ref_vector() { DoDestroyValues(mpBegin, mpEnd); }  // 0x00453eb0 when not inlined
+    void DoDestroyValues(value_type* first, value_type* last); // 0x00454e90
 
     void BaseInit(const allocator_tag& a);                     // 0x00540470
     void FixedInit();                                          // 0x00453770
