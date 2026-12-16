@@ -876,6 +876,16 @@ bool FUN_00d62d90(cSPCreatureBase_s00d626d0* self, int, int, int, int, Behaviour
 // Learn-abilities activation: turn towards the focused creature and start the "listening" animation
 // when the ability-learned flag of the creature is set.
 
+// Normalize with the sum taken x, y, z (this function's order).
+__forceinline void NormalizeXYZ(Vec3_s00d626d0& out, const Vec3_s00d626d0& d)
+{
+    float l2 = d.x * d.x; l2 += d.y * d.y; l2 += d.z * d.z;
+    float inv = 1.0f / sqrtf(l2 + 1e-8f);
+    out.x = d.x * inv;
+    out.y = d.y * inv;
+    out.z = d.z * inv;
+}
+
 // @ 0x00d62f60
 bool LEARN_ABILITIES_Activate(cSPCreatureBase_s00d626d0* self, int, int, int, BehaviourState_s00d626d0* st)
 {
@@ -891,10 +901,10 @@ bool LEARN_ABILITIES_Activate(cSPCreatureBase_s00d626d0* self, int, int, int, Be
     Vec3_s00d626d0* pFocus = focus->mLoco.GetPosition();
     Vec3_s00d626d0 d; SubTo(d, pFocus, pSelf);
     Vec3_s00d626d0 dir;
-    Normalize(dir, d);
+    NormalizeXYZ(dir, d);
     ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(self->mLoco.GetPosition()), (Vec3f*)(&dir), 1.0f, 2.0f);
 
-    if (((self->mB58 >> 8) & 1) != 0)
+    if (((unsigned char)(self->mB58 >> 8) & 1) != 0)
     {
         st->mAnimationId = ((CreatureBase*)self)->PlayAnimation(0xf41bb04c, 1, -1);
         st->mState = 1;

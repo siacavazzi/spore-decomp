@@ -1,4 +1,4 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /EHsc /TP /GS-)
 00711630 104 cMaterialManager::GetExternalReferenceKeys; Key temp/loop counter live in memory in original (frame 4 bytes larger) [equiv: WEAK]
 00711780 796 cMaterialManager::ReadMaterials; complete (all paths), register allocation/block layout differs [equiv: WEAK]
-00711b80 239 cMaterialManager::UnregisterArenaContents; complete, arena param kept in ebp in original, ExportDesc zero-init order differs [equiv: WEAK]
+00711b80 239 frame: the real gap is register choice, not the frame size: retail keeps the arena argument in ebp from the first loop on (so its argument slot is dead and the erase key is homed there), spills `this` to [esp+0x10], and zeroes 4 ExportDesc fields from eax instead of ebx; ours keeps `this` in ebp. Moving the arena cast before or after the guard, or reading arenaArg directly in the loop, changes nothing (68 diff lines) (W8b 12-16)
