@@ -382,30 +382,54 @@ void MsgListenerOwner_ec4650::FUN_00ec4650()
     }
 }
 
+// Thumbnail-backed resource key held at +0x18 (key words from +8).
+struct ThumbResKey {
+    int pad0, pad4;
+    int mInstance;                        // +0x08  start of the ResourceKey
+    void Prepare();                       // 0x00f2b3d0
+    void Commit();                        // 0x00f2b340
+};
+struct ThumbResource {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual unsigned int GetFlags();      // +0x20
+};
+struct ThumbResManager {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual bool Save(ThumbResKey* key, int a, ThumbResource* res, int b, int c);   // +0x20
+    virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
+    virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual ThumbResource* Find(int* key);   // +0x58
+};
+ThumbResManager* ThumbResourceManager();   // 0x0067dcd0
+struct ThumbImportExport { void Update(int* key); };   // 0x005fb430
+ThumbImportExport* ThumbImportExportGet();             // 0x005f7930
+
+struct ThumbOwner {
+    char pad[0x18];
+    ThumbResKey* mpKey;                   // +0x18
+    bool SaveThumbnail();
+};
+
 // @ 0x00ec46c0
-char FUN_00ec46c0(void* self)
+bool ThumbOwner::SaveThumbnail()
 {
-    if (*(int*)((char*)self + 0x18) == 0 || *(int*)(*(int*)((char*)self + 0x18) + 8) == 0)
-        return 0;
-
-    int* mgr = (int*)EA_ResourceMan_GetManager();
-    int* obj = (int*)((int(*)(void*, void*))((int*)*mgr)[0x58 / 4])(mgr, (char*)*(int*)((char*)self + 0x18) + 8);
-    if (obj == 0) return 0;
-
-    if ((((unsigned int(*)(void*))((int*)*obj)[0x20 / 4])(obj) & 2) != 0)
-    {
-        FUN_00f2b3d0();
-        FUN_00f2b340();
-        int* mgr2 = (int*)EA_ResourceMan_GetManager();
-        char r = (char)((int(*)(void*, void*, void*, void*, void*, void*))((int*)*mgr2)[0x20 / 4])(
-                     mgr2, *(void**)((char*)self + 0x18), 0, obj, 0, 0);
-        SP::Thumbnail::cImportExport* ie = (SP::Thumbnail::cImportExport*)FUN_005f7930();
-        if (ie == 0) return 0;
-        typedef void (*UpdFn)(void*, void*);
-        ((UpdFn)(*(void***)ie)[1])(ie, (char*)*(int*)((char*)self + 0x18) + 8);
-        return r;
+    bool result = false;
+    if (mpKey != 0 && mpKey->mInstance != 0) {
+        ThumbResource* res = ThumbResourceManager()->Find(&mpKey->mInstance);
+        if (res != 0 && (res->GetFlags() & 2) != 0) {
+            mpKey->Prepare();
+            mpKey->Commit();
+            result = ThumbResourceManager()->Save(mpKey, 0, res, 0, 0);
+            ThumbImportExport* ie = ThumbImportExportGet();
+            if (ie == 0)
+                return false;
+            ie->Update(&mpKey->mInstance);
+        }
     }
-    return 0;
+    return result;
 }
 
 // @ 0x00ec4750
