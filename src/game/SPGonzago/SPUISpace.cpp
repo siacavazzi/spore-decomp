@@ -7717,12 +7717,15 @@ Blk28* Blk28::CopyCtor(const Blk28& src)
 }
 
 // @ 0x010684b0
-Blk28** FUN_010684b0(Blk28** out, Blk28* begin, Blk28* end, Blk28* dst)
+// begin/end are by-value iterator structs (they stay in their stack homes, as in retail)
+struct Blk28It { Blk28* p; };
+Blk28** FUN_010684b0(Blk28** out, Blk28It first, Blk28It last, Blk28* dst)
 {
     *out = dst;
-    while (begin != end) {
+    while (first.p != last.p) {
         Blk28* d = *out;
         if (d != 0) {
+            Blk28* begin = first.p;
             RefObj* r = begin->mpRef;
             d->mpRef = r;
             if (r != 0) r->AddRef();
@@ -7737,7 +7740,7 @@ Blk28** FUN_010684b0(Blk28** out, Blk28* begin, Blk28* end, Blk28* dst)
             d->m24 = begin->m24;
         }
         *out = *out + 1;
-        begin = begin + 1;
+        first.p = first.p + 1;
     }
     return out;
 }
