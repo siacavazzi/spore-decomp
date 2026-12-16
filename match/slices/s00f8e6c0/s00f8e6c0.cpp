@@ -178,7 +178,7 @@ static __forceinline void VInsertValues(V* self, T* pos, unsigned int n, const T
         T* const pNewData = nNewSize ? (T*)operator_new((int)(nNewSize * sizeof(T)), 0x80, 0, "Simulator", 0, 0,
                                                         ALLOC_FILE, 0xe5) : 0;
         T* pNewEnd = VUCopy(self->mpBegin, pos, pNewData);
-        VFillN(pNewEnd, n, *pvalue);
+        VFillN<T>(pNewEnd, n, *pvalue);
         pNewEnd = VUCopy(pos, self->mpEnd, n + pNewEnd);
         if (self->mpBegin)
             operator_delete__(self->mpBegin);
