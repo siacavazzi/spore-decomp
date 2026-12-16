@@ -1888,25 +1888,29 @@ __declspec(noinline) double RandomRangeAboutZero(float range)
 }
 } }
 
+// 0x00a78d90 FastAtan2, as a call this object cannot see into: retail keeps `v` in esi across the call, so the
+// original caller did not get FastAtan2's register use (cl compiles in-TU callees first and would keep v in eax).
+long double FastAtan2Ext(float y, float x);   // 0x00a78d90
+
 // @ 0x00a78fd0
 namespace EA { namespace Swarm {
 __declspec(noinline) void PolarAnglesFromVector(const Vector3& v, float* outTheta, float* outGamma)
 {
-    const float x = v.x;
-    const float y = v.y;
+    float x = v.x;
+    float y = v.y;
     float d = x * x + y * y;
     if (d < 1e-6f) {
-        float half = 1.5707964f;
         *outTheta = 0.0f;
-        if (v.z >= 0.0f)
-            *outGamma = half;
-        else
+        float half = 1.5707964f;   // retail reads its copy at 0x01554b58 and negates it with xorps
+        if (v.z < 0.0f)
             *outGamma = -half;
-        return;
+        else
+            *outGamma = half;
+    } else {
+        *outTheta = (float)FastAtan2Ext(y, x);
+        float z = v.z;
+        *outGamma = (float)asin(z / sqrt(z * z + d));
     }
-    *outTheta = (float)FastAtan2(y, x);
-    float z = v.z;
-    *outGamma = (float)asin(z / sqrt(z * z + d));
 }
 } }
 
