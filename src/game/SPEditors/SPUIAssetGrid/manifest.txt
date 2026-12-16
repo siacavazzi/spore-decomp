@@ -42,3 +42,4 @@
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?HandleMessage@cSPUIAssetGrid_s0065_35b0@@QAEDHI@Z  00654100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  _UninitFillNEntries  0064f8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?UpdateAll@cSPUIAssetGrid_s0064_eb60@SP@@QAEXXZ  0064ecc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetGrid.cpp  ?Sort_653ee0@@YAXPAUElem_653ee0@@0P6A_NABU1@1@Z@Z  00653ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
