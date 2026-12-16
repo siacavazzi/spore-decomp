@@ -4215,6 +4215,7 @@ extern cDirectPropertyList* g_15fd918;                       // 0x015fd918  sApp
 extern cRandomGlobal      g_1601760_s00be_6310;                         // 0x01601760
 struct cGlobalThing {
     void FUN_00ac8d40(void* p);                               // 0x00ac8d40  (ret 4)
+    char FUN_00ac8d60(void* p);                               // 0x00ac8d60  (ret 4)
 };
 cGlobalThing* FUN_00b3d480();                                 // 0x00b3d480  (mov eax,[0x167eb3c]; ret)
 struct cRefCounted {
@@ -5906,22 +5907,56 @@ void __fastcall FUN_00bd8fe0(cCity* ecx_this, void* edx, void* a, void* b)
     }
 }
 
+struct Cv_00bd9060 { void FUN_00bebdd0(void* key); };                          // 0x00bebdd0 (ret 4)
+struct Obj6c_00bd9060 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v1a();
+    virtual Obj6c_00bd9060* Get6c();                                              // +0x6c
+};
+struct Src4c_00bd9060 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f(); virtual void v10(); virtual void v11();
+    virtual void v12();
+    virtual void* Pos(int i, float s);                                            // +0x4c
+};
+struct Loc_00bd9060 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v0a();
+    virtual void* At(void* p);                                                    // +0x2c
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16();
+    virtual void* Find(uint32_t* name, void* pos);                                // +0x5c
+};
+struct Fx_00bd9060 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16();
+    virtual void Emit(uint32_t key, void* at);                                    // +0x5c
+};
+
 // @ 0x00bd9060
 void __fastcall FUN_00bd9060(cCity* ecx_this, void* edx, IObj* other)
 {
     ecx_this->b2e3 = 0;
-    FUN_00bebdd0(ecx_this->mp324, 0, (char*)other + 0xc4);
+    ((Cv_00bd9060*)ecx_this->mp324)->FUN_00bebdd0((char*)other + 0xc4);
     cTriggerMgr* tm = (cTriggerMgr*)FUN_00b3d4d0();
     if (tm->mMode2c != 1 && tm->mMode2c != 2) {
-        void* r = FUN_00b3d480(ecx_this);
-        (void)r;
-        char g = FUN_00ac8d60(ecx_this, 0, other);
-        if (g == 0) {
+        if (!FUN_00b3d480()->FUN_00ac8d60(ecx_this))
             return;
-        }
     }
-    IObj* p = (IObj*)(*(void*(__fastcall**)(cCity*, int))(*(int*)ecx_this + 0x6c))(ecx_this, 0);
-    (*(void(__fastcall**)(IObj*, int))(*(int*)p + 0x6c))(p, 0);
+    Obj6c_00bd9060* self = (Obj6c_00bd9060*)ecx_this;
+    uint32_t name;
+    if (self->Get6c()->Get6c() == 0 || (name = 0x5f4e0a8, self->Get6c()->Get6c() == (Obj6c_00bd9060*)2))
+        name = 0x5f4e0b2;
+    Fx_00bd9060* fx = (Fx_00bd9060*)FUN_00b3d240();
+    Loc_00bd9060* loc = (Loc_00bd9060*)((char*)ecx_this + 0x120);
+    void* pos = ((Src4c_00bd9060*)other)->Pos(-1, 1.0f);
+    fx->Emit(((uint32_t*)&other)[4], loc->At(loc->Find(&name, pos)));
 }
 
 // @ 0x00bd9140
