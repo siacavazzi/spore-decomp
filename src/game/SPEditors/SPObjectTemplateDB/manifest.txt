@@ -70,3 +70,4 @@
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_0055fa20@EcxStub70@SP@@QAE_NPAXD@Z  0055fa20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_00560c30@EcxStub9a@SP@@QAEHPAX@Z  00560c30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_0055db30@cSPObjectTemplateDB_s0055_ce80@SP@@QAEDPAX@Z  0055db30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?slot25@DBMethods@SP@@QAEXIPAUAssetPtrVec@2@H@Z  0055fc10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

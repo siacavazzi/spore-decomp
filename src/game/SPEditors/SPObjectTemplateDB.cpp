@@ -3796,7 +3796,7 @@ virtual void v08();
 virtual void v09();
 virtual void v0a();
 virtual void v0b();
-    virtual bool IsBannedAsset(AssetEntry* entry, int a, int filter);   // slot 12 (0x30)
+    virtual int IsBannedAsset(AssetEntry* entry, int a, int filter);    // slot 12 (0x30)
 };
 }
 namespace SP {
@@ -6228,49 +6228,77 @@ bool EcxStub70::FUN_0055fbb0(void* key)
 }
 }  // namespace SP
 
-// @ 0x0055fc10
 namespace SP {
+namespace otdb_55fc10 {
+struct TsPair {
+    int64_t first;
+    uint32_t second;
+    TsPair(const int64_t& a, const uint32_t& b) : first(a), second(b) {}
+};
+inline TsPair make_pair(int64_t a, uint32_t b) { return TsPair(a, b); }
+struct KeySelValue {
+    int64_t mnTimeStamp;
+    uint32_t mIndex;
+    uint32_t pad0c;
+    KeySelValue(const TsPair& x) : mnTimeStamp(x.first), mIndex(x.second) {}
+};
+struct InsertResult { KeySel* it; bool second; InsertResult() {} };
+struct Set {
+    KeySel* mpBegin;
+    KeySel* mpEnd;
+    KeySel* mpCapacity;
+    eastl::sp_vector_allocator_s0055_fc10 mAllocator;
+    uint32_t mComparePad;
+    Set() { Init(eastl::allocator_s0055_fc10()); }
+    KeySel& back() { return *(mpEnd - 1); }
+    void Init(const eastl::allocator_s0055_fc10& a);              // 0x00540470
+    void reserve(size_t n);                                       // 0x00547240
+    InsertResult insert(const KeySelValue& value);                // 0x00565040
+    void Destroy();                                               // 0x00564fd0
+};
+struct OutVec {
+    AssetEntry** mpBegin;
+    AssetEntry** mpEnd;
+    AssetEntry** erase(AssetEntry** first, AssetEntry** last);    // 0x0050f740
+    void reserve(size_t n);                                       // 0x0041e4d0
+    void push_back(AssetEntry& value);                            // 0x004e19a0
+};
+
+}  // namespace otdb_55fc10
+// @ 0x0055fc10
 void DBMethods::slot25(unsigned int maxCount, AssetPtrVec* pOut, int param4)
 {
-    DBView* db = (DBView*)this;
-
-    // Local set keeping the maxCount selected entries with the smallest mnTimeStamp.
-    eastl::allocator_s0055_fc10 alloc;
-    KeySelSet set;
-    set.FUN_00540470(alloc);
-    set.FUN_00547240(maxCount);
-
-    unsigned int count = 0;
-    IAssetFilterMgr* mgr = FUN_0067dcd0();
-
-    AssetEntry* begin = db->mAssetList.mpBegin;
-    AssetEntry* end   = db->mAssetList.mpEnd;
-    for (AssetEntry* it = begin; it != end; ++it) {
-        if (param4 != 0 && !mgr->IsBannedAsset(it, 0, param4))
-            continue;
-
-        if (count < maxCount) {
-            KeySel value;
-            value.mnTimeStamp = it->mnTimeStamp;
-            value.mIndex = (uint32_t)(it - begin);
-            void* result;
-            set.FUN_00565040(&result, value);
-            ++count;
-        } else if (it->mnTimeStamp < (set.mpEnd - 1)->mnTimeStamp) {
-            --set.mpEnd;                     // drop the largest selected entry
-            KeySel value;
-            value.mnTimeStamp = it->mnTimeStamp;
-            value.mIndex = (uint32_t)(it - begin);
-            void* result;
-            set.FUN_00565040(&result, value);
+    using namespace otdb_55fc10;
+    Set set;
+    set.reserve(maxCount);
+    unsigned int numSelected = 0;
+    IAssetFilterMgr* filter = FUN_0067dcd0();
+    AssetEntry* it = ((DBView*)this)->mAssetList.mpBegin;
+    AssetEntry* last = ((DBView*)this)->mAssetList.mpEnd;
+    AssetEntry* beg = it;
+    KeySel* sel;
+    KeySel* nd;
+    for (; it != last; ++it) {
+        AssetEntry* entry = it;
+        if (param4 == 0 || filter->IsBannedAsset(entry, 0, param4)) {
+            if (numSelected < maxCount) {
+                set.insert(KeySelValue(make_pair((int64_t)entry->mnTimeStamp, (uint32_t)(it - beg))));
+                ScratchSlots<5>();
+                ++numSelected;
+            } else if ((int64_t)entry->mnTimeStamp < (int64_t)set.back().mnTimeStamp) {
+                --set.mpEnd;
+                set.insert(KeySelValue(make_pair((int64_t)entry->mnTimeStamp, (uint32_t)(it - beg))));
+                ScratchSlots<15>();
+            }
         }
     }
-
-    pOut->FUN_0050f740(pOut->mpBegin, pOut->mpEnd);
-    pOut->FUN_0041e4d0((size_t)(set.mpEnd - set.mpBegin));
-    for (KeySel* i = set.mpBegin; i != set.mpEnd; ++i)
-        pOut->FUN_004e19a0(&db->mAssetList.mpBegin[i->mIndex]);
-    set.FUN_00564fd0();
+    ((OutVec*)pOut)->erase(((OutVec*)pOut)->mpBegin, ((OutVec*)pOut)->mpEnd);
+    ((OutVec*)pOut)->reserve((size_t)(set.mpEnd - set.mpBegin));
+    for (sel = set.mpBegin, nd = set.mpEnd; sel != nd; ++sel) {
+        uint32_t idx = sel->mIndex;
+        ((OutVec*)pOut)->push_back(((DBView*)this)->mAssetList.mpBegin[idx]);
+    }
+    set.Destroy();
 }
 }  // namespace SP
 
