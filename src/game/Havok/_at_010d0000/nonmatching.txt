@@ -49,3 +49,5 @@
 010dfd00 165 havok-equivalent flags: /vc71 /O2 /MD /Gy /EHsc /TP
 010dfe10 118 havok-equivalent flags: /vc71 /O2 /MD /Gy /EHsc /TP
 010dff10 165 havok-equivalent flags: /vc71 /O2 /MD /Gy /EHsc /TP
+010d8c80 355 havok +vc71; equiv PASS 397 valid 83.6% cov flags: /vc71 /O2 /MD /Gy /EHsc /TP
+010dd180 33 havok-equivalent flags: /vc71 /O2 /MD /Gy /TP
