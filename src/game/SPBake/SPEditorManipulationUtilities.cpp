@@ -5854,7 +5854,8 @@ bool Tracker_s0043_7b00::Place(Vector3_s0043_7b00 a, Vector3_s0043_7b00 b)
                 GetEntity()->GetModel()->SetFlag(true);
                 Query query;
                 query.Add(&mEntity);
-                int queryMode = (GetKind() != 0x9183dc9b) * 2 + 2;
+                ScratchSlots<3>();
+                int queryMode = (GetKind() == 0x9183dc9b) ? 2 : 4;
                 owner = Raycast(&query, offset, a, &position, &nrm, &hitId, &hitFlag, 0);
                 if (owner) {
                     if (owner != GetEntity())
@@ -5866,6 +5867,7 @@ bool Tracker_s0043_7b00::Place(Vector3_s0043_7b00 a, Vector3_s0043_7b00 b)
                     }
                 }
                 GetEntity()->GetModel()->SetFlag(restore);
+                ScratchSlots<6>();
             }
         }
     }
