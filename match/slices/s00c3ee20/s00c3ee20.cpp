@@ -677,46 +677,94 @@ bool cInteractableObject::Read(void* pData)
 // ---------------------------------------------------------------------------
 // 0x00c3fc80  SP::cInteractableObject::InitFromDefinition
 // ---------------------------------------------------------------------------
+struct IcKey { uint32_t a, b, c; };
+void* IcKeyDefault();                                        // 0x006bb640
+struct IcProp {
+    void* mData;            // +0x00
+    uint32_t mPad04[3];
+    uint16_t mFlags;        // +0x10
+    uint16_t mnType;        // +0x12
+    bool* GetValueBool();   // 0x0041e920
+    int* GetValueInt32();   // 0x0041e990
+};
+static inline IcKey* IcGetKeyPtr(IcProp* v)
+{
+    IcKey* result;
+    if (v->mnType == 0x20 || v->mnType == 0x10) {
+        if (v->mFlags & 0x30)
+            result = (IcKey*)v->mData;
+        else
+            result = v->mnType ? (IcKey*)v : 0;
+    } else {
+        result = (IcKey*)IcKeyDefault();
+    }
+    return result;
+}
+struct IcPropList {
+    bool HasProperty(uint32_t id) { return ((bool(__thiscall*)(void*, uint32_t))(*(void***)this)[0x1c / 4])(this, id); }
+    bool GetProperty(uint32_t id, IcProp*& p) { return ((bool(__thiscall*)(void*, uint32_t, IcProp**))(*(void***)this)[0x24 / 4])(this, id, &p); }
+    IcProp* GetPropertyPtr(uint32_t id) { return ((IcProp*(__thiscall*)(void*, uint32_t))(*(void***)this)[0x28 / 4])(this, id); }
+};
+static inline bool IcBool(IcPropList* pl, uint32_t id, bool& dst)
+{
+    IcProp* prop;
+    if (pl->GetProperty(id, prop) && prop->mnType == 1) {
+        dst = *prop->GetValueBool();
+        return true;
+    }
+    return false;
+}
+static inline bool IcInt(IcPropList* pl, uint32_t id, int& dst)
+{
+    IcProp* prop;
+    if (pl->GetProperty(id, prop) && prop->mnType == 9) {
+        dst = *prop->GetValueInt32();
+        return true;
+    }
+    return false;
+}
+struct IcPropManager {
+    IcPropList* Get() { return ((IcPropList*(__thiscall*)(void*))(*(void***)this)[0x8 / 4])(this); }
+};
+IcPropManager* IcGetPropManager();                                                     // 0x00f48aa0
+bool IcGetBool(IcPropList* pl, uint32_t id, bool& out);                                // 0x00407190
+bool IcGetArrayKey(IcPropList* pl, uint32_t id, uint32_t& count, IcKey*& keys);        // 0x006a0ae0
+bool IcGetText(IcPropList* pl, uint32_t id, void* out);                                // 0x006a1360
+
 // @ 0x00c3fc80
 bool cInteractableObject::InitFromDefinition(void* pData, int a, uint flags)
 {
-    if (!cGameData::Init(pData, a, flags))
-        return false;
+    if (cGameData::Init(pData, a, flags)) {
+        IcPropList* pl = *(IcPropList**)((uint8_t*)pData + 0xc);
+        if (pl->HasProperty(0x2e9c0dc)) {
+            *(IcKey*)((uint8_t*)this + 0xc4) = *IcGetKeyPtr(pl->GetPropertyPtr(0x2e9c0dc));
 
-    void* pDefinition = *(void**)((uint8_t*)pData + 0xc);
-    if (!QueryPropertyExists(pDefinition, 0x2e9c0dc))
-        return false;
+            IcBool(pl, 0x5309c7d, *(bool*)((uint8_t*)this + 0x12c));
 
-    void* pKeyArray = GetPropertyAsKeyArray(pDefinition, 0x2e9c0dc);
-    if (pKeyArray != nullptr) {
-        mDefinitionWord = *(uint64_t*)pKeyArray;
-        mModelId = *(uint32_t*)((uint8_t*)pKeyArray + 8);
-    }
+            bool use = false;
+            IcBool(pl, 0x67364ba, use);
+            if (use) {
+                IcPropList* list2 = 0;
+                IcPropManager* mgr = IcGetPropManager();
+                if (mgr)
+                    list2 = mgr->Get();
+                bool alt = false;
+                IcGetBool(pl, 0x3d08e15, alt);
+                IcKey* keys;
+                uint32_t count = 0;
+                keys = 0;
+                IcGetArrayKey(list2, alt ? 0x6735ed4 : 0x6735ee5, count, keys);
+                if ((int)count > 0)
+                    *(IcKey*)((uint8_t*)this + 0xc4) = keys[gMathRandom.RandomUint32Uniform(count)];
+            }
 
-    uint8_t nArray[4];
-    if (QueryProperty(pDefinition, 0x5309c7d, &nArray)) {
-        mModelReady = nArray[0];
-    }
+            IcInt(pl, 0x1a85fc9d, *(int*)((uint8_t*)this + 0x114));
 
-    uint32_t nCount = 0;
-    void* pList = nullptr;
-    if (QueryProperty(pDefinition, 0x67364ba, &nArray) && nArray[0] != 0) {
-        void* pOrnamentList = PlanetModel();
-        if (pOrnamentList != nullptr)
-            (void)SplitModelVariantList(pDefinition, 0x3d08e15, (int*)&nCount, &pList);
-        if ((int)nCount > 0) {
-            uint32_t nPick = gMathRandom.RandomUint32Uniform((unsigned int)nCount);
-            uint32_t* pEntry = (uint32_t*)pList + nPick * 3;
-            mDefinitionWord = *(uint64_t*)pEntry;
-            mModelId = pEntry[2];
+            IcGetText(pl, 0x738fe71, (uint8_t*)this + 0x118);
+            return true;
         }
     }
-
-    float fScale = 0.0f;
-    if (QueryProperty(pDefinition, 0x1a85fc9d, &nArray))
-        mScale = fScale;
-    GetPropertyAsText(pDefinition, 0x738fe71, &mOrnamentId);
-    return true;
+    return false;
 }
 
 // ---------------------------------------------------------------------------
