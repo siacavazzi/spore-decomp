@@ -2632,33 +2632,37 @@ void __cdecl WriteElem8Vector(ISerializer* pWriter, cVector<CElem8>& items)
     pWriter->EndItem();
 }
 
+struct PoolLink_c76440 { PoolLink_c76440* mpNext; };
+struct Pool_c76440 {
+    PoolLink_c76440* mpHead;
+    __forceinline void deallocate(void* p)
+    {
+        ((PoolLink_c76440*)p)->mpNext = mpHead;
+        mpHead = (PoolLink_c76440*)p;
+    }
+};
 // @ 0x00c76440
 void __thiscall cHashTableA::Rehash(U32 nBuckets)
 {
-    cHashNodeA** pNewBuckets = AllocBucketArray(nBuckets);
+    cHashNodeA** const pNewBuckets = AllocBucketArray(nBuckets);
     for (U32 i = 0; i < mnBuckets; ++i) {
-        cHashNodeA* pNode = mpBuckets[i];
-        while (pNode != 0) {
-            U32 nIndex = (pNode->mInt08 ^ pNode->mKey) % nBuckets;
+        cHashNodeA* pNode;
+        while ((pNode = mpBuckets[i]) != 0) {
+            const U32 nIndex = (pNode->mInt08 ^ pNode->mKey) % nBuckets;
             mpBuckets[i] = (cHashNodeA*)pNode->mpNext0c;
             pNode->mpNext0c = (U32)pNewBuckets[nIndex];
             pNewBuckets[nIndex] = pNode;
-            pNode = mpBuckets[i];
         }
     }
-    cHashNodeA** pOldBuckets = mpBuckets;
+    cHashNodeA** const pOldBuckets = mpBuckets;
     if (mnBuckets > 1 && pOldBuckets != (cHashNodeA**)mpSentinel) {
-        if ((U32)pOldBuckets >= mpAllocBegin && (U32)pOldBuckets < mpAllocEnd) {
-            *pOldBuckets = (cHashNodeA*)mpFreeList;
-            mpFreeList = (U32)pOldBuckets;
-            mpBuckets = pNewBuckets;
-            mnBuckets = nBuckets;
-            return;
-        }
-        operator_delete(pOldBuckets);
+        if ((U32)pOldBuckets >= mpAllocBegin && (U32)pOldBuckets < mpAllocEnd)
+            reinterpret_cast<Pool_c76440*>(&mpFreeList)->deallocate(pOldBuckets);
+        else
+            operator_delete(pOldBuckets);
     }
-    mpBuckets = pNewBuckets;
     mnBuckets = nBuckets;
+    mpBuckets = pNewBuckets;
 }
 
 // @ 0x00c76790
