@@ -1232,26 +1232,38 @@ Element68* __cdecl DestroyRange68(Element68* first, Element68* last, Element68* 
     return dst;
 }
 
+// cFaceCluster as the copy loop sees it: two float triples with user copy ctors, the area, three dwords.
+struct V3_720c90 {
+    float x, y, z;
+    V3_720c90(const V3_720c90& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct Face28V_720c90 {
+    V3_720c90 mSumAreaPoint;
+    V3_720c90 mSumAreaNormal;
+    float mArea;
+    int mFirstEdge;
+    int mParentCluster;
+    void* mPreviousDE;
+};
+inline void* operator new(unsigned int, Face28V_720c90* p) { return p; }
+// eastl::generic_iterator<cFaceCluster*> (by value; returned through a hidden pointer)
+struct Face28Iter_720c90 {
+    Face28V_720c90* mIterator;
+    explicit Face28Iter_720c90(Face28V_720c90* p) : mIterator(p) {}
+    Face28Iter_720c90(const Face28Iter_720c90& x) : mIterator(x.mIterator) {}
+    Face28V_720c90& operator*() const { return *mIterator; }
+    Face28Iter_720c90& operator++() { ++mIterator; return *this; }
+};
+inline bool operator!=(const Face28Iter_720c90& a, const Face28Iter_720c90& b) { return a.mIterator != b.mIterator; }
+struct Face28NotTrivialTag_720c90 {};
+
 // @ 0x00720c90
-void __cdecl UninitCopyFace28(cFaceCluster** out, const cFaceCluster* first, const cFaceCluster* last, cFaceCluster* dst)
+Face28Iter_720c90 __cdecl UninitCopyFace28(Face28Iter_720c90 first, Face28Iter_720c90 last, Face28Iter_720c90 dest, Face28NotTrivialTag_720c90)
 {
-    *out = dst;
-    while (first != last) {
-        if (dst != 0) {
-            dst->mSumAreaPoint.x = first->mSumAreaPoint.x;
-            dst->mSumAreaPoint.y = first->mSumAreaPoint.y;
-            dst->mSumAreaPoint.z = first->mSumAreaPoint.z;
-            dst->mSumAreaNormal.x = first->mSumAreaNormal.x;
-            dst->mSumAreaNormal.y = first->mSumAreaNormal.y;
-            dst->mSumAreaNormal.z = first->mSumAreaNormal.z;
-            dst->mFirstEdge = first->mFirstEdge;
-            dst->mParentCluster = first->mParentCluster;
-            dst->mPreviousDE = first->mPreviousDE;
-        }
-        first++;
-        dst++;
-    }
-    *out = dst;
+    Face28Iter_720c90 currentDest(dest);
+    for (; first != last; ++first, ++currentDest)
+        ::new (&*currentDest) Face28V_720c90(*first);
+    return currentDest;
 }
 
 // @ 0x00720d10
