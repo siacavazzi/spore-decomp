@@ -491,14 +491,18 @@ unsigned TokenIOContext::AddString(const wchar_t* str, unsigned id)
     const wchar_t* dup = DuplicateTokenString(str, this);
     HashA* a = mStringsA;
     a->Find(dup);
-    StrIdPair p1;
-    p1.first = dup;
-    p1.second = (int)id;
-    a->DoInsertValue(p1, InsertTag());
-    IdStrPair p2;
-    p2.first = (int)id;
-    p2.second = dup;
-    mStringsB->DoInsertValue(p2, InsertTag());
+    {
+        StrIdPair p1;
+        p1.first = dup;
+        p1.second = (int)id;
+        a->DoInsertValue(p1, InsertTag());
+    }
+    {
+        IdStrPair p2;
+        p2.first = (int)id;
+        p2.second = dup;
+        mStringsB->DoInsertValue(p2, InsertTag());
+    }
     return id;
 }
 
