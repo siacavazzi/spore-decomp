@@ -165,7 +165,7 @@ void lib_zlib_compress_block(deflate_state* s, const ct_data* ltree, const ct_da
 }
 
 // @ 0x0087c470
-void lib_zlib_gen_codes(ct_data* tree, int max_code, u16* bl_count)
+static __declspec(noinline) void lib_zlib_gen_codes(ct_data* tree, int max_code, u16* bl_count)
 {
     u16 next_code[16];
     u16 code = 0;
@@ -178,6 +178,13 @@ void lib_zlib_gen_codes(ct_data* tree, int max_code, u16* bl_count)
         tree[n].fc = (u16)bi_reverse(next_code[len]++, len);
     }
 }
+
+// same-TU stand-in caller: gives cl a call site, so it picks the static-helper register convention
+void lib_zlib_gen_codes_caller(ct_data* tree, int max_code, u16* bl_count)
+{
+    lib_zlib_gen_codes(tree, max_code, bl_count);
+}
+
 
 // @ 0x0087c6f0
 void lib_zlib_build_bl_tree(deflate_state* s)
