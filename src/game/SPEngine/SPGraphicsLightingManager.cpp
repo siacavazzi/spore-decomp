@@ -3038,30 +3038,44 @@ void Deque38::PopDestroy()
     --mIndex14;
 }
 
+// 0x00706c80 as eastl declares it: uninitialized_copy_impl(generic_iterator first, last, result, tag), returning
+// a generic_iterator through a hidden slot; the empty tag struct goes by value.
+struct SHOTag_707fd0 {};
+// eastl::generic_iterator: user constructors (so it is returned through a hidden slot) but the implicit copy ctor.
+template <typename It> struct SHOGenIter_707fd0 {
+    It mIterator;
+    SHOGenIter_707fd0() : mIterator(It()) {}
+    explicit SHOGenIter_707fd0(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+SHOGenIter_707fd0<SHObject*> __cdecl SHOUninitCopy_707fd0(SHOGenIter_707fd0<const SHObject*> first, SHOGenIter_707fd0<const SHObject*> last,
+                                                         SHOGenIter_707fd0<SHObject*> result, SHOTag_707fd0 tag);
+static __forceinline SHObject* SHOUninitCopyNoTag_707fd0(const SHObject* first, const SHObject* last, SHObject* result)
+{
+    SHOTag_707fd0 tag;
+    const SHOGenIter_707fd0<SHObject*> i(SHOUninitCopy_707fd0(SHOGenIter_707fd0<const SHObject*>(first), SHOGenIter_707fd0<const SHObject*>(last),
+                                                             SHOGenIter_707fd0<SHObject*>(result), tag));
+    return i.base();
+}
 // @ 0x00707fd0
+// eastl::vector<SHObject>::operator=.
 VecSHO& VecSHO::operator=(const VecSHO& x)
 {
-    if (this != &x) {
-        const uint32_t n = (uint32_t)((x.mpEnd - x.mpBegin) / 0x24);
-        if (n > (uint32_t)((mpCapacity - mpBegin) / 0x24)) {
-            SHObject* pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
+    if (&x != this) {
+        const uint32_t n = (uint32_t)(x.mpEnd - x.mpBegin);
+        if (n > (uint32_t)(mpCapacity - mpBegin)) {
+            SHObject* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
             if (mpBegin && ((int*)mpBegin)[-1] != 0)
                 EastlFree(mpBegin);
             mpBegin = pNewData;
-            mpEnd = pNewData + n;
-            mpCapacity = mpEnd;
+            mpCapacity = mpBegin + n;
+        } else if (n > (uint32_t)(mpEnd - mpBegin)) {
+            CopySHO(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            SHOUninitCopyNoTag_707fd0(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
         } else {
-            const uint32_t nSize = (uint32_t)((mpEnd - mpBegin) / 0x24);
-            if (n <= nSize) {
-                CopySHO(x.mpBegin, x.mpEnd, mpBegin);
-                mpEnd = mpBegin + n;
-            } else {
-                CopySHO(x.mpBegin, x.mpBegin + nSize, mpBegin);
-                SHObject* out = x.mpEnd;
-                UninitCopySHO5(&out, x.mpBegin + nSize, mpEnd, mpEnd, x.mpEnd);
-                mpEnd = mpBegin + n;
-            }
+            CopySHO(x.mpBegin, x.mpEnd, mpBegin);
         }
+        mpEnd = mpBegin + n;
     }
     return *this;
 }
