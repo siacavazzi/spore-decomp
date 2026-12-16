@@ -5473,29 +5473,32 @@ void SortHeapLt(FKP* first, FKP* last, uint32_t compare)
     }
 }
 
+// ModelInfo as the copy loop sees it: id, two words, a 4-float sub-object, then a 3x3 matrix whose rows
+// are assigned from by-value temporaries.
+struct Row3_748170 {
+    float x, y, z;
+    Row3_748170() {}
+    Row3_748170(float a, float b, float c) : x(a), y(b), z(c) {}
+    Row3_748170 Get() const { return Row3_748170(x, y, z); }
+};
+struct Mat3_748170 {
+    Row3_748170 r0, r1, r2;
+    Mat3_748170(const Mat3_748170& o) { r0 = o.r0.Get(); r1 = o.r1.Get(); r2 = o.r2.Get(); }
+};
+struct MI_748170 {
+    uint32_t id;
+    unsigned short a, b;
+    struct Q4 { float x, y, z, w; Q4(const Q4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {} } q;
+    Mat3_748170 rot;
+};
+inline void* operator new(unsigned int, MI_748170* p) { return p; }
+
 // @ 0x00748170
-extern "C" void FUN_00748170(int* first, int* last, int* dst) throw(...)
+extern "C" MI_748170* FUN_00748170(MI_748170* first, MI_748170* last, MI_748170* dst) throw(...)
 {
-    for (; first != last; first += 0xf, dst += 0xf) {
-        if (dst) {
-            dst[0] = first[0];
-            *(short*)(dst + 1) = *(short*)(first + 1);
-            *(short*)((char*)dst + 6) = *(short*)((char*)first + 6);
-            dst[2] = first[2];
-            dst[3] = first[3];
-            dst[4] = first[4];
-            dst[5] = first[5];
-            dst[6] = first[6];
-            dst[7] = first[7];
-            dst[8] = first[8];
-            dst[9] = first[9];
-            dst[10] = first[10];
-            dst[11] = first[11];
-            dst[12] = first[12];
-            dst[13] = first[13];
-            dst[14] = first[14];
-        }
-    }
+    for (; first != last; ++first, ++dst)
+        ::new (dst) MI_748170(*first);
+    return dst;
 }
 
 // @ 0x00748280
