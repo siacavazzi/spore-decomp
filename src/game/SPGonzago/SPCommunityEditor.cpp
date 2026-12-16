@@ -3594,8 +3594,8 @@ struct Any {
   void Ff3190(void* a);               // 0x00ff3190
   PtrVec_s00d0_fcc0* Bef6c0();                   // 0x00bef6c0
   void Bd9e50();                      // 0x00bd9e50
-  void Hints_Update();                // 0x0067c350
-  void Hints_SetEnabled();            // 0x0067c420
+  void Hints_Update(int a, int b);    // 0x0067c350 (ret 8)
+  void Hints_SetEnabled(int a, int b); // 0x0067c420 (ret 8)
   void E14c10(int a);                 // 0x00e14c10
   void Cd6e90();                      // 0x00cd6e90
   void Shutdown5bfb90();              // 0x005bfb90 (cSPEditorNaming::Shutdown)
@@ -3610,7 +3610,7 @@ struct Any {
   void SetBoolProperty(unsigned key, int v); // 0x006a17e0
   void RemoveNoun(unsigned id);       // 0x00b225d0
   Any* GetPlayerCivilization();       // 0x00b25fb0
-  void F80dc50();                     // 0x0080dc50
+  void F80dc50(void* w);              // 0x0080dc50 (ret 4)
 };
 struct Cam {
   char pad0[0x10];
@@ -3646,8 +3646,8 @@ Any* GetActivePlanet_s00d0_fcc0();                                 // 0x01021260
 void __cdecl FUN_00d49450();                            // 0x00d49450
 void __cdecl RemoveHandler(void* server, void* handler, void* ids, int count, int prio);  // 0x00571db0
 Any* FUN_00b3d230_s00d0_fcc0();                                    // 0x00b3d230
-Any* __stdcall GetHints(int a, int b);                  // 0x0067cac0 (ret 8)
-Any* __stdcall AddBoundingBox(void* w);                 // 0x0067cad0 (ret 4)
+Any* GetHints();                                        // 0x0067cac0 (mov eax,[0x15fcc54]; ret)
+Any* AddBoundingBox();                                  // 0x0067cad0 (mov eax,[0x15fcc58]; ret)
 Any* FUN_00b3d400_s00d0_fcc0();                                    // 0x00b3d400
 Any* TribeModeInstance();                               // 0x00cd40b0
 Any* GameTimeManager_s00d0_fcc0();                                 // 0x00b3d380
@@ -3792,8 +3792,8 @@ struct CE_s00d0_fcc0 {
   int slotB;              // +0x100
   int curSlotIndex;       // +0x104
   char pad108[0x114 - 0x108];
-  V3Map swapMap;          // +0x114
-  char pad128[0x130 - 0x128];
+  V3Map swapMap;          // +0x114 (0x18 bytes)
+  char pad12c[0x130 - 0x12c];
   VecStub vA;             // +0x130
   char pad13c[0x144 - 0x13c];
   VecStub vB;             // +0x144
@@ -6533,8 +6533,8 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
     Any* o = FUN_00b3d230_s00d0_fcc0();
     VCALL1(void, int, o, 0x40, lastShop);
   }
-  GetHints(0, 1)->Hints_Update();
-  GetHints(effByte, 1)->Hints_SetEnabled();
+  GetHints()->Hints_Update(0, 1);
+  GetHints()->Hints_SetEnabled(effByte, 1);
   if (paletteUI != 0) {
     paletteUI->Shutdown5bfb90();
     Any* p = paletteUI;
@@ -6612,7 +6612,8 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
     if (reason == 0) {
       recentlyEdited = -1;
       g_PropList->SetBoolProperty(0x387d0a8, 1);
-      GameTimeManager_s00d0_fcc0()->DecPauseGate(0x4bf38a6);
+      Any* gtm = GameTimeManager_s00d0_fcc0();
+      gtm->DecPauseGate(0x4bf38a6);
     }
     Cam* cam = FUN_00b3d280_s00d0_fcc0();
     if (cam != 0) {
@@ -6623,7 +6624,10 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
       if (cam->b12 != 0)
         cam->SetYaw(0.0f);
       if (community == camCommunity) {
-        Vector3 v = camPos;
+        Vector3 v;
+        v.x = camPos.x;
+        v.y = camPos.y;
+        v.z = camPos.z;
         if (FUN_00b3d280_s00d0_fcc0() != 0)
           FUN_00b3d280_s00d0_fcc0()->F13bb0(&v, 0);
       }
@@ -6686,7 +6690,7 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
   vC.Erase(vC.b, vC.e);
   vD.Erase(vD.b, vD.e);
   D0bf80();
-  AddBoundingBox(winRoot)->F80dc50();
+  AddBoundingBox()->F80dc50(winRoot);
   SP::g_pCommunityEditor = 0;
   }
 }
