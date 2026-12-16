@@ -478,13 +478,24 @@ struct TblS {
     char pad0[0xc];
     int count;                                                  // 0xc
     char pad1[0x1c - 0x10];
-    NodeS* freeList;                                            // 0x1c
-    char pad2[0x24 - 0x20];
-    NodeS* poolBegin;                                           // 0x24
-    NodeS* poolEnd;                                             // 0x28
-    char pad3[0x30 - 0x2c];
-    NodeS* inlineNode;                                          // 0x30
-    IterS* erase(IterS* out, NodeS* node, NodeS** bucket);      // 0xb51640
+    struct Pool {
+        NodeS* freeList;                                        // 0x1c
+        char pad2[0x24 - 0x20];
+        NodeS* poolBegin;                                       // 0x24
+        NodeS* poolEnd;                                         // 0x28
+        char pad3[0x30 - 0x2c];
+        NodeS* inlineNode;                                      // 0x30
+        __forceinline void deallocate(NodeS* node) {
+            if (node != inlineNode) {
+                if (node >= poolBegin && node < poolEnd) {
+                    *(NodeS**)node = freeList;
+                    freeList = node;
+                } else
+                    ::operator delete(node);
+            }
+        }
+    } mAllocator;
+    IterS erase(IterS i);                                       // 0xb51640
 };
 struct RangeOut { NodeA* first; NodeA** firstBucket; NodeA* last; NodeA** lastBucket; };
 struct RehashResult { bool need; u32 newCount; };
@@ -2346,39 +2357,28 @@ void PlanetWatcher::Update()
 }
 
 // @ 0x00b51640
-IterS* TblS::erase(IterS* out, NodeS* node, NodeS** bucket)
+IterS TblS::erase(IterS i)
 {
-    NodeS* nx = node->next;
-    out->bucket = bucket;
-    out->node = nx;
-    while (!nx) {
-        out->bucket += 1;
-        nx = *out->bucket;
-        out->node = nx;
-    }
-    NodeS* cur = *bucket;
+    IterS iNext;
+    iNext.bucket = i.bucket;
+    iNext.node = i.node->next;
+    while (!iNext.node)
+        iNext.node = *++iNext.bucket;
+    NodeS* node = i.node;
+    NodeS* cur = *i.bucket;
     if (cur == node) {
-        *bucket = cur->next;
+        *i.bucket = cur->next;
     } else {
-        NodeS* prev = cur;
-        cur = cur->next;
-        while (cur != node) {
-            prev = cur;
-            cur = cur->next;
+        NodeS* nx2 = cur->next;
+        while (nx2 != node) {
+            cur = nx2;
+            nx2 = cur->next;
         }
-        prev->next = cur->next;
+        cur->next = nx2->next;
     }
-    if (node != inlineNode) {
-        if (node >= poolBegin && node < poolEnd) {
-            *(NodeS**)node = freeList;
-            freeList = node;
-            --count;
-            return out;
-        }
-        ::operator delete(node);
-    }
+    mAllocator.deallocate(node);
     --count;
-    return out;
+    return iNext;
 }
 
 // @ 0x00b51780
