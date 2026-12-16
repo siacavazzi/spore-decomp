@@ -126,7 +126,15 @@ struct V3Pass538 {                                  // 12-byte vector passed by 
 struct PaintSystem538080 {
     void Spawn(void* target, V3Pass538 v, uint32_t rnd);   // 0x00524150 (this, ret 0x14)
 };
-struct EffectComp538080 { char pad[0xb4]; int mB4; };        // object reached through +0x48
+struct EffectHead538080 { char pad[8]; };
+struct EffectTarget538080 { char pad[4]; };                // base subobject at +8 of the component
+struct EffectComp538080 : EffectHead538080, EffectTarget538080 { char pad2[0xb4 - 0xc]; int mB4; };   // +0x48 object
+// mpComp is an AutoRefCount<EffectComp538080>
+struct CompRef538080 {
+    EffectComp538080* mpObject;
+    EffectComp538080* operator->() const { return mpObject; }
+    operator EffectComp538080*() const { return mpObject; }
+};
 struct EffectObj538080 {
     char pad0[0x10];
     V3Pass538 mVec;                                         // +0x10
@@ -150,9 +158,8 @@ void EffectObj538080::Update(int, int, int)
 {
     PaintSystem538080* ps = (PaintSystem538080*)GetPaintSystem();
     if (!mReady) {
-        EffectComp538080* comp = mpComp;
-        comp->mB4 = m4c;
-        ps->Spawn(mpComp ? (char*)mpComp + 8 : 0, mVec, EA::Swarm::sRandom.RandomUint32Uniform());
+        ((CompRef538080&)mpComp)->mB4 = m4c;
+        ps->Spawn((EffectTarget538080*)(CompRef538080&)mpComp, mVec, EA::Swarm::sRandom.RandomUint32Uniform());
         mReady = 1;
     }
 }
