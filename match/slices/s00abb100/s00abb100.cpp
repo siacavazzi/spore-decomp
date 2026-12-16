@@ -228,90 +228,150 @@ extern void __cdecl FillRange(P8* first, P8* last, const P8* val);   // FUN_00a5
 extern void __cdecl FillN(P8* first, unsigned int n, const P8* val); // FUN_006ac440
 extern P8* FUN_00abb5f0(P8* dst, unsigned int n, const P8* val);
 
-// @ 0x00abb660
-void __thiscall VecP8::InsertN_A(P8* pos, unsigned int n, const P8* val) {
-  if (n <= (unsigned int)(mCap - mEnd)) {
-    if (n != 0) {
-      P8 tmp = *val;
-      P8* where = pos;  // eastl::copy writes its result into pos's slot; later uses keep the original pos
-      P8* oldEnd = mEnd;
-      unsigned int after = mEnd - where;
-      if (n < after) {
-        P8* mid = oldEnd - n;
-        CopyFwdA(&pos, mid, oldEnd, oldEnd, (unsigned int)mid);
-        mEnd += n;
-        CopyBackward(where, mid, oldEnd);
-        FillRange(where, where + n, &tmp);
-        return;
-      }
-      unsigned int extra = n - after;
-      FillN(oldEnd, extra, &tmp);
-      mEnd += extra;
-      CopyFwdA(&pos, where, oldEnd, mEnd, after);
-      mEnd += after;
-      FillRange(where, oldEnd, &tmp);
+// EASTL vector<8-byte POD>::DoInsertValues (shared COMDAT body), as a view.
+struct InsDE { unsigned int a, b; };
+struct InsDTag { InsDTag() {} };
+template <class P> struct InsDIt {
+    P mIterator;
+    explicit InsDIt(P p) : mIterator(p) {}
+};
+InsDIt<InsDE*> __cdecl InsDUninitMove(InsDIt<InsDE*> first, InsDIt<InsDE*> last, InsDIt<InsDE*> dest, InsDTag);   // 0x0076ffd0
+inline InsDE* InsDUMP(InsDE* first, InsDE* last, InsDE* result)
+{
+    const InsDIt<InsDE*> i(InsDUninitMove(InsDIt<InsDE*>(first), InsDIt<InsDE*>(last), InsDIt<InsDE*>(result), InsDTag()));
+    return i.mIterator;
+}
+InsDE* __cdecl InsDCopyBackward(InsDE* first, InsDE* last, InsDE* resultEnd);      // 0x0073fe50
+void __cdecl InsDFill(InsDE* first, InsDE* last, const InsDE& value);           // 0x00a52da0
+void __cdecl InsDFillN(InsDE* first, unsigned int n, const InsDE& value);    // 0x006ac440
+InsDE* __cdecl InsDUninitCopy(InsDE* first, InsDE* last, InsDE* dest);             // 0x0099efa0
+void* __cdecl InsDAlloc(unsigned int, const char*, int, int, const char*, int);   // 0x00f473a0
+inline void InsDFillNInline(InsDIt<InsDE*> first, unsigned int n, const InsDE& value, InsDTag)
+{
+    InsDIt<InsDE*> currentDest(first);
+    for (; n > 0; --n, ++currentDest.mIterator) {
+        InsDE* const p = currentDest.mIterator;
+        if (p) *p = value;
     }
-  } else {
-    int size = mEnd - mBegin;
-    unsigned int grow = size * 2;
-    if (size == 0) grow = 1;
-    unsigned int newCap = size + n;
-    if (newCap < grow) newCap = grow;
-    P8* mem = (P8*)EALLOC(newCap * 8);
-    P8* p = CopyA(mBegin, pos, mem);
-    P8* q = p;
-    for (unsigned int i = n; i != 0; --i, ++q)
-      if (q)
-        *q = *val;
-    P8* nend = CopyA(pos, mEnd, p + n);
-    EFREE(mBegin);
-    mBegin = mem;
-    mEnd = nend;
-    mCap = mem + newCap;
-  }
+}
+struct InsDVec {
+    InsDE* mpBegin;
+    InsDE* mpEnd;
+    InsDE* mpCapacity;
+    __forceinline void DoInsertValues(InsDE* position, unsigned int n, const InsDE& value)
+    {
+        if (n <= (unsigned int)(mpCapacity - mpEnd)) {
+            if (n > 0) {
+                const InsDE temp = value;
+                const unsigned int nExtra = (unsigned int)(mpEnd - position);
+                InsDE* const pEnd = mpEnd;
+                if (n < nExtra) {
+                    InsDUMP(pEnd - n, pEnd, pEnd);
+                    mpEnd += n;
+                    InsDCopyBackward(position, pEnd - n, pEnd);
+                    InsDFill(position, position + n, temp);
+                } else {
+                    InsDFillN(pEnd, n - nExtra, temp);
+                    mpEnd += n - nExtra;
+                    InsDUMP(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    InsDFill(position, pEnd, temp);
+                }
+            }
+        } else {
+            const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+            const unsigned int nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+            const unsigned int nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+            InsDE* const pNewData = nNewSize ? (InsDE*)InsDAlloc(nNewSize * 8, "EASTL", 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+            InsDE* pNewEnd = InsDUninitCopy(mpBegin, position, pNewData);
+            InsDFillNInline(InsDIt<InsDE*>(pNewEnd), n, value, InsDTag());
+            pNewEnd = InsDUninitCopy(position, mpEnd, pNewEnd + n);
+            if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
+
+// @ 0x00abb660
+void __thiscall VecP8::InsertN_A(P8* pos, unsigned int n, const P8* val)
+{
+    ((InsDVec*)this)->DoInsertValues((InsDE*)pos, n, *(const InsDE*)val);
 }
 
-// @ 0x00abb820
-void __thiscall VecP8::InsertN_B(P8* pos, unsigned int n, const P8* val) {
-  if (n <= (unsigned int)(mCap - mEnd)) {
-    if (n != 0) {
-      P8 tmp = *val;
-      P8* oldEnd = mEnd;
-      unsigned int after = mEnd - pos;
-      if (n < after) {
-        P8* mid = oldEnd - n;
-        CopyFwdB(&val, mid, oldEnd, oldEnd, (unsigned int)mid);
-        mEnd += n;
-        CopyBackward(pos, mid, oldEnd);
-        FillRange(pos, pos + n, &tmp);
-        return;
-      }
-      FUN_00abb5f0(oldEnd, n - after, &tmp);
-      mEnd += n - after;
-      CopyFwdB(&val, pos, oldEnd, mEnd, after);  // the copy's result goes to val's slot; pos stays intact
-      mEnd += after;
-      FillRange(pos, oldEnd, &tmp);
+// EASTL vector<8-byte POD>::DoInsertValues (shared COMDAT body), as a view.
+struct InsEE { float a, b; InsEE(const InsEE& o) : a(o.a), b(o.b) {} InsEE& operator=(const InsEE& o) { a = o.a; b = o.b; return *this; } };
+struct InsETag { InsETag() {} };
+template <class P> struct InsEIt {
+    P mIterator;
+    explicit InsEIt(P p) : mIterator(p) {}
+};
+InsEIt<InsEE*> __cdecl InsEUninitMove(InsEIt<InsEE*> first, InsEIt<InsEE*> last, InsEIt<InsEE*> dest, InsETag);   // 0x00714bc0
+inline InsEE* InsEUMP(InsEE* first, InsEE* last, InsEE* result)
+{
+    const InsEIt<InsEE*> i(InsEUninitMove(InsEIt<InsEE*>(first), InsEIt<InsEE*>(last), InsEIt<InsEE*>(result), InsETag()));
+    return i.mIterator;
+}
+InsEE* __cdecl InsECopyBackward(InsEE* first, InsEE* last, InsEE* resultEnd);      // 0x0073fe50
+void __cdecl InsEFill(InsEE* first, InsEE* last, const InsEE& value);           // 0x00a52da0
+void __cdecl InsEFillN(InsEE* first, unsigned int n, const InsEE& value);    // 0x00abb5f0
+InsEE* __cdecl InsEUninitCopy(InsEE* first, InsEE* last, InsEE* dest);             // 0x00838b90
+void* __cdecl InsEAlloc(unsigned int, const char*, int, int, const char*, int);   // 0x00f473a0
+inline void InsEFillNInline(InsEIt<InsEE*> first, unsigned int n, const InsEE& value, InsETag)
+{
+    InsEIt<InsEE*> currentDest(first);
+    for (; n > 0; --n, ++currentDest.mIterator) {
+        InsEE* const p = currentDest.mIterator;
+        if (p) *p = value;
     }
-  } else {
-    int size = mEnd - mBegin;
-    unsigned int grow = size * 2;
-    if (size == 0) grow = 1;
-    unsigned int newCap = size + n;
-    if (newCap < grow) newCap = grow;
-    P8* mem = (P8*)EALLOC(newCap * 8);
-    P8* p = CopyB(mBegin, pos, mem);
-    P8* q = p;
-    for (unsigned int i = n; i != 0; --i, ++q)
-      if (q) {
-        q->a = val->a;
-        q->b = val->b;
-      }
-    P8* nend = CopyB(pos, mEnd, p + n);
-    EFREE(mBegin);
-    mBegin = mem;
-    mEnd = nend;
-    mCap = mem + newCap;
-  }
+}
+struct InsEVec {
+    InsEE* mpBegin;
+    InsEE* mpEnd;
+    InsEE* mpCapacity;
+    __forceinline void DoInsertValues(InsEE* position, unsigned int n, const InsEE& value)
+    {
+        if (n <= (unsigned int)(mpCapacity - mpEnd)) {
+            if (n > 0) {
+                const InsEE temp = value;
+                const unsigned int nExtra = (unsigned int)(mpEnd - position);
+                InsEE* const pEnd = mpEnd;
+                if (n < nExtra) {
+                    InsEUMP(pEnd - n, pEnd, pEnd);
+                    mpEnd += n;
+                    InsECopyBackward(position, pEnd - n, pEnd);
+                    InsEFill(position, position + n, temp);
+                } else {
+                    InsEFillN(pEnd, n - nExtra, temp);
+                    mpEnd += n - nExtra;
+                    InsEUMP(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    InsEFill(position, pEnd, temp);
+                }
+            }
+        } else {
+            const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+            const unsigned int nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+            const unsigned int nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+            InsEE* const pNewData = nNewSize ? (InsEE*)InsEAlloc(nNewSize * 8, "EASTL", 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+            InsEE* pNewEnd = InsEUninitCopy(mpBegin, position, pNewData);
+            InsEFillNInline(InsEIt<InsEE*>(pNewEnd), n, value, InsETag());
+            pNewEnd = InsEUninitCopy(position, mpEnd, pNewEnd + n);
+            if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
+
+// @ 0x00abb820
+void __thiscall VecP8::InsertN_B(P8* pos, unsigned int n, const P8* val)
+{
+    ((InsEVec*)this)->DoInsertValues((InsEE*)pos, n, *(const InsEE*)val);
 }
 
 // @ 0x00abb9e0   destructor (derived dtor body: frees three arrays, resets vtable)
