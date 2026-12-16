@@ -662,7 +662,6 @@ class CSSParser {
     Units mDefaultUnits;                // +0x60
 };
 
-int PeekToken(CSSParser* self, int unused);                                   // 0x008f3c40
 
 // @ 0x008f24a0
 AttrDashNode* AttrDashNode::InitDash(const wchar_t* name, const wchar_t* value)
@@ -1591,11 +1590,38 @@ char CSSTokenReader::MatchEscape()
 }
 
 // @ 0x008f3c40
-int PeekToken(CSSParser* self, int unused)
+// An identifier: a letter, '_' or a character from 0xa1 up (or an escape), then any of those, digits
+// and '-'. The three empty statics are the character-class predicates the template version took.
+char CSSTokenReader::MatchIdent()
 {
-    (void)unused;
-    volatile int& token = self->mToken;
-    return token;
+    NameScanStatics();
+    mMatchText.Empty();
+    bool bStarted = false;
+    if (mpScanPos < mpScanEnd) {
+        const wchar_t ch = *mpScanPos;
+        const int c = ch;
+        if ((unsigned)(c - 'a') <= 25 || (unsigned)(c - 'A') <= 25 || c == '_' || (unsigned)(c - 0xa1) <= 0x5e) {
+            ((wstring*)&mMatchText)->push_back(ch);
+            mpScanPos = mpScanPos + 1;
+            bStarted = true;
+        }
+    }
+    if (!bStarted && !MatchEscape())
+        return 0;
+    for (;;) {
+        if (mpScanPos < mpScanEnd) {
+            const wchar_t ch = *mpScanPos;
+            const int c = ch;
+            if ((unsigned)(c - 'a') <= 25 || (unsigned)(c - 'A') <= 25 || c == '_' || (unsigned)(c - '0') <= 9
+                || (unsigned)(c - 0xa1) <= 0x5e || c == '-') {
+                ((wstring*)&mMatchText)->push_back(ch);
+                mpScanPos = mpScanPos + 1;
+                continue;
+            }
+        }
+        if (!MatchEscape())
+            return 1;
+    }
 }
 
 // @ 0x008f3d20
