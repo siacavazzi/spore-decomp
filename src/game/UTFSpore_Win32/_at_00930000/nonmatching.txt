@@ -14,5 +14,5 @@
 0093e0a0 65 complete; SetInt8 (type 6): Construct call restored; equiv PASS; flags /O2 /MD /Gy /EHsc /TP; ax-vs-dx scheduling differs
 0093e120 67 complete; SetUInt16b (type 7): Construct call restored; equiv PASS; flags /O2 /MD /Gy /EHsc /TP; ax-vs-dx scheduling differs
 0093e220 65 complete; SetDouble (type 0xe, fld/fstp copy): Construct call restored; equiv PASS; flags /O2 /MD /Gy /EHsc /TP; ax-vs-dx scheduling differs
-0093e470 165 complete; EASTL hashtable insert (rehash on grow + node alloc)
+0093e470 165 regalloc: W4 12-16: 98 lines from 111 (most of it register renaming), in W4p3/0093e470_best.cpp. Retail holds key[0] in ebx and the u16 in di for the inlined find loop, keeps a bucket pointer (&mpBuckets[n]) in edx, and spills n to a 0xc frame. 1 is kept in ebx for GetRehashRequired and mInserted. Ours holds k0 in ecx and n in ebx with an 8-byte frame. Key locals and the pb pointer form did not fix it
 0093e5f0 8348 complete EA::Variant default type proc (destruct/construct/convert matrix); flags /O2 /MD /Gy /TP /arch:SSE /GS-; register choice (esi/edi), shared temp slots (frame 0x174 vs 0x3ac) and block merging differ
