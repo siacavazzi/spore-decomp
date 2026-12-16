@@ -958,44 +958,46 @@ struct Tray26360 {
 // @ 0x00f200c0
 float __cdecl FUN_00f200c0(uint32_t obj, int index)
 {
-    if (obj == 0x2399be55) {
+    switch (obj) {
+    case 0:
+        return 1.0f;
+    case 0x18c88e4:
+    case 0x2a8fb3f:
+        switch (index) {
+        case 9: return 1.0f;
+        case 7: case 8: case 0x10: return 2.5f;
+        case 1: case 2: case 3: case 4: case 5: case 0xf: return 1.25f;
+        case 6: return 0.75f;
+        case 10: case 0xc: case 0xd: return 0.5f;
+        case 0xb: case 0xe: return 5.0f;
+        }
+        break;
+    case 0x3a2511e:
+        switch (index) {
+        case 9: case 10: case 0xc: case 0xd: return 1.0f;
+        case 1: case 2: case 3: case 4: case 5: case 0xf: return 2.5f;
+        case 6: return 1.5f;
+        case 7: case 8: case 0x10: return 5.0f;
+        case 0xb: case 0xe: return 10.0f;
+        }
+        break;
+    case 0x24682294:
+    case 0x476a98c7:
+        switch (index) {
+        case 9: case 0xb: case 0xe: return 1.0f;
+        case 1: case 2: case 3: case 4: case 5: case 0xf: return 0.75f;
+        case 6: return 0.2f;
+        case 7: case 8: case 0x10: return 0.5f;
+        case 10: case 0xc: case 0xd: return 0.125f;
+        }
+        break;
+    case 0x2399be55:
         switch (index) {
         case 1: case 2: case 3: case 4: case 5: case 0xf: return 0.2f;
         case 6: case 10: case 0xc: case 0xd: return 0.125f;
         case 7: case 8: case 0x10: return 0.3f;
         }
-    } else if (obj == 0x3a2511e || obj > 0x3a2511e) {
-        if (obj == 0x2399be55) {
-            switch (index) {
-            case 1: case 2: case 3: case 4: case 5: case 0xf: return 0.2f;
-            case 6: case 10: case 0xc: case 0xd: return 0.125f;
-            case 7: case 8: case 0x10: return 0.3f;
-            }
-        } else if (obj == 0x24682294 || obj == 0x476a98c7) {
-            switch (index) {
-            case 1: case 2: case 3: case 4: case 5: case 0xf: return 0.75f;
-            case 6: return 0.2f;
-            case 7: case 8: case 0x10: return 0.5f;
-            case 10: case 0xc: case 0xd: return 0.125f;
-            }
-        }
-    } else if (obj) {
-        if (obj == 0x3a2511e) {
-            switch (index) {
-            case 1: case 2: case 3: case 4: case 5: case 0xf: return 2.5f;
-            case 6: return 1.5f;
-            case 7: case 8: case 0x10: return 5.0f;
-            case 0xb: case 0xe: return 10.0f;
-            }
-        } else if (obj == 0x18c88e4 || obj == 0x2a8fb3f) {
-            switch (index) {
-            case 1: case 2: case 3: case 4: case 5: case 0xf: return 1.25f;
-            case 6: return 0.75f;
-            case 7: case 8: case 0x10: return 2.5f;
-            case 10: case 0xc: case 0xd: return 0.5f;
-            case 0xb: case 0xe: return 5.0f;
-            }
-        }
+        break;
     }
     return 1.0f;
 }
