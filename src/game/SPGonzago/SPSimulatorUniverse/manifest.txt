@@ -29,3 +29,4 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Insert@cUniversePairVector@SP@@QAEPAUtUniversePair@2@PAU32@ABU32@@Z  010153a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_01010c20@@YAXPAUHeapRef_01010c20@@0H@Z  01010c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?SumOfOtherCivValues@@YAHXZ  0100dae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?ProbabilityFromRatio@@YAMMM@Z  0100d500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

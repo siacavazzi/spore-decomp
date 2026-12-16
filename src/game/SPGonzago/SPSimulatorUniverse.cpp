@@ -814,10 +814,7 @@ float cSPSimulatorSpaceGame::GetTimerSeconds()
 // @ 0x0100d500
 float ProbabilityFromRatio(float value, float max)
 {
-    if (!(max > 0.0f))
-        return 0.0f;
-    double ratio = (double)(value / max);
-    return 1.0f - (float)exp(ratio * kfHalfLog);
+    return (max > 0.0f) ? 1.0f - (float)exp((double)(value / max) * kfHalfLog) : 0.0f;
 }
 
 // @ 0x0100d560
