@@ -386,12 +386,15 @@ struct VecBits {
     void reserve(uint n);
 };
 void* DoInsertValue(void* dst, void* src, int bytes);  // vector<bool,fixed_vector_allocator<1,16,1,0,1>>::DoInsertValue // 0x011e0744
+struct Pair29c_U { uint x, y; Pair29c_U() : x(0), y(0) {} };
+struct Pair29c_F { uint x; float y; Pair29c_F() : x(0), y(0.0f) {} };
+struct Word29c { uint v; Word29c() : v(0) {} };
 struct Struct29c {
     char pad[0x158];
-    uint a[64];          // 0x158 (32 pairs)
-    uint b[16];          // 0x258 (8 pairs)
-    uint c;              // 0x298
-    Struct29c* Clear();
+    Pair29c_U a[32];     // 0x158
+    Pair29c_F b[8];      // 0x258
+    Word29c c;           // 0x298
+    Struct29c();
 };
 // ---- items of slice s00474bd0 end
 
@@ -654,14 +657,6 @@ void Vec8::push_backB(uint* v)
 }
 
 // @ 0x00475880
-Struct29c* Struct29c::Clear()
+Struct29c::Struct29c()
 {
-    int i = 0x20;
-    uint* p = a;
-    while (--i, -1 < i) { p[0] = 0; p[1] = 0; p += 2; }
-    int j = 8;
-    uint* q = b;
-    while (--j, -1 < j) { q[0] = 0; q[1] = 0; q += 2; }
-    c = 0;
-    return this;
 }
