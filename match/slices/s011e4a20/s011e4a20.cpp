@@ -468,13 +468,16 @@ ArenaSection* __cdecl rw_ArenaSectionsInitialize(Resource resource, uint32 typeC
 // @ 0x011e5000
 __declspec(noinline) uint32 __cdecl rw_sections_size(uint32 typeCount, uint32 arenaCount)
 {
+    ResourceDescriptor manifest = ManifestDescriptor(4);
     ResourceDescriptor types = TypesDescriptor(typeCount);
     ResourceDescriptor external = ExternalArenasDescriptor(arenaCount);
-    uint32 size = ManifestDescriptor(4).Size();
+    ResourceDescriptor subRefs = SubReferencesDescriptor();
+    ResourceDescriptor atoms = AtomsDescriptor();
+    uint32 size = manifest.Size();
     size = AlignUp(size, types.Alignment()) + types.Size();
     size = AlignUp(size, external.Alignment()) + external.Size();
-    size = AlignUp(size, SubReferencesDescriptor().Alignment()) + SubReferencesDescriptor().Size();
-    size = AlignUp(size, AtomsDescriptor().Alignment()) + AtomsDescriptor().Size();
+    size = AlignUp(size, subRefs.Alignment()) + subRefs.Size();
+    size = AlignUp(size, atoms.Alignment()) + atoms.Size();
     return size;
 }
 
