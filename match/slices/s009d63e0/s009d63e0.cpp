@@ -58,10 +58,9 @@ struct SA {
     void FUN_009d5f10(char* e, float f, float x, float y, float z);    // 0x009d5f10 (ret 20)
 };
 
-// 4-byte comparator object; both operands are taken by value (0x108 bytes each).  Its call
-// operator is inline so the comparison folds to `comiss [..+0xac]` like the retail instantiations.
+// empty comparator object (eastl-style functor, passed by value as an uninitialised dword); both operands are
+// taken by value (0x108 bytes each).  Its call operator is inline so the comparison folds to `comiss [..+0xac]` like the retail instantiations.
 struct LessFac {
-    void* mp;
     bool operator()(SA a, SA b) { return a.fac > b.fac; }
 };
 
@@ -95,7 +94,7 @@ struct VecSA {
 };
 
 // ---------------------------------------------------------------- off-slice helpers
-SA*  __cdecl FUN_009ceb50(SA* a, SA* b, SA* c, LessFac c1, LessFac c2);   // 0x009ceb50 median
+SA*  __cdecl FUN_009ceb50(SA* a, SA* b, SA* c, LessFac cmp);            // 0x009ceb50 median
 SA*  __cdecl FUN_009cec70(SA* first, SA* last, SA* dst);                  // 0x009cec70
 SA*  __cdecl FUN_009cecf0(SA* first, SA* last, SA* dstEnd);               // 0x009cecf0
 int  __cdecl FUN_009d40c0(SA* first, int hole, int len, int top, SA value, LessFac cmp); // 0x009d40c0
@@ -303,7 +302,7 @@ SA** __cdecl FUN_009d6ca0(SA** f1, SA** l1, SA** f2, SA** l2, SA** out)
 //              returns the cut pointer.
 // =============================================================================================
 // @ 0x009d6d30
-SA* __cdecl FUN_009d6d30(SA* first, SA* last, SA pivot)
+SA* __cdecl FUN_009d6d30(SA* first, SA* last, SA pivot, LessFac)
 {
     for (;;) {
         while (FacLess(*first, pivot))
@@ -417,9 +416,7 @@ void VecSA::DoInsertValue(SA* pos, const SA& v)
 void __cdecl FUN_009d7480(SA* first, SA* last, int depth, LessFac cmp)
 {
     while ((int)(last - first) > 0x1c && depth > 0) {
-        SA* mid = first + (last - first) / 2;
-        SA* med = FUN_009ceb50(first, mid, last - 1, cmp, cmp);
-        SA* cut = FUN_009d6d30(first, last, *med);
+        SA* cut = FUN_009d6d30(first, last, *FUN_009ceb50(first, first + (last - first) / 2, last - 1, cmp), cmp);
         --depth;
         FUN_009d7480(cut, last, depth, cmp);
         last = cut;
