@@ -383,34 +383,55 @@ int *FUN_0079a710(int *param_1, int *param_2, int *param_3, int param_4)
     return param_1;
 }
 
-// @ 0x0079a800
-int *FUN_0079a800(int *param_1, int *param_2, int *param_3, int param_4)
+inline void* operator new(unsigned int, void* p) { return p; }
+inline void operator delete(void*, void*) { }
+struct VVElem8 {
+    int a, b;
+    VVElem8(const VVElem8& x) : a(x.a), b(x.b) {}
+};
+template <class T> struct VVGenIt {
+    T* p;
+    VVGenIt(T* q) : p(q) {}
+    T& operator*() const { return *p; }
+    VVGenIt& operator++() { ++p; return *this; }
+    bool operator!=(const VVGenIt& o) const { return p != o.p; }
+    T* base() const { return p; }
+};
+template <class I, class O> inline O VVUninitCopy(I first, I last, O dest)
 {
-    *param_1 = param_4;
-    for (; param_2 != param_3; param_2 = param_2 + 5) {
-        int *piVar1 = (int *)*param_1;
-        if (piVar1 != 0) {
-            int iVar4 = (param_2[1] - *param_2) >> 3;
-            int *puVar2;
-            if (iVar4 == 0) puVar2 = 0;
-            else puVar2 = (int *)FUN_00f473a0(iVar4 * 8, "Graphics", 0, 0, ALLOC_PATH, 0xd1);
-            *piVar1 = (int)puVar2;
-            piVar1[1] = (int)puVar2;
-            piVar1[2] = (int)puVar2 + iVar4 * 8;
-            int iVar3 = *param_2;
-            while (iVar3 != param_2[1]) {
-                if (puVar2 != 0) {
-                    *puVar2 = *(int *)iVar3;
-                    puVar2[1] = *(int *)(iVar3 + 4);
-                }
-                puVar2 = puVar2 + 2;
-                iVar3 += 8;
-            }
-            piVar1[1] = (int)puVar2;
-        }
-        *param_1 = *param_1 + 0x14;
-    }
-    return param_1;
+    O cur(dest);
+    for (; first != last; ++first, ++cur)
+        ::new(&*cur) VVElem8(*first);
+    return cur;
+}
+inline VVElem8* VVCopyPtr(const VVElem8* first, const VVElem8* last, VVElem8* dest)
+{
+    return VVUninitCopy(VVGenIt<const VVElem8>(first), VVGenIt<const VVElem8>(last), VVGenIt<VVElem8>(dest)).base();
+}
+// eastl::VectorBase / vector<VVElem8> (allocator "Graphics"), 0x14 bytes.
+struct VVVecBase {
+    VVElem8* mpBegin; VVElem8* mpEnd; VVElem8* mpCapacity; int mAllocator[2];
+    VVElem8* DoAllocate(int n) { return n ? (VVElem8*)FUN_00f473a0(n * 8, "Graphics", 0, 0, ALLOC_PATH, 0xd1) : 0; }
+    VVVecBase(int n) { mpBegin = DoAllocate(n); mpEnd = mpBegin; mpCapacity = mpBegin + n; }
+};
+struct VVVec : VVVecBase {
+    int size() const { return (int)(mpEnd - mpBegin); }
+    VVVec(const VVVec& x) : VVVecBase(x.size()) { mpEnd = VVCopyPtr(x.mpBegin, x.mpEnd, mpBegin); }
+};
+struct VVIt {
+    VVVec* p;
+    VVIt(VVVec* q) : p(q) {}
+    VVVec& operator*() const { return *p; }
+    VVIt& operator++() { ++p; return *this; }
+    bool operator!=(const VVIt& o) const { return p != o.p; }
+};
+// @ 0x0079a800
+VVIt FUN_0079a800(VVIt first, VVIt last, VVIt dest)
+{
+    VVIt cur(dest);
+    for (; first != last; ++first, ++cur)
+        ::new(&*cur) VVVec(*first);
+    return cur;
 }
 
 // @ 0x0079a8f0
