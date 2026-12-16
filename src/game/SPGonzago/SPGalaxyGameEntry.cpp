@@ -13449,42 +13449,53 @@ bool cGalaxyGameEntryUIStateMachine_s00de_d5a0::PopulateContextMenu()
     return true;
 }
 
+// 0x00b3d360 SP::PlanetImpostorManager() takes no arguments; the values pushed before it are the arguments of
+// the impostor-manager method called on its result.
+struct PlanetSeed_ded7d0 { float mX, mY, mZ; };
+struct cPlanetImpostorManager_ded7d0 {
+    bool HasPlanetModel(const PlanetSeed_ded7d0* pSeed);                       // 0x00b7d4f0
+    void GetPlanetModelKeys(PlanetSeed_ded7d0 seed, ResourceKey* p4, ResourceKey* p5, ResourceKey* p6,
+                            int a7, ResourceKey* pKey, ResourceKey* pKey2);     // 0x00b7d440
+};
+cPlanetImpostorManager_ded7d0* PlanetImpostorManager_ded7d0();                // 0x00b3d360
+struct Planet_ded7d0 {
+    const PlanetSeed_ded7d0* GetPosition();                                     // 0x00b8d8e0 (this + 0x1a4)
+};
+struct StarRecord_ded7d0 {
+    uint8_t mPad00[0xac];
+    bool mIsActive;                                                             // +0xac
+    Planet_ded7d0* GetPlanet(int nIndex);                                       // 0x00bbaa60
+};
+struct EditorFlow_ded7d0 {
+    StarRecord_ded7d0* GetStarRecord();                                         // 0x00de4610 (no arguments)
+};
+
 // @ 0x00ded7d0
 void cGalaxyGameEntryUIStateMachine_s00de_d5a0::ShowPlanetModel()
 {
-    if (!mpEditorFlow->GetStarRecord(0)->mIsActive)
+    if (!((EditorFlow_ded7d0*)mpEditorFlow)->GetStarRecord()->mIsActive)
         return;
 
     StarManager_s00de_d5a0();
 
-    cGalaxyEditorState* pEditor = mpEditorFlow->GetStarRecord(0);
-    void* pSelection = FUN_00bbaa60(pEditor);
-    float* pPosition = (float*)FUN_00b8d8e0(pSelection);
+    PlanetSeed_ded7d0 vSeed = *((EditorFlow_ded7d0*)mpEditorFlow)->GetStarRecord()->GetPlanet(0)->GetPosition();
+    ResourceKey key = { 0, 0, 0 };
+    ResourceKey key2 = { 0, 0, 0 };
 
-    struct { float mX, mY, mZ; } vSeed = { pPosition[0], pPosition[1], pPosition[2] };
-    MenuTextIds ids = { 0, 0, 0, 0 };
-    MenuTextIds ids2 = { 0, 0, 0, 0 };
-
-    void* pKey = FUN_00b3d360(&vSeed);
-    if (!FUN_00b7d4f0(pKey)) {
-        mPlanetView.FUN_00e20e00();
-        mPlanetView.FUN_00e20d60(&gEditorMenuSource);
-        return;
-    }
-
-    void* pHandle = FUN_00b3d360(&vSeed);
-    FUN_00b7d440(pHandle, &ids2, &ids);
-
-    if (ids.mId0 != 0) {
-        ((cSPUILayeredObject*)mpLayeredObject)->RemoveAllModels();
-        if (gPlanetPreviewEnabled) {
-            ids.mId0 = 0xcf571b4e;
-            ids.mId1 = 0xd94352ed;
-            ids.mId2 = 0xcf571b4e;
-            ids.mId3 = 0xd94352ed;
+    if (PlanetImpostorManager_ded7d0()->HasPlanetModel(&vSeed)) {
+        PlanetImpostorManager_ded7d0()->GetPlanetModelKeys(vSeed, 0, 0, 0, 0, &key, &key2);
+        if (key.mnInstanceID != 0) {
+            ((cSPUILayeredObject*)mpLayeredObject)->RemoveAllModels();
+            if (gPlanetPreviewEnabled) {
+                key.mnInstanceID = 0xcf571b4e;
+                key.mnGroupID = 0xd94352ed;
+                key2 = key;
+            }
+            mPlanetView.FUN_00e21260(&key, &key2, mpLayeredObject);
+            mPlanetView.FUN_00e20d30(gPlanetPreviewBlend);
         }
-        mPlanetView.FUN_00e21260(&ids, &ids.mId2, mpLayeredObject);
-        mPlanetView.FUN_00e20d30(gPlanetPreviewBlend);
+    } else {
+        mPlanetView.FUN_00e20e00();
     }
     mPlanetView.FUN_00e20d60(&gEditorMenuSource);
 }
