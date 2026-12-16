@@ -6406,6 +6406,54 @@ void FUN_00d592e0(int* array, int count, int unusedParam, int start, IObj* obj, 
         obj->Slot4();
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_d59470Body {
+    virtual void AddRef();
+    virtual void Release();
+    char mBody[0xbc];
+};
+// the positioned interface the comparator reads, at +0xc0
+struct Base_d59470 {
+    virtual void b00();
+};
+struct Obj_d59470 : Obj_d59470Body, Base_d59470 {
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_d59470 {
+    Obj_d59470* mpObject;
+    Ref_d59470(const Ref_d59470& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_d59470() { if (mpObject) mpObject->Release(); }
+    Ref_d59470& operator=(const Ref_d59470& x) { return operator=(x.mpObject); }
+    Ref_d59470& operator=(Obj_d59470* pObject) {
+        if (pObject != mpObject) {
+            Obj_d59470* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_d59470*() const { return mpObject; }
+};
+struct V3_d59470 {
+    float x, y, z;
+    V3_d59470(const V3_d59470& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_d59470 {
+    V3_d59470 mP;
+    bool operator()(Base_d59470* a, Base_d59470* b) const;   // 0x00000000
+};
+void AdjustHeap_d59470(Ref_d59470* first, int topPosition, int heapSize, int position, Ref_d59470 value, Cmp_d59470 compare); // 0x00d592e0 eastl::adjust_heap
+// @ 0x00d59470
+void PopHeap_d59470(Ref_d59470* first, Ref_d59470* last, Cmp_d59470 compare)
+{
+    // eastl::pop_heap
+    const Ref_d59470 tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    AdjustHeap_d59470(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
+}
+
 // @ 0x00d59520
 void __fastcall FUN_00d59520(CityVis* self, void* edx, Vector3* pos)
 {
