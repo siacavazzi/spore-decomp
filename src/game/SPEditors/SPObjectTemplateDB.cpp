@@ -5933,71 +5933,92 @@ char cSPObjectTemplateDB_s0055_ce80::FUN_0055d230(int index, void* pList)
 }
 }  // namespace SP
 
-// @ 0x0055d790
 namespace SP {
+namespace otdb_55d790 {
+template <int N> inline void ScratchSlots() { unsigned int s[N]; }
+struct It {
+    void* mpNode;
+    It(void* pAnchor);                                     // 0x00566c50
+    It(const It& x);                                       // 0x005673e0
+    char* Deref();                                         // 0x00564f50
+};
+inline bool operator!=(const It& a, const It& b) { return a.mpNode != b.mpNode; }
+struct IndexSet {
+    void erase(void* const& key);                          // 0x005540d0
+    bool empty() const;                                    // 0x00526430
+};
+struct InnerTree {
+    uint32_t mCompare;
+    char mAnchor[0x10];
+    It findKey(const uint32_t& key);                       // 0x00564ab0
+    It findWeight(const float& key);                       // 0x00564bf0
+    It end() { return It(&mAnchor); }
+    It DoErase(It pos);                                    // 0x00566570
+    It erase(It pos) { return DoErase(pos); }
+};
+struct OuterTree {
+    uint32_t mCompare;
+    char mAnchor[0x10];
+    It find(const uint32_t& key);                          // 0x00564b50
+    It end() { return It(&mAnchor); }
+};
+struct Tables {
+    char pad00[0xf4];
+    OuterTree mGroupParams;                                // +0xf4
+    char pad108[0x110 - 0xf4 - sizeof(OuterTree)];
+    OuterTree mWeightedParams;                             // +0x110
+};
+struct EntryList {
+    ParamEntry* mpBegin;
+    ParamEntry* mpEnd;
+    bool empty() const;                                    // 0x00526430
+};
+}  // namespace otdb_55d790
+// @ 0x0055d790
 bool cSPObjectTemplateDB_s0055_ce80::FUN_0055d790(void* pKey, void* pList)
 {
-    ParamTables* tables = reinterpret_cast<ParamTables*>(this);
-    SmallVec<ParamEntry>* list = reinterpret_cast<SmallVec<ParamEntry>*>(pList);
-    bool result = !list->Empty();
-
-    ParamEntry* it = list->mpBegin;
-    ParamEntry* last = list->mpEnd;
+    using namespace otdb_55d790;
+    bool result = !((EntryList*)pList)->empty();
+    ParamEntry* it = ((EntryList*)pList)->mpBegin;
+    ParamEntry* last = ((EntryList*)pList)->mpEnd;
     for (; it != last; ++it) {
         ParamEntry* entry = it;
-        if (entry->mType == 0x2e1a75d) {
-            TreeIter found;
-            tables->mGroupParams.FindU32(&found, &entry->mValue);
-            TreeIter outerEnd;
-            outerEnd.Set(&tables->mGroupParams.mAnchor);
-            if (found.mpNode == outerEnd.mpNode) {
-                result = false;
-            } else {
-                ParamTree* inner = &reinterpret_cast<PairU32Tree*>(found.Deref())->mValue;
-                TreeIter foundSet;
-                inner->FindInnerU32(&foundSet, &entry->mKey);
-                TreeIter innerEnd;
-                innerEnd.Set(&inner->mAnchor);
-                if (foundSet.mpNode != innerEnd.mpNode) {
-                    U32Set_s0055_ce80* set = &reinterpret_cast<PairU32Set*>(foundSet.Deref())->mValue;
-                    set->Erase(pKey);
-                    if (set->Empty()) {
-                        TreeIter setCopy;
-                        setCopy.Copy(&foundSet);
-                        TreeIter eraseArg;
-                        eraseArg.Copy(&setCopy);
-                        TreeIter erased;
-                        inner->EraseIter(&erased, eraseArg);
+        switch (entry->mType) {
+        case 0x2e1a75d: {
+            It found = ((Tables*)this)->mGroupParams.find(entry->mValue);
+            if (found != ((Tables*)this)->mGroupParams.end()) {
+                InnerTree* inner = (InnerTree*)(found.Deref() + 4);
+                It foundKey = inner->findKey(entry->mKey);
+                if (foundKey != inner->end()) {
+                    IndexSet* set = (IndexSet*)(foundKey.Deref() + 4);
+                    set->erase(pKey);
+                    if (set->empty()) {
+                        ScratchSlots<8>();
+                        inner->erase(foundKey);
                     }
                 }
-            }
-        } else if (entry->mType == 0x2e1a7ff) {
-            TreeIter found;
-            tables->mWeightedParams.FindU32(&found, &entry->mValue);
-            TreeIter outerEnd;
-            outerEnd.Set(&tables->mWeightedParams.mAnchor);
-            if (found.mpNode == outerEnd.mpNode) {
+            } else
                 result = false;
-            } else {
-                ParamTree* inner = &reinterpret_cast<PairU32Tree2*>(found.Deref())->mValue;
-                TreeIter foundSet;
-                inner->FindInnerFloat(&foundSet, &entry->mWeight);
-                TreeIter innerEnd;
-                innerEnd.Set(&inner->mAnchor);
-                if (foundSet.mpNode != innerEnd.mpNode) {
-                    U32Set_s0055_ce80* set = &reinterpret_cast<PairF32Set*>(foundSet.Deref())->mValue;
-                    set->Erase(pKey);
-                    if (set->Empty()) {
-                        TreeIter setCopy;
-                        setCopy.Copy(&foundSet);
-                        TreeIter eraseArg;
-                        eraseArg.Copy(&setCopy);
-                        TreeIter erased;
-                        inner->EraseIter(&erased, eraseArg);
+            break;
+        }
+        case 0x2e1a7ff: {
+            It found2 = ((Tables*)this)->mWeightedParams.find(entry->mValue);
+            if (found2 != ((Tables*)this)->mWeightedParams.end()) {
+                InnerTree* inner2 = (InnerTree*)(found2.Deref() + 4);
+                It foundSet2 = inner2->findWeight(entry->mWeight);
+                if (foundSet2 != inner2->end()) {
+                    IndexSet* set2 = (IndexSet*)(foundSet2.Deref() + 4);
+                    set2->erase(pKey);
+                    if (set2->empty()) {
+                        ScratchSlots<18>();
+                        inner2->erase(foundSet2);
                     }
                 }
-            }
-        } else {
+            } else
+                result = false;
+            break;
+        }
+        default:
             result = false;
         }
     }
