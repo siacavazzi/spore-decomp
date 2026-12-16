@@ -124,69 +124,68 @@ void __cdecl FUN_00ff5410(CTribe* param_1, int* param_2, int* param_3, int* para
 // Growth category id the population path keys on (guess: an unscoped retail message constant).
 static const int kGrowthCategoryPopulation = 0x0436f315;
 
+void TouchInt(int* p);
+
 // @ 0x00ff5510
 int __cdecl SP_DetermineCityGrowth(CCityGrow* param_1, int* param_2)
 {
-    int local_28 = 0;
-    int iStack_24, iStack_20, iStack_1c, iStack_18;
-    int iStack_14, iStack_10, iStack_c, iStack_8, iStack_4;
-    int i = 0;
-
+    int result = 0;
     if (param_1 == 0)
-        return local_28;
+        return result;
+    {
+        char colonized = ((FnVp0c)((VObj*)&param_1->mpCombatVtbl)->vt[0x58 / 4])(&param_1->mpCombatVtbl);
+        int target = param_1->FUN_00bd8110();
 
-    char cVar2 = ((FnVp0c)((VObj*)&param_1->mpCombatVtbl)->vt[0x58 / 4])(&param_1->mpCombatVtbl);
-    int uVar3 = param_1->FUN_00bd8110();
+        int a1 = 0, a2 = 0, a3 = 0, a4 = 0, a5 = 0;
+        FUN_00ff5410((CTribe*)param_1, &a1, &a2, &a3, &a4, &a5);
+        int sum = a5 + a4 + a3 + a2 + a1;
 
-    iStack_18 = 0;
-    iStack_10 = 0;
-    iStack_8 = 0;
-    iStack_20 = 0;
-    iStack_24 = 0;
-    FUN_00ff5410((CTribe*)param_1, &iStack_18, &iStack_10, &iStack_8, &iStack_20, &iStack_24);
-    int sum = iStack_24 + iStack_20 + iStack_8 + iStack_10 + iStack_18;
+        int b2 = 0, b3 = 0, b4 = 0, b5 = 0;
+        FUN_00ff5330(target, &a5, &b2, &b3, &b4, &b5);
 
-    iStack_1c = 0;
-    iStack_14 = 0;
-    iStack_c = 0;
-    iStack_4 = 0;
-    FUN_00ff5330(uVar3, &iStack_24, &iStack_1c, &iStack_14, &iStack_c, &iStack_4);
-
-    if (cVar2 == 0) {
-        if (iStack_20 != iStack_1c) {
-            local_28 = iStack_1c - iStack_20;
-            *param_2 = 0xff10521;
-        } else if (iStack_10 != iStack_14) {
-            *param_2 = 0x1a55e4d;
-            return iStack_14 - iStack_10;
-        } else if (iStack_8 != iStack_c) {
-            *param_2 = 0xecade42;
-            return iStack_c - iStack_8;
-        } else if (iStack_24 != iStack_4) {
-            *param_2 = 0x436f315;
-            return iStack_4 - iStack_24;
-        }
-    } else if (iStack_4 + iStack_c + iStack_14 + iStack_1c + iStack_24 < sum) {
-        if (sum - iStack_20 < iStack_20) {
-            *param_2 = 0x436f315;
-            return -1;
-        }
-        int** members = ((int**)((City_s00c8_e810*)param_1)->GetMembers());
-        int count = (int)(members[1] - members[0]) >> 2;
-        if (count > 0) {
-            do {
-                CNoun120* m = (CNoun120*)((int*)members[0])[i];
-                int t = ((FnVp0i)((VObj*)m)->vt[0x38 / 4])(m);
-                if (t != 0x1007ae63) {
-                    *param_2 = ((FnVp0i)((VObj*)m)->vt[0x38 / 4])(m);
-                    return -1;
+        if (colonized != 0) {
+            if (b5 + b4 + b3 + b2 + a5 < sum) {
+                if (sum - a4 < a4) {
+                    *param_2 = 0x436f315;
+                    result = -1;
+                    return result;
                 }
-                i++;
-            } while (i < count);
-            return 0;
+                int** members = ((int**)((City_s00c8_e810*)param_1)->GetMembers());
+                int count = (int*)members[1] - (int*)members[0];
+                int i = 0;
+                if (i < count) {
+                    do {
+                        CNoun120* m = (CNoun120*)((int*)members[0])[i];
+                        if (((FnVp0i)((VObj*)m)->vt[0x38 / 4])(m) != 0x1007ae63) {
+                            *param_2 = ((FnVp0i)((VObj*)m)->vt[0x38 / 4])(m);
+                            result = -1;
+                            return result;
+                        }
+                        i++;
+                    } while (i < count);
+                    return result;
+                }
+            }
+        } else {
+            if (a1 < b2 || a1 > b2) {
+                *param_2 = 0xff10521;
+                result = b2 - a1;
+            } else if (a2 < b3 || a2 > b3) {
+                *param_2 = 0x1a55e4d;
+                result = b3 - a2;
+                return result;
+            } else if (a3 < b4 || a3 > b4) {
+                *param_2 = 0xecade42;
+                result = b4 - a3;
+                return result;
+            } else if (a4 < b5 || a4 > b5) {
+                *param_2 = 0x436f315;
+                result = b5 - a4;
+                return result;
+            }
         }
     }
-    return local_28;
+    return result;
 }
 
 // @ 0x00ff5720
