@@ -86,6 +86,19 @@ extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t*, w
 extern "C" void* __cdecl QueryByHolder(int* holder) throw(...);                 // 0x00422950 QueryByHolder
 extern "C" int __cdecl FUN_008de1a0(void);                          // 0x008de1a0 ObjectError
 
+// eastl CharTypeFind-style counted search: the first c in [p, p + n), or null.
+static inline const wchar_t* FindChar_008dd8f0(const wchar_t* p, unsigned int n, wchar_t c)
+{
+    if (n != 0) {
+        do {
+            if (*p == c)
+                return p;
+            ++p;
+        } while (--n != 0);
+    }
+    return 0;
+}
+
 // @ 0x008dd8f0
 extern "C" bool FUN_008dd8f0(EA::ResourceMan::Key* key, const wchar_t* name, unsigned int type, unsigned int group,
                              void* manager, int* holder)
@@ -103,24 +116,15 @@ extern "C" bool FUN_008dd8f0(EA::ResourceMan::Key* key, const wchar_t* name, uns
 
     // Split [name, nameEnd) at the first '!' into group (before) and instance (after).
     const wchar_t* groupEnd;
-    {
-        const wchar_t* p = name;
-        unsigned int n = (unsigned int)(nameEnd - name);
-        if (n != 0) {
-            do {
-                if (*p == L'!') {
-                    groupEnd = p;
-                    instanceBegin = p + 1;
-                    key->mGroup = 0xffffffff;
-                    goto split;
-                }
-                ++p;
-            } while (--n != 0);
-        }
+    const wchar_t* bang = FindChar_008dd8f0(name, (unsigned int)(nameEnd - name), L'!');
+    if (bang != 0) {
+        groupEnd = bang;
+        instanceBegin = bang + 1;
+        key->mGroup = 0xffffffff;
+    } else {
         groupEnd = name;
         key->mGroup = group;
     }
-split:
 
     if (instanceBegin == nameEnd) {
         key->mInstance = 0xffffffff;
