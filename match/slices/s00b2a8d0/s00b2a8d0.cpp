@@ -683,3 +683,72 @@ cAbilityRecord* AssignRange(cAbilityRecord* pSrcBegin, cAbilityRecord* pSrcEnd,
 
 // @ 0x00b2afb0 SP::cTerrainDistributeInfo::~cTerrainDistributeInfo
 // Compiler-generated SP::cTerrainDistributeInfo destructor.
+struct V3_b2c150 {
+    float x, y, z;
+    V3_b2c150(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_b2c150(const V3_b2c150& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_b2c150 operator-(const V3_b2c150& v) const { return V3_b2c150(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_b2c150 {
+    virtual void AddRef();
+    virtual void Release();
+    char mPadL[0x30];
+    struct Loc_b2c150 {
+        virtual void l00();
+        virtual void l04();
+        virtual void l08();
+        virtual void l0c();
+        virtual void l10();
+        virtual void l14();
+        virtual void l18();
+        virtual void l1c();
+        virtual void l20();
+        virtual void l24();
+        virtual void l28();
+        virtual const V3_b2c150& GetPosition() const;
+    } mLoc;   // +0x34
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_b2c150 {
+    Obj_b2c150* mpObject;
+    Ref_b2c150(const Ref_b2c150& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_b2c150() { if (mpObject) mpObject->Release(); }
+    Ref_b2c150& operator=(const Ref_b2c150& x) { return operator=(x.mpObject); }
+    Ref_b2c150& operator=(Obj_b2c150* pObject) {
+        if (pObject != mpObject) {
+            Obj_b2c150* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_b2c150*() const { return mpObject; }
+};
+// orders objects by their squared distance from a point
+struct Cmp_b2c150 {
+    V3_b2c150 mP;
+    bool operator()(Obj_b2c150* a, Obj_b2c150* b) const
+    {
+        const V3_b2c150 da(mP - a->mLoc.GetPosition());
+        const V3_b2c150 db(mP - b->mLoc.GetPosition());
+        return da.SquaredLength() < db.SquaredLength();
+    }
+};
+void AdjustHeap_b2c150(Ref_b2c150* first, int topPosition, int heapSize, int position, Ref_b2c150 value, Cmp_b2c150 compare); // 0x00b2b8a0 eastl::adjust_heap
+// @ 0x00b2c150
+void MakeHeap_b2c150(Ref_b2c150* first, Ref_b2c150* last, Cmp_b2c150 compare)
+{
+    // eastl::make_heap
+    const int heapSize = (int)(last - first);
+    if (heapSize >= 2) {
+        int parentPosition = ((heapSize - 2) >> 1) + 1;
+        do {
+            --parentPosition;
+            AdjustHeap_b2c150(first, parentPosition, heapSize, parentPosition, *(first + parentPosition), compare);
+        } while (parentPosition != 0);
+    }
+}
+
