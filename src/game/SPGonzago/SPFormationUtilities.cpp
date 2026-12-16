@@ -1429,21 +1429,32 @@ void __cdecl FUN_00afbf40(int32_t* pBase, int32_t* pLast, tFloat4 v)
     }
 }
 
-// @ 0x00afbfb0
-void __cdecl FUN_00afbfb0(int32_t* pBase, int32_t* pLast, tFloat4 v)
+void __cdecl FUN_00afbfb0(int32_t* pBase, int32_t* pLast, tFloat4 v); // 0x00afbfb0, the old view for the callers
+// slot indices ordered by distance: the comparator holds a Vector3 (memberwise copy ctor) and the action circle
+struct V3_afbfb0 {
+    float x, y, z;
+    V3_afbfb0(const V3_afbfb0& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct DistCmp_afbfb0 {
+    V3_afbfb0 mP;
+    cActionCircle_s00af_ab70* mCircle;
+};
+void FUN_00afb8f0(int* first, int topPosition, int heapSize, int position, int value, DistCmp_afbfb0 compare); // 0x00afb8f0 eastl::adjust_heap
+inline void PopHeap_afbfb0(int* first, int* last, DistCmp_afbfb0 compare)
 {
-    int32_t nCount = (int32_t)((char*)pLast - (char*)pBase) >> 2;
-    if (nCount > 1) {
-        int32_t* p = pLast - 1;
-        do {
-            int32_t nKey = *p;
-            *p = *pBase;
-            FUN_00afb8f0(pBase, 0, nCount - 1, 0, nKey, v);
-            p = p - 1;
-            nCount = (int32_t)(p + 1 - pBase);
-        } while (nCount > 1);
-    }
+    // eastl::pop_heap
+    const int tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    FUN_00afb8f0(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
 }
+// @ 0x00afbfb0
+void FUN_00afbfb0(int* first, int* last, DistCmp_afbfb0 compare)
+{
+    // eastl::sort_heap
+    for (; (last - first) > 1; --last)
+        PopHeap_afbfb0(first, last, compare);
+}
+
 
 // @ 0x00afc030
 int32_t* cSearchHost::FindAndInsert(const void* pKey)
