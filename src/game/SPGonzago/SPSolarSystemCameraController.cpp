@@ -1152,6 +1152,10 @@ bool  IsCivOutsideRange(int civ);                // 0x00c8b520 (true when the ci
 }
 namespace SP {
 Vector3* ComputeUFOOffsetPos(Vector3* out, int unused, float scale);  // 0x0105c5d0
+struct OffsetV3_0101bf40 { float x, y, z; OffsetV3_0101bf40() {} OffsetV3_0101bf40(const OffsetV3_0101bf40& o) : x(o.x), y(o.y), z(o.z) {} };
+OffsetV3_0101bf40 ComputeUFOOffsetPosV(int unused, float scale);  // 0x0105c5d0 (by-value view)
+struct SumV3_0101bf40 { float x, y, z; SumV3_0101bf40(float a, float b, float c) : x(a), y(b), z(c) {} };
+inline SumV3_0101bf40 operator+(const Vector3& a, const OffsetV3_0101bf40& b) { return SumV3_0101bf40(a.x + b.x, a.y + b.y, a.z + b.z); }
 }
 namespace SP {
 void ResetEffectStates();                        // 0x006f3290
@@ -2945,12 +2949,11 @@ void SP::cSPCameraControllerSolarSystem_s0101_bd10::snapToSystem()
 void SP::cSPCameraControllerSolarSystem_s0101_bd10::restoreSavedView()
 {
     SP::cSPGameDataUFO_s0101_bd10* ufo = ((cSPGameDataUFO_s0101_bd10*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator_s0101_bd10())->GetPlayerInventory());
-    Vector3 offset;
-    Vector3* pos = SP::ComputeUFOOffsetPos(&offset, (int)SP::GetPlayerCiv(), ufo->GetScale());
 
-    mFocus.x = ufo->mSavedPos.x + pos->x;
-    mFocus.y = ufo->mSavedPos.y + pos->y;
-    mFocus.z = ufo->mSavedPos.z + pos->z;
+    const SP::SumV3_0101bf40& sum = ufo->mSavedPos + SP::ComputeUFOOffsetPosV((int)SP::GetPlayerCiv(), ufo->GetScale());
+    mFocus.x = sum.x;
+    mFocus.y = sum.y;
+    mFocus.z = sum.z;
     mFocusVel = SP::kCamOrigin;
 
     // The view offset is one Vector3 in the original (mZoom/mF6c/mF70 are its lanes).
