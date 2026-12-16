@@ -24,7 +24,7 @@
 010d8080 893 hkSphereCapsuleAgent::staticGetClosestPoints; same body as getClosestPoints plus the HK_TIMER_BEGIN("TtSphereCapsule") prologue; frame/schedule differ (1075 vs 1176); equiv PASS 275 valid inputs, 90.0% coverage flags: /vc71 /O2 /MD /Gy /TP
 010d8520 369 havok +vc71; equiv PASS 274 valid 86.3% cov flags: /vc71 /O2 /MD /Gy /EHsc /TP
 010d8a30 408 havok +vc71; equiv FAIL contact-point float: orig bfec2631 vs ours 00002631 (distance term) flags: /vc71 /O2 /MD /Gy /EHsc /TP
-010d8c80 355 havok +vc71; equiv PASS 397 valid 83.6% cov flags: /vc71 /O2 /MD /Gy /EHsc /TP
+010d8c80 355 other: the timer tick is stored to a 4-byte slot and reloaded with no hi-half store (Havok inline-asm tick read); cl13.10 always also spills the rdtsc high dword. Recipe that reaches 22 diff lines (only the two tick sequences left): build the hkCdPoint first (m_cdBodyA/B), vec = posA - posB, if (distSq > 0) sqrt path writes the point normal directly, else 12-byte copy of hk_identityBasis (0x015b9b20) into the normal; declare shapeB before shapeA; radii as locals rA, rB2, rB read after the branch; position xyz = posB, then p.w = n.w*rB + posB.w; tick as uint32_t t; uint32_t* volatile p = &t; m_time0 = *p (frame then matches). prove UNKNOWN (angr cannot step x87). havok +vc71; equiv PASS 397 valid 83.6% cov flags: /vc71 /O2 /MD /Gy /EHsc /TP
 010d8e90 353 havok +vc71; equiv PASS 396 valid 83.6% cov flags: /vc71 /O2 /MD /Gy /EHsc /TP
 010d90a0 155 havok +vc71; equiv PASS 400 valid 72.0% cov flags: /vc71 /O2 /MD /Gy /EHsc /TP
 010d91a0 153 havok +vc71; equiv PASS 399 valid 72.0% cov flags: /vc71 /O2 /MD /Gy /EHsc /TP
