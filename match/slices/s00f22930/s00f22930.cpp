@@ -86,14 +86,14 @@ void __cdecl FUN_00f21d30(unsigned int value);              // 0x00f21d30
 void __cdecl FUN_00f22630(Owner* owner, unsigned int value);// 0x00f22630
 cInventory_s00f2_2930* SP_NounManager();                    // 0x00b3d300
 
-static inline unsigned int RecordValue(Record_s00f2_2930* rec)
+static inline const unsigned int* RecordValuePtr(Record_s00f2_2930* rec)
 {
     if (rec->mType == 0xa || rec->mType == 0x10) {
         if (rec->mFlags & 0x30)
-            return **(unsigned int**)rec;
-        return *(unsigned int*)(rec->mType ? rec : 0);
+            return *(unsigned int**)rec;
+        return (unsigned int*)(rec->mType ? rec : 0);
     }
-    return g_164dc58;
+    return &g_164dc58;
 }
 
 // @ 0x00f22930
@@ -115,11 +115,9 @@ void __cdecl FUN_00f22930(Verb_s00f2_2930* verb, Owner* owner)
     for (Owner** p = items->mpBegin; p != end; ++p) {
         Owner* item = *p;
         item->mCurrent = owner->mPending;
-        unsigned int v = 0;
+        Lookup_s00f2_2930* lk = verb->mpLookup;
         Record_s00f2_2930* rec;
-        if (verb->mpLookup && verb->mpLookup->Find(g_16c83b0, &rec))
-            v = RecordValue(rec);
-        FUN_00f22630(item, v);
+        FUN_00f22630(item, (lk && lk->Find(g_16c83b0, &rec)) ? *RecordValuePtr(rec) : 0);
     }
     cSPEditorVerbTray_s00f2_2930* tray = g_16c7aa4->mpTray;
     tray->Refresh(verb->GetOwnerId());

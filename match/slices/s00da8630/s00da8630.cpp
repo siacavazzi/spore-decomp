@@ -198,9 +198,8 @@ float10 IN_HUT_IN_DANGER_Decide(int self, double d, int a3, int a4, int a5, int 
     delta.y = b->y - a->y;
     delta.z = b->z - a->z;
     float rA = (*(float(__thiscall**)(void*))(*(int*)targetPos + 0x70))(targetPos);
-    float rB = (*(float(__thiscall**)(void*))(*(int*)selfPos + 0x70))(selfPos);
-    float r = rA - rB;
-    if (r * r > delta.x * delta.x + delta.y * delta.y + delta.z * delta.z)
+    rA -= (*(float(__thiscall**)(void*))(*(int*)selfPos + 0x70))(selfPos);
+    if (delta.z * delta.z + delta.y * delta.y + delta.x * delta.x < rA * rA)
         return (float10)1;
     return (float10)0;
 }
