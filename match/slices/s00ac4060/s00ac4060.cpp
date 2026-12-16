@@ -370,58 +370,67 @@ struct GlyphVec2 {
     GlyphInfo* mpBegin; GlyphInfo* mpEnd; GlyphInfo* mpCapacity; int mAlloc; GlyphInfo* mpPool;
     void insert(GlyphInfo* position, uint n, const GlyphInfo& value);
 };
+struct GIIt { GlyphInfo* mpCurrent; GIIt() : mpCurrent(0) {} };
+struct GINotTrivial {};
+GIIt __cdecl GIUninitCopyImpl(const GlyphInfo* first, const GlyphInfo* last, GlyphInfo* dest, GINotTrivial);   // 0x0076ffd0
+static __forceinline GlyphInfo* GIUninitCopy(GlyphInfo* first, GlyphInfo* last, GlyphInfo* dest)
+{
+    GINotTrivial tag;
+    const GIIt i(GIUninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline GlyphInfo* GIUninitCopyPtr(GlyphInfo* const& first, GlyphInfo* const& last, GlyphInfo* dest)
+{
+    return (GlyphInfo*)copy_99efa0(first, last, dest);
+}
+template <class T>
+static __forceinline void GIPlacementFillN(T* dest, uint n, const T& value)
+{
+    for (; n > 0; --n, ++dest)
+        if (dest)
+            *dest = value;
+}
+template <class V, class T>
+static __forceinline void GIDoInsertValues(V* self, T* position, uint n, const T& value)
+{
+    if (n <= (uint)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const uint nExtra = (uint)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                GIUninitCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                copyback_73fe50(position, pEnd - n, pEnd);
+                fill_a52da0(position, position + n, &temp);
+            } else {
+                filln_6ac440(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                GIUninitCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                fill_a52da0(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const uint nPrevSize = (uint)(self->mpEnd - self->mpBegin);
+        const uint nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const uint nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)EA_ALLOC(nNewSize * sizeof(T)) : 0;
+        T* pNewEnd = GIUninitCopyPtr(self->mpBegin, position, pNewData);
+        GIPlacementFillN(pNewEnd, n, value);
+        pNewEnd = GIUninitCopyPtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && *(int*)((char*)self->mpBegin - 4) != 0)
+            EA_FREE(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x00ac4a60
 void GlyphVec2::insert(GlyphInfo* position, uint n, const GlyphInfo& value)
 {
-    uint room = (uint)(mpCapacity - mpEnd);
-    if (n > room) {
-        uint size = (uint)(mpEnd - mpBegin);
-        uint newcap = size * 2;
-        if (size == 0)
-            newcap = 1;
-        uint need = size + n;
-        if (newcap < need)
-            newcap = need;
-        GlyphInfo* nb;
-        if (newcap) nb = (GlyphInfo*)EA_ALLOC(newcap * 8);
-        else nb = 0;
-        GlyphInfo* p = (GlyphInfo*)copy_99efa0(mpBegin, position, nb);
-        uint cnt = n;
-        if (cnt) {
-            do {
-                if (p) { p->a = value.a; p->b = value.b; }
-                p += 1;
-                --cnt;
-            } while (cnt);
-        }
-        GlyphInfo* q = (GlyphInfo*)copy_99efa0(position, mpEnd, p);
-        if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-            EA_FREE(mpBegin);
-        mpBegin = nb;
-        mpEnd = q;
-        mpCapacity = nb + newcap;
-        return;
-    }
-    if (n == 0)
-        return;
-    GlyphInfo v = value;
-    GlyphInfo* oldend = mpEnd;
-    uint tail = (uint)(oldend - position);
-    if (n < tail) {
-        mpEnd = oldend + n;
-        copyback_73fe50(position, oldend, mpEnd);
-        fill_a52da0(position, position + n, &v);
-        return;
-    }
-    uint extra = n - tail;
-    filln_6ac440(oldend, extra, &v);
-    mpEnd = mpEnd + extra;
-    for (GlyphInfo* s = oldend, *d = mpEnd; s != position; ) {
-        --s;
-        --d;
-        *d = *s;
-    }
-    fill_a52da0(position, oldend, &v);
+    GIDoInsertValues(this, position, n, value);
 }
 
 // ================================================================================================
