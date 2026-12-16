@@ -1160,13 +1160,15 @@ struct AutoRef {
     HRef* mpRef;
     AutoRef(HRef* p = 0) : mpRef(p) { if (mpRef) mpRef->AddRef(); }
     AutoRef(const AutoRef& o) : mpRef(o.mpRef) { if (mpRef) mpRef->AddRef(); }
+    operator int() const { return (int)mpRef; }
     ~AutoRef() { if (mpRef) mpRef->Release(); }
-    AutoRef& operator=(const AutoRef& o) {
-        if (mpRef != o.mpRef) {
-            if (o.mpRef) o.mpRef->AddRef();
-            HRef* old = mpRef;
-            mpRef = o.mpRef;
-            if (old) old->Release();
+    AutoRef& operator=(const AutoRef& o) { return operator=(o.mpRef); }
+    AutoRef& operator=(HRef* pObject) {
+        if (pObject != mpRef) {
+            HRef* const pTemp = mpRef;
+            if (pObject) pObject->AddRef();
+            mpRef = pObject;
+            if (pTemp) pTemp->Release();
         }
         return *this;
     }
@@ -2967,22 +2969,23 @@ void FUN_0103b100(void* stream, void* map)
 }
 
 // @ 0x0103b1b0
-void FUN_0103b1b0(AutoRef* a, int top, int n, int start, AutoRef value, int (*fn)(int,int))
+void FUN_0103b1b0(AutoRef* first, int topPosition, int heapSize, int position, AutoRef value, int (*compare)(int,int))
 {
-    int hole = start;
-    int child = start * 2 + 2;
-    while (child < n) {
-        if (fn((int)a[child].mpRef, (int)a[child - 1].mpRef) != 0) --child;
-        a[hole] = a[child];
-        hole = child;
-        child = hole * 2 + 2;
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
     }
-    if (child == n) {
-        a[hole] = a[child - 1];
-        hole = child - 1;
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
     }
-    FUN_0103a280(a, top, hole, value, fn);
+    FUN_0103a280(first, topPosition, position, value, compare);
 }
+
 
 // @ 0x0103b290
 void FUN_0103b290(AutoRef* a, AutoRef* b, int (*fn)(int,int))
