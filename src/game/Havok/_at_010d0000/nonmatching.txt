@@ -34,7 +34,6 @@
 010d9b10 491 complete FAIL /vc71 /O2 /MD /Gy /EHsc /TP: box/box staticGetPenetrations, same cd setup gap, checkIntersection called from a smaller frame; difftest 5/30 valid inputs mismatched (fault) flags: /vc71 /O2 /MD /Gy /EHsc /TP
 010dce40 217 havok-equivalent flags: /vc71 /O2 /MD /Gy /TP
 010dd180 33 havok-equivalent flags: /vc71 /O2 /MD /Gy /TP
-010dd300 79 havok-equivalent flags: /vc71 /O2 /MD /Gy /TP
 010dd380 6 havok-equivalent flags: /vc71 /O2 /MD /Gy /TP
 010dd580 168 havok-equivalent flags: /vc71 /O2 /MD /Gy /TP
 010dd640 240 havok-equivalent flags: /vc71 /O2 /MD /Gy /TP
