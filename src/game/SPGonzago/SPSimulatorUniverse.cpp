@@ -1463,9 +1463,30 @@ extern "C" tGrobShockData* __cdecl FUN_01010bb0(tGrobShockData* first, tGrobShoc
     return result;
 }
 
+// eastl::make_heap over a vector of intrusive pointers: each parent is copied (AddRef through vtable slot 0) straight
+// into adjust_heap's by-value argument; adjust_heap (0x0100fee0) owns and releases it.
+struct HeapRefObj_01010c20 { virtual void AddRef(); };
+struct HeapRef_01010c20 {
+    HeapRefObj_01010c20* mpObject;
+    HeapRef_01010c20(const HeapRef_01010c20& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~HeapRef_01010c20();
+};
+typedef int HeapCompare_01010c20;   // the comparator travels as one int-sized value (a struct would be re-read from the frame)
+void __cdecl FUN_0100fee0(HeapRef_01010c20* first, int topPosition, int heapSize, int position,
+                          HeapRef_01010c20 value, HeapCompare_01010c20 compare);   // eastl::adjust_heap
+
 // @ 0x01010c20
-void FUN_01010c20(void)
-{}
+void __cdecl FUN_01010c20(HeapRef_01010c20* first, HeapRef_01010c20* last, HeapCompare_01010c20 compare)
+{
+    const int heapSize = (int)(last - first);
+    if (heapSize >= 2) {
+        int parentPosition = ((heapSize - 2) >> 1) + 1;
+        do {
+            --parentPosition;
+            FUN_0100fee0(first, parentPosition, heapSize, parentPosition, first[parentPosition], compare);
+        } while (parentPosition != 0);
+    }
+}
 
 // @ 0x01010e30
 tGrobShockData* __cdecl FUN_01010e30(tGrobShockData* first, tGrobShockData* last, tGrobShockData* result)
