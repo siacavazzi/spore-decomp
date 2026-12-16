@@ -193,6 +193,8 @@ struct PlayerState
 	unsigned char m_p168;                        // +0x168
 };
 
+struct Quad4 { int a, b, c, d; Quad4(int v) : a(v), b(v), c(v), d(v) {} };
+static inline QueuedNode* PopQ(PlayerState* p) { QueuedNode* n = p->m_head; if (n) { p->m_head = n->m_next; if (p->m_head == 0) p->m_tail = 0; n->m_next = 0; } return n; }
 struct PlayerCommand
 {
 	void* m_function;                            // +0x00
@@ -203,25 +205,10 @@ struct PlayerCommand
 int FUN_0113ba40(PlayerCommand* cmd)
 {
 	PlayerState* p = cmd->m_player;
-	p->m_p148 = 0;
-	p->m_p14c = 0;
-	p->m_p150 = 0;
-	p->m_p154 = 0;
+	*(Quad4*)&p->m_p148 = Quad4(0);
 	*((unsigned char*)p + 0x152) = 4;
-	QueuedNode* first = p->m_head;
-	if (first != 0) {
-		p->m_head = first->m_next;
-		if (p->m_head == 0)
-			p->m_tail = 0;
-		first->m_next = 0;
-	}
-	while (p->m_head != 0) {
-		QueuedNode* n = p->m_head;
-		p->m_head = n->m_next;
-		if (p->m_head == 0)
-			p->m_tail = 0;
-		n->m_next = 0;
-	}
+	PopQ(p);
+	while (PopQ(p) != 0) {}
 	for (int i = 0; i < 20; ++i) {
 		p->m_slots[i].m_flag = 0;
 		p->m_slots[i].m_value = 0;
@@ -230,4 +217,8 @@ int FUN_0113ba40(PlayerCommand* cmd)
 	p->m_p168 = 0;
 	p->m_p166 = 0x10;
 	return 8;
+
+
+
+
 }

@@ -203,21 +203,21 @@ int Dac_CmdB(int arg)
 {
     Dac* self = *(Dac**)((char*)arg + 4);
     if (g_16e6306 != 0) {
-        unsigned n = (unsigned char)g_16e6306;
-        float v = *(float*)((char*)arg + 8);
-        int u = 0;
+        int n = (unsigned char)g_16e6306;
+        double u;
         int i = 0;
         int found = 0;
-        if (n != 0) {
+        if (n > 0) {
+            float v = *(float*)((char*)arg + 8);
             do {
-                if (g_16e6320[i] >= v) { u = *(int*)&g_16e6320[i]; found = 1; break; }
+                if (g_16e6320[i] >= v) { u = g_16e6320[i]; found = 1; break; }
                 i++;
             } while (i < (int)n);
         }
-        if (!found) u = *(int*)&g_16e631c[n];
-        *(int*)((char*)self + 0x30) = u;
+        if (!found) u = g_16e631c[n];
+        *(float*)((char*)self + 0x30) = (float)u;
         System* sys = *(System**)((char*)self + 4);
-        float f = *(float*)((char*)self + 0x30);
+        float f = *(volatile float*)((char*)self + 0x30);
         float r = 256.0f / f;
         *(float*)((char*)sys + 0xc0) = f;
         *(float*)((char*)sys + 0xbc) = r;
@@ -225,6 +225,9 @@ int Dac_CmdB(int arg)
         self->Func_db70();
     }
     return 0xc;
+
+
+
 }
 
 // @ 0x0113e280
