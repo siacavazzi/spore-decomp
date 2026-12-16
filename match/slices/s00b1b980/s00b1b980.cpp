@@ -173,6 +173,7 @@ struct StrIntPair {
   int second;
   StrIntPair(const string8& key, const int& value);  // 0x006a3f40 (copies the key, stores the value)
 };
+struct StrIntTrueType {};
 struct StrIntMap {
   char pad[4];
   RBNodeBase mAnchor;  // +4
@@ -184,6 +185,7 @@ struct StrIntMap {
   int* operator[](const string8& key) { return Index(key); }
   void DoInsertValueImpl(Iter* out, RBNodeBase* parent, const void* value, bool forceLeft);  // 0x00b1a600
   InsertResult insertSimple(const void* value, int unused);                       // 0x00b1aba0
+  InsertResult DoInsertValueUnique(const void* value, StrIntTrueType);           // 0x00b1aba0
 };
 
 // ---- map<int, vector<Elem38>>
@@ -242,30 +244,30 @@ string8* IntStrMap::Index(const int& key) {
 }
 
 // @ 0x00b1b980
-Iter* StrIntMap::insert(Iter* out, RBNodeBase* hint, const void* value, bool forceLeft) {
-  RBNodeBase* pCurrent = mAnchor.mpNodeParent;
-  if (hint == pCurrent || hint == &mAnchor) {
-    if (mnSize != 0 && StringLess(&((StrIntNode*)pCurrent)->first, (const string8*)value)) {
-      DoInsertValueImpl(out, pCurrent, value, false);
-      return out;
-    }
-  } else {
-    RBNodeBase* pNext = RBTreeIncrement(hint);
-    if (StringLess(&((StrIntNode*)hint)->first, (const string8*)value) &&
-        StringLess((const string8*)value, &((StrIntNode*)pNext)->first)) {
-      if (hint->mpNodeRight == 0) {
-        DoInsertValueImpl(out, hint, value, false);
-      } else {
-        DoInsertValueImpl(out, pNext, value, true);
+// eastl::rbtree<string8, pair<string8,int>, ..., true>::DoInsertValue(iterator position, const value_type&, true_type)
+Iter* StrIntMap::insert(Iter* out, RBNodeBase* position, const void* value, bool) {
+  const string8* const key = (const string8*)value;
+  RBNodeBase* const pAnchor = &mAnchor;
+  if (position != pAnchor->mpNodeRight && position != pAnchor) {
+    RBNodeBase* const pNext = RBTreeIncrement(position);
+    if (StringLess(&((StrIntNode*)position)->first, key)) {
+      if (StringLess(key, &((StrIntNode*)pNext)->first)) {
+        if (position->mpNodeRight) {
+          DoInsertValueImpl(out, pNext, value, true);
+          return out;
+        }
+        DoInsertValueImpl(out, position, value, false);
+        return out;
       }
-      return out;
     }
+    out->mpNode = DoInsertValueUnique(value, StrIntTrueType()).first;
+    return out;
   }
-  // the original clears the bool argument's stack slot and passes the whole dword on as insertSimple's
-  // (unused) third argument
-  forceLeft = false;
-  InsertResult res = insertSimple(value, *(int*)&forceLeft);
-  out->mpNode = res.first;
+  if (mnSize && StringLess(&((StrIntNode*)mAnchor.mpNodeRight)->first, key)) {
+    DoInsertValueImpl(out, mAnchor.mpNodeRight, value, false);
+    return out;
+  }
+  out->mpNode = DoInsertValueUnique(value, StrIntTrueType()).first;
   return out;
 }
 
