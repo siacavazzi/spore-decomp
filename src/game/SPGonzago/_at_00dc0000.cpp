@@ -35,7 +35,6 @@ float g_fA28 = 0.0f;     // 0x0169fa28
 float g_fA2c = 0.0f;     // 0x0169fa2c
 extern "C" void* SPGetUFOSimulator();                        // 0x00ffbe50
 extern "C" void* GetBestUFOTarget(void*, unsigned, int);     // 0x0102bc90
-extern "C" void* PlanetModel(void*, void*, float, float);    // 0x00b3d350
 #include <intrin.h>
 #include "SP/cPlanetModel.h"
 #include <math.h>
@@ -991,31 +990,27 @@ bool FUN_00dc0750(char* self, void* a2, void* a3, void* a4, void* a5, void* a6, 
 }
 
 // @ 0x00dc07d0
+struct RVec_00dc07d0 { float x, y, z; RVec_00dc07d0(float a, float b, float c) : x(a), y(b), z(c) {} };
 bool FUN_00dc07d0(char* self, void* a2, void* a3, void* a4, void* a5, Vec3* out)
 {
     out->x = g_9d604;
     out->y = g_9d608;
     char* a = self + 0x34;
     float* pa = (float*)(*(void* (__thiscall**)(char*))((char*)*(void**)a + 0x2c))(a);
-    Vec3 neg;
-    neg.x = pa[0] * kRingWeightA;
-    neg.y = pa[1] * kRingWeightA;
-    neg.z = pa[2] * kRingWeightA;
-    Vec3 loc;
-    char* m = (char*)PlanetModel(&loc, &neg, g_3eecd8, g_3ec4d0);
-    float* r = ((Planet*)m)->MakeRandomWorldPosition();
-    loc = *(Vec3*)r;
+    RVec_00dc07d0 neg(pa[0] * kRingWeightA, pa[1] * kRingWeightA, pa[2] * kRingWeightA);
+    Vec3f tmp;
+    Vec3 loc = *(Vec3*)SP_PlanetModel()->MakeRandomWorldPosition(&tmp, (const Vec3f*)&neg, g_3eecd8, g_3ec4d0);
     ((Sub*)self)->Be70(&loc);
     ((UFO*)self)->func3daa0(g_9d614);
-    if (*(int*)(self + 0x714) == 5) {
+    int st = *(int*)(self + 0x714);
+    *(float*)(self + 0x6b4) = g_9d60c;
+    *(bool*)(self + 0x624) = true;
+    *(float*)(self + 0x6b8) = g_9d610;
+    if (st == 5) {
         *(float*)(self + 0x6b4) = g_9d630;
         *(float*)(self + 0x6b8) = g_9d634;
     }
-    *(float*)(self + 0x6b4) = g_9d60c;
-    bool one = true;
-    *(float*)(self + 0x6b8) = g_9d610;
-    *(bool*)(self + 0x624) = one;
-    return one;
+    return true;
 }
 
 // @ 0x00dc08f0
