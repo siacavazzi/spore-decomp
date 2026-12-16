@@ -5952,55 +5952,44 @@ void __cdecl FUN_00d58610(void** lo, void** hi)
   }
 }
 
+// intrusive pointers (AddRef/Release in vtable slots 0/1) sorted by the distance compare at 0x00ac0730 on each
+// object's +0xc0 key; the comparator is passed by value
+struct SortObj_d58700 { virtual void AddRef(); virtual void Release(); };
+struct SortRef_d58700 {
+    SortObj_d58700* mpObject;
+    SortRef_d58700(const SortRef_d58700& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~SortRef_d58700() { if (mpObject) mpObject->Release(); }
+    SortRef_d58700& operator=(const SortRef_d58700& x) { return operator=(x.mpObject); }
+    SortRef_d58700& operator=(SortObj_d58700* pObject) {
+        if (pObject != mpObject) {
+            SortObj_d58700* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+};
+struct SortCmp_d58700 {
+    float mPos[3];
+    bool operator()(const SortRef_d58700& a, const SortRef_d58700& b) {
+        return ((ThisCall*)this)->FUN_00ac0730(a.mpObject ? (char*)a.mpObject + 0xc0 : 0, b.mpObject ? (char*)b.mpObject + 0xc0 : 0) != 0;
+    }
+};
 // @ 0x00d58700
-void __fastcall FUN_00d58700(void* self, void* /*edx*/, void** lo, void** hi)
+void __cdecl FUN_00d58700(SortRef_d58700* first, SortRef_d58700* last, SortCmp_d58700 compare)
 {
-  (void)self;
-  char cmp;   // the empty comparator object
-  void** p = lo;
-  if (lo == hi) return;
-  while (1) {
-    void* v = *p;
-    void** q = p;
-    void* c1;
-    if (v != 0) {
-      (*(void(__thiscall**)(void*))(*(void***)v + 0))(v);
+    // eastl::insertion_sort_simple (unguarded)
+    for (SortRef_d58700* current = first; current != last; ++current) {
+        SortRef_d58700* end = current;
+        SortRef_d58700* prev = current;
+        const SortRef_d58700 temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
     }
-    while (1) {
-      c1 = q[-1];
-      void* a = (c1 == 0) ? 0 : (char*)c1 + 0xc0;
-      void* b = (v == 0) ? 0 : (char*)v + 0xc0;
-      if (((ThisCall*)&cmp)->FUN_00ac0730(b, a) == 0) break;
-      void* up = q[-1];
-      void* cur = *q;
-      if (up != cur) {
-        if (up != 0) {
-          (*(void(__thiscall**)(void*))(*(void***)up + 0))(up);
-        }
-        *q = up;
-        if (cur != 0) {
-          (*(void(__thiscall**)(void*))(*(void***)cur + 1))(cur);
-        }
-      }
-      --q;
-    }
-    void* cur = *q;
-    if (v != cur) {
-      if (v != 0) {
-        (*(void(__thiscall**)(void*))(*(void***)v + 0))(v);
-      }
-      *q = v;
-      if (cur != 0) {
-        (*(void(__thiscall**)(void*))(*(void***)cur + 1))(cur);
-      }
-    }
-    if (v != 0) {
-      (*(void(__thiscall**)(void*))(*(void***)v + 1))(v);
-    }
-    p = p + 1;
-    if (p == hi) break;
-  }
 }
+
 
 // @ 0x00d587e0
 void __fastcall FUN_00d587e0(void* self, void* /*edx*/, void** base, s32 lo, s32 hi, void* v)
