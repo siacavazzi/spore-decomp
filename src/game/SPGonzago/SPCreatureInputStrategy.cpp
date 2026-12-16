@@ -203,6 +203,7 @@ struct string16 {
   wchar_t* mpBegin;
   wchar_t* mpEnd;
   wchar_t* mpCapacity;
+  unsigned mAllocator;
   ~string16() {
     if ((mpCapacity - mpBegin) > 1 && mpBegin) delete[] mpBegin;
   }
@@ -2343,8 +2344,8 @@ void cStateMachineHost::LoadStateMachine(const char* name)
   IResourceManager* mgr = GetManager();
   {
     string16 tmp;
-    wchar_t* w = ConvertToString16(&tmp, name, -1)->mpBegin;
-    mgr->MakeKey(&key, w, 0x24a0e52, 0x24a4f5a);
+    string16& s = *ConvertToString16(&tmp, name, -1);
+    mgr->MakeKey(&key, s.mpBegin, 0x24a0e52, 0x24a4f5a);
   }
   void* rec = OpenRecordAsStream(&key, &stream);
   gScriptParser->Reset();
