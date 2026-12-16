@@ -1790,34 +1790,43 @@ void cList::FUN_00eadee0(int* begin, int* end, int dummy)
     FUN_00eada50(&mHead_00, begin, end, tag);
 }
 
+// eastl's pointer helpers for a trivially copyable float, as this vector inlines them.
+static __forceinline float* FloatUninitCopy_eadf40(const float* first, const float* last, float* dest)
+{
+    return (float*)((char*)memcpy_(dest, first, (unsigned)((char*)last - (char*)first)) + (last - first) * sizeof(float));
+}
+static __forceinline float* FloatCopyBackward_eadf40(const float* first, const float* last, float* resultEnd)
+{
+    return (float*)memmove_imp(resultEnd - (last - first), first, (unsigned)((char*)last - (char*)first));
+}
+static __forceinline float* FloatAllocate_eadf40(unsigned) { return 0; }   // this allocator hands back nothing
+
 // @ 0x00eadf40
-void cFloatVec::FUN_00eadf40(float* pos, float* value)
+// eastl::vector<float>::DoInsertValue(position, value).
+void cFloatVec::FUN_00eadf40(float* position, float* value)
 {
     if (mpEnd_04 != mpCap_08) {
-        float* src = value;
-        if (pos <= value && value < mpEnd_04) src = value + 1;
-        if (mpEnd_04 != 0)
-            *mpEnd_04 = *(mpEnd_04 - 1);
-        int sz = (int)((char*)(mpEnd_04 - 1) - (char*)pos);
-        memmove_imp((char*)mpEnd_04 + ((sz >> 2) * -4), pos, (unsigned)sz);
-        *pos = *src;
-        mpEnd_04 += 1;
-        return;
+        const float* pValue = value;
+        if ((pValue >= position) && (pValue < mpEnd_04))
+            ++pValue;
+        float* const pEnd = mpEnd_04;
+        if (pEnd)
+            *pEnd = *(pEnd - 1);
+        FloatCopyBackward_eadf40(position, mpEnd_04 - 1, mpEnd_04);
+        *position = *pValue;
+        ++mpEnd_04;
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd_04 - mpBegin_00);
+        const unsigned nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        float* const pNewData = FloatAllocate_eadf40(nNewSize);
+        float* pNewEnd = FloatUninitCopy_eadf40(mpBegin_00, position, pNewData);
+        if (pNewEnd)
+            *pNewEnd = *value;
+        pNewEnd = FloatUninitCopy_eadf40(position, mpEnd_04, ++pNewEnd);
+        mpBegin_00 = pNewData;
+        mpEnd_04 = pNewEnd;
+        mpCap_08 = pNewData + nNewSize;
     }
-    float* begin = mpBegin_00;
-    float* oldEnd = mpEnd_04;
-    int n = (int)(oldEnd - begin);
-    int newCap = n * 2;
-    if (n == 0) newCap = 1;
-    int off = (int)((char*)value - (char*)begin);
-    float* slot = (float*)((char*)memcpy_(0, begin, (unsigned)off) + ((off >> 2) * 4));
-    if (slot)
-        *slot = *value;
-    int tail = (int)((char*)oldEnd - (char*)value);
-    void* r = memcpy_(slot + 1, value, (unsigned)tail);
-    mpBegin_00 = 0;
-    mpEnd_04 = (float*)((char*)r + ((tail >> 2) * 4));
-    mpCap_08 = (float*)(newCap * 4);
 }
 
 // @ 0x00eae010
