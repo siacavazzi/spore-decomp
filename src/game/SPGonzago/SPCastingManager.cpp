@@ -858,22 +858,37 @@ void StrWriter::Free()
     }
 }
 
+// eastl::basic_string helpers, as retail's /Od AppendN inlines them
+namespace ws_4c1ff0 {
+template <typename T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
+inline uint32_t NewCapacity(uint32_t cap) { return cap > 8 ? cap * 2 : 8; }
+inline void FillN(uint16_t* pFirst, const uint32_t& n, const uint16_t& c)
+{
+    uint16_t* pCur = pFirst;
+    uint16_t* pEnd = pFirst + n;
+    while (pCur < pEnd) {
+        *pCur = c;
+        ++pCur;
+    }
+}
+inline void FillNPtr(uint16_t* first, uint32_t n, const uint16_t& c)
+{
+    FillN(first, n, c);
+}
+}  // namespace ws_4c1ff0
 // @ 0x004c1ff0
 namespace eastl {
 WideFixedStr_s004c_10e0* WideFixedStr_s004c_10e0::AppendN(uint32_t n, uint16_t c)
 {
     const uint32_t nSize = (uint32_t)(mpEnd - mpBegin);
     const uint32_t nCapacity = (uint32_t)(mpCapacity - mpBegin) - 1;
-    if (nCapacity < nSize + n) {
+    if ((nSize + n) > nCapacity) {
         const uint32_t nRequired = nSize + n;
-        const uint32_t nGrowSize = (nCapacity < 9) ? 8 : nCapacity * 2;
-        ((eastl::WideFixedStr*)this)->EnsureCapacity(nGrowSize < nRequired ? nRequired : nGrowSize);
+        const uint32_t nGrowSize = ws_4c1ff0::NewCapacity(nCapacity);
+        ((eastl::WideFixedStr*)this)->EnsureCapacity(ws_4c1ff0::Max(nGrowSize, nRequired));
     }
-    if (n != 0) {
-        uint16_t* p = mpEnd + 1;
-        uint16_t* const pEnd = p + n - 1;
-        for (; p < pEnd; ++p)
-            *p = c;
+    if (n > 0) {
+        ws_4c1ff0::FillNPtr(mpEnd + 1, n - 1, c);
         *mpEnd = c;
         mpEnd += n;
         *mpEnd = 0;
