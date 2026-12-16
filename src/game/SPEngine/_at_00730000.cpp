@@ -223,7 +223,6 @@ void  FUN_00734380(int, int, float);
 int*  FUN_00733760(int);
 EltArray_s0073_4380* FUN_00732ff0(void*);
 void  FUN_00424f70(void*);
-void* FUN_00758630(uint32_t, int, int);
 void  FUN_00733920(void*, void*);
 struct Vec3Vec { int m[5];
     int Emplace(int param_2, int* param_3);
@@ -1058,40 +1057,48 @@ int Vec3Vec::Emplace(int param_2, int* param_3)
     }
     return *param_1 + iVar2 * 0xc;}
 
+// eastl::vector<int, fixed_vector_allocator> view of Vec3Vec (pool begins at +0x10).
+struct IntFixVec_7348a0 {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mAllocName;
+    int* mpPoolBegin;
+    int* DoRealloc(unsigned n, const int* first, const int* last);   // 0x00758630
+    void DoFree(int* p, unsigned)
+    {
+        if (p && p != mpPoolBegin) operator delete[](p);
+    }
+    static int* CopyInts(const int* first, const int* last, int* dest)
+    {
+        return (int*)memcpy(dest, first, (size_t)((const char*)last - (const char*)first)) + (last - first);
+    }
+    __forceinline IntFixVec_7348a0& operator=(const IntFixVec_7348a0& x)
+    {
+        if (&x != this) {
+            const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+            if (n > (unsigned)(mpCapacity - mpBegin)) {
+                int* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
+                DoFree(mpBegin, (unsigned)(mpCapacity - mpBegin));
+                mpBegin = pNewData;
+                mpCapacity = mpBegin + n;
+            } else if (n > (unsigned)(mpEnd - mpBegin)) {
+                CopyInts(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+                CopyInts(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            } else {
+                CopyInts(x.mpBegin, x.mpEnd, mpBegin);
+            }
+            mpEnd = mpBegin + n;
+        }
+        return *this;
+    }
+};
+
 // @ 0x007348a0
 Vec3Vec* Vec3Vec::AssignInts(Vec3Vec* p2)
 {
-    int* param_1 = (int*)this; int* param_2 = (int*)p2;
-    if (param_2 != param_1)
-    {
-        int pvVar1 = *param_2;
-        int _Dst = *param_1;
-        int iVar2 = param_2[1];
-        uint32_t uVar5 = (uint32_t)(iVar2 - pvVar1) >> 2;
-        if ((uint32_t)(param_1[2] - _Dst) >> 2 < uVar5)
-        {
-            int iVar3 = (int)FUN_00758630(uVar5, pvVar1, iVar2);
-            int t = *param_1;
-            if (t != 0 && t != param_1[4])
-                operator delete[]((void*)t);
-            *param_1 = iVar3;
-            param_1[2] = iVar3 + uVar5 * 4;
-            param_1[1] = iVar3 + uVar5 * 4;
-            return (Vec3Vec*)param_1;
-        }
-        uint32_t uVar4 = (uint32_t)(param_1[1] - _Dst) >> 2;
-        if (uVar4 < uVar5)
-        {
-            memcpy((void*)_Dst, (void*)pvVar1, uVar4 * 4);
-            int src = *param_2 + ((param_1[1] - *param_1) >> 2) * 4;
-            memcpy((void*)param_1[1], (void*)src, param_2[1] - src);
-            param_1[1] = *param_1 + uVar5 * 4;
-            return (Vec3Vec*)param_1;
-        }
-        memcpy((void*)_Dst, (void*)pvVar1, iVar2 - pvVar1);
-        param_1[1] = *param_1 + uVar5 * 4;
-    }
-    return (Vec3Vec*)param_1;
+    *(IntFixVec_7348a0*)this = *(const IntFixVec_7348a0*)p2;
+    return this;
 }
 
 // @ 0x007353c0
