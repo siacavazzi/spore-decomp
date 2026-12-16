@@ -3188,13 +3188,12 @@ void SwarmRecVec::resize(uint32_t n)
 // @ 0x00a99a90
 void SwarmRecVec::resizeZero(uint32_t n)
 {
-    if (size() < n) {
+    if (n > (uint32_t)(mpEnd - mpBegin)) {
         Rec7 tmp;
-        tmp.w0=0; tmp.w1=0; tmp.w2=0; tmp.w3=0; tmp.w4=0; tmp.w5=0; tmp.w6=0;
-        insert(mpEnd, n - size(), tmp);
+        *(float*)&tmp.w6 = 0.0f;   // the element's ctor only clears its float at +0x18
+        insert(mpEnd, n - (uint32_t)(mpEnd - mpBegin), tmp);
     } else {
-        DestroyRangeRec7(mpBegin + n, mpEnd);
-        mpEnd = mpBegin + n;
+        erase(mpBegin + n, mpEnd);
     }
 }
 
