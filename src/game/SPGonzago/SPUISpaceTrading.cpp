@@ -189,6 +189,7 @@ struct Vec3 {
     void* mpBegin;                                 // +0x00
     void* mpEnd;                                   // +0x04
     void* mpCap;                                   // +0x08
+    unsigned size() const { return (unsigned)((void**)mpEnd - (void**)mpBegin); }
 };
 struct TradeItem {
 virtual void  p0();
@@ -1194,7 +1195,7 @@ void cSPUISpaceTrading::Deactivate()
 
     ((cPaletteHost*)SP::SpaceTrading())->FUN_0103dbd0(1);
 
-    while (mItems.mpBegin != mItems.mpEnd) {
+    while (mItems.size() != 0) {
         ((cSPUILayout*)((cSPUILayout_s0107_59c0**)mItems.mpEnd)[-1])->Shutdown(1);
         mItems.mpEnd = (char*)mItems.mpEnd - 4;
         void* o = *(void**)mItems.mpEnd;
@@ -1202,7 +1203,7 @@ void cSPUISpaceTrading::Deactivate()
             ((RefObj*)o)->v2();
         }
     }
-    while (mAnims.mpBegin != mAnims.mpEnd) {
+    while (mAnims.size() != 0) {
         void* o = *(void**)((char*)mAnims.mpEnd - 4);
         if (o != 0) {
             ((RefObjA*)o)->v0(1);
