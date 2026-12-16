@@ -2785,33 +2785,54 @@ float* FUN_00b938d0(float* out, int* prop, int mode, float fx, float fy, float f
     return out;
 }
 
+struct HTNode_00b939f0;
+struct HTView_00b939f0 {
+    unsigned int m00;
+    HTNode_00b939f0** mpBucketArray;     // +0x04
+    unsigned int mnBucketCount;      // +0x08
+    unsigned int mnElementCount;     // +0x0c
+    unsigned int mRehashPolicy[3];   // +0x10
+    void* mpFreeList;                // +0x1c
+    unsigned int m20;
+    void* mpPoolBegin;               // +0x24
+    void* mpPoolEnd;                 // +0x28
+    unsigned int mnNodeSize;         // +0x2c
+    void* mpInlineBuckets;           // +0x30
+};
+struct PoolLink_00b939f0 { PoolLink_00b939f0* mpNext; };
+struct Pool_00b939f0 {
+    PoolLink_00b939f0* mpHead;
+    __forceinline void deallocate(void* p)
+    {
+        ((PoolLink_00b939f0*)p)->mpNext = mpHead;
+        mpHead = (PoolLink_00b939f0*)p;
+    }
+};
 // @ 0x00b939f0
 void BucketArray::FUN_00b939f0(int param_2)
 {
-    int* self = (int*)this;
-    int* buckets = (int*)FUN_00b93980(param_2);
-    for (u32 i = 0; i < (u32)self[2]; ++i) {
-        int* p = *(int**)(self[1] + i * 4);
-        while (p != 0) {
-            unsigned rem = (unsigned)p[0] % (unsigned)param_2;
-            int* next = (int*)p[0x10];
-            *(int*)(self[1] + i * 4) = (int)next;
-            p[0x10] = buckets[rem];
-            buckets[rem] = (int)p;
-            p = *(int**)(self[1] + i * 4);
+    // eastl hashtable::DoRehash over the fixed hashtable layout.
+    HTView_00b939f0* const h = (HTView_00b939f0*)this;
+    HTNode_00b939f0** const pNewBucketArray = (HTNode_00b939f0**)(FUN_00b93980(param_2));
+    for (unsigned int i = 0; i < h->mnBucketCount; ++i) {
+        HTNode_00b939f0* pNode;
+        while ((pNode = h->mpBucketArray[i]) != 0) {
+            const int* const k = (const int*)pNode;
+            const unsigned int nNewBucketIndex = (unsigned int)(k[0]) % (unsigned int)param_2;
+            h->mpBucketArray[i] = *(HTNode_00b939f0**)((char*)pNode + 0x40);
+            *(HTNode_00b939f0**)((char*)pNode + 0x40) = pNewBucketArray[nNewBucketIndex];
+            pNewBucketArray[nNewBucketIndex] = pNode;
         }
     }
-    int* old = (int*)self[1];
-    if ((u32)self[2] > 1 && old != (int*)self[0x30 / 4]) {
-        if (old < (int*)self[0x24 / 4] || old >= (int*)self[0x28 / 4]) {
-            operator delete[](old);
-        } else {
-            *old = self[0x1c / 4];
-            self[0x1c / 4] = (int)old;
-        }
+    void* const pOld = h->mpBucketArray;
+    if (h->mnBucketCount > 1 && pOld != h->mpInlineBuckets) {
+        if ((const char*)pOld >= (const char*)h->mpPoolBegin && (const char*)pOld < (const char*)h->mpPoolEnd)
+            reinterpret_cast<Pool_00b939f0*>(&h->mpFreeList)->deallocate(pOld);
+        else
+            operator delete[](pOld);
     }
-    self[1] = (int)buckets;
-    self[2] = param_2;
+    h->mnBucketCount = (unsigned int)param_2;
+    h->mpBucketArray = pNewBucketArray;
 }
 
 // @ 0x00b93a90
