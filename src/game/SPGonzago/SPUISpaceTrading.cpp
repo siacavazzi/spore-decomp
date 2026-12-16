@@ -79,9 +79,11 @@ void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 // unnamed retail callees and globals (address in the comment)
 extern "C" void RemoveHandler(void* h, void* a, void* b, void* c, void* d); // 0x00571db0
 extern "C" void SetMoneyString_008822e0(double v, void* buf, int n, int a, int b) throw(...);   // 0x008822e0
-extern "C" void SetNumberString(int lo, int hi, void* buf, int n);        // 0x00881ae0
+extern "C" void SetNumberString(__int64 v, void* buf, int n);        // 0x00881ae0
 extern "C" wchar_t* wcsncat_(wchar_t* dst, const wchar_t* src, unsigned n);// 0x13cc380
+extern "C" __declspec(dllimport) wchar_t* __cdecl wcsncat(wchar_t* dst, const wchar_t* src, unsigned int n);
 extern void* g_15b9448;                                        // 0x015b9448
+extern const wchar_t g_149c570[];                              // 0x0149c570
 
 // ---- items of slice s010759c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PAD(n) virtual void pad##n()
@@ -258,7 +260,7 @@ extern "C" AudioSystem*     GetSystemAT(void);                 // 0x00a206f0
 extern "C" MessageServerT*  MessageServer(void);               // 0x0067dcc0
 extern "C" void RemoveHandler(void* h, void* a, void* b, void* c, void* d); // 0x00571db0
 extern "C" void SetMoneyString_008822e0(double v, void* buf, int n, int a, int b) throw(...);   // 0x008822e0
-extern "C" void SetNumberString(int lo, int hi, void* buf, int n);        // 0x00881ae0
+extern "C" void SetNumberString(__int64 v, void* buf, int n);        // 0x00881ae0
 extern "C" wchar_t* wcsncat_(wchar_t* dst, const wchar_t* src, unsigned n);// 0x13cc380
 extern "C" Global16E0D08* g_16e0d08;                               // 0x016e0d08
 extern void* g_15b9448;                                        // 0x015b9448
@@ -1225,11 +1227,11 @@ void cSPUISpaceTrading::UpdateMidPanel()
         TradeItem* item = mField124 ? ((cSPSpaceTrading*)SP::SpaceTrading())->GetUserItem(mField120)
                                     : ((cSPSpaceTrading*)SP::SpaceTrading())->GetNPCItem(mField120);
         if (item != 0) {
-            wchar_t money[0x18];
-            wchar_t num[0x18];
+            wchar_t money[0x10];
+            wchar_t num[0x10];
             int v = ((SP::cCivData*)item)->GetColorID() * item->mCount;
-            money[0] = 0;
-            SetMoneyString_008822e0((double)v, money, 0x10, (int)g_15b9448, (int)0x149c570);
+            SetMoneyString_008822e0((double)v, money, 0x10, (int)g_15b9448, (int)g_149c570);
+            money[0xf] = 0;
 
             IWindow* w1 = ((IWindow*)((cSPUILayout*)mLayout)->FindWindowByID(0x4c1b588, 1));
             w1->SetFlag(1, 1);
@@ -1237,9 +1239,9 @@ void cSPUISpaceTrading::UpdateMidPanel()
 
             ((cTrading*)this)->F1075810(mField124, item);
 
-            SetNumberString(item->mCount, item->mCount >> 31, num, 0x10);
+            SetNumberString(item->mCount, num, 0x10);
             num[0xf] = 0;
-            wcsncat_(money, L"/", 0xf);
+            wcsncat(num, L"/", 0xf);
 
             int n;
             if (mField124) {
@@ -1249,14 +1251,14 @@ void cSPUISpaceTrading::UpdateMidPanel()
             else {
                 n = ((SP::cSPSpaceTrading*)SP::SpaceTrading())->GetItemValue((cSpaceInventoryItem*)((cSpaceInventoryItem*)((cSpaceInventoryItem*)item)));
             }
-            wchar_t num2[0x18];
-            SetNumberString(n, n >> 31, num2, 0x10);
+            wchar_t num2[0x10];
+            SetNumberString(n, num2, 0x10);
             num2[0xf] = 0;
-            wcsncat_(money, num2, 0xf);
+            wcsncat(num, num2, 0xf);
 
             IWindow* w2 = ((IWindow*)((cSPUILayout*)mLayout)->FindWindowByID(0x4c1510e, 1));
             w2->SetFlag(1, 1);
-            w2->Slot80(money);
+            w2->Slot80(num);
         }
     }
 }
@@ -1445,7 +1447,7 @@ void cSPUISpaceTrading_s0107_6540::AddItem(IWindow_s0107_6540* parent, uint32_t 
         SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)item->f30, 0x34f1a4f, (EA::ResourceMan::Key*)&key);
         if (key.v0 != 0x4edcc2bf && key.v0 != 0xeb1a8062) {
             itemPrice->SetFlag(1, 1);
-            SetNumberString(field, 0, priceBuf, 0x10);
+            SetNumberString((unsigned int)field, priceBuf, 0x10);
         }
     }
 
