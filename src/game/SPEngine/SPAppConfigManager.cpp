@@ -1418,24 +1418,27 @@ static inline void ReadResolutionProperty(PropList* prop, unsigned id, int* out)
         *out = (int)v->GetUInt32();
 }
 
+struct OptViewRange { cOptionView* mpBegin; cOptionView* mpEnd; };
+
 // @ 0x007c7ec0
 void cSetResolutionCommand::Execute(cArguments* pArgs)
 {
-    void* const requestedArg = (void*)*pArgs->MainArguments(1);
-    const int requested = mpParser->GetInt(requestedArg);
-    cOptionView* opt = mpState->mOptionsBegin;
-    cOptionView* optEnd = mpState->mOptionsEnd;
-    for (; opt != optEnd; opt++) {
+    void** const args = (void**)pArgs->MainArguments(1);
+    const int requested = mpParser->GetInt(args[0]);
+    OptViewRange& opts = *(OptViewRange*)&mpState->mOptionsBegin;
+    cOptionView* opt = opts.mpBegin;
+    cOptionView* const optEnd = opts.mpEnd;
+    for (;; opt++) {
+        if (opt == optEnd)
+            return;
         if (opt->mID == 0x46170a1u)
             break;
     }
-    if (opt == optEnd)
-        return;
 
     float bestScore = 3.4028234663852886e38f;
     int bestIndex = 0;
     DispMode desktop;
-    DesktopDisplayMode(&desktop);
+    desktop = D3D9GetDesktopDisplayMode();
     const float desktopAspect = (float)desktop.width / (float)desktop.height;
     const int count = (int)(opt->mResEnd - opt->mResBegin);
     for (int i = 0; i < count; i++) {
@@ -1448,9 +1451,7 @@ void cSetResolutionCommand::Execute(cArguments* pArgs)
             ReadResolutionProperty(prop, 0x38d0a07u, &height);
             ReadResolutionProperty(prop, 0xd77e98u, &refresh);
         }
-        const int areaDiff = abs(width * height - requested);
-        const int refreshDiff = abs(refresh - 60);
-        const float score = fabsf(desktopAspect - (float)width / (float)height) * 300000.0f + areaDiff + refreshDiff;
+        const float score = fabsf(desktopAspect - (float)width / (float)height) * 300000.0f + abs(width * height - requested) + abs(refresh - 60);
         if (score < bestScore) {
             bestScore = score;
             bestIndex = i;
