@@ -27,11 +27,13 @@ template<class T> struct Interp
     T     targetVelocity;
     void  __thiscall Set3(F3 v);   // 0x00f4f5a0 (ret 0xc)
     void  __thiscall Set4(F4 q);   // 0x00f4fe50 (ret 0x10)
+    void  Init(T v) { targetChanged = false; targetMoving = false; currentTime = targetTime = 0.0f; start = current = end = target = v; velocity = 0.0f; targetVelocity = 0.0f; }
     void  Reset2(int, bool);                  // out-of-line helper, ecx = this  // 0x00f4ff00
 };
 
 // SP::cHermiteSplineInterpolation<T> (retail: three 0x14-byte SpVectors = 0x3c)
 template<class T> struct SpVector { T* begin; T* end; T* cap; uint32_t extra[2]; };
+template<class T> static inline void ZeroVec(SpVector<T>& v) { v.begin = 0; v.end = 0; v.cap = 0; }
 template<class T> struct Spline
 {
     SpVector<float> times;
@@ -219,41 +221,41 @@ void Matrix3FromQuaternion(cSPMatrix3* out, const float* q); // 0x0059c190
 void FUN_00b118a0(cTerrainCameraController* self);          // 0x00b118a0
 cSPQuaternion* FUN_007dcb00(cSPQuaternion* out, const cSPQuaternion* in, const cSPQuaternion* rot); // 0x007dcb00
 
+static inline void InitBases(cTerrainCameraController& c) { *(void* volatile*)&c.vptr1 = (void*)VT_13eb384; *(void* volatile*)&c.vptr2 = (void*)VT_13ef094; c.m0c = 0; }
+
 // @ 0x00b12890
 cTerrainCameraController* cTerrainCameraController::Construct(void* p)
 {
-    vptr1 = (void*)VT_13eb384;
-    vptr2 = (void*)VT_13ef094;
-    m0c = 0;
+    InitBases(*this);
     vptr0 = (void*)VT_145cf88;
     vptr1 = (void*)VT_145cf78;
     vptr2 = (void*)VT_14667ec;
     m10 = true;
-    m11 = m12 = m13 = m14 = m15 = m16 = m17 = false;
+    m11 = false; m12 = false; m13 = false; m14 = false; m15 = false; m16 = false; m17 = false;
     mBallisticMotion = false;
     mAltZoomMode = false;
 
-    mDistanceSpline.times.begin = 0; mDistanceSpline.times.end = 0; mDistanceSpline.times.cap = 0;
-    mDistanceSpline.points.begin = 0; mDistanceSpline.points.end = 0; mDistanceSpline.points.cap = 0;
-    mDistanceSpline.slopes.begin = 0; mDistanceSpline.slopes.end = 0; mDistanceSpline.slopes.cap = 0;
-    mPitchSpline.times.begin = 0; mPitchSpline.times.end = 0; mPitchSpline.times.cap = 0;
-    mPitchSpline.points.begin = 0; mPitchSpline.points.end = 0; mPitchSpline.points.cap = 0;
-    mPitchSpline.slopes.begin = 0; mPitchSpline.slopes.end = 0; mPitchSpline.slopes.cap = 0;
-    mDirectionSpline.times.begin = 0; mDirectionSpline.times.end = 0; mDirectionSpline.times.cap = 0;
-    mDirectionSpline.points.begin = 0; mDirectionSpline.points.end = 0; mDirectionSpline.points.cap = 0;
-    mDirectionSpline.slopes.begin = 0; mDirectionSpline.slopes.end = 0; mDirectionSpline.slopes.cap = 0;
-    mOrientationSpline.times.begin = 0; mOrientationSpline.times.end = 0; mOrientationSpline.times.cap = 0;
-    mOrientationSpline.points.begin = 0; mOrientationSpline.points.end = 0; mOrientationSpline.points.cap = 0;
-    mOrientationSpline.slopes.begin = 0; mOrientationSpline.slopes.end = 0; mOrientationSpline.slopes.cap = 0;
+    ZeroVec(mDistanceSpline.times);
+    ZeroVec(mDistanceSpline.points);
+    ZeroVec(mDistanceSpline.slopes);
+    ZeroVec(mPitchSpline.times);
+    ZeroVec(mPitchSpline.points);
+    ZeroVec(mPitchSpline.slopes);
+    ZeroVec(mDirectionSpline.times);
+    ZeroVec(mDirectionSpline.points);
+    ZeroVec(mDirectionSpline.slopes);
+    ZeroVec(mOrientationSpline.times);
+    ZeroVec(mOrientationSpline.points);
+    ZeroVec(mOrientationSpline.slopes);
 
+    f25c = 0.0f;
+    f264 = 0.0f; f268 = 0.0f; f26c = 0.0f; f270 = 0.0f;
+    f274 = 5.0f;
     f260 = -1.0f;
     f278 = 0.1f; f27c = 0.1f; f280 = 0.1f; f284 = 0.1f; f288 = 0.1f;
     f290 = 0.52359879f;
     f294 = 10.0f;
     f298 = 0.034906585f;
-    f25c = 0.0f;
-    f264 = 0.0f; f268 = 0.0f; f26c = 0.0f; f270 = 0.0f;
-    f274 = 5.0f;
     f28c = 0.0f;
     f29c = 0.0087266462f;
     f2a0 = 0.0082999999f;
@@ -263,8 +265,8 @@ cTerrainCameraController* cTerrainCameraController::Construct(void* p)
     f2a8 = 1500.0f;
     f2b4 = 5.0f;
 
-    mCameraToWorld.mModificationCount = 0;
     mCameraToWorld.mFlags = 0;
+    mCameraToWorld.mModificationCount = 0;
     mCameraToWorld.mTranslation.x = G_167bbf8;
     mCameraToWorld.mTranslation.y = G_167bbfc;
     mCameraToWorld.mTranslation.z = G_167bc00;
@@ -298,52 +300,16 @@ cTerrainCameraController* cTerrainCameraController::Construct(void* p)
     f38c = 0.0f;
     m390 = false;
 
-    mCameraAnchorRadius.targetChanged = false;
-    mCameraAnchorRadius.targetMoving = false;
-    mCameraAnchorRadius.currentTime = 0.0f;
-    mCameraAnchorRadius.targetTime = 0.0f;
-    mCameraAnchorRadius.start = 0.0f;
-    mCameraAnchorRadius.current = 0.0f;
-    mCameraAnchorRadius.end = 0.0f;
-    mCameraAnchorRadius.target = 0.0f;
-    mCameraAnchorRadius.velocity = 0.0f;
-    mCameraAnchorRadius.targetVelocity = 0.0f;
+    mCameraAnchorRadius.Init(0.0f);
 
-    mCameraAnchorDirection.Set3(F3(G_1567de4, G_1567de8, G_1567dec));
-    mCameraAnchorOrientation.Set4(F4(G_1567df0, G_1567df4, G_1567df8, G_1567dfc));
+    mCameraAnchorDirection.Set3(*(const F3*)&G_1567de4);
+    mCameraAnchorOrientation.Set4(*(const F4*)&G_1567df0);
 
-    mCameraDistance.targetChanged = false;
-    mCameraDistance.targetMoving = false;
-    mCameraDistance.targetTime = 0.0f;
-    mCameraDistance.currentTime = 0.0f;
-    mCameraDistance.start = 1.0f;
-    mCameraDistance.current = 1.0f;
-    mCameraDistance.end = 1.0f;
-    mCameraDistance.target = 1.0f;
-    mCameraDistance.velocity = 0.0f;
-    mCameraDistance.targetVelocity = 0.0f;
+    mCameraDistance.Init(1.0f);
 
-    mCameraPitch.targetChanged = false;
-    mCameraPitch.targetMoving = false;
-    mCameraPitch.targetTime = 0.0f;
-    mCameraPitch.currentTime = 0.0f;
-    mCameraPitch.start = 0.26179939f;
-    mCameraPitch.current = 0.26179939f;
-    mCameraPitch.end = 0.26179939f;
-    mCameraPitch.target = 0.26179939f;
-    mCameraPitch.velocity = 0.0f;
-    mCameraPitch.targetVelocity = 0.0f;
+    mCameraPitch.Init(0.26179939f);
 
-    mCameraYaw.targetChanged = false;
-    mCameraYaw.targetMoving = false;
-    mCameraYaw.targetTime = 0.0f;
-    mCameraYaw.currentTime = 0.0f;
-    mCameraYaw.start = 0.0f;
-    mCameraYaw.current = 0.0f;
-    mCameraYaw.end = 0.0f;
-    mCameraYaw.target = 0.0f;
-    mCameraYaw.velocity = 0.0f;
-    mCameraYaw.targetVelocity = 0.0f;
+    mCameraYaw.Init(0.0f);
     return this;
 }
 
