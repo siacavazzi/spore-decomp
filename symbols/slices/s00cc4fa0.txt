@@ -5,7 +5,7 @@
 00cc5170 ?RunEvent@cFeedbackTimerMap@@QAEXPAVcFeedbackEvent@@@Z  # cFeedbackTimerMap::RunEvent migrated from s00cc4fa0 (verbatim, slice spelling)
 00cc5230 ??0cEventTimerValue@@QAE@ABU0@@Z  # cEventTimerValue::cEventTimerValue migrated from s00cc4fa0 (verbatim, slice spelling)
 00cc5290 ?cWorldMapReset@@YAXXZ  # cWorldMapReset migrated from s00cc4fa0 (verbatim, slice spelling)
-00cc5340 ?Erase@cTimerMap@@QAEXPAPAUcTimerNode@@PAU2@@Z  # cTimerMap::Erase migrated from s00cc4fa0 (verbatim, slice spelling)
+00cc5340 ?Erase@cTimerMap@@QAE?AUIter@1@U21@@Z  # cTimerMap::Erase migrated from s00cc4fa0 (verbatim, slice spelling)
 00cc5390 ?NukeSubtree@cTimerMap@@QAEXPAUcTimerNode@@@Z  # cTimerMap::NukeSubtree migrated from s00cc4fa0 (verbatim, slice spelling)
 00cc53e0 ??0cEventTimerValue@@QAE@PAPAVcIRefCounted@@ABVcGonzagoTimer@@@Z  # cEventTimerValue::cEventTimerValue migrated from s00cc4fa0 (verbatim, slice spelling)
 00cc54f0 ?SerializeTimerMap@@YAXPAVcSerializer@@PAVcTimerMap@@@Z  # SerializeTimerMap migrated from s00cc4fa0 (verbatim, slice spelling)
