@@ -297,20 +297,26 @@ SegVolume *SegVolume::Setup(int a, int b, int c)
 }
 
 // ---- 0x01201660 ---------------------------------------------------------------
+// rw ResourceDescriptor: four {size, alignment} pairs, default {0, 1}; the (size, alignment) ctor sets pair 0.
+struct RwBaseResourceDescriptor {
+    unsigned int size;
+    unsigned int alignment;
+    RwBaseResourceDescriptor() : size(0), alignment(1) {}
+    RwBaseResourceDescriptor(unsigned int s, unsigned int a) { alignment = a; size = s; }
+};
+struct RwResourceDescriptor {
+    RwBaseResourceDescriptor m_base[4];
+    RwResourceDescriptor(unsigned int size, unsigned int alignment)
+    {
+        m_base[0] = RwBaseResourceDescriptor(size, alignment);
+    }
+};
+
 // @ 0x01201660
-void __cdecl FUN_01201660(int *p, int b, int c)
+RwResourceDescriptor __cdecl FUN_01201660(int b, int c)
 {
-    char *addr = (char *)(c * 0x1b0 + b * 0x80 + 0x110);
-    p[1] = 1;                       // +0x04
-    p[3] = 1;                       // +0x0c
-    p[0] = 0;                       // +0x00
-    p[2] = 0;                       // +0x08
-    p[5] = 1;                       // +0x14
-    p[4] = 0;                       // +0x10
-    p[7] = 1;                       // +0x1c
-    p[6] = 0;                       // +0x18
-    *(int *)p = (int)(addr + 0x2880);
-    p[1] = 0x10;
+    unsigned int size = c * 0x1b0 + b * 0x80 + 0x110;
+    return RwResourceDescriptor(size + 0x2880, 0x10);
 }
 
 // ---- 0x012016d0 ---------------------------------------------------------------

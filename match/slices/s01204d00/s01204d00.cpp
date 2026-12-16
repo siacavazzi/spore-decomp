@@ -387,22 +387,31 @@ int SweepCtx2::GeneratePre(int workArg, float* xf)
 }
 
 // ================================================================== 0x012055f0
+// rw ResourceDescriptor: four {size, alignment} pairs, default {0, 1}; the (size, alignment) ctor sets pair 0.
+struct RwBaseResourceDescriptor {
+    unsigned int size;
+    unsigned int alignment;
+    RwBaseResourceDescriptor() : size(0), alignment(1) {}
+    RwBaseResourceDescriptor(unsigned int s, unsigned int a) : size(s), alignment(a) {}
+};
+struct RwResourceDescriptor {
+    RwBaseResourceDescriptor m_base[4];
+    RwResourceDescriptor(unsigned int size, unsigned int alignment)
+    {
+        m_base[0] = RwBaseResourceDescriptor(size, alignment);
+    }
+};
+inline unsigned int RwAlignUp(unsigned int value, unsigned int alignment)
+{
+    return (value + alignment - 1) & ~(alignment - 1);
+}
+
 // @ 0x012055f0
-// 0x012055f0 FUN_012055f0   (retail: unsigned int* FUN_012055f0(pool,w,h,depth,self,a2,a5))
-__declspec(noinline) unsigned int* FUN_012055f0(unsigned int* pool, int w, int h, int depth, int self, int a2, int a5) {
-    (void)self; (void)a2; (void)a5;
-    pool[1] = 1;
-    pool[3] = 1;
-    pool[0] = 0;
-    pool[2] = 0;
-    pool[5] = 1;
-    pool[4] = 0;
-    pool[7] = 1;
-    pool[6] = 0;
-    pool[0] = (int)((((uint)(h + 7) >> 3) + 0x14 + (uint)(w + h) * 4) * 4 + 0xf & 0xfffffff0u)
-              + depth * 0x20 + 0x30;
-    pool[1] = 0x10;
-    return pool;
+RwResourceDescriptor FUN_012055f0(int w, int h, int depth)
+{
+    unsigned int size = ((((unsigned int)(h + 7) >> 3) + 0x14 + (w + h) * 4) * 4);
+    size = RwAlignUp(size, 0x10) + depth * 0x20 + 0x30;
+    return RwResourceDescriptor(size, 0x10);
 }
 
 // ================================================================== 0x01205670
