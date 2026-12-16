@@ -1295,6 +1295,68 @@ void SortNounsByDistanceInPlace(cGameNounOwner** pBegin, cGameNounOwner** pEnd, 
     }
 }
 
+struct V3_100eec0 {
+    float x, y, z;
+    V3_100eec0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_100eec0(const V3_100eec0& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_100eec0 operator-(const V3_100eec0& v) const { return V3_100eec0(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_100eec0 {
+    virtual void AddRef();
+    virtual void Release();
+    struct Pos_100eec0* GetOwner() const;   // 0x00b8de30
+};
+struct Pos_100eec0 {
+    const V3_100eec0& GetPosition() const;   // 0x005c65e0
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_100eec0 {
+    Obj_100eec0* mpObject;
+    Ref_100eec0(const Ref_100eec0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_100eec0() { if (mpObject) mpObject->Release(); }
+    Ref_100eec0& operator=(const Ref_100eec0& x) { return operator=(x.mpObject); }
+    Ref_100eec0& operator=(Obj_100eec0* pObject) {
+        if (pObject != mpObject) {
+            Obj_100eec0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_100eec0*() const { return mpObject; }
+};
+// orders objects by their squared distance from a point
+struct Cmp_100eec0 {
+    V3_100eec0 mP;
+    bool operator()(Obj_100eec0* a, Obj_100eec0* b) const
+    {
+        const V3_100eec0 da(a->GetOwner()->GetPosition() - mP);
+        const V3_100eec0 db(b->GetOwner()->GetPosition() - mP);
+        return da.SquaredLength() < db.SquaredLength();
+    }
+};
+// @ 0x0100eec0
+const Ref_100eec0& Median_100eec0(const Ref_100eec0& a, const Ref_100eec0& b, const Ref_100eec0& c, Cmp_100eec0 compare)
+{
+    // eastl::median
+    if (compare(a, b)) {
+        if (compare(b, c))
+            return b;
+        else if (compare(a, c))
+            return c;
+        else
+            return a;
+    }
+    else if (compare(a, c))
+        return a;
+    else if (compare(b, c))
+        return c;
+    return b;
+}
+
 // @ 0x0100efc0
 void PromoteHeap(cGameNounOwner** pArray, int topIndex, int nHole, cGameNounOwner* pValue, float x, float y, float z)
 {
