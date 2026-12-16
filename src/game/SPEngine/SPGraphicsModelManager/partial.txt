@@ -9,7 +9,6 @@
 00746e50 222 load-entry constructor incomplete
 007471f0  70 cLoadingModel::cLoadingModel incomplete (member offsets) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'ret'] vs ['ret']]
 00747340 373 load-queue slot refresh approximated
-00747980 175 deque push_back approximated (block allocator details)
 00748530 327 FilterModelSphere approximated (transform/pick protocol guessed)
 00748ad0 241 model pick/distance helper approximated
 0074b390  -  partial: eastl::partial_sort<cOccluder*> (254B template) stubbed.
@@ -24,5 +23,4 @@
 007520e0   703  EH shutdown (large object teardown); skeleton only; Earlier, fuller draft: match/slices/s00751560/s00751560.cpp (left behind by the migration); start from it.
 007523a0  623  render-dispatch built from masked renderer/global-state calls and per-viewer draw lists; not yet byte-exact. Compiling skeleton. match/slices/s007523a0/s007523a0.cpp mentions this address and may hold an earlier draft.
 00746360 220 cModelWorld::GetHull approximated (Variant/asset-key path stubbed)
-00747640  88 deque entry lookup approximated (helper arg list guessed)
 007457a0  58   regalloc (W6f, 187 -> 58 lines): LQDeque::DoReallocPtrArray, EASTL 1.x shape (grow branch first: max(size, n) + size + 2 pointers, copy into the new array at begin - ptrarray (+n for the front side), free, else recentre with copy or copy_backward; then SetSubarray both ends). Left: retail keeps begin.mpCurrentArrayPtr in ecx and the byte span end - begin in edx from the top, ours swaps them
