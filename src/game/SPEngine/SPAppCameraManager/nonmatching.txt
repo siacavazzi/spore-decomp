@@ -1,4 +1,4 @@
 # va  diff-bytes  reason
 007c6610 106 cCameraManager::HandleMessage; hashtable find not reproduced
 007c6db0 97 Shutdown; message/cheat unregister path differences
-007c6eb0 78 ClearControllers; hashtable rehash/callback path differences
+007c6eb0 78 layout: W4 12-16: the source is a stub (83 vs 405 bytes). Retail also clears the controller-index hashtable at +0x60 (clear call, count=0), calls the vector clear helper 0xe25bd0, builds a new 0x10-byte default controller via 0xf473a0 (vtables 0x14105c0/b0/ac) and AddRefs it, registers it via 0x7e9350 under an EH frame, then does a hashtable find-or-insert of key 0 (0x7c3990) and zeroes node+4 and +0xa8. Needs full reconstruction, not a lever
