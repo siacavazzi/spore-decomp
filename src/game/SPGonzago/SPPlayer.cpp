@@ -4394,36 +4394,73 @@ void FUN_00c7b790()
 }
 }  // namespace SP
 
+namespace SP {
+// The war-timer record pushed by FUN_00c7ba90: {enemy empire key, cSPTimer copied from a fresh cGonzagoTimer}.
+// cSPTimer's copy constructor runs the ref-counted base's (base vtable, count 0) and then copies the clock state;
+// both timers are destroyed through 0x00B638B0.
+struct TimerState_c7ba90 {
+    void*    mpVftbl;                                     // 0x00
+    uint32_t mRefCount;                                   // 0x04
+    uint32_t mElapsedLo, mElapsedHi, mBaseLo, mBaseHi;   // 0x08
+    bool     mbRunning;                                   // 0x18
+    void*    mpFn;                                        // 0x1c
+};
+struct TimerBase_c7ba90 {
+    void*    mpVftbl;    // 0x00
+    uint32_t mRefCount;  // 0x04
+    TimerBase_c7ba90() { mpVftbl = &g_vtblTimerBase; mRefCount = 0; }
+};
+struct Timer_c7ba90 : TimerBase_c7ba90 {
+    uint32_t mElapsedLo, mElapsedHi, mBaseLo, mBaseHi;   // 0x08
+    bool     mbRunning;                                   // 0x18
+    void*    mpFn;                                        // 0x1c
+    Timer_c7ba90(const TimerState_c7ba90& o)
+    {
+        mElapsedLo = o.mElapsedLo; mElapsedHi = o.mElapsedHi;
+        mBaseLo = o.mBaseLo; mBaseHi = o.mBaseHi;
+        mbRunning = o.mbRunning; mpFn = o.mpFn;
+        mpVftbl = &g_vtblTimer;
+    }
+    ~Timer_c7ba90();          // 0x00B638B0
+    void Start();             // 0x00BC30F0
+};
+struct WarTimerRec_c7ba90 {
+    uint32_t     mEnemyEmpire;   // 0x00
+    uint32_t     mPad04;
+    Timer_c7ba90 mTimer;         // 0x08
+    WarTimerRec_c7ba90(uint32_t key, const TimerState_c7ba90& t) : mEnemyEmpire(key), mTimer(t) {}
+    WarTimerRec_c7ba90(const WarTimerRec_c7ba90& o);   // 0x00C76F10
+};
+struct WarTimerVec_c7ba90 {
+    WarTimerRec_c7ba90* mpBegin; WarTimerRec_c7ba90* mpEnd; WarTimerRec_c7ba90* mpCapacity;
+    void DoInsertValue(WarTimerRec_c7ba90* pos, const WarTimerRec_c7ba90& v);   // 0x00C7AA40
+    void push_back(const WarTimerRec_c7ba90& v)
+    {
+        if (mpEnd < mpCapacity) {
+            WarTimerRec_c7ba90* p = mpEnd++;
+            if (p) ::new (p) WarTimerRec_c7ba90(v);
+        } else {
+            DoInsertValue(mpEnd, v);
+        }
+    }
+};
+struct GonzagoTimer_c7ba90 {
+    TimerState_c7ba90 mTimer;     // the whole 0x20-byte object
+    GonzagoTimer_c7ba90();        // 0x00B63890
+    ~GonzagoTimer_c7ba90();       // 0x00B638B0
+};
+struct PlayerStars_c7ba90 { void RemoveCaptureStar(int starRecord); };   // 0x00C7AD40
+}
+
 // @ 0x00c7ba90
 namespace SP {
 void cPlayer_s00c7_b120::FUN_00c7ba90(int starRecord)
 {
-    FUN_00c7ad40(this, starRecord);
-    int enemyEmpire = *(int*)(starRecord + 0x70);
-
-    cGonzagoTimer_s00c7_b120 gonzago;
-    cSPTimer_s00c7_b120 local;
-    local.mpVftblBase = 0;
-    local.mRefCount = 0;
-    local.mElapsedLo = gonzago.mTimer.mElapsedLo;
-    local.mElapsedHi = gonzago.mTimer.mElapsedHi;
-    local.mBaseLo = gonzago.mTimer.mBaseLo;
-    local.mBaseHi = gonzago.mTimer.mBaseHi;
-    local.mbRunning = gonzago.mTimer.mbRunning;
-    local.mpFn = gonzago.mTimer.mpFn;
-    uint32_t key = (uint32_t)enemyEmpire;
-    (void)key;
-    local.Start();
-
-    uint32_t end = mTimerEnd;
-    if (end < mTimerCapEnd) {
-        mTimerEnd = end + 0x28;
-        if (end != 0) {
-            FUN_00c76f10(&key);
-        }
-    } else {
-        FUN_00c7aa40((void*)end, &key);
-    }
+    ((PlayerStars_c7ba90*)this)->RemoveCaptureStar(starRecord);
+    uint32_t key = *(uint32_t*)(starRecord + 0x70);
+    WarTimerRec_c7ba90 rec(key, GonzagoTimer_c7ba90().mTimer);
+    rec.mTimer.Start();
+    ((WarTimerVec_c7ba90*)((char*)this + 0x1214))->push_back(rec);
 }
 
 }  // namespace SP

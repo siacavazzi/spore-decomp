@@ -71,3 +71,4 @@
 ../src/game/SPGonzago/SPPlayer.cpp  ?Read_00c78020@@YA_NPAVISerializerStream_s00c7_7380@@PAVcHashtableHeader@@@Z  00c78020  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?RemoveEmbassyFromPlanet@cPlayer_s00c7_7380@SP@@QAEXPAX@Z  00c77450  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?Read_00c777e0@@YAXPAVISerializerStream_s00c7_7380@@PAVcHashtableHeader@@@Z  00c777e0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlayer.cpp  ?FUN_00c7ba90@cPlayer_s00c7_b120@SP@@QAEXH@Z  00c7ba90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
