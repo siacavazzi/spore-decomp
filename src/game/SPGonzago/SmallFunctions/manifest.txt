@@ -505,3 +505,4 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetPanel@MinimapHost_s0106_7e60@@QAEPAXXZ  01067e60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_01075500@cSubObj_s0107_5500@@QAE_NXZ  01075500  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  _FUN_0107bcb0  0107bcb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  ?Median_ffc0e0@@YAABURef_ffc0e0@@ABU1@00UCmp_ffc0e0@@@Z  00ffc0e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
