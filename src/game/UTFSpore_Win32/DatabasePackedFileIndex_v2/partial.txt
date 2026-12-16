@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-006be8d0  0  partial: hashtable rehash skeleton; Earlier, fuller draft: match/slices/s006bde30/s006bde30.cpp (left behind by the migration); start from it.
 006beb60  0  partial: PFIndexModifiable::Write serialization omitted; match/slices/s006bde30/s006bde30.cpp mentions this address and may hold an earlier draft.
 006bf030  0  partial: rbtree/hash helper skeleton; Earlier, fuller draft: match/slices/s006bede0/s006bede0.cpp (left behind by the migration); start from it.
 006bf370  0  partial: PFIndexModifiable constructor skeleton; Earlier, fuller draft: match/slices/s006bede0/s006bede0.cpp (left behind by the migration); start from it.
