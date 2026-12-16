@@ -90,6 +90,8 @@ struct HIter {
     void*  mpNode;
     void** mpBucket;
     HIter() {}
+    HIter(void* n, void** b) : mpNode(n), mpBucket(b) {}
+    explicit HIter(void** b) : mpNode(*b), mpBucket(b) {}
     HIter(const HIter& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
 };
 
@@ -354,19 +356,12 @@ HashNode* HashA::DoFindNode(HashNode* pHead, const wchar_t* const& key, unsigned
 // @ 0x009020b0
 HIter HashA::Find(const wchar_t* const& key)
 {
-    unsigned int h = (key != 0) ? EA::Hash::FNV1_String16(key, 0x811c9dc5u, 0) : 0;
+    const wchar_t* const p = key;
+    unsigned int h = (p != 0) ? EA::Hash::FNV1_String16(p, 0x811c9dc5u, 0) : 0;
     unsigned int cnt = mnBucketCount;
     void** pBucket = mpBucket + (h % cnt);
     HashNode* n = DoFindNode((HashNode*)*pBucket, key, h);
-    HIter it;
-    if (n != 0) {
-        it.mpNode = n;
-        it.mpBucket = pBucket;
-    } else {
-        it.mpNode = mpBucket[cnt];
-        it.mpBucket = mpBucket + cnt;
-    }
-    return it;
+    return n ? HIter(n, pBucket) : HIter(mpBucket + cnt);
 }
 
 // @ 0x00902140

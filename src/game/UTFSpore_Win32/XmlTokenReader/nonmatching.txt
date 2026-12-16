@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-009020b0 104 FUN_009020b0(key): hashtable find-node; hash-loop scheduling / register allocation differ. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest WEAK (179 valid, 100% coverage)
 00902380 191 sStrDup(str,ctx): lookup in mStringsA/mStringsB then dup via StackAllocator::Allocate(len*2+2) + char copy; original keeps str in ebx and dst in eax (esi=dst-str) while MSVC uses ebp, and the inlined Allocate() register allocation differs. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest WEAK (142 valid, 85.1% coverage)
 009027b0  155  sReadString: complete; register roles (stream/out) and in-place widen loop schedule differ flags: /O2 /MD /Gy /TP /arch:SSE
 00902950  508  ReadToken: complete; register roles and local slot layout differ (alloc failure faithfully not checked) flags: /O2 /MD /Gy /TP /arch:SSE
