@@ -1707,26 +1707,32 @@ extern "C" bool __cdecl FUN_00afc4b0(void** pVec, void** ppKey) throw(...)
     return true;
 }
 
+// slot indices ordered by distance: the comparator holds a Vector3 (memberwise copy ctor) and the action circle
+struct V3_afc500 {
+    float x, y, z;
+    V3_afc500(const V3_afc500& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct DistCmp_afc500 {
+    V3_afc500 mP;
+    cActionCircle_s00af_ab70* mCircle;
+};
+const int& FUN_00afb430(const int& a, const int& b, const int& c, DistCmp_afc500 compare); // 0x00afb430 eastl::median
+int* FUN_00afb540(int* first, int* last, int pivotValue, DistCmp_afc500 compare);         // 0x00afb540 eastl::get_partition
+void FUN_00afc2a0(int* first, int* middle, int* last, DistCmp_afc500 compare);             // 0x00afc2a0 eastl::partial_sort
 // @ 0x00afc500
-extern "C" void __cdecl FUN_00afc500(int32_t* pFirst, int32_t* pLast, int32_t nLimit, tFloat4 v) throw(...)
+void FUN_00afc500(int* first, int* last, int kRecursionCount, DistCmp_afc500 compare)
 {
-    uint32_t nBytes = (uint32_t)((char*)pLast - (char*)pFirst) & 0xFFFFFFFC;
-    while ((int32_t)nBytes > 0x70 && nLimit > 0) {
-        int32_t nMid = (int32_t)(pLast - pFirst);
-        int32_t* pPivot = (int32_t*)FUN_00afb430(
-            pFirst,
-            pFirst + ((nMid >> 2) - (((nMid >> 2) >> 31))) / 2,
-            pLast - 1, v, v);
-        int32_t* pMid = (int32_t*)FUN_00afb540(pFirst, pLast, *pPivot);
-        nLimit = nLimit - 1;
-        FUN_00afc500(pMid, pLast, nLimit, v);
-        nBytes = (uint32_t)((char*)pMid - (char*)pFirst) & 0xFFFFFFFC;
-        pLast = pMid;
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        int* const position(FUN_00afb540(first, last,
+            FUN_00afb430(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        FUN_00afc500(position, last, --kRecursionCount, compare);
+        last = position;
     }
-    if (nLimit == 0) {
-        FUN_00afc2a0((void**)pFirst, (void**)pLast, (void**)pLast, v);
-    }
+    if (kRecursionCount == 0)
+        FUN_00afc2a0(first, last, last, compare);
 }
+
 
 // @ 0x00afd1c0
 void SP::cActionCircle_s00af_d1c0::SetSpiralSlots(float radius, int count)
