@@ -93,6 +93,7 @@ struct Str8Raw {   // filled in by the callee that returns it
     char* mpBegin;
     char* mpEnd;
     char* mpCap;
+    int   mAllocator;
     ~Str8Raw() { if ((int)(mpCap - mpBegin) > 1 && mpBegin) operator_delete(mpBegin); }
     void assign(const char* first, const char* last);  // 0x00454cb0 (thiscall, pops 8)
 };
@@ -104,6 +105,7 @@ struct Str16 {
     char* mpBegin;
     char* mpEnd;
     char* mpCap;
+    int   mAllocator;
     Str16() : mpBegin(g_1667bac), mpEnd(g_1667bac), mpCap(g_1667bac + 2) {}
     ~Str16() { if (((int)(mpCap - mpBegin) & ~1) > 2 && mpBegin) operator_delete(mpBegin); }
 };
@@ -142,7 +144,9 @@ bool cStarManager::Measure(cStarRecord*)
     FUN_00bba640();
 
     cPlanetModel130* cur = *mGrid;
-    if (cur == 0 || *(char*)((char*)cur + 0x130) == 0)
+    if (cur == 0)
+        return true;
+    if (*(char*)((char*)cur + 0x130) == 0)
         return true;
 
     uint32_t expected = FUN_00bb9e00(mStar);
@@ -161,15 +165,19 @@ bool cStarManager::Measure(cStarRecord*)
 
         Str8 msg;
         FUN_00472fe0(&msg, g_1466504, expected, cached.mInstance);
-        Str8Raw full;
-        Str8Raw narrow;
-        Str8Raw* sum = (Str8Raw*)FUN_00618890(&full, FUN_0093c570(&narrow, (char*)this + 0x60), &msg);
-        if (sum != &msg)
-            msg.assign(sum->mpBegin, sum->mpEnd);
+        {
+            Str8Raw narrow;
+            Str8Raw full;
+            Str8Raw* sum = (Str8Raw*)FUN_00618890(&full, FUN_0093c570(&narrow, (char*)this + 0x60), &msg);
+            if (sum != &msg)
+                msg.assign(sum->mpBegin, sum->mpEnd);
+        }
 
-        cKey3 slot;
-        void* holder = FUN_00b3d2a0(&slot, mStar, 1);
-        cur->FUN_00b8dde0(((StarKeyHolder*)holder)->FUN_00ba8010());
+        {
+            cKey3 slot;
+            void* holder = FUN_00b3d2a0(&slot, mStar, 1);
+            cur->FUN_00b8dde0(((StarKeyHolder*)holder)->FUN_00ba8010());
+        }
     }
     return equal;
 }

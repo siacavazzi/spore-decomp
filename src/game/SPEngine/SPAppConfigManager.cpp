@@ -1726,28 +1726,61 @@ void cUnknownCmd::Execute(cArguments* args)
     }
 }
 
+// cConfigManager's option slots as seen by cOptionCheatCmd (vtable +0x2c..+0x40)
+struct IOptionSlots {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28();
+    virtual void SetOption(int id, int value);                  // +0x2c
+    virtual int GetOption(int id);                              // +0x30
+    virtual int GetOptionDefault(int id);                       // +0x34
+    virtual void GetOptionIDs(SpUIntVec* out);                  // +0x38
+    virtual void Save();                                        // +0x3c
+    virtual void Reset();                                       // +0x40
+};
+struct IPropNames {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18();
+    virtual const char* GetPropertyName(uint32_t id);           // +0x1c
+};
+
 // @ 0x007c9120
 void cOptionCheatCmd::Execute(cArguments* args)
 {
     int count = 0;
     const char* const* mainArgs = args->MainArguments(&count, 0, 2);
     if (args->HasFlag("reset"))
-        ((VFn0)VSLOT(mManager, 0x40))(mManager);
+        ((IOptionSlots*)mManager)->Reset();
     if (args->HasFlag("save"))
-        ((VFn0)VSLOT(mManager, 0x3c))(mManager);
+        ((IOptionSlots*)mManager)->Save();
     if (count >= 1) {
         int id = GetPropID(mainArgs[0]);
         if (count == 1) {
-            int def = ((VFnI1)VSLOT(mManager, 0x30))(mManager, (void*)id);
-            int cur = ((VFnI2)VSLOT(mManager, 0x34))(mManager, (void*)id, (void*)def);
-            Output_00841000(mpParser, "%s: default: %d, current: %d\n", mainArgs[0], def, cur);
+            IOptionSlots* m = (IOptionSlots*)mManager;
+            Output_00841000(mpParser, "%s: default: %d, current: %d\n", mainArgs[0],
+                            m->GetOptionDefault(id), m->GetOption(id));
         } else {
-            int v = mpParser->GetInt((void*)mainArgs[1]);
-            ((void (__thiscall*)(void*, int, int))VSLOT(mManager, 0x2c))(mManager, id, v);
+            ((IOptionSlots*)mManager)->SetOption(id, mpParser->GetInt((void*)mainArgs[1]));
         }
     }
-    if (args->NumArguments() < 2) {
-        // list all options
+    if (args->NumArguments() <= 1) {
+        SpUIntVec ids;
+        ((IOptionSlots*)mManager)->GetOptionIDs(&ids);
+        int n = (int)(ids.mpEnd - ids.mpBegin);
+        for (int i = 0; i < n; i++) {
+            const char* name = ((IPropNames*)GetPropertyManager())->GetPropertyName(ids.mpBegin[i]);
+            if (name) {
+                const uint32_t& id = ids.mpBegin[i];
+                IOptionSlots* m = (IOptionSlots*)mManager;
+                Output_00841000(mpParser, "%-40.40s: default: %2d, current: %2d\n", name,
+                                m->GetOptionDefault(id), m->GetOption(id));
+            } else {
+                const uint32_t& id = ids.mpBegin[i];
+                IOptionSlots* m = (IOptionSlots*)mManager;
+                Output_00841000(mpParser, "0x%08x   default: %2d, current: %2d\n", id,
+                                m->GetOptionDefault(id), m->GetOption(id));
+            }
+        }
     }
 }
 

@@ -2,6 +2,7 @@
 // Retail module: /O2 /MD /Gy /TP /arch:SSE /fp:fast, no /EHsc (there is no EH funclet in this region).
 #include "types.h"
 #include <math.h>
+#include "sse_helpers.h"  // MATCH_SSE_HELPERS_H
 #pragma intrinsic(sqrt)
 
 struct Vector3 { float x, y, z; };
@@ -196,24 +197,6 @@ struct cBlockRef {
   int mY;                         // +0x0c
   int mPad10;                     // +0x10
 };
-
-static __forceinline int FloorF(float v) {
-  int i;
-  __asm { movss xmm0, v
-          cvtss2si eax, xmm0
-          mov i, eax }
-  if (v < (float)i) i = i - 1;
-  return i;
-}
-
-static __forceinline int CeilF(float v) {
-  int i;
-  __asm { movss xmm0, v
-          cvtss2si eax, xmm0
-          mov i, eax }
-  if ((float)i < v) i = i + 1;
-  return i;
-}
 
 namespace SP {
 
@@ -484,32 +467,44 @@ bool __cdecl sCellIsBehind(cCell* cell, const float* point) {
 }
 
 // @ 0x00e5f610
+struct BoxExt { Vector3 lo, hi; };
+static inline Vector3 V3Add(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+static inline Vector3 V3Sub(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+static inline Vector3 V3Mul(const Vector3& a, float f) { Vector3 r; r.x = a.x * f; r.y = a.y * f; r.z = a.z * f; return r; }
+
 static __declspec(noinline) void sCalcBoxExtents(int flags, int level, int* p1, int* p2, int* p3, int* p4) {
   float v1, v2, v3, v4;
+  BoxExt box;
   if (flags == 0) {
-    const float m2 = (gCellBox[4] + gCellBox[1]) * gKHalf;
-    const float m1 = (gCellBox[5] + gCellBox[2]) * gKHalf;
-    const float m3 = (gCellBox[3] + gCellBox[0]) * gKHalf;
-    const float u1 = gCellBox[3] - gCellBox[0];
-    const float u2 = gCellBox[4] - gCellBox[1];
-    (void)m1;
-    v1 = m3 - u1;
-    v2 = m2 - u2;
-    v3 = u1 + m3;
-    v4 = u2 + m2;
+    const BoxExt& b = *(const BoxExt*)gCellBox;
+    const Vector3 c = V3Mul(V3Add(b.hi, b.lo), gKHalf);
+    const Vector3 e = V3Sub(b.hi, b.lo);
+    box.lo = c;
+    box.hi = c;
+    box.lo.x -= e.x;
+    box.lo.y -= e.y;
+    box.lo.z -= e.z;
+    box.hi.x += e.x;
+    box.hi.y += e.y;
+    box.hi.z += e.z;
+    v1 = box.lo.x;
+    v2 = box.lo.y;
+    v4 = box.hi.y;
+    v3 = box.hi.x;
   } else {
-    v1 = gCellBgBox[0];
-    v2 = gCellBgBox[1];
-    v3 = gCellBgBox[3];
-    v4 = gCellBgBox[4];
+    box = *(const BoxExt*)gCellBgBox;
+    v1 = box.lo.x;
+    v2 = box.lo.y;
+    v3 = box.hi.x;
+    v4 = box.hi.y;
   }
   const float scale = (gKLevelSize[level] / gspCellGame->mCellSize) *
                       (sGetBoxSizeMultiplier2(level, flags) * gKBoxScale);
   const float inv = gKOne / scale;
-  *p1 = FloorF(inv * v1);
-  *p2 = FloorF(inv * v2);
-  *p3 = CeilF(inv * v3);
-  *p4 = CeilF(inv * v4);
+  *p1 = SseFloorToInt(inv * v1);
+  *p2 = SseFloorToInt(inv * v2);
+  *p3 = SseCeilToInt(inv * v3);
+  *p4 = SseCeilToInt(inv * v4);
 }
 
 // @ 0x00e5f810
