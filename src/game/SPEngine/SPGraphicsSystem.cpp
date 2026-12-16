@@ -1222,15 +1222,12 @@ bool cGraphicsSystemBakeView::InitShadowTexture()
 {
     Renderer_0067dd50()->GetExtent();
     RectID tmp;
-    RectID* rt = mRTTManager->CreateRenderTarget(&tmp, 0x200, 0x200, 0x15, 8, 0xf19d8d5, 0);
-    int pageID = rt->mPageID;
-    int allocID = rt->mAllocID;
-    mRTTManager->SetRenderTargetName(pageID, allocID, "ShadowRTT");
-    if (allocID != -1) {
-        void* image = mRTTManager->GetRenderTargetImage(pageID, allocID);
+    RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->CreateRenderTarget(&tmp, 0x200, 0x200, 0x15, 8, 0xf19d8d5, 0);
+    reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->SetRenderTargetName(rect, "ShadowRTT");
+    if (rect.mAllocID != -1) {
+        void* image = reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->GetRenderTargetImage(rect);
         mShadowTexture.SetImageResource(image);
-        mShadowRectID.mPageID = pageID;
-        mShadowRectID.mAllocID = allocID;
+        mShadowRectID = rect;
         return true;
     }
     return false;
