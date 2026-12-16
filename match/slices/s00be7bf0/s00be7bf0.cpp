@@ -406,7 +406,7 @@ public:
     virtual void Refresh();                                              // 0x84
 
     __forceinline cSpatialObject* Spatial() { return this; }
-    void Initialize(int arg1, int arg2, int arg3, bool arg4);
+    void Initialize(int arg1, int arg2, bool arg3, bool arg4);
     void Setup(const Vector3& pos, float radius, int citizens, int value670,
                bool flag33C, int buildingCount, int initArg1, int initArg2,
                const Vector3* orientation, bool initArg4);
@@ -450,7 +450,7 @@ public:
     uint32_t pad594[(0x618 - 0x594) / 4];
     SpVector<tCultureTargetInfo> mCultureTargetInfo;                     // +0x618
     SpVector<intrusive_ptr<cCulturalTarget> > mCulturalTargets;          // +0x62c
-    uint32_t pad638[(0x670 - 0x638) / 4];
+    uint32_t pad640[(0x670 - 0x640) / 4];
     int field_670;                                                       // +0x670
     uint8_t pad674[0x761 - 0x674];
     bool field_761;                                                      // +0x761
@@ -468,7 +468,7 @@ __forceinline void intrusive_ptr_release(PropertyList* p) { p->Release(); }
 // ---------------------------------------------------------------------------------------
 // 0x00BE7BF0
 // @ 0x00be7bf0
-void cCity::Initialize(int arg1, int arg2, int arg3, bool arg4)
+void cCity::Initialize(int arg1, int arg2, bool arg3, bool arg4)
 {
     SetOwner(0);
     GetDirtyFlags()->Set();
@@ -590,8 +590,8 @@ void cCity::Setup(const Vector3& pos, float radius, int citizens, int value670,
     if (orientation)
         Spatial()->v3c(*orientation);
     else {
-        Vector3 dir = DirectionFromPosition(Spatial()->GetPosition());
-        Spatial()->v3c(PlanetModel()->BuildSurfaceOrientation2(Spatial()->GetPosition(), dir));
+        Spatial()->v3c(PlanetModel()->BuildSurfaceOrientation2(Spatial()->GetPosition(),
+                                                               DirectionFromPosition(Spatial()->GetPosition())));
     }
 
     Initialize(initArg1, initArg2, GetCurrentGameMode() != kGameCiv, initArg4);
@@ -626,7 +626,8 @@ void cCity::Setup(const Vector3& pos, float radius, int citizens, int value670,
     field_670 = value670;
     UpdateTerrainAverage();
     for (int i = 0; i < buildingCount; i++) {
-        if ((field_358 - field_354) < GetWantedBuildingCount())
+        int have = (int)(field_358 - field_354);
+        if (have < GetWantedBuildingCount())
             SpawnBuilding();
     }
     field_761 = true;
