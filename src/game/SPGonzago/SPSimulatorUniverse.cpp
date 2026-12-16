@@ -1467,6 +1467,46 @@ extern "C" tGrobShockData* __cdecl FUN_01010bb0(tGrobShockData* first, tGrobShoc
 void FUN_01010c20(void)
 {}
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_1010dc0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_1010dc0 {
+    Obj_1010dc0* mpObject;
+    Ref_1010dc0(const Ref_1010dc0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_1010dc0() { if (mpObject) mpObject->Release(); }
+    Ref_1010dc0& operator=(const Ref_1010dc0& x) { return operator=(x.mpObject); }
+    Ref_1010dc0& operator=(Obj_1010dc0* pObject) {
+        if (pObject != mpObject) {
+            Obj_1010dc0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_1010dc0*() const { return mpObject; }
+};
+struct V3_1010dc0 {
+    float x, y, z;
+    V3_1010dc0(const V3_1010dc0& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_1010dc0 {
+    V3_1010dc0 mP;
+    bool operator()(Obj_1010dc0* a, Obj_1010dc0* b) const;   // 0x00000000
+};
+void PopHeap_1010dc0(Ref_1010dc0* first, Ref_1010dc0* last, Cmp_1010dc0 compare);    // 0x01010340 eastl::pop_heap
+// @ 0x01010dc0
+void SortHeap_1010dc0(Ref_1010dc0* first, Ref_1010dc0* last, Cmp_1010dc0 compare)
+{
+    // eastl::sort_heap
+    for (; (last - first) > 1; --last)
+        PopHeap_1010dc0(first, last, compare);
+}
+
 // @ 0x01010e30
 tGrobShockData* __cdecl FUN_01010e30(tGrobShockData* first, tGrobShockData* last, tGrobShockData* result)
 {
