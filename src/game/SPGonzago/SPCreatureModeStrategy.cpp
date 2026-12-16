@@ -5713,21 +5713,26 @@ struct MinimapIconState {            // 0x01583344
     float mField0c;                  // +0x0c (0x01583350)
     u32* mpBegin;                    // +0x10 (0x01583354)
     u32* mpEnd;                      // +0x14 (0x01583358)
+    // eastl::vector<uint32_t>::erase(first, last), inlined; clear() is erase(begin, end).
+    u32* EraseIcons(u32* first, u32* last)
+    {
+        FUN_011e0744(first, last, (unsigned int)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    void ClearIcons() { EraseIcons(mpBegin, mpEnd); }
 };
 extern MinimapIconState gMinimapIconState;           // 0x01583344
 
 // @ 0x00d3c3b0
 void FUN_00d3c3b0()
 {
-    u32* begin = gMinimapIconState.mpBegin;
-    u32* end = gMinimapIconState.mpEnd;
     gMinimapIconState.mbDirtyA = 1;
     gMinimapIconState.mbDirtyB = 1;
     gMinimapIconState.mField04 = 0.0f;
     gMinimapIconState.mField08 = 0.0f;
     gMinimapIconState.mField0c = 0.0f;
-    FUN_011e0744(begin, end, 0);
-    gMinimapIconState.mpEnd = gMinimapIconState.mpEnd - (end - begin);
+    gMinimapIconState.ClearIcons();
     if (g_minimap != 0) {
         g_minimap->RemoveAllIcons();
         g_minimap->SetMode(4);
