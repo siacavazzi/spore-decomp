@@ -277,6 +277,13 @@ struct MotiveMap
     int    m_size;               // +0x14
 
     FeedbackIterator erase(FeedbackIterator position); // 0x00b71730
+    // the same erase (0x00b71730) seen with eastl's iterator copy ctor: callers build the argument in place
+    struct Position {
+        eastl::rbtree_node_base* mpNode;
+        explicit Position(eastl::rbtree_node_base* p) : mpNode(p) {}
+        Position(const Position& x) : mpNode(x.mpNode) {}
+    };
+    FeedbackIterator erase(Position position);         // 0x00b71730
     void  deleteTree(TreeNode* node);             // 0x00b71790
 };
 struct MotiveObjectTree
@@ -306,6 +313,7 @@ void __cdecl WriteUint32(void* stream, const void* value, int count, int flags);
 struct RBTreeFind
 {
     void** find(void** out, void** key);                 // 0x00e5c780
+    void FindNode(eastl::rbtree_node_base** out, const uint32_t& key);   // 0x00e5c780 too, body below
 };
 // ---- items of slice s00b70820 end
 
@@ -2822,24 +2830,50 @@ void cOwner::ReadFeedback(IStream* pStream)
     serializer.Serialize(*(SP::cIObjectDatabaseIStream*)pStream);
 }
 
+// eastl::rbtree<uint32_t, ...>::find (0x00e5c780, matched source in match/slices/s00e5c250), with its body
+// visible so cl knows it keeps neither &key nor the result: RemoveFeedback then keeps the key in esi across
+// the call and homes it in the dead pStream slot.
+__declspec(noinline) void RBTreeFind::FindNode(eastl::rbtree_node_base** out, const uint32_t& key)
+{
+    FeedbackTree* tree = (FeedbackTree*)this;
+    eastl::nb* anchor = &tree->mAnchor;
+    FeedbackNode* n = (FeedbackNode*)anchor->mpNodeParent;
+    FeedbackNode* lower = (FeedbackNode*)anchor;
+    while (n) {
+        if (n->mKey >= key) {
+            lower = n;
+            n = (FeedbackNode*)n->mBase.mpNodeLeft;
+        } else {
+            n = (FeedbackNode*)n->mBase.mpNodeRight;
+        }
+    }
+    if ((eastl::nb*)lower != anchor && *(const volatile uint32_t*)&key >= lower->mKey)
+        *out = (eastl::rbtree_node_base*)lower;
+    else
+        *out = (eastl::rbtree_node_base*)anchor;
+}
+
+// intrusive_ptr-style holder for the feedback key object (AddRef slot 47, Release slot 48)
+struct FeedbackKeyRef {
+    IStream* mp;
+    FeedbackKeyRef(IStream* p) : mp(p) { if (mp) mp->AddRefSlot(); }
+    ~FeedbackKeyRef() { if (mp) mp->ReleaseSlot(); }
+};
+
 // @ 0x00b71af0
 void cOwner::RemoveFeedback(IStream* pStream)
 {
     void* pObj = pStream->Slot12();           // 0x30/4 = 12
-    void* pKey = pObj ? ((IStream*)pObj)->Cast(0x1186577) : 0;
-    if (pKey)
-        ((IStream*)pKey)->AddRefSlot();        // 0xbc/4 = 47
+    eastl::rbtree_node_base* node;
+    {
+        FeedbackKeyRef key(pObj ? (IStream*)((IStream*)pObj)->Cast(0x1186577) : 0);
+        ((RBTreeFind*)&mFeedback)->FindNode(&node, *(const uint32_t*)&key.mp);
+    }
 
-    FeedbackIterator it;
-    ((RBTreeFind*)&mFeedback)->find((void**)&it, (void**)&pKey);
-
-    if (pKey)
-        ((IStream*)pKey)->ReleaseSlot();       // 0xc0/4 = 48
-
-    if (it.mpNode != (eastl::rbtree_node_base*)&mFeedback.mAnchor) {
-        void* pNoun = ((FeedbackNode*)it.mpNode)->mpEvent;
+    if (node != (eastl::rbtree_node_base*)&mFeedback.mAnchor) {
+        void* pNoun = ((FeedbackNode*)node)->mpEvent;
         SP_NounManager()->RemoveNoun((SP::cGameData*)pNoun);
-        ((MotiveMap*)&mFeedback)->erase(it);
+        ((MotiveMap*)&mFeedback)->erase(MotiveMap::Position(node));
     }
 }
 
