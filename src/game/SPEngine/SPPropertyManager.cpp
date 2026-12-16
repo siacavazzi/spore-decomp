@@ -252,7 +252,7 @@ struct Vec8 {
     Vec8* Init(unsigned n, const float* value);
     void* Alloc(unsigned n, const void* x);   // 0x006a40a0 (external)
 };
-struct E208 { int32_t a; int32_t b; int16_t c; char rest[0x1fe]; };
+struct E208 { int32_t a; int32_t b; int16_t c; char rest[0x1fe]; E208() : a(-1), b(-1), c(0) {} };
 struct E12 { uint32_t x, y, z; };
 struct Vec10 {
     void* begin; void* end; void* cap;
@@ -1468,18 +1468,8 @@ HIter* HMap::Erase(HIter* ret, HIter pos)
 }
 
 // @ 0x006a44d0
-Vec208* Vec208::Init(unsigned n, const void* alloc)
+static inline void FillN208(char* p, unsigned cnt, const E208& v)
 {
-    (void)alloc;
-    char* p = n ? (char*)operator new[](n * 0x208, "App", 0, 0, kAllocPath, 0xd1) : 0;
-    cap = p + n * 0x208;
-    E208 v;
-    v.a = -1;
-    v.b = -1;
-    begin = p;
-    end = p;
-    v.c = 0;
-    unsigned cnt = n;
     if (cnt > 0) {
         do {
             if (p)
@@ -1488,6 +1478,15 @@ Vec208* Vec208::Init(unsigned n, const void* alloc)
             p += 0x208;
         } while (cnt > 0);
     }
+}
+Vec208* Vec208::Init(unsigned n, const void* alloc)
+{
+    (void)alloc;
+    char* p = n ? (char*)operator new[](n * 0x208, "App", 0, 0, kAllocPath, 0xd1) : 0;
+    begin = p;
+    end = p;
+    cap = p + n * 0x208;
+    FillN208(p, n, E208());
     end = (char*)begin + n * 0x208;
     return this;
 }
