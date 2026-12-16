@@ -662,41 +662,70 @@ void FUN_00735a90(void* param_1)
     } while (--remaining != 0);
 }
 
-// @ 0x00736090
-void Vec::fill(uint32_t param_2, int* param_3)
+void IVFree(void* p) throw();   // 0x00F47380 EAFree
+// eastl::vector<int> with a pool-aware allocator at +0x0c (its pool block pointer at +0x10)
+struct IAlloc { void* mpName; int* mpPoolBegin; };
+struct IVecBase {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    IAlloc mAllocator;
+    int    mPad14;
+    IVecBase(unsigned n, const IAlloc& allocator);   // 0x0072a1a0
+    ~IVecBase()
+    {
+        if (mpBegin && mpBegin != mAllocator.mpPoolBegin)
+            IVFree(mpBegin);
+    }
+};
+static __forceinline void IFillN(int* first, unsigned n, const int& value)
 {
-    uint32_t capacity = (uint32_t)(int*)((char*)mCap - (char*)mBegin) >> 2;
-    if (param_2 > capacity)
+    const int temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+static __forceinline int* IFillNR(int* first, unsigned n, const int& value)
+{
+    const int temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+    return first;
+}
+static __forceinline void IFill(int* first, int* last, const int& value)
+{
+    const int temp = value;
+    for (; first != last; ++first)
+        *first = temp;
+}
+struct IVec : IVecBase {
+    __forceinline IVec(unsigned n, const int& value, const IAlloc& allocator) : IVecBase(n, allocator)
     {
-        Vec tmp;
-        tmp.DoAllocate(param_2, (int*)&mEmptyRef);
-        int v = *param_3;
-        for (uint32_t i = 0; i < param_2; ++i)
-            tmp.mBegin[i] = v;
-        tmp.mEnd = (int*)((char*)tmp.mBegin + param_2 * 4);
-        this->FUN_007353c0(&tmp);
-        if (tmp.mBegin != 0 && tmp.mBegin != (int*)tmp.mEmptyRef)
-            EAFree(tmp.mBegin);
-        return;
+        mpEnd = IFillNR(mpBegin, n, value);
     }
-
-    uint32_t size = (uint32_t)(int*)((char*)mEnd - (char*)mBegin) >> 2;
-    if (param_2 > size)
+    void swap(IVec& x);   // 0x007353c0
+    void erase(int* first, int* last)
     {
-        int v = *param_3;
-        for (uint32_t i = 0; i < size; ++i)
-            mBegin[i] = v;
-        for (uint32_t i = size; i < param_2; ++i)
-            mBegin[i] = v;
-        mEnd = (int*)((char*)mBegin + param_2 * 4);
-        return;
+        FUN_011e0744(first, last, (unsigned)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
     }
+    __forceinline void DoAssignValues(unsigned n, const int& value)
+    {
+        if (n > (unsigned)(mpCapacity - mpBegin)) {
+            IVec temp(n, value, mAllocator);
+            swap(temp);
+        } else if (n > (unsigned)(mpEnd - mpBegin)) {
+            IFill(mpBegin, mpEnd, value);
+            IFillN(mpEnd, n - (unsigned)(mpEnd - mpBegin), value);
+            mpEnd += n - (unsigned)(mpEnd - mpBegin);
+        } else {
+            IFillN(mpBegin, n, value);
+            erase(mpBegin + n, mpEnd);
+        }
+    }
+};
 
-    int v = *param_3;
-    for (uint32_t i = 0; i < param_2; ++i)
-        mBegin[i] = v;
-    int* newEnd = (int*)((char*)mBegin + param_2 * 4);
-    FUN_011e0744(newEnd, mEnd, 0);
-    int tail = (int)((char*)mEnd - (char*)newEnd) >> 2;
-    mEnd = mEnd - tail;
+// @ 0x00736090
+void Vec::fill(uint32_t n, int* value)
+{
+    ((IVec*)this)->DoAssignValues(n, *value);
 }
