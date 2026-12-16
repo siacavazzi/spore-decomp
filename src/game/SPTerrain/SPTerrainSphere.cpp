@@ -4205,6 +4205,8 @@ struct ResponseCurve {
     Rec20_s00fa_86c0* mpCapacity;      // +0x08
     Allocator_s00fa_86c0 mAlloc;       // +0x0c
     void DoAssign(const Rec20_s00fa_86c0* first, const Rec20_s00fa_86c0* last, const void* owner);  // 0x00fa26e0
+    struct AssignTag {};
+    void DoAssignTagged(const Rec20_s00fa_86c0* first, const Rec20_s00fa_86c0* last, AssignTag tag);  // 0x00fa26e0 (eastl's tag form)
     ResponseCurve& Assign(const ResponseCurve& other);                        // 0x00fa90e0
 };
 // ---- items of slice s00fa86c0 end
@@ -9985,7 +9987,8 @@ ResponseCurve& ResponseCurve::Assign(const ResponseCurve& other)
         Rec20_s00fa_86c0* last = mpEnd;
         FUN_00951bf0_s00fa_86c0(last, mpEnd, first);
         mpEnd -= (last - first);
-        DoAssign(other.mpBegin, other.mpEnd, &other);
+        AssignTag tag;
+        DoAssignTagged(other.mpBegin, other.mpEnd, tag);
     }
     return *this;
 }
