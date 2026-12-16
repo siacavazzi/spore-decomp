@@ -1115,38 +1115,41 @@ int SimSelf::FUN_00bbe5f0(PlanetRecord* record)
 }
 
 // @ 0x00bbe740
+struct CityVec_bbe740 {                       // eastl::vector<cCityData*>
+    void** mpBegin; void** mpEnd; void** mpCapacity; const char* mpName; int mFlags;
+    ~CityVec_bbe740() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+};
+struct PlanetRec_bbe740 {
+    int  FUN_00c70e00();                         // 0x00c70e00 (thiscall)
+    void GetCities(CityVec_bbe740* out);         // 0x00c73520 (thiscall)
+};
+struct Empire_bbe740 { void FUN_00c308e0(uint32_t a); };   // 0x00c308e0 (thiscall)
+#define P13C_bbe740(r) (*(uint32_t*)((char*)(r) + 0x13c))
 int SimSelf::FUN_00bbe740(PlanetRecord* record)
 {
     int total = 0;
     if (record == 0)
         record = GetActivePlanet();
-
-    if (FUN_00c70e00(record) == 5 && SP::GetCurrentGameMode() == SP::kSpaceMode) {
-        void* emp = GetPlayerEmpire();
-        FUN_00c308e0(emp, (void*)record->p_13c);
-        PlanetRecord* active = GetActivePlanet();
-        if (record != active || GetUniverseContext() != 0) {
-            void* begin = 0; void* end = 0;
-            FUN_00c73520(record, &begin);
-            for (void** it = (void**)begin; it != (void**)end; ++it) {
-                void* city = *it;
-                int n = ((SP::cCityData_s00fe_ff80*)city)->GetNumBuildings();
-                int t = ((SP::cCityData_s00fe_ff80*)city)->GetNumTurrets();
-                void* arg = (void*)record->p_13c;
-                TerraformingManager();
-                int mx = ((SimSelf*)arg)->FUN_00bbe5f0(arg ? record : record);
-                (void)mx;
-                if (mx < n + t) {
-                    ((ViewCity*)city)->ClampBuildings(mx, (void*)record->p_13c);
-                    total += (n + t) - mx;
-                }
+    if (((PlanetRec_bbe740*)record)->FUN_00c70e00() != 5 || SP::GetCurrentGameMode() != 0x1654c05)
+        return 0;
+    Empire_bbe740* emp = (Empire_bbe740*)GetPlayerEmpire();
+    emp->FUN_00c308e0(P13C_bbe740(record));
+    if (record != GetActivePlanet() || GetUniverseContext() != 0) {
+        CityVec_bbe740 cities;
+        ((PlanetRec_bbe740*)record)->GetCities(&cities);
+        for (void** it = cities.mpBegin; it != cities.mpEnd; ++it) {
+            void* city = *it;
+            int have = ((SP::cCityData_s00fe_ff80*)city)->GetNumBuildings() +
+                       ((SP::cCityData_s00fe_ff80*)city)->GetNumTurrets();
+            uint32_t key = P13C_bbe740(record);
+            int mx = ((SimSelf*)TerraformingManager())->FUN_00bbe5f0((PlanetRecord*)key);
+            if (mx < have) {
+                ((ViewCity*)city)->ClampBuildings(mx, (void*)P13C_bbe740(record));
+                total += have - mx;
             }
-            if (begin != 0 && ((int*)begin)[-1] != 0)
-                operator delete[](begin);
         }
-        return total;
     }
-    return 0;
+    return total;
 }
 
 // @ 0x00bbe850
