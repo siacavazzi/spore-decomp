@@ -308,12 +308,53 @@ void FUN_006ac140(void* self)
     (void)self;
 }
 
+// Resource hash table on a fixed-size node pool: hash_map<ResourceKey, intrusive_ptr<IResource>>.
+struct ResHashObj_6ac260 { virtual void AddRef(); };
+struct ResHashKey_6ac260 { uint32_t mInstance; uint32_t mType; uint32_t mGroup; };
+struct ResHashValue_6ac260 {
+    ResHashKey_6ac260 first;
+    ResHashObj_6ac260* second;
+    ResHashValue_6ac260(const ResHashValue_6ac260& o) : first(o.first), second(o.second) { if (second) second->AddRef(); }
+    static void* operator new(size_t, void* p) throw() { return p; }
+    static void operator delete(void*, void*) throw() {}
+};
+struct ResHashNode_6ac260 {
+    ResHashValue_6ac260 mValue;                         // +0x00
+    ResHashNode_6ac260* mpNext;                         // +0x10
+};
+struct ResHashPool_6ac260 : public EA::Allocator::FixedAllocatorBase {
+    // EA::Allocator::FixedAllocatorBase::Malloc: take a free chunk, or grow by one core block and retry.
+    void* Allocate()
+    {
+        do {
+            if (mpHeadChunk) {
+                Chunk* const pChunk = mpHeadChunk;
+                mpHeadChunk = pChunk->mpNext;
+                return pChunk;
+            }
+        } while (AddCore(0, 0));
+        return 0;
+    }
+};
+// The table's allocator: a FixedAllocatorBase pool behind an EASTL allocator interface.
+struct ResHashAllocator_6ac260 {
+    ResHashPool_6ac260 mPool;
+    // A zero-size request gets no node; every other size is one pool object.
+    void* allocate(size_t n, int flags = 0) { (void)flags; return n ? mPool.Allocate() : 0; }
+};
+struct ResHashTable_6ac260 {
+    uint8_t pad000[0x1c];                               // +0x00 .. +0x1b
+    ResHashAllocator_6ac260 mAllocator;                 // +0x1c
+    ResHashNode_6ac260* DoAllocateNode(const ResHashValue_6ac260& value);
+};
+
 // @ 0x006ac260
-void* FUN_006ac260(void* self, void* value)
+ResHashNode_6ac260* ResHashTable_6ac260::DoAllocateNode(const ResHashValue_6ac260& value)
 {
-    // TODO(partial): fixed-allocator node allocation + value copy.
-    (void)self; (void)value;
-    return 0;
+    ResHashNode_6ac260* const pNode = (ResHashNode_6ac260*)mAllocator.allocate(sizeof(ResHashNode_6ac260));
+    new (&pNode->mValue) ResHashValue_6ac260(value);
+    pNode->mpNext = 0;
+    return pNode;
 }
 
 // @ 0x006ac2f0
