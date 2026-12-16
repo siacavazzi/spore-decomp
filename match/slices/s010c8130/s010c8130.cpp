@@ -332,15 +332,17 @@ uint32_t hkMeshShape::getFirstKey() const
 const hkMeshMaterial* hkMeshShape::getMeshMaterial(uint32_t key) const
 {
     uint32_t bits = (uint32_t)m_numBitsForSubpartIndex;
-    uint32_t local = (0xffffffffu >> (bits & 0x1f)) & key;
-    const hkMeshShapeSubpart& sp = m_subparts.m_data[key >> ((0x20 - bits) & 0x1f)];
-    if (sp.m_materialIndexBase == 0)
-        return 0;
-    const uint8_t* idxAddr = (const uint8_t*)sp.m_materialIndexBase + (uint32_t)sp.m_materialIndexStriding * local;
-    uint32_t idx;
-    if (sp.m_materialIndexStridingType == 1) idx = *(const uint8_t*)idxAddr;
-    else                                      idx = *(const uint16_t*)idxAddr;
-    return (const hkMeshMaterial*)((const uint8_t*)sp.m_materialBase + (int32_t)(sp.m_materialStriding * idx));
+    uint32_t local = (0xffffffffu >> bits) & key;
+    const hkMeshShapeSubpart& sp = m_subparts.m_data[key >> (0x20 - bits)];
+    if (sp.m_materialIndexBase != 0)
+    {
+        const uint8_t* idxAddr = (const uint8_t*)sp.m_materialIndexBase + (uint32_t)sp.m_materialIndexStriding * local;
+        uint32_t idx;
+        if (sp.m_materialIndexStridingType == 1) idx = *(const uint8_t*)idxAddr;
+        else                                      idx = *(const uint16_t*)idxAddr;
+        return (const hkMeshMaterial*)((const uint8_t*)sp.m_materialBase + (int32_t)(sp.m_materialStriding * idx));
+    }
+    return 0;
 }
 
 // @ 0x010c8630 (hkMeshShape::getNextKey, slot 9)

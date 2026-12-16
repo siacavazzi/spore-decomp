@@ -278,19 +278,27 @@ void* filesys_create(void* desc)
 // 0x011e5d30 -- filesys_destroy: tear down the stream, hand its descriptor
 // back to the allocator and clear the singleton pointers.
 // ===========================================================================
+// rw Resource: one memory pointer per memory type, all zero by default.
+struct RwResource0 {
+    void* base[4];
+    RwResource0() { base[0] = 0; base[1] = 0; base[2] = 0; base[3] = 0; }
+};
+// rw memory allocator interface (slot 2 frees a resource).
+struct RwFsAllocator {
+    virtual void v0();
+    virtual void v1();
+    virtual void Free(const RwResource0& r);
+};
+
 // @ 0x011e5d30
 void filesys_destroy(void)
 {
-    u32 inst = g_rwFsStream;
+    void* inst = (void*)g_rwFsStream;
     if (inst != 0) {
-        filesys_init((void*)inst);
-        void* d = (void*)g_rwFsAllocator;
-        void* local[4];
-        local[0] = (void*)inst;
-        local[1] = 0;
-        local[2] = 0;
-        local[3] = 0;
-        ((void(*)(void*))(*(void***)d)[2])(local);
+        filesys_init(inst);
+        RwResource0 res;
+        res.base[0] = inst;
+        ((RwFsAllocator*)g_rwFsAllocator)->Free(res);
     }
     g_rwFsStream = 0;
     g_rwFsAllocator = 0;

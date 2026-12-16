@@ -2,7 +2,7 @@
 010c83a0 236 havok-equivalent; frame: monitor stamps now __forceinline'd (222 vs 236 bytes); retail has an aligned frame and rdtsc through a stack temp
 010c8490 205 havok-equivalent; frame: monitor stamps now __forceinline'd; retail has an aligned frame and rdtsc through a stack temp
 010c8560 89 havok-equivalent [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, call#2 esp, ret#3 return target]
-010c85c0 110 havok-equivalent
+010c85c0  110  schedule: hkMeshShape::getMeshMaterial: the decompiler-style `& 0x1f` shift masks are gone (they cost a neg/and) and the null test now branches forward as in retail. Retail computes the triangle mask `key & (~0u >> bits)` first, then shifts key in place for the subpart index (key stays in edx). cl computes the subpart first into a copy, keeping key in ebx, an extra push. (W2b)
 010c8630 197 havok-equivalent
 010c8700 307 havok-equivalent
 010c8860 273 havok-equivalent
