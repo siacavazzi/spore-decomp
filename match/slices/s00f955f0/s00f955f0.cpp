@@ -42,7 +42,7 @@ void  __fastcall Sub_b5f950(void* self, int edx, void* value);   // 0x00b5f950 A
 struct cTerrainEditorObj { void SetDepth(float v); };   // 0x00f67540
 cTerrainEditorObj* __cdecl Sub_f48a70();         // 0x00f48a70
 extern char g_16778dc[];                      // 0x016778dc  random generator
-int*  Sub_f48aa0(void* self);                 // 0x00f48aa0
+int*  Sub_f48aa0();                 // 0x00f48aa0
 int*  Sub_67dd50();                           // 0x0067dd50
 int*  Sub_67dd70();                           // 0x0067dd70
 int*  Sub_67dda0();                           // 0x0067dda0
@@ -340,49 +340,84 @@ void UnpackColor(unsigned c, float* out)
     out[3] = fa * s;
 }
 
+// the terrain property list and its properties (DrawTerrainOverlay)
+struct Vec4_s00f9_5b70 {
+    float x, y, z, w;
+    Vec4_s00f9_5b70() {}
+    Vec4_s00f9_5b70(const Vec4_s00f9_5b70& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+};
+struct PropObj_s00f9_5b70 {
+    void*    mpData;          // +0x00 (or the inline value)
+    uint32_t pad04[3];
+    uint16_t mnFlags;         // +0x10
+    uint16_t mnType;          // +0x12
+    struct Vec4_s00f9_5b70* GetVector4()
+    {
+        if (mnType != 0x33 && mnType != 0x10)
+            return (Vec4_s00f9_5b70*)Sub_6bb5f0();
+        if (mnFlags & 0x30)
+            return (Vec4_s00f9_5b70*)mpData;
+        return mnType ? (Vec4_s00f9_5b70*)this : 0;
+    }
+};
+struct PropList_s00f9_5b70 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24();
+    virtual PropObj_s00f9_5b70* GetProperty(uint32_t id);   // +0x28
+};
+// the D3D9 device (COM, __stdcall through the vtable): +0x178 SetVertexShaderConstantF, +0x1b4 SetPixelShaderConstantF
+struct D3DDevVtbl_s00f9_5b70 {
+    void* pad[0x178 / 4];
+    long (__stdcall* SetVertexShaderConstantF)(void* dev, unsigned reg, const float* data, unsigned count);  // +0x178
+    void* pad17c[(0x1b4 - 0x17c) / 4];
+    long (__stdcall* SetPixelShaderConstantF)(void* dev, unsigned reg, const float* data, unsigned count);   // +0x1b4
+};
+struct D3DDev_s00f9_5b70 { D3DDevVtbl_s00f9_5b70* lpVtbl; };
+static inline void SetShaderConstant_s00f9_5b70(int a, const float* c)
+{
+    D3DDev_s00f9_5b70* dev = (D3DDev_s00f9_5b70*)g_16f89d0;
+    D3DDevVtbl_s00f9_5b70* vt = dev->lpVtbl;
+    if (a == 0)
+        vt->SetPixelShaderConstantF(dev, a, c, 1);
+    else
+        vt->SetVertexShaderConstantF(dev, a, c, 1);
+}
+
 // @ 0x00f95b70
 void DrawTerrainOverlay(int a)
 {
-    int esi = g_16f6e7c;
-    if (!esi)
+    float* pHeight = (float*)g_16f6e7c;
+    if (!pHeight)
         return;
-    float quad[4];
+    Vec4_s00f9_5b70 quad;
+    const float* data;
     if (*(char*)&g_16c9dd4) {
-        void* obj = ((void*(__thiscall*)(void*, unsigned))((void**)*(int*)&g_15fd918)[0x28/4])((void*)&g_15fd918, 0xb8eccb3e);
-        quad[0] = ((float*)obj)[0];
-        quad[1] = ((float*)obj)[1];
-        quad[2] = ((float*)obj)[2];
-        quad[3] = ((float*)obj)[3];
+        // a colour property of the terrain property list, as a Vector4 (inline value unless flagged as a pointer)
+        Vec4_s00f9_5b70 colour(*(*(PropList_s00f9_5b70**)&g_15fd918)->GetProperty(0xb8eccb3e)->GetVector4());
+        data = &colour.x;
     } else {
-        quad[0] = 1.0f;
-        quad[1] = 1.0f;
-        quad[2] = 1.0f;
-        quad[3] = 1.0f;
-        {
-            int* p = Sub_f48aa0(0);
-            if (p) {
-                ((void(__thiscall*)(void*))((void**)*p)[4])(p);
-                int* q = Sub_f48aa0(0);
-                void* r = ((void*(__thiscall*)(void*))((void**)*q)[4])(q);
-                quad[0] = *(float*)((char*)r + 0x59c);
-                quad[1] = *(float*)((char*)r + 0x5a0);
-                quad[2] = *(float*)((char*)r + 0x5a4);
-            }
+        quad.x = 1.0f;
+        quad.y = 1.0f;
+        quad.z = 1.0f;
+        quad.w = 1.0f;
+        int* p = Sub_f48aa0();
+        if (p) {
+            ((void(__thiscall*)(void*))((void**)*p)[4])(p);
+            int* q = Sub_f48aa0();
+            char* r = (char*)((void*(__thiscall*)(void*))((void**)*q)[4])(q);
+            quad.x = *(float*)(r + 0x59c);
+            quad.y = *(float*)(r + 0x5a0);
+            quad.z = *(float*)(r + 0x5a4);
         }
+        float k = K_2f;
+        quad.z *= k;
+        quad.y *= k;
+        quad.x *= k;
+        quad.w = *pHeight;
+        data = &quad.x;
     }
-    float s = K_2f;
-    quad[2] *= s;
-    quad[1] *= s;
-    quad[0] *= s;
-    quad[3] = *(float*)esi;
-
-    int eax2 = (int)g_16f89d0;
-    void** vt = (void**)*(int*)eax2;
-    if (a == 0) {
-        ((void(__thiscall*)(void*, void*, void*, void*, int))vt[0x1b4/4])((void*)eax2, (void*)eax2, quad, (void*)a, 1);
-    } else {
-        ((void(__thiscall*)(void*, void*, void*, int, void*))vt[0x178/4])((void*)eax2, quad, (void*)a, 1, (void*)a);
-    }
+    SetShaderConstant_s00f9_5b70(a, data);
 }
 
 // @ 0x00f95cf0
@@ -428,7 +463,7 @@ void DrawTerrainGrid(int a)
         quad[2] = 1.0f;
         quad[3] = 1.0f;
         {
-            int* p = Sub_f48aa0(0);
+            int* p = Sub_f48aa0();
             if (p) {
                 float v0, v1, v2;
                 if (g_16f6e40) {
