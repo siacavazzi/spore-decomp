@@ -49,7 +49,7 @@ struct PickupState {
 };
 
 struct MoveState {
-    int           pad00[3];
+    Vec3          pos;      // +0x00
     unsigned char b0c;      // +0x0c
     int           f10;      // +0x10
 };
@@ -224,6 +224,17 @@ char FUN_00ec28f0(void* c, int a2, int a3, int a4, int a5, JumpState* t, float f
 }
 
 // ---------------------------------------------------------------- 0x00ec2a70
+#pragma intrinsic(sqrt)
+struct V3 {
+    float x, y, z;
+    V3() {}
+    V3(float a, float b, float c) : x(a), y(b), z(c) {}
+    V3 operator-(const V3& o) const { return V3(x - o.x, y - o.y, z - o.z); }
+    V3 operator+(const V3& o) const { return V3(x + o.x, y + o.y, z + o.z); }
+    V3 operator*(float s) const { return V3(x * s, y * s, z * s); }
+    __forceinline V3 Normalized() const { float inv = (float)(1.0 / sqrt((double)(y * y + z * z + x * x + k1e8))); return *this * inv; }
+};
+
 // @ 0x00ec2a70
 char FUN_00ec2a70(void* c, int a2, int a3, int a4, int a5, MoveState* t)
 {
@@ -232,35 +243,18 @@ char FUN_00ec2a70(void* c, int a2, int a3, int a4, int a5, MoveState* t)
     void* anim = PlayAnim((char*)h + 8, 0, 0x80000);
     if (anim == 0)
         return 0;
-    Vec3 pos;
-    pos.x = *(float*)((char*)anim + 0xc);
-    pos.y = *(float*)((char*)anim + 0x10);
-    pos.z = *(float*)((char*)anim + 0x14);
+    const Vec3& ap = *(Vec3*)((char*)anim + 0xc);
+    t->pos.x = ap.x;
+    t->pos.y = ap.y;
+    t->pos.z = ap.z;
     t->f10 = *(int*)((char*)anim + 0x18);
     StopAnim((char*)h + 8, anim);
-    Vec3 lp = *LocoPosition((char*)c + 0xc0);
-    float dx = pos.x - lp.x;
-    float dy = pos.y - lp.y;
-    float dz = pos.z - lp.z;
-    float inv = 1.0f / sqrtf(dy * dy + dz * dz + dx * dx + k1e8);
-    Vec3 n;
-    n.x = dx * inv;
-    n.y = dy * inv;
-    n.z = dz * inv;
-    Vec3 q;
-    q.x = n.x + lp.x;
-    q.y = n.y + lp.y;
-    q.z = n.z + lp.z;
-    Vec3* r = DirectionToSurfacePosition(PlanetModel(), &n, &q);
-    float ex = r->x - q.x;
-    float ey = r->y - q.y;
-    float ez = r->z - q.z;
-    float inv2 = 1.0f / sqrtf(ez * ez + ey * ey + ex * ex + k1e8);
-    Vec3 dir;
-    dir.x = ex * inv2;
-    dir.y = ey * inv2;
-    dir.z = ez * inv2;
-    MoveToPointAndFacingAtSpeed(c, 2, &q, &dir, 1.0f, k2);
+    V3 lp = *(V3*)LocoPosition((char*)c + 0xc0);
+    V3 n = (*(V3*)&t->pos - lp).Normalized();
+    V3 q = n + lp;
+    V3 r = *(V3*)DirectionToSurfacePosition(PlanetModel(), (Vec3*)&n, (Vec3*)&q);
+    V3 dir = (r - lp).Normalized();
+    MoveToPointAndFacingAtSpeed(c, 2, (Vec3*)&lp, (Vec3*)&dir, 1.0f, k2);
     if (Noun(c) == 0 ||
         *(unsigned char*)((char*)Noun(c) + 0x4c8) != 0 ||
         *(int*)((char*)Noun(c) + 0x4b8) != 1)
