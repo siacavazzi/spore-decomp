@@ -3,6 +3,7 @@
 
 typedef unsigned int u32;
 #include <intrin.h>
+#include "../../include/sse_helpers.h"
 
 extern "C" void* SP_WindowManager();                 // 0x0067caa0
 extern "C" void* EA_UTFWin_GetManager();             // 0x00957f30
@@ -161,50 +162,69 @@ bool Sec::Update() {
     return (bool)SEC_CALL(0x0e); // v+0x38 tail
 }
 
+// Sec's own virtual slots, as Advance calls them (real virtual calls: `mov edx,[eax+N]; call edx`)
+struct SecV {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30();
+    virtual bool IsPaused();                 // +0x34
+    virtual bool IsPlaying();                // +0x38
+    virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual int  GetEndFrame();              // +0x48
+    virtual void SetDirection(int dir);      // +0x4c
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual int  GetMode();                  // +0x60
+    virtual void v64();
+    virtual bool IsVisible();                // +0x68
+    virtual void Notify(int);                // +0x6c
+};
+
 // @ 0x00804b30
 bool Sec::Advance(int dt, char force) {
-    if (!(((bool(__thiscall*)(void*))VFn(this, 0x38))(this) &&
-          !((bool(__thiscall*)(void*))VFn(this, 0x34))(this)) && !force)
+    if (!(((SecV*)this)->IsPlaying() &&
+          !((SecV*)this)->IsPaused()) && !force)
         return true;
 
     int oldFrame = mCurrentFrame;
     int newFrame = oldFrame;
-    int endFrame = ((int(__thiscall*)(void*))VFn(this, 0x48))(this);
+    int endFrame = ((SecV*)this)->GetEndFrame();
     float t = (float)dt + mFrameTime;
     mFrameTime = t;
     if (t > mFrameDuration) {
-        int n = (int)(mOOFrameDuration * t);
+        int n = SseTruncToInt(mOOFrameDuration * t);
         mFrameTime = mFrameTime - (float)n * mFrameDuration;
         if (n > 0 && mFrameCount > 1) {
+            bool finished = false;
             if (mDirection == 0) {
                 int nf = n + oldFrame;
                 if (nf < mFrameCount) {
                     newFrame = nf;
                 } else if (mEndingMode == 2) {
                     newFrame = mFrameCount - 1;
-                    mStateFlags &= ~1;
+                    finished = true;
                 } else if (mEndingMode == 0) {
-                    newFrame = nf - mFrameCount * (int)((float)nf * mOOFrameCount);
+                    newFrame = nf - mFrameCount * SseTruncToInt((float)nf * mOOFrameCount);
                 } else if (mEndingMode == 1) {
                     int period = mFrameCount * 2 - 2;
                     if (n >= period)
-                        n -= period * (int)(mOOFrameCountPP * (float)n);
+                        n -= period * SseTruncToInt(mOOFrameCountPP * (float)n);
                     newFrame = n + oldFrame;
                     if (newFrame >= mFrameCount) {
                         if (newFrame > mFrameCount * 2 - 1) {
                             newFrame -= period;
                         } else {
                             newFrame = period - newFrame;
-                            ((void(__thiscall*)(void*, int))VFn(this, 0x4c))(this, 1);
+                            ((SecV*)this)->SetDirection(1);
                         }
                     }
                 } else if (mEndingMode == 3) {
                     mCurrentLoop++;
                     if (mCurrentLoop >= mLoopCount) {
                         newFrame = mFrameCount - 1;
-                        mStateFlags &= ~1;
+                        finished = true;
                     } else {
-                        newFrame = nf - mFrameCount * (int)((float)nf * mOOFrameCount);
+                        newFrame = nf - mFrameCount * SseTruncToInt((float)nf * mOOFrameCount);
                     }
                 }
             } else if (mDirection == 1) {
@@ -213,17 +233,17 @@ bool Sec::Advance(int dt, char force) {
                     newFrame = pf;
                 } else if (mEndingMode == 2) {
                     newFrame = 0;
-                    mStateFlags &= ~1;
+                    finished = true;
                 } else if (mEndingMode == 0) {
-                    newFrame = pf - mFrameCount * (int)((float)(pf - mFrameCount + 1) * mOOFrameCount);
+                    newFrame = pf - mFrameCount * SseTruncToInt((float)(pf - mFrameCount + 1) * mOOFrameCount);
                 } else if (mEndingMode == 1) {
                     int period = mFrameCount * 2 - 2;
                     if (n >= period)
-                        n -= period * (int)(mOOFrameCountPP * (float)n);
+                        n -= period * SseTruncToInt(mOOFrameCountPP * (float)n);
                     newFrame = oldFrame - n;
                     if (newFrame < 0) {
                         if (newFrame > -mFrameCount) {
-                            ((void(__thiscall*)(void*, int))VFn(this, 0x4c))(this, 0);
+                            ((SecV*)this)->SetDirection(0);
                             newFrame = -newFrame;
                         } else {
                             newFrame += period;
@@ -233,23 +253,25 @@ bool Sec::Advance(int dt, char force) {
                     mCurrentLoop++;
                     if (mCurrentLoop >= mLoopCount) {
                         newFrame = 0;
-                        mStateFlags &= ~1;
+                        finished = true;
                     } else {
-                        newFrame = pf - mFrameCount * (int)((float)(pf - mFrameCount + 1) * mOOFrameCount);
+                        newFrame = pf - mFrameCount * SseTruncToInt((float)(pf - mFrameCount + 1) * mOOFrameCount);
                     }
                 }
             }
+            if (finished)
+                mStateFlags &= ~1;
         }
     }
 
     if (oldFrame != newFrame) {
         mCurrentFrame = newFrame;
-        if (((int(__thiscall*)(void*))VFn(this, 0x60))(this) == 1) {
-            if (!((bool(__thiscall*)(void*))VFn(this, 0x68))(this))
+        if (((SecV*)this)->GetMode() == 1) {
+            if (!((SecV*)this)->IsVisible())
                 return true;
             ((void(__thiscall*)(void*, int))VFn(mpFS, 0x14))(mpFS, newFrame);
             ((cSPUIFrameSequencer*)((char*)this - 8))->SetFrameRange(oldFrame, endFrame, 1);
-            ((void(__thiscall*)(void*, int))VFn(this, 0x6c))(this, 0);
+            ((SecV*)this)->Notify(0);
             return true;
         }
         ((void(__thiscall*)(void*, int))VFn(mpFS, 0x14))(mpFS, newFrame);
