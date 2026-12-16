@@ -618,14 +618,12 @@ public:
             RbNode* mpNode;
             CmdIter(RbNode* p) : mpNode(p) {}
             CmdIter(const CmdIter& x) : mpNode(x.mpNode) {}
-            bool operator==(const CmdIter& x) const { return mpNode == x.mpNode; }
         };
-        CmdIter find(const uint32& key);   // 0x00e5c780 (RbTreeBase::Find)
-        CmdIter end() { return CmdIter(&mAnchor); }
         struct InsertResult { RbNode* mpNode; bool mbInserted; };
         struct TrueType {};
         void DestroyNodes(RbNode* node);
         CmdIter erase(CmdIter position);
+        void find(RbNode** out, const uint32* key);   // 0x00e5c780, body below (same function as RbTreeBase::Find)
         InsertResult* DoInsertValue(InsertResult* out, const CommandInfoPair* value, TrueType t);   // 0x0068ba40
         ~CmdMap() { DestroyNodes(mAnchor.mpParent); }
     };
@@ -1580,13 +1578,36 @@ bool CommandServerImpl::RegisterCommand(uint32 id, const wchar_t* name, void* p3
     return false;
 }
 
+// eastl::rbtree<uint32, ...>::find (0x00e5c780, RbTreeBase::Find; matched source in match/slices/s00e5c250).
+// Its body is visible here so cl knows it keeps neither the out pointer nor &key: UnregisterCommand below
+// then reuses the dead id home for erase's result and loads the found node straight into edi.
+__declspec(noinline) void CommandServerImpl::CmdMap::find(RbNode** out, const uint32* key)
+{
+    RbNode* anchor = &mAnchor;
+    CmdInfoNode* n = (CmdInfoNode*)mAnchor.mpParent;
+    CmdInfoNode* lower = (CmdInfoNode*)anchor;
+    while (n) {
+        if (n->mKey >= *key) {
+            lower = n;
+            n = (CmdInfoNode*)n->mBase.mpLeft;
+        } else {
+            n = (CmdInfoNode*)n->mBase.mpRight;
+        }
+    }
+    if ((RbNode*)lower != anchor && *(const volatile uint32*)key >= lower->mKey)
+        *out = (RbNode*)lower;
+    else
+        *out = anchor;
+}
+
 // @ 0x0068bec0
 bool CommandServerImpl::UnregisterCommand(uint32 id)
 {
-    CmdInfoNode* node = (CmdInfoNode*)mCommandInfoMap.find(id).mpNode;
-    if (&node->mBase != &mCommandInfoMap.mAnchor) {
-        ((ParamWalker*)this)->Walk((char*)&node->mnID, 0, 0);
-        mCommandInfoMap.erase(CmdMap::CmdIter(&node->mBase));
+    RbNode* node;
+    mCommandInfoMap.find(&node, &id);
+    if (node != &mCommandInfoMap.mAnchor) {
+        ((ParamWalker*)this)->Walk((char*)&((CmdInfoNode*)node)->mnID, 0, 0);
+        mCommandInfoMap.erase(CmdMap::CmdIter(node));
         return true;
     }
     return false;
