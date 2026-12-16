@@ -2839,17 +2839,26 @@ char UFO::bb10(int a, int b, int c, int d)
     return 0;
 }
 
+struct PlanetVt_0101bb90 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void* v30();
+};
+struct V3_0101bb90 { float x, y, z; };
+struct Sum_0101bb90 { float x, y, z; Sum_0101bb90(float a, float b, float c) : x(a), y(b), z(c) {} };
+inline Sum_0101bb90 operator+(const V3_0101bb90& a, const V3_0101bb90& b) { return Sum_0101bb90(a.x + b.x, a.y + b.y, a.z + b.z); }
 // @ 0x0101bb90
 void UFO::bb90(int param2, char param3)
 {
     char* s = (char*)raw;
     void* planet = FUN_01021260();
-    void* inv = ((SP::cSPSimulatorSpaceGame*)E_s0101_aea0(FUN_00ffbe50()))->GetPlayerInventory();
-    ((SP::cSPSimulatorPlayerUFO_s00ff_e130*)E_s0101_aea0(FUN_00ffbe50()))->FUN_00ffe3d0(0.0f, 1);
+    void* inv = ((SP::cSPSimulatorSpaceGame*)(Ext_s0101_aea0*)FUN_00ffbe50())->GetPlayerInventory();
+    ((SP::cSPSimulatorPlayerUFO_s00ff_e130*)(Ext_s0101_aea0*)FUN_00ffbe50())->FUN_00ffe3d0(0.0f, 1);
 
     float buf[3];
     float* a = FUN_0059aed0(buf, (void*)param2,
-                            ((void*(__thiscall*)(void*))VTP(planet)[0x30 / 4])(planet));
+                            ((PlanetVt_0101bb90*)planet)->v30());
     float v[3];
     v[0] = a[0];
     v[1] = a[1];
@@ -2860,9 +2869,11 @@ void UFO::bb90(int param2, char param3)
     b4c0(gCameraResetDistance);
 
     float* p = FUN_0105c3d0(buf, planet, E_s0101_aea0(inv)->FUN_00c3ae70());
-    *(float*)(s + 0x98) = *(float*)((char*)inv + 0x718) + p[0];
-    *(float*)(s + 0x9c) = *(float*)((char*)inv + 0x71c) + p[1];
-    *(float*)(s + 0xa0) = *(float*)((char*)inv + 0x720) + p[2];
+    const Sum_0101bb90& sum = *(V3_0101bb90*)((char*)inv + 0x718) + *(V3_0101bb90*)p;
+    float* focus = (float*)(s + 0x98);
+    focus[0] = sum.x;
+    focus[1] = sum.y;
+    focus[2] = sum.z;
 
     *(int*)(s + 0x88) = 1;
     *(float*)(s + 0xb4) = gCameraFocusDistance;
