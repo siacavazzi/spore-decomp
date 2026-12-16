@@ -2791,6 +2791,34 @@ void* HT::GetFileInfoRef(const void* key)
     return (char*)out[0] + 0xc;
 }
 
+struct Elem_8dbba0 { char mData[4]; };
+struct Cmp_8dbba0 { unsigned int mPad; };
+void FUN_008db8f0(Elem_8dbba0* first, Elem_8dbba0* last, int kRecursionCount, Cmp_8dbba0 compare); // 0x008db8f0 eastl::quick_sort_impl
+void FUN_008dace0(Elem_8dbba0* first, Elem_8dbba0* last, Cmp_8dbba0 compare);   // 0x008dace0 eastl::insertion_sort
+void FUN_008dad30(Elem_8dbba0* first, Elem_8dbba0* last, Cmp_8dbba0 compare);   // 0x008dad30 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_8dbba0(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x008dbba0
+void Sort_8dbba0(Elem_8dbba0* first, Elem_8dbba0* last, Cmp_8dbba0 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_008db8f0(first, last, 2 * Log2_8dbba0(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_008dace0(first, first + 28, compare);
+            FUN_008dad30(first + 28, last, compare);
+        }
+        else
+            FUN_008dace0(first, last, compare);
+    }
+}
+
 // @ 0x008dbcf0
 int PFIndexModifiable_s008d_aff0::GetFiles(void* vec, void* filter)
 {
