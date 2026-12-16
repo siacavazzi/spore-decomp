@@ -6183,19 +6183,27 @@ void CB_s00c0_53b0::func6500()
     }
 }
 
+// the sort's comparator, an empty-ish functor passed by value (one word of stack)
+struct Cmp_c06630 { void* mpCtx; };
+extern "C" void __cdecl MakeHeap_c06630(P*, P*, Cmp_c06630) throw(...);   // 0x00c06120
+extern "C" void __cdecl SortHeap_c06630(P*, P*, Cmp_c06630) throw(...);   // 0x00c06160
+void __cdecl AdjustHeap_c06630(P*, int, int, int, P, Cmp_c06630);          // 0x00c04960
+void __cdecl FUN_00c06630(P* first, P* middle, P* last, P key);             // 0x00c06630 as the introsort caller sees it
 // @ 0x00c06630
-void __cdecl FUN_00c06630(P* base, P* first, P* last, P key)
+void __cdecl FUN_00c06630(P* first, P* middle, P* last, Cmp_c06630 compare)
 {
-    FUN_00c06120(base, first, key);
-    for (P* p = first; p < last; ++p) {
-        if (*(float*)*base > *(float*)*p) {
-            P cur = *p;
-            *p = *base;
-            FUN_00c04960(base, 0, (int)(first - base), 0, cur, key);
+    // eastl::partial_sort
+    MakeHeap_c06630(first, middle, compare);
+    for (P* i = middle; i < last; ++i) {
+        if (*(float*)*i < *(float*)*first) {
+            const P temp = *i;
+            *i = *first;
+            AdjustHeap_c06630(first, 0, (int)(middle - first), 0, temp, compare);
         }
     }
-    FUN_00c06160(base, first, key);
+    SortHeap_c06630(first, middle, compare);
 }
+
 
 // @ 0x00c066a0
 void* __cdecl FUN_00c066a0(char* c, P* value, float f, uint8_t b1, uint8_t b2)
