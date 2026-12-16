@@ -7,4 +7,3 @@
 007471f0 110 cLoadingModel::cLoadingModel complete; SEH frame absent (equiv: PASS 100% cov) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'ret'] vs ['ret']]
 00747270 178 cLoadingModel dtor complete; SEH frame absent; equiv: PASS 80.3% cov
 00747340 638 load-queue slot refresh complete; SEH/refcount shape differs (equiv: UNSUPPORTED 1 unresolved ref)
-00747640 199 deque entry lookup complete; by-value 16B iterator args not reproduced (equiv: PASS 100% cov)
