@@ -555,21 +555,21 @@ void sUpdate(float dt, float time)
         gspCellGame->field_5160++;
         FUN_00e82de0(RoundToInt(time * 1000.0f), RoundToInt(dt * 1000.0f));
 
-        cTriggerMgr* mgr = GetTriggerMgr();
-        TriggerSetTime(mgr, RoundToInt(time * 1000.0f), RoundToInt(dt * 1000.0f));
-        mgr = FUN_00b3d3f0();
-        TriggerSetTime(mgr, RoundToInt(time * 1000.0f), RoundToInt(dt * 1000.0f));
+        cTriggerTarget* t = &GetTriggerMgr()->mTarget;
+        t->SetTime(RoundToInt(time * 1000.0f), RoundToInt(dt * 1000.0f));
+        t = &FUN_00b3d3f0()->mTarget;
+        t->SetTime(RoundToInt(time * 1000.0f), RoundToInt(dt * 1000.0f));
 
         int* pClock = &gspCellGame->mpSerializableData->field_74;
         *pClock += RoundToInt(dt * 1000.0f);
         FUN_00e5b790(dt);
         FUN_00e7f3a0(dt);
-        if (gspCellGame->field_51d8) {
+        if (gspCellGame->field_51d8 == true) {
             cSerializableData* ser = gspCellGame->mpSerializableData;
             bool bHatch = gspCellGame->field_51d9;
             sLoadLevel(ser->mLevel, ser->field_20, ser->field_24, ser->field_28,
                        gspCellGame->mbEditor, gspCellGame->field_4110, false);
-            if (bHatch)
+            if (bHatch == true)
                 FUN_00e7f550();
             FUN_00e7f3a0(dt);
         }
@@ -580,10 +580,10 @@ void sUpdate(float dt, float time)
         return;
     }
 
-    cTriggerMgr* mgr = GetTriggerMgr();
-    TriggerSetTime(mgr, RoundToInt(time * 1000.0f), 0);
-    mgr = FUN_00b3d3f0();
-    TriggerSetTime(mgr, RoundToInt(time * 1000.0f), 0);
+    cTriggerTarget* t = &GetTriggerMgr()->mTarget;
+    t->SetTime(RoundToInt(time * 1000.0f), 0);
+    t = &FUN_00b3d3f0()->mTarget;
+    t->SetTime(RoundToInt(time * 1000.0f), 0);
     ((cIntroState*)0x016b3cb8)->Load((void*)0x016b4378);
     FUN_00e600a0(time, 1);
     FUN_00e6c9f0(time);
