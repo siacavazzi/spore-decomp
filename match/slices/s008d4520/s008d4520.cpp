@@ -183,6 +183,43 @@ struct SortedTable {
 };
 
 // ---------------------------------------------------------------------------
+// a 16-byte glyph key: ordered by mA, then mHi and mLo (larger first), then mB; the comparator is 4 bytes
+struct GlyphKey_8d4730 {
+    unsigned int mA;
+    unsigned int mB;
+    unsigned short mLo;
+    unsigned short mHi;
+    unsigned int mD;
+};
+struct GlyphLess_8d4730 {
+    unsigned int mPad;
+};
+void FUN_008d4680(GlyphKey_8d4730* first, GlyphKey_8d4730* last, int kRecursionCount, GlyphLess_8d4730 compare); // 0x008d4680 eastl::quick_sort_impl
+void FUN_008d3750(GlyphKey_8d4730* first, GlyphKey_8d4730* last, GlyphLess_8d4730 compare);   // 0x008d3750 eastl::insertion_sort
+void FUN_008d3820(GlyphKey_8d4730* first, GlyphKey_8d4730* last, GlyphLess_8d4730 compare);   // 0x008d3820 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_8d4730(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x008d4730
+void GlyphSort_8d4730(GlyphKey_8d4730* first, GlyphKey_8d4730* last, GlyphLess_8d4730 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_008d4680(first, last, 2 * Log2_8d4730(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_008d3750(first, first + 28, compare);
+            FUN_008d3820(first + 28, last, compare);
+        }
+        else
+            FUN_008d3750(first, last, compare);
+    }
+}
+
 // @ 0x008d47b0
 // Find the entry matching the key word at key+0xc whose flag word satisfies
 // the mask at key+0x16.
