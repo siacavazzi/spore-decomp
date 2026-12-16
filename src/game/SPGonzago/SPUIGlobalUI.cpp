@@ -718,12 +718,11 @@ extern "C" void  __cdecl FUN_00b32280();
 extern "C" void  __cdecl FUN_00b32250();
 extern "C" void  __cdecl FUN_00b32220();
 extern "C" void  __cdecl FUN_006a17e0();
-extern "C" void* __stdcall FUN_0080fee0(uint32_t tag);
 extern "C" void* __cdecl FUN_00810620();
 extern "C" void  __cdecl FUN_006b5770();
 extern "C" void  __cdecl FUN_006b5240();
 extern "C" double __cdecl cos(double);
-extern "C" void* __stdcall FUN_00805070(uint32_t tag);     // 0x00805070 curator lookup
+void* FUN_00805070();                                       // 0x00805070 jmp to 0x0080fee0 (SPUILayoutManager, no arguments)
 #pragma intrinsic(cos)
 typedef void  (__thiscall* VFnV)(void*);
 typedef char  (__thiscall* VFnC)(void*);
@@ -745,7 +744,6 @@ struct TC {
     char  F_01065e20();                 // 0x01065e20
     void* F_00bfc5f0();                 // 0x00bfc5f0
     char  F_00ed9e60(int a);            // 0x00ed9e60
-    void* F_00810620();                 // 0x00810620 CurMgr lookup
 };
 void* g_16c7aa4;
 int g_15fd918;
@@ -866,7 +864,7 @@ int MenuKind()
 char FUN_00e00ac0_impl()
 {
     char r = 0;
-    void* w = ((TC*)FUN_0080fee0(0x5f1bfc10))->F_00810620();
+    void* w = ((cSPUILayoutManager*)FUN_0080fee0())->GetWorldMainWindow(0x5f1bfc10);
     if (w != 0) {
         void* a = ((VFnPUI)VSLOT(w, 0xf0))(w, 0x615b50d, 1);
         if (a != 0)
@@ -879,21 +877,17 @@ char FUN_00e00ac0_impl()
 char FUN_00e00b00_impl()
 {
     char r = 0;
-    void* w = ((TC*)FUN_0080fee0(0x5f1bfc10))->F_00810620();
-    if (w != 0) {
-        void* a = ((VFnPUI)VSLOT(w, 0xf0))(w, 0x615b50d, 1);
-        if (a != 0 && (((VFnC)VSLOT(a, 0x28))(a) & 1)) {
-            void* wm = SP::WindowManager();
-            void* g = ((VFnP)VSLOT(wm, 0x84))(wm);
-            if (g != 0 && ((VFnI)VSLOT(g, 0x1c))(g) == 0x6318e78) {
-                return 1;
-            }
-            void* w2 = ((TC*)FUN_00805070(0x5b598f7))->F_00810620();
+    if (FUN_00e00ac0_impl()) {
+        void* wm = SP::WindowManager();
+        void* g = ((VFnP)VSLOT(wm, 0x84))(wm);
+        if (g != 0 && ((VFnI)VSLOT(g, 0x1c))(g) == 0x6318e78) {
+            r = 1;
+        } else {
+            void* w2 = ((cSPUILayoutManager*)FUN_00805070())->GetWorldMainWindow(0x5b598f7);
             if (w2 != 0) {
                 void* a2 = ((VFnPUI)VSLOT(w2, 0xf0))(w2, 0x43c8b98, 0);
-                if (a2 != 0 && (((VFnC)VSLOT(a2, 0x28))(a2) & 1)) {
-                    return 1;
-                }
+                if (a2 != 0 && (((VFnC)VSLOT(a2, 0x28))(a2) & 1))
+                    r = 1;
             }
         }
     }
@@ -1272,32 +1266,13 @@ char FUN_00e01390_impl()
 // @ 0x00e014a0
 char FUN_00e014a0_impl()
 {
-    char bl;
-    if (FUN_00e01390_impl()) {
-        bl = 1;
-    } else {
-        bl = 0;
-        void* w = ((TC*)FUN_0080fee0(0x5f1bfc10))->F_00810620();
-        if (w != 0) {
-            void* a = ((VFnPUI)VSLOT(w, 0xf0))(w, 0x615b50d, 1);
-            if (a != 0) {
-                if (((VFnC)VSLOT(a, 0x28))(a) & 1) bl = 1;
-            }
-        }
-    }
-    if (SP::GetCurrentGameMode() == SP::kCivMode) {
-        if (((uint8_t*)CivModeStrategy())[0x148] != 0) return 0;
-    }
-    if (SP::GetCurrentGameMode() == SP::kTribeMode) {
-        if (((TC*)TribeModeStrategy())->F_00cd44a0()) return 0;
-    }
-    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-        if (((TC*)FUN_010666a0())->F_01065e20()) return 0;
-    }
-    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-        if (((uint8_t*)((TC*)SpaceGameGet())->F_00bfc5f0())[0xa0] != 0) return 0;
-    }
-    return bl;
+    char bl = (FUN_00e01390_impl() || FUN_00e00ac0_impl()) ? 1 : 0;
+    if (!(SP::GetCurrentGameMode() == SP::kCivMode && ((uint8_t*)CivModeStrategy())[0x148] != 0)
+        && !(SP::GetCurrentGameMode() == SP::kTribeMode && ((TC*)TribeModeStrategy())->F_00cd44a0())
+        && !(SP::GetCurrentGameMode() == SP::kSpaceMode && ((TC*)FUN_010666a0())->F_01065e20())
+        && !(SP::GetCurrentGameMode() == SP::kSpaceMode && ((uint8_t*)((TC*)SpaceGameGet())->F_00bfc5f0())[0xa0] != 0))
+        return bl;
+    return 0;
 }
 
 // 0x00e01570: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e01570/s00e01570.cpp
