@@ -4457,6 +4457,44 @@ void PaintSystem::FUN_00e17470(int id)
     }
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e174d0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e174d0 {
+    Obj_e174d0* mpObject;
+    Ref_e174d0(const Ref_e174d0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e174d0() { if (mpObject) mpObject->Release(); }
+    Ref_e174d0& operator=(const Ref_e174d0& x) { return operator=(x.mpObject); }
+    Ref_e174d0& operator=(Obj_e174d0* pObject) {
+        if (pObject != mpObject) {
+            Obj_e174d0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e174d0*() const { return mpObject; }
+};
+struct Cmp_e174d0 { };
+void AdjustHeap_e174d0(Ref_e174d0* first, int topPosition, int heapSize, int position, Ref_e174d0 value, Cmp_e174d0 compare); // 0x00e15f20 eastl::adjust_heap
+// @ 0x00e174d0
+void MakeHeap_e174d0(Ref_e174d0* first, Ref_e174d0* last, Cmp_e174d0 compare)
+{
+    // eastl::make_heap
+    const int heapSize = (int)(last - first);
+    if (heapSize >= 2) {
+        int parentPosition = ((heapSize - 2) >> 1) + 1;
+        do {
+            --parentPosition;
+            AdjustHeap_e174d0(first, parentPosition, heapSize, parentPosition, *(first + parentPosition), compare);
+        } while (parentPosition != 0);
+    }
+}
+
 // @ 0x00e17570
 void cMissionPanel::FUN_00e17570(void* mission)
 {
