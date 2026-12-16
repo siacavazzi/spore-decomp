@@ -471,32 +471,32 @@ void KeyPack::Assign(const u32* a, const u32* b, const u32* c, const u32* d)
     ((u32*)&v[3])[2] = d[2]; ((u32*)&v[3])[3] = d[3];
 }
 
+u32* InsertionSort6(u32* first, u32* last); // 0x006c27b0, the old view for the callers
+// the 24-byte sort element: two 64-bit keys compared in order, then two payload words
+struct Elem_6c27b0 {
+    unsigned __int64 mKey0;
+    unsigned __int64 mKey1;
+    u32 mData0, mData1;
+    bool operator<(const Elem_6c27b0& x) const { return mKey0 < x.mKey0 || (mKey0 == x.mKey0 && mKey1 < x.mKey1); }
+};
 // @ 0x006c27b0
-u32* InsertionSort6(u32* first, u32* last)
+void FUN_006c27b0(Elem_6c27b0* first, Elem_6c27b0* last)
 {
-    if (first == last)
-        return last;
-    u32* cur = first + 6;
-    if (cur == last)
-        return last;
-    u32* hole;
-    do {
-        u32 k0 = cur[0], k1 = cur[1], k2 = cur[2], k3 = cur[3], k4 = cur[4], k5 = cur[5];
-        hole = cur;
-        while (hole != first) {
-            u32* prev = hole - 6;
-            if (!LESS6(k0, k1, k2, k3, prev))
-                break;
-            hole[0] = prev[0]; hole[1] = prev[1]; hole[2] = prev[2];
-            hole[3] = prev[3]; hole[4] = prev[4]; hole[5] = prev[5];
-            hole = prev;
+    // eastl::insertion_sort (eastl::less)
+    if (first != last) {
+        Elem_6c27b0* iCurrent;
+        Elem_6c27b0* iNext;
+        Elem_6c27b0* iSorted = first;
+        for (++iSorted; iSorted != last; ++iSorted) {
+            const Elem_6c27b0 temp(*iSorted);
+            iNext = iCurrent = iSorted;
+            for (--iCurrent; (iNext != first) && (temp < *iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+            *iNext = temp;
         }
-        hole[0] = k0; hole[1] = k1; hole[2] = k2;
-        hole[3] = k3; hole[4] = k4; hole[5] = k5;
-        cur += 6;
-    } while (cur != last);
-    return hole;
+    }
 }
+
 
 // @ 0x006c28a0
 void InsertionSortOne(u32* first, u32* last)
