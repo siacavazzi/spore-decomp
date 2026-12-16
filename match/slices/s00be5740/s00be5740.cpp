@@ -68,6 +68,12 @@ void  __cdecl FUN_00be53b0_dummy();
 // ---------------------------------------------------------------------------
 // cCombatant sub-object and cNoun base (as used by this family).
 // ---------------------------------------------------------------------------
+struct cSub34Pos_s00be_5be0 {   // the +0x34 sub-object seen through its position getter (vtable slot 0x2c)
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+  virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+  virtual void v20(); virtual void v24(); virtual void v28();
+  virtual float* GetPosition();               // 0x2c
+};
 struct cSub34 {
   virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
   virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
@@ -161,7 +167,7 @@ struct cRaidBeh {
   cActionCircle circle450;                    // 0x450
   cActionCircle circle4b4;                    // 0x4b4
   u8     b518;                                // 0x518
-  u32    pad519[35];                          // 0x519 .. 0x5a3
+  u8     pad519[3];                           // 0x519 .. 0x51b
   Vec3   v51c;                                // 0x51c
   u32    pad528[20];                          // 0x528 .. 0x577
   u32    p578;                                // 0x578
@@ -301,7 +307,10 @@ struct cSPSimulatorSpaceGame {
 // Free helpers used by these functions.
 // ---------------------------------------------------------------------------
 void* __cdecl FUN_00b3d300_terrain();          // SP::NounManager chain entry
-void* __cdecl FUN_00b3d350_planet(void* a, void* b, void* c);   // 0x00b3d350
+struct cPlanetView_s00be_5be0 { void FUN_00b7f250(void* basis, void* pos, void* dir); }; // 0x00b7f250 ret 0xc
+struct cCamCtl_s00be_5be0 { void FUN_00b12dd0(void* pos, void* m, u32 f); void FUN_00b10760(float a, float b, float c); };
+cPlanetView_s00be_5be0* __cdecl FUN_00b3d350_planet();   // 0x00b3d350 (mov eax,[g]; ret)
+cCamCtl_s00be_5be0* __cdecl FUN_00b3d280_cam5be0();      // 0x00b3d280 (mov eax,[g]; ret)
 void  __cdecl FUN_00b7f250(void* planet, void* basis, void* dir);  // BuildSurfaceOrientation2
 void  __cdecl FUN_00b12dd0(void* cam, void* m, u32 f);          // 0x00b12dd0
 void  __cdecl FUN_00b10760(void* cam, float a, float b);        // cTerrainCameraController::FUN_00b10760
@@ -475,10 +484,6 @@ void cRaidBeh::FUN_00be5be0(s32 stage, u32 arg)
   switch (stage) {
   case 0: case 1: case 3: case 4: case 6: case 7: case 9: case 10: case 11:
     FUN_00bdc1a0((u32)stage, arg);
-    /* falls through */
-  default:
-    if (stage != 2 && stage != 5 && stage != 8)
-      goto sound;
     break;
   case 2:
     FUN_00be41b0();
@@ -491,48 +496,41 @@ void cRaidBeh::FUN_00be5be0(s32 stage, u32 arg)
     break;
   }
 
-  {
-    cNoun* builder = p320;
-    cSub34* sub = (cSub34*)((u8*)builder + 0x34);
-    void* (__thiscall* getter)(cSub34*) =
-        *(void* (__thiscall**)(cSub34*))(((u8*)*(void**)sub) + 0x2c);
-    float* p = (float*)getter(sub);
+  if (stage == 2 || stage == 5 || stage == 8) {
+    Vec3* const& pos = &v51c;
+    float* p = ((cSub34Pos_s00be_5be0*)((u8*)p320 + 0x34))->GetPosition();
 
     Vec3 dir;
-    dir.x = p[0] - v51c.x;
-    dir.y = p[1] - v51c.y;
-    dir.z = p[2] - v51c.z;
+    dir.x = p[0] - pos->x;
+    dir.y = p[1] - pos->y;
+    dir.z = p[2] - pos->z;
 
-    float inv = 1.0f / sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z +
-                              gF_13ec4b8);
+    float l2 = dir.y * dir.y;
+    l2 += dir.z * dir.z;
+    l2 += dir.x * dir.x;
+    float inv = 1.0f / sqrtf(l2 + gF_13ec4b8);
     Vec3 unit;
     unit.x = dir.x * inv;
     unit.y = dir.y * inv;
     unit.z = dir.z * inv;
 
     void* basis[4];
-    void* planet = FUN_00b3d350_planet(&unit, &v51c, &dir);
-    FUN_00b7f250(planet, basis, &unit);
+    FUN_00b3d350_planet()->FUN_00b7f250(basis, pos, &unit);
 
-    FUN_00b12dd0(FUN_00b3d280_camera(&v51c, basis, 1), basis, 1);
+    FUN_00b3d280_cam5be0()->FUN_00b12dd0(pos, basis, 1);
 
-    float pitch = gF_156e15c * (float)gD_14688e0;
-    FUN_00b10760(FUN_00b3d280_camera(0, 0, 0), pitch, gF_13f1160);
+    FUN_00b3d280_cam5be0()->FUN_00b10760(0.0f, (float)(gF_156e15c * gD_14688e0), gF_13f1160);
   }
 
-sound:
   if (gSoundByStage[stage] != 0) {
-    cNoun* builder = p320;
-    cSub34* sub = (cSub34*)((u8*)builder + 0x34);
-    void* (__thiscall* getter)(cSub34*) =
-        *(void* (__thiscall**)(cSub34*))(((u8*)*(void**)sub) + 0x2c);
-    float* p = (float*)getter(sub);
+    float* p = ((cSub34Pos_s00be_5be0*)((u8*)p320 + 0x34))->GetPosition();
+    Vec3 pos;
+    pos.x = p[0];
+    pos.y = p[1];
+    pos.z = p[2];
 
-    u32 ctx = 0;
     void* at = AudioGetSystemAT();
-    if (at != 0)
-      ctx = (u32)((cNoun*)at)->v0c(0);
-    Start3dSoundByName((void*)gSoundByStage[stage], (void*)ctx, p[0], p[1], p[2]);
+    Start3dSoundByName((void*)gSoundByStage[stage], at ? ((cNoun*)at)->v20() : 0, pos.x, pos.y, pos.z);
   }
 }
 
