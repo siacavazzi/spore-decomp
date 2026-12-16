@@ -2349,6 +2349,59 @@ struct RetPtr_aca970 {
 };
 RetPtr_aca970 __cdecl FUN_00829110(void* first, void* last, void* dest, int tag);
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_aca890Body {
+    virtual void AddRef();
+    virtual void Release();
+    char mBody[0x11c];
+};
+// the positioned interface the comparator reads, at +0x120
+struct Base_aca890 {
+    virtual void b00();
+};
+struct Obj_aca890 : Obj_aca890Body, Base_aca890 {
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_aca890 {
+    Obj_aca890* mpObject;
+    Ref_aca890(const Ref_aca890& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_aca890() { if (mpObject) mpObject->Release(); }
+    Ref_aca890& operator=(const Ref_aca890& x) { return operator=(x.mpObject); }
+    Ref_aca890& operator=(Obj_aca890* pObject) {
+        if (pObject != mpObject) {
+            Obj_aca890* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_aca890*() const { return mpObject; }
+};
+struct V3_aca890 {
+    float x, y, z;
+    V3_aca890(const V3_aca890& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_aca890 {
+    V3_aca890 mP;
+    bool operator()(Base_aca890* a, Base_aca890* b) const;   // 0x00000000
+};
+void AdjustHeap_aca890(Ref_aca890* first, int topPosition, int heapSize, int position, Ref_aca890 value, Cmp_aca890 compare); // 0x00aca0c0 eastl::adjust_heap
+// @ 0x00aca890
+void MakeHeap_aca890(Ref_aca890* first, Ref_aca890* last, Cmp_aca890 compare)
+{
+    // eastl::make_heap
+    const int heapSize = (int)(last - first);
+    if (heapSize >= 2) {
+        int parentPosition = ((heapSize - 2) >> 1) + 1;
+        do {
+            --parentPosition;
+            AdjustHeap_aca890(first, parentPosition, heapSize, parentPosition, *(first + parentPosition), compare);
+        } while (parentPosition != 0);
+    }
+}
+
 // @ 0x00aca970
 int* VecCopyStub::FUN_00aca970(int* src)
 {
