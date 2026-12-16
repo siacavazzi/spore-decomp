@@ -21,17 +21,17 @@ void* operator new(unsigned sz, const char* tag, int, int, int, int);   // 0x00f
 #define F(off) (*(int*)((char*)this + (off)))
 
 // Atomic intrusive refcount at +8 (decrement, re-read, restore on underflow), as inlined by the original.
+static inline long AtomicAdd(volatile long* p, long v) { return _InterlockedExchangeAdd(p, v); }
 static inline void ReleaseRef(void* o) {
     volatile long* c = (volatile long*)((char*)o + 8);
-    _InterlockedExchangeAdd(c, -1);
-    long n = _InterlockedExchangeAdd(c, 0);
-    if (n < 1) _InterlockedExchangeAdd(c, 1);
-    else _InterlockedExchangeAdd(c, 0);
+    AtomicAdd(c, -1);
+    if (AtomicAdd(c, 0) < 1) AtomicAdd(c, 1);
+    else AtomicAdd(c, 0);
 }
 static inline void AssignRef(void** slot, void* nv) {
     void* old = *slot;
     if (nv != old) {
-        if (nv) _InterlockedExchangeAdd((volatile long*)((char*)nv + 8), 1);
+        if (nv) AtomicAdd((volatile long*)((char*)nv + 8), 1);
         *slot = nv;
         if (old) ReleaseRef(old);
     }
@@ -273,37 +273,34 @@ void FUN_00f3d260(void* imgv, ResKey* key) {
 // ---------------------------------------------------------------------------
 // @ 0x00f3d3e0
 // ---------------------------------------------------------------------------
+#define SLOT(j) (((void**)((char*)this + 0x3c))[j])
 void cSec3::FUN_00f3d3e0(int a1, ResKey* key, int* out) {
     void* mgr = FUN_00ResMan_GetManager();
     void* sa = SP_GetSaveArea(0x86ca01c9);
-    int* trip = (int*)((char*)this + 0xf4);
-    void** slot = (void**)((char*)this + 0x3c);
-    for (unsigned i = 1; i <= 4; i++, trip += 3, slot++) {
-        ResKey k;
-        k.a = key->a;
+    for (int j = 0; j < 4; j++) {
+        ResKey k = *key;
+        k.c = ((key->c ^ (j + 1)) & 0xff) ^ key->c;
         k.b = 0x2f7d0004;
-        k.c = ((key->c ^ i) & 0xff) ^ key->c;
         g_DefaultCreateNameFromKey(&k, out, mgr, sa, a1);
         VFN(mgr, 0x80, void, (void*, ResKey*, int))(mgr, &k, *out);
-        int* stateSlot = (int*)((char*)I(this, 0x10) + 0x68 + (i - 1) * 4);
         void* img = 0;
-        switch (*stateSlot) {
+        switch (((int*)((char*)PI(this, 0x10) + 0x68))[j]) {
         case 0:
             img = PI(this, 0x34);
             break;
         case 1:
-            img = *slot;
+            img = SLOT(j);
             break;
         case 2: {
             void* m = FUN_0067dd60();
-            img = VFN(m, 0x1c, void*, (void*, int, int, int, int))(m, trip[0], trip[1], trip[2], 0);
-            *stateSlot = 1;
+            img = VFN(m, 0x1c, void*, (void*, ResKey, int))(m, ((ResKey*)((char*)this + 0xf4))[j], 0);
+            ((int*)((char*)PI(this, 0x10) + 0x68))[j] = 1;
             break;
         }
         case 3: {
-            void* cur = *slot;
+            void* cur = SLOT(j);
             if (cur) {
-                *slot = 0;
+                SLOT(j) = 0;
                 ReleaseRef(cur);
             }
             continue;
@@ -311,10 +308,11 @@ void cSec3::FUN_00f3d3e0(int a1, ResKey* key, int* out) {
         }
         FUN_00f3d260(img, &k);
         void* m2 = FUN_0067dd60();
-        void* ni = VFN(m2, 0x1c, void*, (void*, int, int, int, int))(m2, k.a, k.b, k.c, 0);
-        AssignRef(slot, ni);
+        void* ni = VFN(m2, 0x1c, void*, (void*, ResKey, int))(m2, k, 0);
+        AssignRef(&SLOT(j), ni);
     }
 }
+#undef SLOT
 
 // ---------------------------------------------------------------------------
 // @ 0x00f3d5d0
