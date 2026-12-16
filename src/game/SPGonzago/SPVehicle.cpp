@@ -4370,34 +4370,43 @@ void SortClosestBegin(RefCounted** first, RefCounted** last, Vec4 p)
     }
 }
 
+void __cdecl FUN_00ca0ba0(void** first, void** last); // 0x00ca0ba0, the old view for the callers
+// intrusive pointers (AddRef/Release at vtable +0x60/+0x64) that convert to the raw pointer the
+// stateless comparator takes
+struct SortObj_ca0ba0 { virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c(); virtual int AddRef(); virtual int Release(); };
+struct SortRef_ca0ba0 {
+    SortObj_ca0ba0* mpObject;
+    SortRef_ca0ba0(const SortRef_ca0ba0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~SortRef_ca0ba0() { if (mpObject) mpObject->Release(); }
+    operator void*() const { return mpObject; }
+    SortRef_ca0ba0& operator=(const SortRef_ca0ba0& x) { return operator=(x.mpObject); }
+    SortRef_ca0ba0& operator=(SortObj_ca0ba0* pObject) {
+        if (pObject != mpObject) {
+            SortObj_ca0ba0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+};
+struct SortCmp_ca0ba0 {
+    bool operator()(void* a, void* b) { return ((CStub*)this)->FUN_00c9f490(a, b) != 0; }
+};
 // @ 0x00ca0ba0
-void __cdecl FUN_00ca0ba0(void** first, void** last)
+void __cdecl FUN_00ca0ba0(SortRef_ca0ba0* first, SortRef_ca0ba0* last, SortCmp_ca0ba0 compare)
 {
-    for (; first != last; first++) {
-        void* val = *first;
-        IOREF_ADDREF(val);
-        void** hole = first;
-        bool cont = FUN_00c9f490(val, hole[-1]);
-        while (cont) {
-            void* moved = hole[-1];
-            void* dst = *hole;
-            if (moved != dst) {
-                IOREF_ADDREF(moved);
-                *hole = moved;
-                IOREF_RELEASE(dst);
-            }
-            cont = FUN_00c9f490(val, hole[-2]);
-            hole--;
-        }
-        void* dst = *hole;
-        if (val != dst) {
-            IOREF_ADDREF(val);
-            *hole = val;
-            IOREF_RELEASE(dst);
-        }
-        IOREF_RELEASE(val);
+    // eastl::insertion_sort_simple (unguarded)
+    for (SortRef_ca0ba0* current = first; current != last; ++current) {
+        SortRef_ca0ba0* end = current;
+        SortRef_ca0ba0* prev = current;
+        const SortRef_ca0ba0 temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
     }
 }
+
 
 // @ 0x00ca0cf0
 E18* __cdecl FUN_00ca0cf0(E18* s, E18* last, E18* d)
