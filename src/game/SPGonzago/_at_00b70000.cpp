@@ -1312,8 +1312,8 @@ void  FUN_00b73070(void* a, void* b);            // 0x00b73070
 void  FUN_00a24480(void* a, void* b);            // 0x00a24480
 void* FUN_00b77940(void* a, void* b, void* cmp); // 0x00b77940
 void* FUN_00b72dc0(void* a, void* b, void* cmp); // 0x00b72dc0
-void* FUN_00921240(void* fn);                    // 0x00921240
-void  FUN_00b768d0(void* a, void* b, void* fn);  // 0x00b768d0
+void* FUN_00921240();                            // 0x00921240 (no arguments: mov eax,[0x154df14])
+void __cdecl FUN_00b768d0(void* first, void* last, void* a3, void* a4);  // 0x00b768d0
 int   FUN_00699a10(const float* pts, int n, float* out);  // 0x00699a10  ConvexHull2D
 void  FUN_00b72d80(void* a, int b);              // 0x00b72d80
 void  FUN_00b72640(u32 mode);                    // 0x00b72640
@@ -5719,13 +5719,10 @@ int Sim_s00b7_7db0::FUN_00b780d0(int* pIn, int* pOut)
     ((SpVec*)pIn)->FUN_0050f740(uniqueIt, (void*)pIn[1]);
     int uniqueEnd = pIn[1];
     int uniqueBegin = *pIn;
-    void* f1 = FUN_00921240((void*)Fn_00b72560);
-    FUN_00b768d0((void*)uniqueBegin, (void*)uniqueEnd, f1);
-    int sortedEnd = pIn[1];
-    int sortedBegin = *pIn;
-    void* f2 = FUN_00921240((void*)Fn_00b72580);
-    FUN_00b768d0((void*)sortedBegin, (void*)sortedEnd, f2);
-    ((SpVec*)pOut)->FUN_00473810((uniqueEnd - uniqueBegin) / 0xc + 1);
+    int n = (uniqueEnd - uniqueBegin) / 0xc;
+    FUN_00b768d0((void*)uniqueBegin, (void*)uniqueEnd, FUN_00921240(), (void*)Fn_00b72560);
+    FUN_00b768d0((void*)*pIn, (void*)pIn[1], FUN_00921240(), (void*)Fn_00b72580);
+    ((SpVec*)pOut)->FUN_00473810(n + 1);
     count = FUN_00699a10((const float*)*pIn, (pIn[1] - *pIn) / 0xc, (float*)*pOut);
   }
   ((SpVec*)pOut)->FUN_00473810(count);
