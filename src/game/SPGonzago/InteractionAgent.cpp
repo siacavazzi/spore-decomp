@@ -1017,43 +1017,114 @@ void Shift12Out(E12_s0047_8930** out, E12_s0047_8930* first, E12_s0047_8930* las
     *out = d;
 }
 
-// @ 0x00479830
-void V8::Insert8(P8* position, uint n, const P8& value)
+// eastl's DoInsertValues helpers for the two-float element, as retail's /Od body inlines them
+namespace f8_479830 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct F8 {   // the element: two floats with an inline member-wise copy ctor
+    float x, y;
+    F8(const F8& o) : x(o.x), y(o.y) {}
+};
+struct false_type_ { false_type_() {} };
+struct has_trivial_relocate_ : false_type_ { has_trivial_relocate_() {} };
+struct GenericIterator {   // eastl::generic_iterator<F8*>
+    F8* mIterator;
+    explicit GenericIterator(F8* const& x) : mIterator(x) {}
+};
+GenericIterator UninitCopyImpl(GenericIterator first, GenericIterator last, GenericIterator result, false_type_);  // 0x00479c00
+void UninitFillNImpl(GenericIterator first, uint n, const F8& value, false_type_);                                // 0x0047ca70
+F8* UninitCopyPtr(F8* first, F8* last, F8* dest);                                                                 // 0x004763a0
+F8* CopyOut(F8* first, F8* last, F8* dest);                                                                       // 0x00476290
+inline void uninitialized_copy(F8* first, F8* last, F8* result)
 {
-    if ((uint)((char*)mpCapacity - (char*)mpEnd) / 8 < n) {
-        uint oldSize = (uint)((char*)mpEnd - (char*)mpBegin) / 8;
-        uint grow = oldSize ? oldSize * 2 : 1;
-        uint newSize = (oldSize + n < grow) ? grow : oldSize + n;
-        P8* pNew = newSize ? (P8*)EASTL_Allocate(&mAlloc, newSize * 8, 4, 0) : 0;
-        P8* p = (P8*)UninitCopy8Destruct(mpBegin, position, pNew);
-        Construct8(p, n, &value);
-        P8* pNewEnd = (P8*)UninitCopy8Destruct(position, mpEnd, p + n);
-        if (mpBegin && ((AllocBlock*)mpBegin)[-1].mHeapFlag != 0)
-            operator delete[](mpBegin);
-        mpBegin = pNew;
-        mpEnd = pNewEnd;
-        mpCapacity = pNew + newSize;
-    } else if (n != 0) {
-        P8 v = value;
-        P8* oldEnd = mpEnd;
-        uint tail = (uint)((char*)oldEnd - (char*)position) / 8;
-        if (n < tail) {
-            P8* outv;
-            Shift8Out(&outv, oldEnd - n, oldEnd, oldEnd);
-            mpEnd = oldEnd + n;
-            P8* src = oldEnd - n;
-            P8* dst = oldEnd;
-            while (src != position) { --src; --dst; *dst = *src; }
-            for (P8* w = position; w != position + n; ++w) *w = v;
-        } else {
-            Construct8(oldEnd, n - tail, &v);
-            mpEnd = oldEnd + (n - tail);
-            Copy8Range(position, oldEnd, mpEnd);
-            mpEnd += tail;
-            for (P8* w = position; w != oldEnd; ++w) *w = v;
+    const GenericIterator i(UninitCopyImpl(GenericIterator(first), GenericIterator(last), GenericIterator(result), has_trivial_relocate_()));
+}
+inline void uninitialized_fill_n_ptr(F8* first, uint n, const F8& value)
+{
+    UninitFillNImpl(GenericIterator(first), n, value, has_trivial_relocate_());
+}
+struct copy_backward_impl {
+    static F8* do_copy(F8* first, F8* last, F8* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+inline void CopyBackward(F8* first, F8* last, F8* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy(first, last, dest);
+}
+inline void fill(F8* first, F8* last, const F8& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+inline void FreeBlock(void* p, uint)
+{
+    void* pBlock = p;
+    operator delete[](pBlock);
+}
+inline void DoFree(F8* p, uint n)
+{
+    if (p && ((uint*)p)[-1])
+        FreeBlock(p, n * sizeof(F8));
+}
+struct VecF8 { F8* mpBegin; F8* mpEnd; F8* mpCapacity; uint mAllocator; };
+}  // namespace f8_479830
+
+// @ 0x00479830
+// eastl vector<two-float element>::DoInsertValues(position, n, value)
+#define position ((f8_479830::F8*)position_)
+#define value (*(const f8_479830::F8*)&value_)
+#define mpBegin ((f8_479830::VecF8*)this)->mpBegin
+#define mpEnd ((f8_479830::VecF8*)this)->mpEnd
+#define mpCapacity ((f8_479830::VecF8*)this)->mpCapacity
+void V8::Insert8(P8* position_, uint n, const P8& value_)
+{
+    using f8_479830::F8;
+    if (n <= (uint)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const F8 temp = value;
+            const uint nExtra = (uint)(mpEnd - position);
+            F8* const pEnd = mpEnd;
+            if (n < nExtra) {
+                f8_479830::uninitialized_copy(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                f8_479830::CopyBackward(position, pEnd - n, pEnd);
+                f8_479830::fill(position, position + n, temp);
+            } else {
+                f8_479830::uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                f8_479830::CopyOut(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                f8_479830::ScratchSlots<12>();
+                f8_479830::fill(position, pEnd, temp);
+            }
         }
+    } else {
+        const uint nPrevSize = (uint)(mpEnd - mpBegin);
+        const uint nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        const uint nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+        F8* const pNewData = nNewSize ? (F8*)EASTL_Allocate(&((f8_479830::VecF8*)this)->mAllocator, nNewSize * sizeof(F8), 4, 0) : 0;
+        F8* pNewEnd = f8_479830::UninitCopyPtr(mpBegin, position, pNewData);
+        f8_479830::ScratchSlots<8>();
+        f8_479830::uninitialized_fill_n_ptr(pNewEnd, n, value);
+        pNewEnd = f8_479830::UninitCopyPtr(position, mpEnd, pNewEnd + n);
+        f8_479830::ScratchSlots<8>();
+        f8_479830::DoFree(mpBegin, (uint)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
+#undef position
+#undef value
+#undef mpBegin
+#undef mpEnd
+#undef mpCapacity
 
 struct FloatPair_00479c00 {
     float x, y;
