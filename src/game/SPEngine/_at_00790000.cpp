@@ -340,13 +340,12 @@ struct UShortVec_s0079_bfa0 {
     void DoInsert(ushort* pos, const ushort* val);      // 0x6f5bc0
     void PushBackOOL(const ushort* val);                // 0x6f66a0 (cVecU16::push_back)
     void push_back(ushort v) {
-        ushort tmp = v;
         if (mpEnd < mpCap) {
             ushort* p = mpEnd++;
             if (p)
                 *p = v;
         } else {
-            DoInsert(mpEnd, &tmp);
+            DoInsert(mpEnd, &v);
         }
     }
 };
@@ -357,7 +356,7 @@ struct Stream {                                         // vertex / index stream
     ushort fmt;                                         // +8
     ushort stride;                                      // +0xa
     uint  Read(uint i) const { return *(uint*)(data + stride * i) & g_formatMask[fmt]; }
-    ushort ReadU16(uint i) const { return (ushort)(*(ushort*)(data + stride * i) & (ushort)g_formatMask[fmt]); }
+    uint ReadU16(uint i) const { return (ushort)(*(ushort*)(data + stride * i) & (ushort)g_formatMask[fmt]); }
 };
 struct IndexStream : Stream {                           // 0x8c bytes
     char pad1[0x14 - 0xc];
@@ -400,17 +399,23 @@ struct Cylinder {                                       // lives at CylinderClip
 
     // 1 when the point's side matches keep: outside (squared distance from the axis > radius^2)
     // XOR keep == 0.
+    struct V3 {
+        float x, y, z;
+        __forceinline void Diff(const float* p, const float* o) { x = p[0] - o[0]; y = p[1] - o[1]; z = p[2] - o[2]; }
+        __forceinline void Sub(const float* o) { x -= o[0]; y -= o[1]; z -= o[2]; }
+        __forceinline float Dot(const float* o) const { return (o[2] * z + o[1] * y) + o[0] * x; }
+        __forceinline void Scale(const float* o, float t) { x = o[0] * t; y = o[1] * t; z = o[2] * t; }
+        __forceinline void SubV(const V3& o) { x -= o.x; y -= o.y; z -= o.z; }
+        __forceinline float LenSq() const { return (z * z + y * y) + x * x; }
+    };
     __forceinline int Bit(const float* p, unsigned int keep) const
     {
-        float dx = p[0] - cx;
-        float dy = p[1] - cy;
-        float dz = p[2] - cz;
-        float t = (az * dz + ay * dy) + ax * dx;
-        float rx = ax * t - dx;
-        float ry = ay * t - dy;
-        float rz = az * t - dz;
-        float d2 = (rz * rz + ry * ry) + rx * rx;
-        return ((radiusSq <= d2 && d2 != radiusSq) == keep) ? 1 : 0;
+        V3 d; d.Diff(p, &cx);
+        float t = d.Dot(&ax);
+        V3 r; r.Scale(&ax, t); r.SubV(d);
+        float d2 = r.LenSq();
+        int o = d2 > radiusSq ? 1 : 0;
+        return o == keep;
     }
 };
 struct CylinderClipper {
@@ -3041,9 +3046,9 @@ void SplitPlane::SplitTriangles(SplitModel* model, SplitRange* rng, UShortVec* o
 void CylinderClipper::Run(Mesh* mesh, Job* job, UShortVec_s0079_bfa0* out, Out* clip)
 {
     int sidx = FUN_0071ddc0(mesh, 1, 0, 3, 0xe);
-    IndexStream* ib = (IndexStream*)(mesh->indexStreams + job->stream * 0x8c);
     Stream* vs = (Stream*)(mesh->streams + sidx * 0x20 + 0x10);
-    int sIdx = job->stream;
+    IndexStream* ib = (IndexStream*)(mesh->indexStreams + job->stream * 0x8c);
+    Cylinder* cy = &cyl;
 
     if (job->start < job->end) {
         int a = job->start;
@@ -3051,81 +3056,91 @@ void CylinderClipper::Run(Mesh* mesh, Job* job, UShortVec_s0079_bfa0* out, Out* 
             int b = a + 1;
             int c = a + 2;
             uint ia, ib_, ic;
-            if (ib->remapBegin == ib->remapEnd) {
-                ia = ib->Read(a);
-                ib_ = ib->Read(b);
-                ic = ib->Read(c);
-            } else {
+            if (ib->remapBegin != ib->remapEnd) {
                 Stream* rm = (Stream*)((char*)ib->remapBegin + *(short*)(ib->table + sidx * 4 + 2) * 0x10);
                 ia = rm->Read(ib->Read(a));
                 ib_ = rm->Read(ib->Read(b));
                 ic = rm->Read(ib->Read(c));
+            } else {
+                ia = ib->Read(a);
+                ib_ = ib->Read(b);
+                ic = ib->Read(c);
             }
             const float* pA = (const float*)(vs->data + vs->stride * ia);
             const float* pB = (const float*)(vs->data + vs->stride * ib_);
             const float* pC = (const float*)(vs->data + vs->stride * ic);
-            int bA = cyl.Bit(pA, keep);
-            int bB = cyl.Bit(pB, keep);
-            int bC = cyl.Bit(pC, keep);
+            int bA = cy->Bit(pA, keep);
+            int bB = cy->Bit(pB, keep);
+            int bC = cy->Bit(pC, keep);
             int sum = bA + bB + bC;
 
             if (sum == (sum / 3) * 3) {
                 // all bits clear (0) or all set (3): only the all-set triangles are copied
                 if (bA != sum % 3)
-                    PushRaw3(out, ib, a);
+                    {
+                        { uint v = ib->ReadU16(a); out->push_back(v); }
+                        { uint v = ib->ReadU16(a + 1); out->push_back(v); }
+                        { uint v = ib->ReadU16(a + 2); out->push_back(v); }
+                    }
             } else {
                 switch (mode) {
                 case 0:
-                    PushRaw3(out, ib, a);
+                    {
+                        { uint v = ib->ReadU16(a); out->push_back(v); }
+                        { uint v = ib->ReadU16(a + 1); out->push_back(v); }
+                        { uint v = ib->ReadU16(a + 2); out->push_back(v); }
+                    }
                     break;
                 case 1:
                     break;
                 case 2:
                     if (sum > 1)
-                        PushRaw3(out, ib, a);
+                        {
+                            { uint v = ib->ReadU16(a); out->push_back(v); }
+                            { uint v = ib->ReadU16(a + 1); out->push_back(v); }
+                            { uint v = ib->ReadU16(a + 2); out->push_back(v); }
+                        }
                     break;
                 case 3: {
                     uint n = (uint)(clip->f8 - clip->f4) & 0xffff;
-                    if (bA == 0) {
-                        if (bB == 0) {
-                            ((SplitCtx*)clip)->AddEdge(sIdx, c, a, cyl.Intersect(pC, pA));
-                            ((SplitCtx*)clip)->AddEdge(sIdx, c, b, cyl.Intersect(pC, pB));
-                            ((SplitCtx*)clip)->AddVertex(sIdx, c);
+                    if (bA) {
+                        ((SplitCtx*)clip)->AddVertex(job->stream, a);
+                        if (bB) {
+                            ((SplitCtx*)clip)->AddVertex(job->stream, b);
+                            ((SplitCtx*)clip)->AddEdge(job->stream, b, c, cy->Intersect(pB, pC));
+                            ((SplitCtx*)clip)->AddEdge(job->stream, a, c, cy->Intersect(pA, pC));
                         } else {
-                            ((SplitCtx*)clip)->AddEdge(sIdx, b, a, cyl.Intersect(pB, pA));
-                            ((SplitCtx*)clip)->AddVertex(sIdx, b);
-                            if (bC == 0) {
-                                ((SplitCtx*)clip)->AddEdge(sIdx, b, c, cyl.Intersect(pB, pC));
+                            ((SplitCtx*)clip)->AddEdge(job->stream, a, b, cy->Intersect(pA, pB));
+                            if (bC) {
+                                ((SplitCtx*)clip)->AddEdge(job->stream, c, b, cy->Intersect(pC, pB));
+                                ((SplitCtx*)clip)->AddVertex(job->stream, c);
                             } else {
-                                ((SplitCtx*)clip)->AddVertex(sIdx, c);
-                                ((SplitCtx*)clip)->AddEdge(sIdx, c, a, cyl.Intersect(pC, pA));
+                                ((SplitCtx*)clip)->AddEdge(job->stream, a, c, cy->Intersect(pA, pC));
                             }
                         }
                     } else {
-                        ((SplitCtx*)clip)->AddVertex(sIdx, a);
-                        if (bB == 0) {
-                            ((SplitCtx*)clip)->AddEdge(sIdx, a, b, cyl.Intersect(pA, pB));
-                            if (bC != 0) {
-                                ((SplitCtx*)clip)->AddEdge(sIdx, c, b, cyl.Intersect(pC, pB));
-                                ((SplitCtx*)clip)->AddVertex(sIdx, c);
+                        if (bB) {
+                            ((SplitCtx*)clip)->AddEdge(job->stream, b, a, cy->Intersect(pB, pA));
+                            ((SplitCtx*)clip)->AddVertex(job->stream, b);
+                            if (bC) {
+                                ((SplitCtx*)clip)->AddVertex(job->stream, c);
+                                ((SplitCtx*)clip)->AddEdge(job->stream, c, a, cy->Intersect(pC, pA));
                             } else {
-                                ((SplitCtx*)clip)->AddEdge(sIdx, a, c, cyl.Intersect(pA, pC));
+                                ((SplitCtx*)clip)->AddEdge(job->stream, b, c, cy->Intersect(pB, pC));
                             }
                         } else {
-                            ((SplitCtx*)clip)->AddVertex(sIdx, b);
-                            ((SplitCtx*)clip)->AddEdge(sIdx, b, c, cyl.Intersect(pB, pC));
-                            ((SplitCtx*)clip)->AddEdge(sIdx, a, c, cyl.Intersect(pA, pC));
+                            ((SplitCtx*)clip)->AddEdge(job->stream, c, a, cy->Intersect(pC, pA));
+                            ((SplitCtx*)clip)->AddEdge(job->stream, c, b, cy->Intersect(pC, pB));
+                            ((SplitCtx*)clip)->AddVertex(job->stream, c);
                         }
                     }
-                    UShortVec_s0079_bfa0* iv = clip->IdxVec();
-                    iv->push_back(n);
-                    iv->push_back(n + 1);
-                    iv->push_back(n + 2);
+                    clip->IdxVec()->push_back(n);
+                    clip->IdxVec()->push_back(n + 1);
+                    clip->IdxVec()->push_back(n + 2);
                     if (sum > 1) {
-                        iv = clip->IdxVec();
-                        iv->push_back(n);
-                        iv->push_back(n + 2);
-                        iv->push_back(n + 3);
+                        clip->IdxVec()->push_back(n);
+                        clip->IdxVec()->push_back(n + 2);
+                        clip->IdxVec()->push_back(n + 3);
                     }
                     break;
                 }
