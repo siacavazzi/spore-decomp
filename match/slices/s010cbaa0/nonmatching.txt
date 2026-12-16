@@ -1,5 +1,5 @@
-010cbb80 0 havok-equivalent
-010cbc60 0 havok-equivalent
+010cbb80  8  other: hkBvShape::castRay; Havok 3.1 timers read rdtsc through inline asm (`rdtsc; mov ticks,eax`), so retail spills the low dword to a stack slot and reloads it (the second spill reuses the dead output-param slot) and never touches edx. The vc71 __rdtsc stand-in (match/include/vc71/intrin.h) returns edx:eax, so ours spills edx too (frame 0xc vs 8) and the ebx/ebp roles swap. A volatile local for the ticks reproduces the spill/reload but not the frame (W2b). Not reachable without asm; same for every HK_TIMER function in /vc71 Havok slices with this shape.
+010cbc60  8  other: same Havok timer rdtsc-through-inline-asm spill as 0x010cbb80 (low dword stored and reloaded, edx untouched); the vc71 __rdtsc stand-in keeps edx and changes the frame (W2b, not tried further).
 010cbd40 0 havok-equivalent
 010cc020 0 havok-equivalent
 010cc190 0 havok-equivalent

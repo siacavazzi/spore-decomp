@@ -6,7 +6,7 @@
 # checked with tools/difftest/equiv.py (verdicts at the end of this file).
 011f9b10   59  BuildState::Release: complete; the 17-entry raster clear loop and the
                shader-data free loop differ only in register allocation/scheduling.
-011f9ba0   77  BuildState::D3D9SetRenderState: complete; the original hoists `this` into eax
+011f9ba0  77  regalloc: BuildState::D3D9SetRenderState: complete; bit first, then the word index, read-modify-write of the dynamic word. 102 vs 101 bytes: retail rematerializes state-7 (lea ecx,[esi-7] twice) and keeps state in esi; cl keeps state-7 in esi and state in edi (an extra push). (W2b)
                (`mov eax,ecx`) and uses eax as the member base, ours uses ecx.  Equiv's only
                reported difference is that scratch eax (reported as "return value" of a void
                function): nothing reads it.

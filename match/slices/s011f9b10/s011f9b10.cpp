@@ -205,13 +205,12 @@ void BuildState::Release()
 // @ 0x011f9ba0
 void BuildState::D3D9SetRenderState(u32 state, u32 value, i32 behaviour)
 {
-    u32 slot = (state - 7) >> 5;
     u32 bit = 1u << ((state - 7) & 0x1f);
-    m_renderStateDirty[slot] |= bit;
+    m_renderStateDirty[(state - 7) >> 5] |= bit;
     if (behaviour == 0)
-        m_renderStateDynamic[slot] &= ~bit;
+        m_renderStateDynamic[(state - 7) >> 5] &= ~bit;
     else
-        m_renderStateDynamic[slot] |= bit;
+        m_renderStateDynamic[(state - 7) >> 5] |= bit;
     m_renderState[state] = value;
 }
 
