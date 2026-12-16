@@ -376,18 +376,7 @@ hkMotion* hkFixedRigidMotion::clone() const
 {
     hkFixedRigidMotion* c = new hkFixedRigidMotion(g_hkVector4Zero, g_hkQuaternionIdentity);   // class 0x2b, size 0x100
     // everything after the 8-byte object header is copied (0xf8 bytes in the 32-bit binary)
-    c->m_solverData = m_solverData;
-    memcpy(&c->m_motionState, &m_motionState, sizeof(hkMotionState));
-    c->m_massInv = m_massInv;
-    c->m_particleMinInertiaDiagInv = m_particleMinInertiaDiagInv;
-    c->m_linearDamping = m_linearDamping;
-    c->m_angularDamping = m_angularDamping;
-    memcpy(&c->m_linearVelocity, &m_linearVelocity, sizeof(hkVector4));
-    memcpy(&c->m_angularVelocity, &m_angularVelocity, sizeof(hkVector4));
-    c->m_savedMotion = m_savedMotion;
-    c->m_savedQualityTypeIndex = m_savedQualityTypeIndex;
-    c->m_pad[0] = m_pad[0];
-    c->m_pad[1] = m_pad[1];
+    hkString::memCpy((char*)c + 8, (const char*)this + 8, 0xf8);
     if (c->m_savedMotion != 0)
         c->m_savedMotion = static_cast<hkRigidMotion*>(c->m_savedMotion->clone());
     return c;
