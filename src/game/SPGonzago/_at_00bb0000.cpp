@@ -1222,40 +1222,46 @@ void FUN_00bbe970(RefObj** begin, RefObj** end, bool (*cmp)(RefObj*, RefObj*))
     }
 }
 
+void FUN_00bbea40(RefObj2** a, int lo, int hi, int hole, RefObj2* value, bool (*cmp)(void*, void*)); // 0x00bbea40, the old view for the caller
+// heap elements are intrusive pointers (AddRef/Release at vtable +0x0/+0x4) that convert to the
+// compare function's argument type, so the elements convert at the call
+struct HeapObj_00bbea40 { virtual int AddRef(); virtual int Release(); };
+struct HeapRef_00bbea40 {
+    HeapObj_00bbea40* mpObject;
+    HeapRef_00bbea40(const HeapRef_00bbea40& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~HeapRef_00bbea40() { if (mpObject) mpObject->Release(); }
+    operator void*() const { return (void*)mpObject; }
+    HeapRef_00bbea40& operator=(const HeapRef_00bbea40& x) { return operator=(x.mpObject); }
+    HeapRef_00bbea40& operator=(HeapObj_00bbea40* pObject) {
+        if (pObject != mpObject) {
+            HeapObj_00bbea40* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+};
+typedef bool (*HeapCmp_00bbea40)(void*, void*);
+void PromoteHeap_00bbea40(HeapRef_00bbea40* first, int topPosition, int position, HeapRef_00bbea40 value, HeapCmp_00bbea40 compare); // 0x00bbd1f0
 // @ 0x00bbea40
-void FUN_00bbea40(RefObj2** a, int lo, int hi, int hole, RefObj2* value, bool (*cmp)(void*, void*))
+void FUN_00bbea40(HeapRef_00bbea40* first, int topPosition, int heapSize, int position, HeapRef_00bbea40 value, HeapCmp_00bbea40 compare)
 {
-    int i = hole;
-    for (;;) {
-        int child = i * 2 + 2;
-        if (hi <= child) break;
-        if (cmp(a[child], a[child - 1]))
-            --child;
-        RefObj2* cur = a[i];
-        RefObj2* nxt = a[child];
-        if (nxt != cur) {
-            if (nxt != 0) nxt->addRef();
-            a[i] = nxt;
-            if (cur != 0) cur->release();
-        }
-        i = child;
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
     }
-    if (i == hi) {
-        RefObj2* cur = a[i];
-        RefObj2* nxt = a[i - 1];
-        if (nxt != cur) {
-            if (nxt != 0) nxt->addRef();
-            a[i] = nxt;
-            if (cur != 0) cur->release();
-        }
-        ++i;
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
     }
-    if (value != 0)
-        value->addRef();
-    FUN_00bbd1f0(a, lo, i, value, cmp, value);
-    if (value != 0)
-        value->release();
+    PromoteHeap_00bbea40(first, topPosition, position, value, compare);
 }
+
 
 // @ 0x00bbeb20
 void FUN_00bbeb20(RefObj** a, RefObj** end, bool (*cmp)(void*, void*))
@@ -1480,7 +1486,7 @@ void FUN_00bbf1a0(RefObj2** a, RefObj2** end, bool (*cmp)(void*, void*))
         int i = ((n - 2) >> 1) + 1;
         do {
             --i;
-            ((AdjustHeapFn)FUN_00bbea40)(a, i, n, i, ((Arc*)a)[i], cmp);
+            ((AdjustHeapFn)(void (*)(RefObj2**, int, int, int, RefObj2*, bool (*)(void*, void*)))FUN_00bbea40)(a, i, n, i, ((Arc*)a)[i], cmp);
         } while (i != 0);
     }}
 
