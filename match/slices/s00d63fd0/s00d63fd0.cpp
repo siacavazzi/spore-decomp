@@ -559,18 +559,17 @@ struct MoveParams {
     int u1, u2, u3;        // +4..+0xc
     int pad10;
     float g0, g1, g2, h;   // +0x14..+0x20
-    char pad24[4];
-    int z28;               // +0x28
-    char pad2c[0x24];
-    char b50;              // +0x50
-    char pad51[3];
-    float zf0, zf1, zf2;   // +0x54..+0x5c
-    int i60;               // +0x60
-    float k64;             // +0x64
-    char pad68[4];
-    float big;             // +0x6c
-    float zero70;          // +0x70
-    int i74;               // +0x74
+    int z24;               // +0x24
+    char pad28[0x24];
+    char b4c;              // +0x4c
+    char pad4d[3];
+    float zf0, zf1, zf2;   // +0x50..+0x58
+    int i5c;               // +0x5c
+    float f60;             // +0x60
+    float f64;             // +0x64
+    float big;             // +0x68
+    float zero6c;          // +0x6c
+    int i70;               // +0x70
 };
 extern float g_Const169ec8c, g_Const169ec90, g_Const169ec94;   // a Vector3 constant in .data
 
@@ -579,22 +578,23 @@ void ResetBehavior_00d65150(cSPCreatureBase* c)
 {
     c->FUN_00c0ba10();
     MoveParams p;
+    void (__thiscall* setMove)(Loco*, void*) = (void(__thiscall*)(Loco*, void*))VT(c->L(), 0xdc);
     p.data = 0;
-    p.u1 = 0; p.u2 = 0; p.u3 = 0;
+    p.u1 = 0; p.u2 = 0;
     p.g0 = g_Const169ec8c;
     p.g1 = g_Const169ec90;
     p.g2 = g_Const169ec94;
     p.h = 1.0f;
-    p.z28 = 0;
-    p.b50 = 0;
+    p.z24 = 0;
+    p.b4c = 0;
     p.zf0 = 0.0f; p.zf1 = 0.0f; p.zf2 = 0.0f;
-    p.i60 = 2;
-    p.k64 = 0.9f;
-    p.i60 = 0;
+    p.i5c = 0;
+    p.f60 = 2.0f;
+    p.f64 = 0.9f;
     p.big = FLT_MAX;
-    p.zero70 = 0.0f;
-    p.i74 = 0;
-    c->L()->SlotDC(&p);
+    p.zero6c = 0.0f;
+    p.i70 = 0;
+    setMove(c->L(), &p);
     if (p.data && ((int*)p.data)[-1] != 0)
         EASTL_dealloc(p.data);
     c->B()->Stim()->ClearAll(0, 0x10);
