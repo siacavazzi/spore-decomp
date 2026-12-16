@@ -1295,43 +1295,53 @@ void SortNounsByDistanceInPlace(cGameNounOwner** pBegin, cGameNounOwner** pEnd, 
     }
 }
 
-// @ 0x0100efc0
-void PromoteHeap(cGameNounOwner** pArray, int topIndex, int nHole, cGameNounOwner* pValue, float x, float y, float z)
-{
-    while (nHole > topIndex) {
-        int nParent = (nHole - 1) / 2;
-        float* pP = pArray[nParent]->GetNounManager()->GetCities();
-        float px = pP[0] - x;
-        float py = pP[1] - y;
-        float pz = pP[2] - z;
-        float* pC = pValue->GetNounManager()->GetCities();
-        float dx = pC[0] - x;
-        float dy = pC[1] - y;
-        float dz = pC[2] - z;
-        if (pz * pz + py * py + px * px <= dz * dz + dx * dx + dy * dy)
-            break;
-        cGameNounOwner* pParent = pArray[nParent];
-        if (pParent != pArray[nHole]) {
-            if (pParent)
-                pParent->AddRef();
-            cGameNounOwner* pOld = pArray[nHole];
-            pArray[nHole] = pParent;
-            if (pOld)
-                pOld->Release();
+void PromoteHeap(cGameNounOwner** pArray, int topIndex, int nHole, cGameNounOwner* pValue, float x, float y, float z); // 0x0100efc0, the old view for the callers
+// heap of intrusive pointers ordered by squared distance from a point the comparator holds
+struct Vec3_100efc0 {
+    float x, y, z;
+    Vec3_100efc0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_100efc0(const Vec3_100efc0& v) : x(v.x), y(v.y), z(v.z) {}
+    Vec3_100efc0 operator-(const Vec3_100efc0& v) const { return Vec3_100efc0(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+struct Ref_100efc0 {
+    cGameNounOwner* mpObject;
+    Ref_100efc0(const Ref_100efc0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_100efc0() { if (mpObject) mpObject->Release(); }
+    operator cGameNounOwner*() const { return mpObject; }
+    Ref_100efc0& operator=(const Ref_100efc0& x) { return operator=(x.mpObject); }
+    Ref_100efc0& operator=(cGameNounOwner* pObject) {
+        if (pObject != mpObject) {
+            cGameNounOwner* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
         }
-        nHole = nParent;
+        return *this;
     }
-    if (pValue != pArray[nHole]) {
-        if (pValue)
-            pValue->AddRef();
-        cGameNounOwner* pOld = pArray[nHole];
-        pArray[nHole] = pValue;
-        if (pOld)
-            pOld->Release();
+};
+struct DistLess_100efc0 {
+    Vec3_100efc0 mPos;
+    static const Vec3_100efc0& Pos(cGameNounOwner* p) { return *(const Vec3_100efc0*)p->GetNounManager()->GetCities(); }
+    bool operator()(cGameNounOwner* a, cGameNounOwner* b) {
+        Vec3_100efc0 da(Pos(a) - mPos);
+        Vec3_100efc0 db(Pos(b) - mPos);
+        return da.SquaredLength() < db.SquaredLength();
     }
-    if (pValue)
-        pValue->Release();
+};
+// @ 0x0100efc0
+void FUN_0100efc0(Ref_100efc0* first, int topPosition, int position, Ref_100efc0 value, DistLess_100efc0 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(*(first + parentPosition), value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
 }
+
 
 // @ 0x0100f1e0
 float PirateRaidEvent::GetEventFrequency(unsigned __int64 deltaMs)
