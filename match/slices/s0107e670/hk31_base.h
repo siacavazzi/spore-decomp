@@ -491,6 +491,7 @@ class hkString
 	static int strCmp(const char* a, const char* b);   // 0x0107F3D0
 	static int strLen(const char* s);                  // 0x0107F420
 	static void memCpy(void* dst, const void* src, int n);   // 0x0107F440
+	static void memMove(void* dst, const void* src, int n);  // 0x0107F460
 	static void memSet(void* dst, int c, int n);       // 0x0107F470
 	static void snprintf(char* buf, int n, const char* fmt, ...);  // 0x0107F390 (_vsnprintf)
 	static void sprintf(char* buf, const char* fmt, ...);          // 0x0107F3B0 (vsprintf)

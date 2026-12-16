@@ -1,5 +1,5 @@
 # va  diff-bytes  reason
-01080540 129 havok-equivalent
+01080540 129 regalloc: W2d: with hkString::memMove (0x0107F460) declared and the Havok early-return shape only a register permutation is left (retail zero/shift=edi, size=ebx, rem=ebp; ours ebp, edi, ebx); declaration order, ternary, CSE-d size%512, local markPos/buf, /O1 /Ox /G6 /EHsc all unchanged
 010809a0 152 havok-equivalent
 01080ce0 112 havok-equivalent
 01080ef0 461 setMul: volatile destination reads force the real x87 translation adds and the float rounding at the destination (and keep &A in eax); equiv PASS 400/100%
