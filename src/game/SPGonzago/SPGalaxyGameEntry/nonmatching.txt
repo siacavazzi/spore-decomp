@@ -64,7 +64,6 @@
 00df5f50 160 flags /O2 /MD /Gy /TP /arch:SSE; difftest PASS
 00df6040 184 flags /O2 /MD /Gy /TP /arch:SSE; difftest WEAK (no mismatch, low coverage)
 00df6140 408 flags /O2 /MD /Gy /TP /arch:SSE; difftest WEAK (no mismatch, low coverage)
-00df6330 129 flags /O2 /MD /Gy /TP /arch:SSE; difftest FAIL (fake-arity: no call site before cccccccc); explicit `id` literal in FUN_00e00650 call (orig reuses edi)
 00df64c0 203 flags /O2 /MD /Gy /TP /arch:SSE; difftest FAIL (fault: read at 007c4513, FUN_007c4510 thiscall ecx not set); local `best` pointer aliases the App() result register
 00df65e0 127 flags /O2 /MD /Gy /TP /arch:SSE; difftest WEAK (no mismatch, low coverage)
 00df6980 335 missing Matrix33 ctor call + inlined 9-dword matrix copy and the duplicated GfxPoint field stores; frame 0x30 vs 0x48 (512 vs 691) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
