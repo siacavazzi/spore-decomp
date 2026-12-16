@@ -2,3 +2,5 @@
 00834200  10  RefWrap::Release: add eax,-1 vs sub eax,1 + rc store order differ
 008345c0  32  UI::TextZoomName ctor: vtable/animator store scheduling differs
 00834220  9  schedule: UI::TextZoomName::Recalc complete (anchor to screen, clamp into the root window, re-anchor the extra window); operands of the two rect shifts load in the other order
+008347f0  0x40  frame: TextZoomName::Anim2 flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- (retail has no EH frame); complete
+00834220 9 schedule: UI::TextZoomName::Recalc complete; only the two rect x-shifts differ: retail stores rect[0] before loading rect[2] and never clobbers the shift register on its last use (as an un-unrolled loop body would; a `for (i=0;i<4;i+=2)` loop gives exactly retail's per-element ops but stays a loop). _ReadWriteBarrier between the two adds fixes the store/load order only. Tried +=, operand orders, ZRect fields/copy ctor/Offset method, ZPt offset helper, float& refs, pointer alias, unrolled i<2 loops, dx phi: all identical or worse

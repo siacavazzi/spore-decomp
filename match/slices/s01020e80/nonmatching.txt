@@ -11,4 +11,4 @@
                and register reselection differ. flags /O2 /MD /Gy /TP /arch:SSE
                and the FUN_00c8b360 tail differ. flags /O2 /MD /Gy /TP /arch:SSE
                stores schedule differently. flags /O2 /MD /Gy /TP /arch:SSE
-01021740  -  schedule: flags /O2 /MD /Gy /TP /arch:SSE /fp:fast: complete body (camera-relative hologram transform update); same shape (83% alike); retail loads x,y,z into xmm registers before the x87 reciprocal square root
+01021740 - schedule: flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include (without the include path the note's flags fail to compile): complete body (camera-relative hologram transform update), 524 vs 530 bytes, 41 diff lines. Retail loads pos x,y,z into xmm0-2 while the x87 1/sqrt runs and multiplies them by the spilled len (`mulss xmm0,xmm3`); ours folds the memory operands (`movaps; mulss xmm1,[mem]`). Also the first block's xor/stores order and the first vcall's eax/edx pick differ. Tried direct t1.pos fields, Vec3 copy (worse), n declared first, len*px, a sum local, d = sqrt then 1/d: no change
