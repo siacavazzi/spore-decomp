@@ -380,9 +380,11 @@ struct AssetList {                                                 // eastl::vec
     void clear() { erase(mpBegin, mpEnd); }
     void reserve(size_t n);                                        // 0x00564720
 };
-inline void SetIndexing(cJob* pJob) { pJob->mnState = cJob::kStateIndexing; }
+// A check whose body is empty in this build: retail still stores its argument to a temp.
+inline void CheckJob(cJob* pJob) {}
 struct JobPtr {                                                    // IntrusivePtr<cJob>
     cJob* mpObject;
+    cJob* get() const { return mpObject; }
     cJob* operator->() const { return mpObject; }
     __forceinline operator cJob*() const { return mpObject; }
     cJob** operator&() {
@@ -505,6 +507,7 @@ bool cSPObjectTemplateDBIndex::RebuildIndex(bool bForce, bool bAddMissing) {
     if (!mPendingKeys.empty()) {
         if (!idx::JobManager()->CreateJob(&mpIndexJob))
             return false;
+        idx::CheckJob(mpIndexJob.get());
         mpIndexJob->mnState = idx::cJob::kStateIndexing;
         mpIndexJob->SetOwner(this);
         mpIndexJob->Start();
