@@ -193,45 +193,50 @@ float hkSimpleConstraintUtil_Collide(const float* m,
 	if (rel[0] > work.m_separation)
 	{
 		rel[0] = work.m_separation;
-		if (!(work.m_separation < work.m_impulse))
+		if (work.m_separation >= work.m_impulse)
 			return 0.0f;
 	}
 
+	rel[0] = -rel[0];
 	rel[1] = -rel[1];
 	rel[2] = -rel[2];
-	rel[0] = (work.m_bias + 1.0f) * -rel[0] + work.m_impulse;
+	rel[0] = (work.m_bias + 1.0f) * rel[0] + work.m_impulse;
 	// m_mCinv (0x140..0x168) applied to rel
-	float t0 = rel[2] * m[0x160 / 4] + rel[1] * m[0x150 / 4] + rel[0] * m[0x140 / 4];
-	float t1 = rel[2] * m[0x164 / 4] + rel[1] * m[0x154 / 4] + rel[0] * m[0x144 / 4];
-	float t2 = rel[2] * m[0x168 / 4] + rel[1] * m[0x158 / 4] + rel[0] * m[0x148 / 4];
+	__declspec(align(16)) hkVector4 outv;
+	outv.x = rel[2] * m[0x160 / 4] + rel[1] * m[0x150 / 4] + rel[0] * m[0x140 / 4];
+	outv.y = rel[2] * m[0x164 / 4] + rel[1] * m[0x154 / 4] + rel[0] * m[0x144 / 4];
+	outv.z = rel[2] * m[0x168 / 4] + rel[1] * m[0x158 / 4] + rel[0] * m[0x148 / 4];
+	outv.w = 0.0f;
 
-	if ((work.m_d * work.m_d) * (t0 * t0) < t2 * t2 + t1 * t1)
+	if ((work.m_d * work.m_d) * (outv.x * outv.x) < outv.z * outv.z + outv.y * outv.y)
 	{
-		float a1 = t2 < 0.0f ? -t2 : t2;    // fabs(t2)
-		float a4 = t1 < 0.0f ? -t1 : t1;    // fabs(t1)
-		float fv5 = rel[0] * m[0x11c / 4];
-		rel[0] = rel[0] - fv5 * m[0x110 / 4];
-		rel[1] = rel[1] - fv5 * m[0x114 / 4];
-		float f2 = rel[2] - fv5 * m[0x118 / 4];
+		float a1 = (float)fabs(outv.z);
+		float a4 = (float)fabs(outv.y);
+		outv.w = 0.0f;
+		outv.x = rel[0] * m[0x11c / 4];
+		rel[0] = rel[0] - outv.x * m[0x110 / 4];
+		rel[1] = rel[1] - outv.x * m[0x114 / 4];
+		float f2 = rel[2] - outv.x * m[0x118 / 4];
 		float f3 = f2 * m[0x134 / 4];
 		float l1c = (rel[1] * m[0x124 / 4] - f3) * m[0x12c / 4];
 		float l18 = (f2 * m[0x138 / 4] - f3) * m[0x12c / 4];
-		float v2 = l1c * l1c + l18 * l18;
-		float v3 = fv5 * work.m_d;
+		float v2 = l18 * l18 + l1c * l1c;
+		float v3 = outv.x * work.m_d;
 		v3 = v3 * v3;
-		if (v3 < v2)
+		if (v2 > v3)
 		{
-			v2 = (float)sqrt((double)(v3 / v2));
-			l1c = v2 * l1c;
-			l18 = v2 * l18;
+			float sc = (float)sqrt((double)(v3 / v2));
+			l1c = sc * l1c;
+			l18 = sc * l18;
 		}
+		outv.y = l1c;
+		outv.z = l18;
 		float f2b = ((rel[0] - l1c * m[0x120 / 4]) - l18 * m[0x130 / 4]) * m[0x11c / 4];
-		if (f2b < 0.0f)
+		if (0.0f > f2b)
 			f2b = 0.0f;
-		t0 = (a4 + a1) * work.m_friction + (f2b + fv5);
+		outv.x = (a4 + a1) * work.m_friction + (f2b + outv.x);
 	}
 
-	float outv[4];
-	outv[0] = t0; outv[1] = t1; outv[2] = t2; outv[3] = 0.0f;
-	hkSimpleConstraintUtil_applyImpulse(m, outv, sa, sb);	return outv[0];
+	hkSimpleConstraintUtil_applyImpulse(m, &outv.x, sa, sb);
+	return outv.x;
 }
