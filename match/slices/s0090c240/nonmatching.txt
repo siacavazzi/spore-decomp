@@ -26,7 +26,6 @@
 0090cd70  108  normal_checkPiTarget: complete (upstream xmltok_impl.c body).  Same LTCG
                custom register ABI as normal_scanComment.
                Equiv UNSUPPORTED for the same reason.
-0090cdd0  936  normal_scanAtts: complete 1253-byte reconstruction (upstream xmltok_impl.c
                body).  Same LTCG custom register ABI as normal_scanComment; the whole
                function's register allocation and branch layout differ.
                Equiv UNSUPPORTED for the same reason.
