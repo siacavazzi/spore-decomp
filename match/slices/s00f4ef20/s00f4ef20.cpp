@@ -118,6 +118,13 @@ struct cChannel {
     float mArg1;                // +0x20
 
     void Advance(float dt);     // 0x00f4f530
+    void SetTween(const float& v) {
+        if (v != mTween) {
+            mPrev = mParamA;
+            mFlag = 1;
+            mTween = v;
+        }
+    }
 };
 
 // ===================== the brush / ribbon tool =====================
@@ -419,44 +426,36 @@ char cTerrainTool::SetParams(int op, float a, float b, float c)
 // @ 0x00f4f7a0
 char cTerrainTool::OnPointer(float x, float y, int pressed)
 {
+    float oldX = mBrushX348;
+    float oldY = mBrushY34c;
     mDragFlag318 = 1;
     mCtx31c.Move(pressed, x, y);
 
     if (mPressed319 == 0 && *((char*)mpPtr380 + (int)this - 0xa8) != 0) {
-        float dx = mBrushY34c - y;
-        float dy = mBrushX348 - x;
-        dx = dx < -20.0f ? -20.0f : (dx > 20.0f ? 20.0f : dx);
-        float ax = -mParam298 * dx;
-        dy = dy < -20.0f ? -20.0f : (dy > 20.0f ? 20.0f : dy);
-        float ay = fabs_f(ax) > 0.0f ? (mChanB.mParamA + ax) : 0.0f;
-        (void)ay;
+        float dx = mBrushX348 - oldX;
+        float dy = mBrushY34c - oldY;
+        dx = SseClamp(dx, -20.0f, 20.0f);
+        float ax = -(mParam298 * dx);
+        dy = SseClamp(dy, -20.0f, 20.0f);
+        float ay = mParam29c * dy;
 
-        if (fabs_f(ax) > 0.0f) {
+        if (fabs(ax) > 0.0f) {
             mTween28c = mChanB.mParamA + ax;
+            mChanB.SetTween(mTween28c);
             g_latchB1 = 0;
-            if (mTween28c != mChanB.mTween) {
-                mChanB.mPrev = mChanB.mParamA;
-                mChanB.mTween = mTween28c;
-                mChanB.mFlag = 1;
-            }
         } else if (g_latchB1 == 0) {
             g_latchB1 = 1;
             mChanB.Advance(0.3f);
         }
 
-        ax = -mParam29c * dy;
-        if (fabs_f(ax) > 0.0f) {
+        ax = ay;
+        if (fabs(ax) > 0.0f) {
             float v = mChanA.mParamA + ax;
-            ax = v < mParam2ac ? mParam2ac : (v > mParam2b0 ? mParam2b0 : v);
+            ax = SseClamp(v, mParam2ac, mParam2b0);
             mTween290 = ax;
             g_latchB0 = 0;
-            if (ax != mChanA.mTween) {
-                mChanA.mPrev = mChanA.mParamA;
-                mChanA.mFlag = 1;
-                mChanA.mTween = mTween290;
-                return pressed != 0;
-            }
-        } else if (g_latchB0 == 0 && fabs_f(ax) <= 0.0f) {
+            mChanA.SetTween(mTween290);
+        } else if (g_latchB0 == 0 && fabs(ax) <= 0.0f) {
             g_latchB0 = 1;
             mChanA.Advance(0.3f);
         }
