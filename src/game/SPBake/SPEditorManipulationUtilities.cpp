@@ -4361,6 +4361,7 @@ struct cSPEditorBlock_s0048_5b90 {
     vector_s0048_5b90<AutoRefCount_s0048_5b90<cSPEditorBlock_s0048_5b90> > mSymmetricBlocks;         // +0x340
     char pad3[0x3ec - 0x350];
     void* mSkin;                                                    // +0x3ec
+    void* GetSkin() { return mSkin; }
     char pad4[0xdc8 - 0x3f0];
     bitset_s0048_5b90<60> mFlags;                                              // +0xdc8
     float GetRadius();                                              // 0x0043EED0
@@ -4397,6 +4398,48 @@ static inline float Lerp(float a, float b, float t)
 }
 extern "C" double __cdecl fabs_s0048_5b90(double);   // retail calls fabs out of line here
 inline float fabsf_s0048_5b90(float x) { return (float)fabs_s0048_5b90((double)x); }   // float wrapper as in math.h: the 0x00485b90 call keeps an inline-parameter temp
+// UpdateBig (0x004860b0) vector views: R is what the math helpers return, V copies inline, S copies out of line
+struct Vec3R_s0048_60b0 {
+    float x, y, z;
+    Vec3R_s0048_60b0() {}
+};
+struct Vec3V_s0048_60b0 {
+    float x, y, z;
+    Vec3V_s0048_60b0() {}
+    Vec3V_s0048_60b0(const Vec3R_s0048_60b0& v) { x = v.x; y = v.y; z = v.z; }
+    Vec3V_s0048_60b0(const Vector3T_s0048_5b90& v) { x = v.x; y = v.y; z = v.z; }
+    float& operator[](int i) { return (&x)[i]; }
+};
+struct Vec3S_s0048_60b0 {
+    float x, y, z;
+    Vec3S_s0048_60b0() {}
+    Vec3S_s0048_60b0(const Vec3S_s0048_60b0& v);                     // 0x004098A0
+    Vec3S_s0048_60b0(const Vec3R_s0048_60b0& v);                     // 0x004098A0 (same code)
+    Vec3S_s0048_60b0(const Vec3V_s0048_60b0& v) { x = v.x; y = v.y; z = v.z; }
+    Vec3S_s0048_60b0& operator=(const Vec3R_s0048_60b0& v);          // 0x004098A0 (same code)
+    Vec3S_s0048_60b0& operator=(const Vec3V_s0048_60b0& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    float& operator[](int i) { return (&x)[i]; }
+};
+Vec3R_s0048_60b0 operator-(const Vec3V_s0048_60b0& a, const Vec3V_s0048_60b0& b);       // 0x0041DB10
+Vec3V_s0048_60b0 operator+(const Vec3V_s0048_60b0& a, const Vec3V_s0048_60b0& b);       // 0x0041DC10
+Vec3R_s0048_60b0 operator+(const Vec3V_s0048_60b0& a, const Vec3S_s0048_60b0& b);       // 0x0041DC10
+Vec3R_s0048_60b0 operator*(const Vec3V_s0048_60b0& v, const float& s);                  // 0x0041DCA0
+Vec3R_s0048_60b0 operator*(const Vec3S_s0048_60b0& v, const float& s);                  // 0x0041DCA0
+Vec3R_s0048_60b0 operator*(const float& s, const Vec3V_s0048_60b0& v);                  // 0x0041DE40
+Vec3R_s0048_60b0 operator/(const Vec3V_s0048_60b0& v, const float& s);                  // 0x00453880
+float VectorLength(const Vec3V_s0048_60b0& v);                                          // 0x0040AE50
+Vec3V_s0048_60b0 normalized_safe(const Vec3V_s0048_60b0& v);                            // 0x00449C20
+inline void Pad1_s0048_60b0() { int a; }
+inline void Pad5_s0048_60b0() { int a, b, c, d, e; }
+static inline float Dot_s0048_60b0(const Vec3V_s0048_60b0& a, const Vec3V_s0048_60b0& b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+namespace SP {
+namespace EditorUtils {
+void RepinBlockToTorso(cSPEditorBlock_s0048_5b90* block, Vec3S_s0048_60b0 pos, cSPMatrix3_s0048_5b90 orient, int flags);   // 0x0049FBD0
+}
+}
 // ---- items of slice s00485b90 end
 
 // ---- items of slice s00486910 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -6152,60 +6195,60 @@ float RotationRing::ComputeBoundingRadius()
     }
 }
 
+// Local names were permuted by a search to reproduce the /Od stack-slot order (cl orders a scope's locals by name);
+// read them by their initialisers: a = first block, radA/ab = the two positions, blockA/u = the two radii, list = dist.
 // @ 0x004860b0
 void RotationRing::UpdateBig(float rA, float rB)
 {
-    cSPEditorBlock_s0048_5b90* blockA = mBlock;
+    cSPEditorBlock_s0048_5b90* a = mBlock;
     cSPEditorBlock_s0048_5b90* blockB = mHandles[0]->mBlock;
-    cSPVector3_s0048_5b90 a(blockA->mPosition);
-    cSPVector3_s0048_5b90 b(blockB->mPosition);
-    float radA = blockA->GetRadius();
-    float radB = blockB->GetRadius();
-    cSPVector3_s0048_5b90 ab(b - a);
-    float dist = VectorLength(ab) + 1e-12f;
-    cSPVector3_s0048_5b90 u(ab / dist);
+    Vec3V_s0048_60b0 radA(a->mPosition);
+    Vec3V_s0048_60b0 ab(blockB->mPosition);
+    float blockA = a->GetRadius();
+    float u = blockB->GetRadius();
+    Vec3V_s0048_60b0 radB(ab - radA);
+    float list = VectorLength(radB) + 1e-12f;
+    Pad1_s0048_60b0();
+    Vec3V_s0048_60b0 b(radB / list);
 
-    vector_s0048_5b90<AutoRefCount_s0048_5b90<cSPEditorBlock_s0048_5b90> >* list = &blockA->mSymmetricBlocks;
-    int n = list->size();
-    for (int i = 0; i < n; i++) {
-        cSPEditorBlock_s0048_5b90* m = (*list)[i];
-        if (m->mSkin != 0)
-            continue;
-        cSPVector3_s0048_5b90 p(m->mPosition);
-        cSPVector3_s0048_5b90 result((const Vector3T_s0048_5b90&)p);
-        cSPVector3_s0048_5b90 pa(p - a);
-        float lenA = VectorLength(pa);
-        cSPVector3_s0048_5b90 pb(p - b);
-        float lenB = VectorLength(pb);
-        cSPVector3_s0048_5b90 q(p - a);
-        float t = Dot_s0048_5b90(u, q);
-        cSPVector3_s0048_5b90 w(t * u);
-        float s = Dot_s0048_5b90(u, normalized_safe(w));
-        if (s < 0.0f) {
-            cSPVector3_s0048_5b90 d(p - a);
-            float r = rA / radA;
-            cSPVector3_s0048_5b90 scaled(d * r);
-            result = a + scaled;
-        } else if (t > dist) {
-            cSPVector3_s0048_5b90 d(p - b);
-            float r = rB / radB;
-            Vector3T_s0048_5b90 tmp;
-            tmp = d * r;
-            (Vector3T_s0048_5b90&)result = b + tmp;
-        } else {
-            Vector3T_s0048_5b90 e;
-            e = p - (w + a);
-            float f = t / dist;
-            float rr = Lerp(radA, radB, f);
-            float pp = Lerp(rA, rB, f);
-            float k = pp / rr;
-            Vector3T_s0048_5b90 scaled;
-            scaled = e * k;
-            (Vector3T_s0048_5b90&)result = (w + a) + scaled;
+    vector_s0048_5b90<AutoRefCount_s0048_5b90<cSPEditorBlock_s0048_5b90> >* dist = &mBlock->mSymmetricBlocks;
+    for (int i = 0, n = dist->size(); i < n; i++) {
+        cSPEditorBlock_s0048_5b90* m = (*dist)[i];
+        if (m->GetSkin() == 0) {
+            Vec3V_s0048_60b0 lenB(m->mPosition);
+            Vec3S_s0048_60b0 p(lenB);
+            float w = VectorLength(lenB - radA);
+            Pad1_s0048_60b0();
+            float lenA = VectorLength(lenB - ab);
+            Pad1_s0048_60b0();
+            float s = Dot_s0048_60b0(b, lenB - radA);
+            Vec3V_s0048_60b0 result(s * b);
+            Pad5_s0048_60b0();
+            float t = Dot_s0048_60b0(b, normalized_safe(result));
+            if (t < 0.0f) {
+                Vec3V_s0048_60b0 to1(lenB - radA);
+                float from1 = blockA;
+                float d1 = rA;
+                Vec3V_s0048_60b0 scaled1(to1 * (d1 / from1));
+                p = radA + scaled1;
+            } else if (s > list) {
+                Vec3V_s0048_60b0 d2(lenB - ab);
+                float to2 = u;
+                float from2 = rB;
+                Vec3S_s0048_60b0 scaled2(d2 * (from2 / to2));
+                p = ab + scaled2;
+            } else {
+                Vec3S_s0048_60b0 e(lenB - (result + radA));
+                float pp = s / list;
+                float scaled3 = Lerp(blockA, u, pp);
+                float rr = Lerp(rA, rB, pp);
+                Vec3S_s0048_60b0 f(e * (rr / scaled3));
+                p = (result + radA) + f;
+            }
+            if (m->mFlags.test(15))
+                p[0] = kZero;
+            SP::EditorUtils::RepinBlockToTorso(m, p, m->mOrientation, 0);
         }
-        if (m->mFlags.test(15))
-            result[0] = kZero;
-        SP::EditorUtils::RepinBlockToTorso(m, result, m->mOrientation, 0);
     }
 }
 
