@@ -1554,51 +1554,51 @@ void TSI::FUN_008d41b0(OwnerNode* node)
     }
 }
 
-// @ 0x008d4250
-void FUN_008d4250(unsigned* param_1, unsigned* param_2, unsigned param_3, unsigned param_4, unsigned param_5)
+void FUN_008d4250(unsigned* param_1, unsigned* param_2, unsigned param_3, unsigned param_4, unsigned param_5); // 0x008d4250, the old view for the callers
+// a 16-byte glyph key: ordered by mA, then mHi and mLo (larger first), then mB; the comparator is 4 bytes
+struct GlyphKey_8d4250 {
+    uint32_t mA;
+    uint32_t mB;
+    uint16_t mLo;
+    uint16_t mHi;
+    uint32_t mD;
+};
+struct GlyphLess_8d4250 {
+    uint32_t mPad;
+    bool operator()(const GlyphKey_8d4250& a, const GlyphKey_8d4250& b) const
+    {
+        if (a.mA != b.mA)
+            return a.mA < b.mA;
+        if (a.mHi != b.mHi)
+            return a.mHi > b.mHi;
+        if (a.mLo != b.mLo)
+            return a.mLo > b.mLo;
+        return a.mB < b.mB;
+    }
+};
+template <typename T>
+inline void IterSwap_8d4250(T* a, T* b)
 {
-    unsigned u1, u2, u3, u4;
-    unsigned* p5;
-    unsigned short u6;
-    bool b;
-    while (true) {
-        while (true) {
-            b = *param_1 < param_3;
-            u6 = (unsigned short)param_5;
-            if (*param_1 == param_3) {
-                b = (unsigned short)(param_5 >> 0x10) <= *(unsigned short*)((int)param_1 + 10);
-                if (*(unsigned short*)((int)param_1 + 10) == (unsigned short)(param_5 >> 0x10)) {
-                    b = u6 <= (unsigned short)param_1[2];
-                    if ((unsigned short)param_1[2] == u6)
-                        b = param_1[1] < param_4;
-                }
-            }
-            if (!b) break;
-            param_1 = param_1 + 4;
-        }
-        do {
-            p5 = param_2;
-            param_2 = p5 - 4;
-            b = param_3 < p5[-4];
-            if (param_3 == p5[-4]) {
-                b = *(unsigned short*)((int)p5 - 6) <= (unsigned short)(param_5 >> 0x10);
-                if ((unsigned short)(param_5 >> 0x10) == *(unsigned short*)((int)p5 - 6)) {
-                    if (u6 == (unsigned short)p5[-2])
-                        b = param_4 < p5[-3];
-                    else
-                        b = (unsigned short)p5[-2] < u6;
-                }
-            }
-        } while (b);
-        if (param_2 <= param_1) break;
-        u1 = *param_1; u2 = param_1[1]; u3 = param_1[2]; u4 = param_1[3];
-        *param_1 = *param_2;
-        param_1[1] = p5[-3]; param_1[2] = p5[-2]; param_1[3] = p5[-1];
-        *param_2 = u1;
-        p5[-3] = u2; p5[-2] = u3; p5[-1] = u4;
-        param_1 = param_1 + 4;
+    T temp(*a);
+    *a = *b;
+    *b = temp;
+}
+// @ 0x008d4250
+GlyphKey_8d4250* FUN_008d4250(GlyphKey_8d4250* first, GlyphKey_8d4250* last, GlyphKey_8d4250 pivotValue, GlyphLess_8d4250 compare)
+{
+    // eastl::get_partition
+    for (; ; ++first) {
+        while (compare(*first, pivotValue))
+            ++first;
+        --last;
+        while (compare(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
+        IterSwap_8d4250(first, last);
     }
 }
+
 
 // @ 0x008d4320
 void FUN_008d4320(unsigned* param_1, unsigned* param_2, unsigned* param_3, int param_4)
