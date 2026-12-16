@@ -49,6 +49,64 @@
 #include <string.h>
 #include <wchar.h>
 
+// The retail EASTL's grow path copies through an out-of-line pointer copy (first, last, dest), not
+// through uninitialized_copy_ptr's generic_iterator impl that the in-place path inlines.
+EA::Text::Vertex3D* Vertex3DUninitializedCopy(EA::Text::Vertex3D* first, EA::Text::Vertex3D* last,
+                                              EA::Text::Vertex3D* dest);   // 0x00720200
+
+namespace eastl
+{
+// @ 0x00892d60 ?DoInsertValues@?$vector@UVertex3D@Text@EA@@V?$CoreAllocatorAdapter@VICoreAllocator@Allocator@EA@@@Allocator@3@@eastl@@IAEXPAUVertex3D@Text@EA@@IABU345@@Z
+    template <>
+    void vector<EA::Text::Vertex3D, EA::Allocator::EASTLICoreAllocator>::DoInsertValues(iterator position, size_type n,
+                                                                                        const value_type& value)
+    {
+        if(n <= size_type(mpCapacity - mpEnd))
+        {
+            if(n > 0)
+            {
+                const value_type temp  = value;
+                const size_type nExtra = static_cast<size_type>(mpEnd - position);
+                const pointer pEnd     = mpEnd;
+
+                if(n < nExtra)
+                {
+                    eastl::uninitialized_copy_ptr(mpEnd - n, mpEnd, mpEnd);
+                    mpEnd += n;
+                    eastl::copy_backward(position, pEnd - n, pEnd);
+                    eastl::fill(position, position + n, temp);
+                }
+                else
+                {
+                    eastl::uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
+                    mpEnd += n - nExtra;
+                    eastl::uninitialized_copy_ptr(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    eastl::fill(position, pEnd, temp);
+                }
+            }
+        }
+        else
+        {
+            const size_type nPrevSize = size_type(mpEnd - mpBegin);
+            const size_type nGrowSize = GetNewCapacity(nPrevSize);
+            const size_type nNewSize  = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
+            pointer const pNewData    = DoAllocate(nNewSize);
+
+            pointer pNewEnd = Vertex3DUninitializedCopy(mpBegin, position, pNewData);
+            eastl::uninitialized_fill_n_ptr(pNewEnd, n, value);
+            pNewEnd = Vertex3DUninitializedCopy(position, mpEnd, pNewEnd + n);
+
+            DoDestroyValues(mpBegin, mpEnd);
+            DoFree(mpBegin, (size_type)(mpCapacity - mpBegin));
+
+            mpBegin    = pNewData;
+            mpEnd      = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+}
+
 namespace EA
 {
 namespace Text
