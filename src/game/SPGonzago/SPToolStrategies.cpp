@@ -251,7 +251,7 @@ public:
     int GetEventInstanceID(int type, int data);
     bool ModifyData(unsigned int, unsigned int);
 };
-cSPUIEventLog* EventLog(int type, ...);
+cSPUIEventLog* EventLog();                          // 0x00b3d3e0 (returns [0x167eb44])
 void KillSetiEffects();
 void PlayUiSound(const char* pSound);
 class cPlanetSpecies {
@@ -470,7 +470,7 @@ extern void*  SP_GetUniverseContext(void);            // 0x1021080
 extern "C" void   FUN_00bebb10(void) throw(...);                     // 0xbebb10
 extern "C" void*  SP_GetGameTerrainCursor(void) throw(...);          // 0xb30d70
 extern void   FUN_00bed920(int a, int b);             // 0xbed920
-extern void*  FUN_0067cab0(int a);                    // 0x67cab0
+extern void*  FUN_0067cab0();                         // 0x67cab0
 extern void*  FUN_011e0810(void);                     // 0x11e0810
 namespace SP { void*  ObstacleManager(void); }                     // 0xb3d3c0
 extern float* FUN_006985b0(float* out, float* in);    // 0x6985b0
@@ -755,14 +755,14 @@ public:
 };
 class cScanIterator {
 public:
-    int32_t GetValue();                                             // 0x0104c4f0
+    int32_t GetValue(int32_t nIndex);                               // 0x0104c4f0
 };
 class cSpaceItem {
 public:
 };
 class cUniverseContext {
 public:
-    bool IsPlanetUnlocked(void* pPlanet);                           // 0x00c70b20
+    bool IsPlanetUnlocked(void* pPlanet, int nFlags);               // 0x00c70b20
     cSpaceItem* GetPlayerItem();                                    // 0x00c30c60
     uint8_t mPad000[0x13c];     // +0x000
     void* mpObjectList;         // +0x13c
@@ -806,10 +806,10 @@ bool __stdcall BaseCanUseTool(cSPPlaceObjectToolStrategy* pSelf, bool bArg,
 void __cdecl SetErrorEvent(cSPPlaceObjectToolStrategy* pSelf, int32_t nId,
                            bool bArg);                              // 0x010527f0
 void __cdecl AppendScanResult(int32_t nId, int32_t* pOut);          // 0x01052880
-cScanIterator* __cdecl EraseScanItem(int32_t nIndex);               // 0x00b3d390
+cScanIterator* __cdecl EraseScanItem();                             // 0x00b3d390 (returns [0x167eb10])
 void* __cdecl FUN_01021260();                                       // 0x01021260
 extern "C" cSpaceItem* __cdecl FUN_01021240() throw(...);                                 // 0x01021240
-void* __stdcall FUN_01021300(int32_t nZero);                        // 0x01021300
+void* FUN_01021300();                                               // 0x01021300 (no arguments)
 bool __cdecl FUN_00b8e040(void* pObject, void* pOther);             // 0x00b8e040
 // ---- items of slice s01056f40 end
 
@@ -2780,10 +2780,8 @@ int cSPToolStrategy::SetErrorEvent(int nEventType, bool bPost)
     int nResult = 0;
     if (bPost && mEventType != nEventType) {
         mEventType = nEventType;
-        cSPUIEventLog* pLog = EventLog(nEventType);
-        pLog->RemoveAllEventsOfSameType(nEventType);
-        pLog = EventLog(nEventType, 0x131a9f54, 0, 0, 1, 0);
-        nResult = pLog->PostFeedbackEvent(nEventType, 0x131a9f54, 0, 0, 1, 0);
+        EventLog()->RemoveAllEventsOfSameType(nEventType);
+        nResult = EventLog()->PostFeedbackEvent(nEventType, 0x131a9f54, 0, 0, 1, 0);
         PlayUiSound("Ui_spg_target_error");
         KillSetiEffects();
     }
@@ -2840,26 +2838,25 @@ void __stdcall GetMouseRay(Vec3* pOut)
 }
 
 // @ 0x010531b0
-void ShowScanEventLog(int pData, int a, int b, int pCallback, int nTextId)
+struct ScanEventData { int v; };
+void ShowScanEventLog(ScanEventData data, int a, int b, int pCallback, int nTextId)
 {
     (void)a;
     (void)b;
-    if (pData == 0)
+    if (data.v == 0)
         return;
 
-    cSPUIEventLog* pLog = EventLog(0x6e000a7a, pData);
-    int nEventId = pLog->GetEventInstanceID(0x6e000a7a, pData);
+    int nEventId = EventLog()->GetEventInstanceID(0x6e000a7a, data.v);
     if (nEventId != 0) {
-        ((cSPUIEventLog_s00dd_6a70*)EventLog(nEventId))->RestartTimer(nEventId);
+        ((cSPUIEventLog_s00dd_6a70*)EventLog())->RestartTimer(nEventId);
         return;
     }
 
-    pLog = EventLog(0x6e000a7a, 0x131a9f54, 0, 0, 1, 0);
-    nEventId = pLog->PostFeedbackEvent(0x6e000a7a, 0x131a9f54, 0, 0, 1, 0);
-    ((cSPUIEventLog_s00dd_6a70*)EventLog(nEventId, nTextId))->ModifyEventText(nEventId, (wchar_t const*)nTextId);
-    EventLog(nEventId, pData)->ModifyData(nEventId, pData);
+    nEventId = EventLog()->PostFeedbackEvent(0x6e000a7a, 0x131a9f54, 0, 0, 1, 0);
+    ((cSPUIEventLog_s00dd_6a70*)EventLog())->ModifyEventText(nEventId, (wchar_t const*)nTextId);
+    EventLog()->ModifyData(nEventId, data.v);
     if (pCallback != 0)
-        ((::cSPUIEventLog_s00dd_6a70*)EventLog(nEventId, pCallback))->RegisterCloseCallback(nEventId, (int)((void*)pCallback));
+        ((cSPUIEventLog_s00dd_6a70*)EventLog())->RegisterCloseCallback(nEventId, (int)((void*)pCallback));
 }
 
 // @ 0x01053240
@@ -3323,28 +3320,23 @@ char __stdcall FUN_010541f0(int param_1)
     ((VfnII)world->mpVtbl->mSlots[kV18])(world, 0, 5);
 
     Obj* game = (Obj*)SP_SpaceGameGet();
-    if (!game)
-        return 0;
-    void* host = FUN_0067cab0(0);
-    ((C8017f0*)host)->Set(0);
-    ((GameObj*)game)->f50d0(0);
+    if (game) {
+        ((C8017f0*)FUN_0067cab0())->Set(0);
+        ((GameObj*)game)->f50d0(0);
 
-    Obj* cursor = (Obj*)SP_GetGameTerrainCursor();
-    Obj* obj = (Obj*)((VfnP)cursor->mpVtbl->mSlots[kVD4])(cursor);
-    if (!obj) {
-        obj = 0;
-    } else {
-        obj = (Obj*)((VfnPI)obj->mpVtbl->mSlots[kVB8])(obj, 0x2450023);
+        Obj* cursor = (Obj*)SP_GetGameTerrainCursor();
+        Obj* sel = (Obj*)((VfnP)cursor->mpVtbl->mSlots[kVD4])(cursor);
+        Obj* obj = sel ? (Obj*)((VfnPI)sel->mpVtbl->mSlots[kVB8])(sel, 0x2450023) : 0;
         if (obj) {
             ((Vfn0)obj->mpVtbl->mSlots[kV00])(obj);
-            Obj* nounMgr = (Obj*)SP::NounManager();
-            ((SP::cGameNounManager*)nounMgr)->RemoveNoun((SP::cGameData*)obj);
+            ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)obj);
         }
+        ((VfnV)cursor->mpVtbl->mSlots[kVD0])(cursor, 0);
+        if (obj)
+            ((Vfn0)obj->mpVtbl->mSlots[kV04])(obj);
+        return 1;
     }
-    ((VfnV)cursor->mpVtbl->mSlots[kVD0])(cursor, 0);
-    if (obj)
-        ((Vfn0)obj->mpVtbl->mSlots[kV04])(obj);
-    return 1;
+    return 0;
 }
 
 // @ 0x010542a0
@@ -3355,29 +3347,22 @@ char __stdcall FUN_010542a0(int param_1)
     ((VfnII)world->mpVtbl->mSlots[kV18])(world, 0, 4);
 
     Obj* game = (Obj*)SP_SpaceGameGet();
-    if (!game)
-        return 0;
-    if (SP_GetUniverseContext() != 0)
-        return 0;
-    void* host = FUN_0067cab0(0);
-    ((C8017f0*)host)->Set(0);
+    if (game && SP_GetUniverseContext() == 0) {
+        ((C8017f0*)FUN_0067cab0())->Set(0);
 
-    Obj* cursor = (Obj*)SP_GetGameTerrainCursor();
-    Obj* obj = (Obj*)((VfnP)cursor->mpVtbl->mSlots[kVD4])(cursor);
-    if (!obj) {
-        obj = 0;
-    } else {
-        obj = (Obj*)((VfnPI)obj->mpVtbl->mSlots[kVB8])(obj, 0x2450023);
+        Obj* cursor = (Obj*)SP_GetGameTerrainCursor();
+        Obj* sel = (Obj*)((VfnP)cursor->mpVtbl->mSlots[kVD4])(cursor);
+        Obj* obj = sel ? (Obj*)((VfnPI)sel->mpVtbl->mSlots[kVB8])(sel, 0x2450023) : 0;
         if (obj) {
             ((Vfn0)obj->mpVtbl->mSlots[kV00])(obj);
-            Obj* nounMgr = (Obj*)SP::NounManager();
-            ((SP::cGameNounManager*)nounMgr)->RemoveNoun((SP::cGameData*)obj);
+            ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)obj);
         }
+        ((VfnV)cursor->mpVtbl->mSlots[kVD0])(cursor, 0);
+        if (obj)
+            ((Vfn0)obj->mpVtbl->mSlots[kV04])(obj);
+        return 1;
     }
-    ((VfnV)cursor->mpVtbl->mSlots[kVD0])(cursor, 0);
-    if (obj)
-        ((Vfn0)obj->mpVtbl->mSlots[kV04])(obj);
-    return 1;
+    return 0;
 }
 
 // @ 0x01054350
@@ -4360,10 +4345,10 @@ bool __stdcall PlaceObject_CanUseTool(cSPPlaceObjectToolStrategy* pSelf, bool bA
 
     cUniverseContext* pContext = (cUniverseContext*)FUN_01021260();
     if (((::cSPPlaceObjectToolStrategy_s0104_cc20*)pSelf)->CanUseCheckA()) {
-        if (!pContext->IsPlanetUnlocked(FUN_01021300(0))) {
+        if (!pContext->IsPlanetUnlocked(FUN_01021300(), 0)) {
             SetErrorEvent(pSelf, 0xb6cb3e94, bArg);
             if (pOut != nullptr)
-                *pOut = EraseScanItem(6)->GetValue();
+                *pOut = EraseScanItem()->GetValue(6);
             return false;
         }
     }
@@ -4375,10 +4360,10 @@ bool __stdcall PlaceObject_CanUseTool(cSPPlaceObjectToolStrategy* pSelf, bool bA
             AppendScanResult(5, pOut);
             return false;
         }
-        if (((::CPlanet*)pContext)->FUN_00c71e30() == FUN_01021300(0)) {
+        if (((::CPlanet*)pContext)->FUN_00c71e30() == FUN_01021300()) {
             SetErrorEvent(pSelf, 0x15589a01, bArg);
             if (pOut != nullptr)
-                *pOut = EraseScanItem(5)->GetValue();
+                *pOut = EraseScanItem()->GetValue(5);
             return false;
         }
         if (((::VPlanet*)pContext)->FUN_00c70e00() != 5) {
@@ -4394,7 +4379,7 @@ bool __stdcall PlaceObject_CanUseTool(cSPPlaceObjectToolStrategy* pSelf, bool bA
 
     SetErrorEvent(pSelf, 0x14a144d8, bArg);
     if (pOut != nullptr)
-        *pOut = EraseScanItem(7)->GetValue();
+        *pOut = EraseScanItem()->GetValue(7);
     return false;
 }
 
