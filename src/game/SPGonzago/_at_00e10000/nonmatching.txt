@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 00e18bb0 88 -- constructor: set vtables, init fields, register message handler flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 00e192a0 138 HandleMessage for feedback panel; large dispatch body, slots not fitted. difftest: WEAK (400 valid, 28.8% cov) flags: /O2 /MD /Gy /EHsc /TP
-00e19350 152 feedback-event remove path (rbtree find + pending-list scan); locals not fitted. difftest: PASS (379 valid, 89.7% cov) flags: /O2 /MD /Gy /EHsc /TP
 00e193f0 128 cPanel destructor (MI 5 vtables + member teardown); vtable order/EH not reproduced. difftest: UNSUPPORTED (0/400 valid: fault read/write + VirtualFree) flags: /O2 /MD /Gy /EHsc /TP
 00e19850 500 game-mode setup switch (many heap objects + cUIFlashWindowManager); switch tail duplication not reproduced. difftest: UNSUPPORTED (0/400 valid: fault read + fake-arity) flags: /O2 /MD /Gy /EHsc /TP
 00e1dc80 140 (/O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS-) trading activity mission hand-off; the pause-gate release, the mission-card window lookup, the asset/text build and the window owner notification loop are reconstructed, but the card/name/description string block and the eight-argument mission-asset post are only approximated (the two-wstring frame is collapsed), so 184 bytes replace 470; equiv UNSUPPORTED (unresolved references ?GameTimeManager@@YAPAVcGameTimeManager@@XZ and ?DecPauseGate@cGameTimeManager@@QAEXI@Z) flags: /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
