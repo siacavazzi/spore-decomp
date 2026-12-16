@@ -6056,37 +6056,68 @@ char cSPObjectTemplateDB_s0055_ce80::FUN_0055d9e0(void* pObj, int count, void* p
 }
 }  // namespace SP
 
-// @ 0x0055db30
 namespace SP {
+namespace otdb_55db30 {
+template <int N> inline void ScratchSlots() { unsigned int s[N]; }
+struct FalseType {};
+struct RawPair {
+    uint32_t first;
+    IRefObj_s0055_ce80* second;
+    RawPair(const uint32_t& a, IRefObj_s0055_ce80* const& b) : first(a), second(b) {}
+};
+inline RawPair make_pair(uint32_t a, IRefObj_s0055_ce80* b) { return RawPair(a, b); }
+struct RefPtr {
+    IRefObj_s0055_ce80* mp;
+    RefPtr(IRefObj_s0055_ce80* p) : mp(p) { if (mp) mp->AddRef(); }
+    ~RefPtr() { if (mp) mp->Release(); }
+    RefPtr& operator=(IRefObj_s0055_ce80* p)
+    {
+        if (p != mp) {
+            IRefObj_s0055_ce80* const pOld = mp;
+            if (p)
+                p->AddRef();
+            mp = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct ValuePair {
+    uint32_t first;
+    RefPtr second;
+    ValuePair(const RawPair& x) : first(x.first), second(x.second) {}
+};
+struct Iter { void* mpNode; Iter() {} };
+struct IterBool { void* mpNode; bool second; IterBool() {} };
+struct ClassTree {
+    Iter DoInsertKey(const ValuePair& value, FalseType);          // AddKey0
+    Iter insert(const ValuePair& value) { return DoInsertKey(value, FalseType()); }
+};
+struct KeySet {
+    IterBool insert(const uint32_t& key);                         // AddKey1
+};
+}  // namespace otdb_55db30
+// @ 0x0055db30
 char cSPObjectTemplateDB_s0055_ce80::FUN_0055db30(void* pObj)
 {
+    using namespace otdb_55db30;
     bool result = false;
-    if (pObj == 0)
-        return 0;
-    if (((IRefObj_s0055_ce80*)pObj)->GetA() == 0x55a63a0) {
-        IRefObj_s0055_ce80** slot = (IRefObj_s0055_ce80**)((char*)this + 0x224);
-        if (pObj != (void*)*slot) {
-            IRefObj_s0055_ce80* old = *slot;
-            ((IRefObj_s0055_ce80*)pObj)->AddRef();
-            *slot = (IRefObj_s0055_ce80*)pObj;
-            if (old)
-                old->Release();
+    if (pObj != 0) {
+        if (((IRefObj_s0055_ce80*)pObj)->GetA() == 0x55a63a0)
+            *(RefPtr*)((char*)this + 0x224) = (IRefObj_s0055_ce80*)pObj;
+        bool isStale = IsPillRecordStale(((IRefObj_s0055_ce80*)pObj)->GetA(), ((IRefObj_s0055_ce80*)pObj)->GetB());
+        int total = ((IRefObj_s0055_ce80*)pObj)->GetCount();
+        result = total != 0;
+        for (unsigned int i = 0; i < (unsigned int)total; ++i) {
+            uint32_t item = ((IRefObj_s0055_ce80*)pObj)->GetItem(i);
+            ((ClassTree*)((char*)this + 0x1ec))->insert(ValuePair(make_pair(item, (IRefObj_s0055_ce80*)pObj)));
+            if (isStale)
+                ((KeySet*)((char*)this + 0x228))->insert(item);
+            ScratchSlots<9>();
         }
     }
-    int a = ((IRefObj_s0055_ce80*)pObj)->GetB();
-    int b = ((IRefObj_s0055_ce80*)pObj)->GetA();
-    char add = IsPillRecordStale(b, a);
-    int n = ((IRefObj_s0055_ce80*)pObj)->GetCount();
-    result = (n != 0);
-    for (int i = 0; i < n; ++i) {
-        uint32_t item = ((IRefObj_s0055_ce80*)pObj)->GetItem(i);
-        void* tmp;
-        ((DBSub*)((char*)this + 0x1ec))->AddKey0(&tmp, &item, 0);
-        if (add) {
-            ((DBSub*)((char*)this + 0x228))->AddKey1(&tmp, &item);
-        }
-    }
-    return (char)result;
+    return result;
 }
 }  // namespace SP
 
