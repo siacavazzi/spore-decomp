@@ -7,7 +7,7 @@
 011f3540   33  can-use-D3D-vertex-buffer (flags in EAX): complete; difftest UNSUPPORTED (the /LTCG custom register ABI passes the argument in EAX, which a C declaration cannot name).
 011f3580   93  VertexBuffer::Release (ECX): complete; difftest PASS (395, 100%).
 011f3620  100  VertexBuffer::Lock (ECX, returns locked pointer): complete; difftest PASS (390, 89.4%).
-011f36d0  203  VertexBuffer::Create/Alloc (ECX): complete; difftest WEAK (244, 16.7%).
+011f36d0  203  other: W4 12-16: near miss, 20 lines from 117, in W4p3/011f36d0_best.cpp. Fixes: a switch on flags & 3 with default return 0. The out handle is a separate local h, which retail puts in the dead param_2 slot; param_2 stays in eax. int* res = p + 2 is passed to 0x11f5330. dynamic = (f & 0x800000 || (f & 0x400000 && !(caps[0xd4/4] & 1))) ? 1 : 0, then dynamic == 0. The 0x200 case goes in the else branch with its own `< 0 return 0`. Left: retail does lea ebx,[esi+8] before the p[0..2] stores. Retail tests the caps bit as a dword (test dword ptr [eax+0xd4],1) where ours narrows it to a byte; volatile, bitfield and casts did not change that
 011f37e0  195  VertexBuffer::Fixup (Arena read callback): complete; difftest WEAK (238, 33.3%).
 011f3900   57  Release-All stream sources (ECX): complete; difftest WEAK (400, 43.9%).
 011f3ab0  139  VertexDescriptor element transform (dst EAX, src ECX): complete; difftest UNSUPPORTED (the /LTCG custom register ABI passes both operands in registers).

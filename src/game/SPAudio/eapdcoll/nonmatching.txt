@@ -8,7 +8,7 @@
 00a58a70 103 flags: /O2 /MD /Gy /EHsc /TP | W2b: regalloc: std::list::merge shape (`while (i != this && j != other)`, then splice the remainder). The predicate is the by-value 12-byte key itself (retail `lea ecx,[esp+0x20]` = the arg slot), so the body uses `CollLess& cmp = reinterpret_cast<CollLess&>(key)`. That is 62 to 55 diff lines. Left: retail keeps this in ebx and reloads other from its arg slot when ebp is borrowed in the unlink; cl spills this to a pushed local instead, and adds a loop-align lea.
 00a58b00 98 flags: /O2 /MD /Gy /EHsc /TP
 00a58ba0 206 flags: /O2 /MD /Gy /EHsc /TP
-00a58cf0 191 flags: /O2 /MD /Gy /EHsc /TP
+00a58cf0 191 other: W4 12-16: LTCG custom convention. Retail reads atoms from esi on entry (never loaded) and the arg offsets shift by one slot, which plain C++ cannot express. Skipped
 00a58ec0 60 flags: /O2 /MD /Gy /EHsc /TP
 00a58fa0 182 flags: /O2 /MD /Gy /EHsc /TP
 00a592f0 130 flags: /O2 /MD /Gy /EHsc /TP
