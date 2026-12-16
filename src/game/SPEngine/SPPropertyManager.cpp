@@ -1367,9 +1367,9 @@ bool cPropertyManager::HasPropertyList(unsigned int instanceID, unsigned int gro
     if (iter.node != lists->mpBuckets[lists->mnBucketCount])
         return static_cast<HNode*>(iter.node)->mpValue != 0;
     Key key;
-    key.mInstance = instanceID;
     key.mType = 0xb1b104;
     key.mGroup = groupID;
+    key.mInstance = instanceID;
     return mResourceManager->GetResource(key, 0, 0, 0, 0, 0);
 }
 
