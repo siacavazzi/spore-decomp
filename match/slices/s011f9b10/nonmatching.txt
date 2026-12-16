@@ -37,3 +37,5 @@
 #       011fa000 (36% cov), 011fa050 (12% cov), 011fa170 (158 valid, 88.5% cov)
 # FAIL (non-semantic only): 011f9ba0 (scratch eax / "return value" of a void function),
 #       011f9cb0 (ecx clobber; original preserves ecx)
+011f9ba0   77  BuildState::D3D9SetRenderState: complete; the original hoists `this` into eax
+011fa6d0 n/a regalloc: ActiveStateSetTransformConstantC: complete, 417 vs 485 bytes: the row-by-matrix product written with SSE intrinsics on the 16-byte aligned Matrix44. The branch order agrees; from the second row on retail reloads the row of the live transform before each shuffle, ours loads it once.
