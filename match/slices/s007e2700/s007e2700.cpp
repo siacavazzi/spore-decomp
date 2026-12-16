@@ -13,32 +13,48 @@
 
 // compile with /O2 /MD /Gy /TP /arch:SSE /fp:fast
 
+struct SelNode {
+    int      mKey;         // +0x00
+    int      mIndex;       // +0x04
+    SelNode* mpNext;       // +0x08
+};
+
+// eastl hashtable iterator (node, bucket); a class with a ctor, so find() returns it via sret.
+struct SelIter {
+    SelNode*  mpNode;
+    SelNode** mpBucket;
+    SelIter() {}
+};
+
+struct SelHash {           // eastl::hash_map<int, int> at SelMap+0xb8
+    int       mPad;            // +0x00
+    SelNode** mpBucketArray;   // +0x04
+    int       mnBucketCount;   // +0x08
+    SelIter find(const int& key);  // 0x00645ed0
+};
+
+struct SelEntry {          // 0x50 bytes
+    char  pad0[0x4c];
+    int   mCur;            // +0x4c
+};
+
 struct SelMap {
-    void** mVt;            // +0x00
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34();
+    virtual int  Resolve(int obj);     // +0x38
     char   pad04[0x7c - 0x04];
     int    mCurrent;       // +0x7c
     char   pad80[0xa4 - 0x80];
-    char*  mTable;         // +0xa4
+    SelEntry* mTable;      // +0xa4
     char   padA8[0xb8 - 0xa8];
-    int*   mKeys;          // +0xb8
-    int*   mIds;           // +0xbc
-    int    mCount;         // +0xc0
-};
-
-struct SelTree {
-    int* Find(int* out, int* key);     // 0x00645ed0
-};
-
-struct SelObj {
-    char pad0[0x4c];
-    void* mCur;      // +0x4c
+    SelHash mHash;         // +0xb8
 };
 
 struct Owner {
     char    pad0[0x0c];
     SelMap* mMap;        // +0x0c
-    char    pad10[0x7c - 0x10];
-    int     mCurrent;    // +0x7c
 
     void SetCurrent(int id);
 };
@@ -51,21 +67,13 @@ struct Factory {
 // @ 0x007e2700
 void Owner::SetCurrent(int id)
 {
-    volatile int* objp = ((Factory*)id)->Get(1);
-    int* obj = (int*)0;
-    obj = (int*)objp;
+    int* obj = ((Factory*)id)->Get(1);
+    int cur = mMap->Resolve(*obj);
     SelMap* map = mMap;
-    void* cur = ((void*(__thiscall*)(void*, void*))map->mVt[0x38 / 4])(map, *(void**)obj);
-
-    int key;
-    int* slot = ((SelTree*)map->mKeys)->Find(&key, &map->mCurrent);
     if (map->mCurrent != -1) {
-        if (slot != map->mIds + map->mCount) {
-            SelObj* e = (SelObj*)(map->mTable + *(int*)((char*)slot + 4) * 0xa0);
-            e->mCur = cur;
-            map->mCurrent = (int)cur;
-            return;
-        }
+        SelIter it = map->mHash.find(map->mCurrent);
+        if (it.mpNode != map->mHash.mpBucketArray[map->mHash.mnBucketCount])
+            map->mTable[it.mpNode->mIndex].mCur = cur;
     }
-    map->mCurrent = (int)cur;
+    mMap->mCurrent = cur;
 }

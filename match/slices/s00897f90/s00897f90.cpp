@@ -52,10 +52,12 @@ void Layout::GetPair(u32 index, int firstOnly, float* out, int)
     else
         idx = (u32)(mp30 - mp2c);
 
-    int flag = firstOnly;
+    int flag;
     if (idx >= count) {
         idx = count - 1;
         flag = 1;
+    } else {
+        flag = firstOnly;
     }
 
     Key32* key = &mp54[idx];
