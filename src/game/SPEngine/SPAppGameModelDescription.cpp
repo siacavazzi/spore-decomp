@@ -1220,16 +1220,24 @@ void SWARM_GameModelAddCommands(void* unused, void* server, int* parserVtbl)
         new ("ArgScript/GroupGameModel", 0, 0, 0, 0) GroupGameModelCommand_7d2670());
 }
 
+void* __cdecl VecAssignCurveOut(void* out, void* a, void* b, void* c, OutPtr d); // 0x007d11b0
+struct VecCurve {
+    AnimCurve* mpBegin; AnimCurve* mpEnd; AnimCurve* mpCapacity; void* mAlloc1; void* mAlloc2;
+    VecCurve(unsigned n, const void* alloc); // 0x007d1c00
+    ~VecCurve(); // 0x007a41a0
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    const void* get_alloc() const { return &mAlloc1; }
+};
+struct Vec20Curve : VecCurve {
+    Vec20Curve(const Vec20Curve& src);
+};
 // @ 0x007d2740
-Vec20* Vec20::CopyAnimationCurveVector(const Vec20* src)
+Vec20Curve::Vec20Curve(const Vec20Curve& src)
+    : VecCurve(src.size(), src.get_alloc())
 {
-    ((VecOps*)this)->InitCurve(
-        (unsigned)(((AnimCurve*)src->mpEnd - (AnimCurve*)src->mpBegin)),
-        (void*)&src->mAlloc1);
-    void* tmp = 0;
-    VecAssignCurve(&tmp, src->mpBegin, src->mpEnd, mpBegin, (void*)src);
-    mpEnd = tmp;
-    return this;
+    OutPtr tmp;
+    VecAssignCurveOut(&tmp.p, src.mpBegin, src.mpEnd, mpBegin, tmp);
+    mpEnd = (AnimCurve*)tmp.p;
 }
 
 // @ 0x007d27d0
