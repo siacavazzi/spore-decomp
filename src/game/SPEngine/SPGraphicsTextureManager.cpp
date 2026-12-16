@@ -451,6 +451,7 @@ public:
     void ClearEntries();               // 0x007ab090
     void Update();                     // 0x007aba40
     __declspec(noinline) void Schedule(void* pEntry);       // 0x007abae0
+    void StallUntilLoadedUnderLock(TextureKey* key);       // 0x007ac8d0
 
     void*            mpManager;   // +0x00
     cTextureAsyncInfo mEntry[4];  // +0x04..+0x43
@@ -521,7 +522,7 @@ public:
     char  WriteTexture(int tex, int extra, char async);
 
     void  UnregisterArena(void* pArena);
-    void  StallFinishBackgroundLoad(cTextureAsyncInfo* pInfo);
+    __declspec(noinline) void StallFinishBackgroundLoad(cTextureAsyncInfo* pInfo);   // 0x007aafc0
     bool  HasTexture(TextureKey key);
     bool  ReloadTexture(TextureKey key);
     bool  CreateTextureRaster(Raster* a, void** b, bool c, int d);
@@ -2129,48 +2130,58 @@ void* TextureManagerImpl::GetTextureAsync(TextureKey key, int flags)
     return inst;
 }
 
+struct TexQueueDeque {                              // cLoadQueue::mQueue viewed with by-value iterators
+    char                   mOpaque0[8];
+    DequeIterator_007a98b0 mBegin;  // +0x08
+    DequeIterator_007a98b0 mEnd;    // +0x18
+    DequeIterator_007a98b0 erase(DequeIterator_007a98b0 pos); // 0x007ac480
+};
+struct AsyncInfoSetupView {                         // cTextureAsyncInfo; Setup's body here is still a stub
+    bool Setup(const cTextureAsyncQueueEntry& entry);  // 0x007ab860
+};
+static inline bool TexIsLoaded(cTextureInstanceInternal* inst) {
+    return (static_cast<SP::cTextureInstance*>(inst)->mFlags & 1) != 0;
+}
+static inline cTextureInstanceInternal* SlotTexture(cTextureAsyncInfo* p) {
+    return *(cTextureInstanceInternal**)p;
+}
+
 // @ 0x007ac8d0
-void* TextureManagerImpl::StallUntilLoadedUnderLock(TextureKey* key)
+void cLoadQueue::StallUntilLoadedUnderLock(TextureKey* key)
 {
-    cLoadQueue* q = &mLoadQueue;
-
-    for (;;) {
-        cTextureInstanceInternal* inst = *(cTextureInstanceInternal**)key;
-        cTextureAsyncInfo* pSlot = 0;
-
-        char* pBase = inst ? (char*)inst + 8 : 0;
-        if ((*(uint8_t*)(pBase + 4) & 1) != 0 || pSlot != 0) {
-            if ((*(uint8_t*)(pBase + 4) & 1) == 0) {
-                void* pOut = 0;
-                CQState* qs = (CQState*)&q->mQueue;
-                StallUntilLoadedScan(&pOut, qs->mData, qs->mData + 4, inst);
-                if (pOut != (void*)qs->mData[6]) {
-                    pSlot->Setup(*(cTextureAsyncQueueEntry*)qs->mData);
-                    ((AsyncDeque*)&q->mQueue)->erase(*(DqIterB*)pSlot);
-                    ((TextureManagerImpl*)q->mpManager)->StallFinishBackgroundLoad(pSlot);
-                }
-            }
-            return 0;
-        }
-
-        for (int i = 0; i < 4; i++) {
-            if (q->mEntry[i].mTexture == 0 || q->mEntry[i].mTexture == inst) {
-                pSlot = &q->mEntry[i];
+    cTextureAsyncInfo* pSlot = 0;
+    cTextureInstanceInternal* inst;
+    while (inst = *(cTextureInstanceInternal**)key, !TexIsLoaded(inst) && pSlot == 0) {
+        cTextureAsyncInfo* p = mEntry;
+        for (unsigned i = 0; i < 4; i++, p++) {
+            cTextureInstanceInternal* t = SlotTexture(p);
+            if (t == 0)
+                pSlot = p;
+            else if (t == inst) {
+                pSlot = p;
                 break;
             }
         }
         if (pSlot == 0) {
-            int n = q->mField70;
-            pSlot = &q->mEntry[n];
-            if (++q->mField70 >= 4)
-                q->mField70 = 0;
+            unsigned n = mField70;
+            pSlot = &mEntry[n];
+            mField70 = n + 1;
+            if ((unsigned)mField70 >= 4)
+                mField70 = 0;
         }
-        if (pSlot->mTexture == 0)
-            continue;
-        ((TextureManagerImpl*)q->mpManager)->StallFinishBackgroundLoad(pSlot);
-        if (pSlot->mTexture == 0)
-            continue;
-        continue;
+        if (SlotTexture(pSlot) != 0) {
+            ((TextureManagerImpl*)mpManager)->StallFinishBackgroundLoad(pSlot);
+            if (SlotTexture(pSlot) != 0)
+                pSlot = 0;
+        }
+    }
+    if (!TexIsLoaded(inst)) {
+        DequeIterator_007a98b0 it = StallUntilLoaded(((TexQueueDeque*)&mQueue)->mBegin, ((TexQueueDeque*)&mQueue)->mEnd, (int)inst);
+        if (it.mpCurrent != ((TexQueueDeque*)&mQueue)->mEnd.mpCurrent) {
+            ((AsyncInfoSetupView*)pSlot)->Setup(*(cTextureAsyncQueueEntry*)it.mpCurrent);
+            ((TexQueueDeque*)&mQueue)->erase(it);
+            ((TextureManagerImpl*)mpManager)->StallFinishBackgroundLoad(pSlot);
+        }
     }
 }
 
