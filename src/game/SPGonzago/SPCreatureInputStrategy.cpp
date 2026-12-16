@@ -597,7 +597,15 @@ struct Value {
         if (mRef.p) mRef.p->AddRef();
     }
 };
-extern "C" void FUN_00d2f880(Ref* first, int top, int hole, Value val);  // 0x00d2f880
+struct ValuePayload {
+    Cmp mCmp; float mF[4];
+    ValuePayload(const ValuePayload& o)
+    {
+        mCmp.px = o.mCmp.px; mCmp.py = o.mCmp.py; mCmp.pz = o.mCmp.pz;
+        mF[0] = o.mF[0]; mF[1] = o.mF[1]; mF[2] = o.mF[2]; mF[3] = o.mF[3];
+    }
+};
+extern "C" void FUN_00d2f880(Ref* first, int top, int hole, Ref ref, ValuePayload p);  // 0x00d2f880 (Value passed as ref + payload)
 // ---- items of slice s00d311b0 end
 
 // ---- items of slice s00d31a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2940,11 +2948,11 @@ void FUN_00d31840(Ref* first, int top, int len, int hole, Value val)
         }
         first[hole] = first[idx];
     }
-    if (len == idx) {
+    if (idx == len) {
         first[hole] = first[idx - 1];
         hole = idx - 1;
     }
-    FUN_00d2f880(first, top, hole, val);
+    FUN_00d2f880(first, top, hole, val.mRef, *(ValuePayload*)&val.mCmp);
 }
 
 // @ 0x00d31980
