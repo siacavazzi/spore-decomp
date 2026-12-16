@@ -3634,37 +3634,56 @@ void Reg_s00bc_4730::resetByKey(uint32_t key)
     }
 }
 
-// @ 0x00bc5070
-ElemVec* ElemVec::assign(const ElemVec& src)
+// ElemVec's operator= as eastl writes it. 0x00bc4370 is uninitialized_copy_impl(generic_iterator first, last, result,
+// tag), returning a generic_iterator through a hidden slot.
+typedef Elem98_s00bc_4730 E98_bc5070;
+struct Tag_bc5070 {};
+template <typename It> struct GenIter_bc5070 {
+    It mIterator;
+    GenIter_bc5070() : mIterator(It()) {}
+    explicit GenIter_bc5070(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+GenIter_bc5070<E98_bc5070*> __cdecl UninitCopy_bc5070(GenIter_bc5070<const E98_bc5070*> first, GenIter_bc5070<const E98_bc5070*> last,
+                                                     GenIter_bc5070<E98_bc5070*> result, Tag_bc5070 tag);
+static __forceinline E98_bc5070* UninitCopyNoTag_bc5070(const E98_bc5070* first, const E98_bc5070* last, E98_bc5070* result)
 {
-    if (this == &src)
-        return this;
-    Elem98_s00bc_4730* sfirst = src.mpBegin;
-    unsigned n = (unsigned)(src.mpEnd - sfirst);
-    if (n > capacity()) {
-        Elem98_s00bc_4730* newBuf = ElemVecAllocN(n, sfirst, src.mpEnd);
-        ElemVecOps* self = (ElemVecOps*)this;
-        self->destroyRange(mpBegin, mpEnd);
-        freeBuf(mpBegin);
-        mpBegin = newBuf;
-        mpEnd = newBuf + n;
-        mpCapacity = newBuf + n;
-        return this;
-    }
-    unsigned cur = size();
-    if (cur < n) {
-        // assign the overlapping prefix, then copy-construct the tail into the spare slots
-        FUN_00bc42d0(sfirst, sfirst + cur, mpBegin);
-        void* sret;
-        ElemVecInsertCopy(&sret, sfirst + cur, src.mpEnd, mpEnd);
+    Tag_bc5070 tag;
+    const GenIter_bc5070<E98_bc5070*> i(UninitCopy_bc5070(GenIter_bc5070<const E98_bc5070*>(first), GenIter_bc5070<const E98_bc5070*>(last),
+                                                         GenIter_bc5070<E98_bc5070*>(result), tag));
+    return i.base();
+}
+E98_bc5070* __cdecl Copy_bc5070(const E98_bc5070* first, const E98_bc5070* last, E98_bc5070* result);   // 0x00bc42d0
+struct Vec_bc5070 {
+    E98_bc5070* mpBegin;
+    E98_bc5070* mpEnd;
+    E98_bc5070* mpCapacity;
+    E98_bc5070* DoRealloc(unsigned n, const E98_bc5070* first, const E98_bc5070* last);   // 0x00bc4d90
+    void DoDestroyValues(E98_bc5070* first, E98_bc5070* last);                            // 0x00bc3f10
+    Vec_bc5070& operator=(const Vec_bc5070& x);
+};
+// @ 0x00bc5070 ??4Vec_bc5070@@QAEAAU0@ABU0@@Z
+Vec_bc5070& Vec_bc5070::operator=(const Vec_bc5070& x)
+{
+    if (&x != this) {
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        if (n > (unsigned)(mpCapacity - mpBegin)) {
+            E98_bc5070* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
+            DoDestroyValues(mpBegin, mpEnd);
+            if (mpBegin && ((int*)mpBegin)[-1] != 0)
+                operator delete[](mpBegin);
+            mpBegin = pNewData;
+            mpCapacity = mpBegin + n;
+        } else if (n > (unsigned)(mpEnd - mpBegin)) {
+            Copy_bc5070(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            UninitCopyNoTag_bc5070(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+        } else {
+            E98_bc5070* const position = Copy_bc5070(x.mpBegin, x.mpEnd, mpBegin);
+            DoDestroyValues(position, mpEnd);
+        }
         mpEnd = mpBegin + n;
-    } else {
-        ElemVec* r = (ElemVec*)FUN_00bc42d0(sfirst, sfirst + n, mpBegin);
-        ElemVecOps* self = (ElemVecOps*)this;
-        self->destroyRange((Elem98_s00bc_4730*)r, mpEnd);
-        mpEnd = mpBegin + n;
     }
-    return this;
+    return *this;
 }
 
 // 0x00bc51c0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00bc51c0/s00bc51c0.cpp
