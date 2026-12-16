@@ -73,3 +73,49 @@ bool cSPSimulatorSpaceGame::PlayerHasStarOf(cEmpireRef* pEmpire)
 
 void SortInsertion(AutoRef* first, AutoRef* last, Vector3 pos);
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_fff800 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_fff800 {
+    Obj_fff800* mpObject;
+    Ref_fff800(const Ref_fff800& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_fff800() { if (mpObject) mpObject->Release(); }
+    Ref_fff800& operator=(const Ref_fff800& x) { return operator=(x.mpObject); }
+    Ref_fff800& operator=(Obj_fff800* pObject) {
+        if (pObject != mpObject) {
+            Obj_fff800* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_fff800*() const { return mpObject; }
+};
+struct V3_fff800 {
+    float x, y, z;
+    V3_fff800(const V3_fff800& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_fff800 {
+    V3_fff800 mP;
+    bool operator()(Obj_fff800* a, Obj_fff800* b) const;   // 0x00000000
+};
+void AdjustHeap_fff800(Ref_fff800* first, int topPosition, int heapSize, int position, Ref_fff800 value, Cmp_fff800 compare); // 0x00fff440 eastl::adjust_heap
+// @ 0x00fff800
+void MakeHeap_fff800(Ref_fff800* first, Ref_fff800* last, Cmp_fff800 compare)
+{
+    // eastl::make_heap
+    const int heapSize = (int)(last - first);
+    if (heapSize >= 2) {
+        int parentPosition = ((heapSize - 2) >> 1) + 1;
+        do {
+            --parentPosition;
+            AdjustHeap_fff800(first, parentPosition, heapSize, parentPosition, *(first + parentPosition), compare);
+        } while (parentPosition != 0);
+    }
+}
+
