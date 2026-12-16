@@ -41,6 +41,12 @@ struct ImpulseTable {             // impulse falloff description at Desc+0x240
 struct ParticleFlags {            // 64-bit particle flag set (EA::Swarm::cParticlesDescription)
     volatile uint32_t lo;         // +0x00 bits 0..31
     volatile uint32_t hi;         // +0x04 bits 32..63
+    bool TestLo(int bit) const { return (lo >> bit) & 1; }
+};
+struct Vec3F {                    // a position copied float by float
+    float x, y, z;
+    Vec3F(const Vec3& v) : x(v.x), y(v.y), z(v.z) {}
+    Vec3F(float a, float b, float c) : x(a), y(b), z(c) {}
 };
 
 struct Desc {                     // EA::Swarm::cParticlesDescription (retail offsets)
@@ -193,12 +199,13 @@ bool UpdatePhysicsTimeStep(Particle* p, float dt, Desc* d, ParticleEffectB* e)
 
     do {
         float step = Min(dt, kMaxStep);
-        Vec3 oldPos = p->pos;
-        p->pos.x = p->pos.x + p->vel.x * step;
-        p->pos.y = p->pos.y + p->vel.y * step;
-        p->pos.z = p->pos.z + p->vel.z * step;
+        Vec3F oldPos(p->pos);
+        const Vec3F np(p->pos.x + p->vel.x * step, p->pos.y + p->vel.y * step, p->pos.z + p->vel.z * step);
+        p->pos.x = np.x;
+        p->pos.y = np.y;
+        p->pos.z = np.z;
         Vec3 force = e->directionalForces;
-        if ((d->flags.lo >> 23) & 1) {
+        if (d->flags.TestLo(23)) {
             Vec3 attr;
             attr.x = e->attractorLocation.x - p->pos.x;
             attr.y = e->attractorLocation.y - p->pos.y;
@@ -213,7 +220,7 @@ bool UpdatePhysicsTimeStep(Particle* p, float dt, Desc* d, ParticleEffectB* e)
         p->vel.x = p->vel.x * damp;
         p->vel.y = p->vel.y * damp;
         p->vel.z = p->vel.z * damp;
-        if ((((d->flags.lo >> 12) & 1) && !e->ApplyForceMap(p, &oldPos)) ||
+        if ((d->flags.TestLo(12) && !e->ApplyForceMap(p, (Vec3*)&oldPos)) ||
             (e->forceMap != 0 && !e->SampleForceMap(p, step)))
             return false;
         dt = dt - step;
