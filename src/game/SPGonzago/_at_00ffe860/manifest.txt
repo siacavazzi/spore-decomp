@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/_at_00ffe860.cpp  ?PlayerHasStarOf@cSPSimulatorSpaceGame@@QAE_NPAUcEmpireRef@@@Z  00fff270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ffe860.cpp  ?SortHeap_fff870@@YAXPAURef_fff870@@0UCmp_fff870@@@Z  00fff870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

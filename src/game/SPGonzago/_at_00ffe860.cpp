@@ -73,3 +73,43 @@ bool cSPSimulatorSpaceGame::PlayerHasStarOf(cEmpireRef* pEmpire)
 
 void SortInsertion(AutoRef* first, AutoRef* last, Vector3 pos);
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_fff870 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_fff870 {
+    Obj_fff870* mpObject;
+    Ref_fff870(const Ref_fff870& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_fff870() { if (mpObject) mpObject->Release(); }
+    Ref_fff870& operator=(const Ref_fff870& x) { return operator=(x.mpObject); }
+    Ref_fff870& operator=(Obj_fff870* pObject) {
+        if (pObject != mpObject) {
+            Obj_fff870* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_fff870*() const { return mpObject; }
+};
+struct V3_fff870 {
+    float x, y, z;
+    V3_fff870(const V3_fff870& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_fff870 {
+    V3_fff870 mP;
+    bool operator()(Obj_fff870* a, Obj_fff870* b) const;   // 0x00000000
+};
+void PopHeap_fff870(Ref_fff870* first, Ref_fff870* last, Cmp_fff870 compare);    // 0x00fff540 eastl::pop_heap
+// @ 0x00fff870
+void SortHeap_fff870(Ref_fff870* first, Ref_fff870* last, Cmp_fff870 compare)
+{
+    // eastl::sort_heap
+    for (; (last - first) > 1; --last)
+        PopHeap_fff870(first, last, compare);
+}
+
