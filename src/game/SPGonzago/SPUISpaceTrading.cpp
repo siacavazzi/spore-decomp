@@ -764,8 +764,8 @@ struct cScrollElem {
 struct TooltipKey {
     u32 a, b, c;
     TooltipKey(u32 a_, u32 b_, u32 c_) : a(a_), b(b_), c(c_) {}
-    TooltipKey(const TooltipKey& o) : a(o.a), b(o.b), c(o.c) {}
 };
+extern const TooltipKey g_tooltipKey_15b9550;                   // 0x015b9550 (DAT_015b9550..58)
 struct cUITimedTooltip_s0107_7470 {
     u8   mPad00[0x30];
     char Init(TooltipKey key, u32 a4, int a5, int a6);          // 0x00e36b30
@@ -1802,7 +1802,7 @@ void SP::cSPUISpaceTrading_s0107_7470::FUN_01077630()
     local.Construct();
     Obj* planet = SP_GetActivePlanet();
     ((cUITimedTooltip_s0107_7470*)&mTooltip)->Init(
-        TooltipKey(DAT_015b9550, DAT_015b9554, DAT_015b9558), 0x5fd4ce0, 200, 0xfa);
+        g_tooltipKey_15b9550, 0x5fd4ce0, 200, 0xfa);
     Obj* w = ((Obj*)((cUITimedTooltip*)&mTooltip)->FindWindow(0x51a37b8, true));
     float* r = (float*)((Fn_p_p)VTSLOT(w, 0x38))(w);
     mFieldB0 = r[2] - r[0];
@@ -1810,8 +1810,8 @@ void SP::cSPUISpaceTrading_s0107_7470::FUN_01077630()
     mByte11C = 1;
     mField120 = -1;
     mByte11D = 0;
-    cSPSpaceTrading_s0107_7470* inv = (cSPSpaceTrading_s0107_7470*)SP::SpaceTrading();
-    ((SP::cSPSpaceTrading_s0103_e8e0*)inv)->CreateNPCInventory((cPlanetRef*)((cPlanetRef*)(*(void**)((char*)planet + 0x13c))), (int)(&local));
+    planet = *(Obj**)((char*)planet + 0x13c);
+    ((SP::cSPSpaceTrading_s0103_e8e0*)SP::SpaceTrading())->CreateNPCInventory((cPlanetRef*)planet, (int)(&local));
     FUN_01077550();
     FUN_01077470();
     ((cTrading*)this)->SetMidPanel();
