@@ -201,7 +201,6 @@ struct AutoRefVecView {
     AutoRef* mpEnd;
     AutoRef* mpCap;
     AutoRef mInline[4];
-    void DoAssignFromIterator(AutoRef* first, AutoRef* last);   // @ 0x007c9fa0
     void InsertOne(AutoRef* pos, AutoRef* value);               // @ 0x007c9dc0
 };
 
@@ -2022,31 +2021,52 @@ void AutoRefVecView::InsertOne(AutoRef* pos, AutoRef* value)
 }
 
 
+// eastl::vector<T*, fixed_vector_allocator>::DoAssignFromIterator<T* const*>(first, last, random_access_iterator_tag):
+// 4-byte elements, the fixed pool begins at +0x10.
+struct RATag_7c9fa0 { RATag_7c9fa0() {} };
+void** __cdecl PtrCopy_7c9fa0(void** first, void** last, void** dest);                                    // 0x006782c0
+struct TrivialTag_7c9fa0 { TrivialTag_7c9fa0() {} };
+struct GenIt_7c9fa0 {
+    void** mIterator;
+    explicit GenIt_7c9fa0(void** p) : mIterator(p) {}
+};
+GenIt_7c9fa0 __cdecl PtrUninitCopy_7c9fa0(GenIt_7c9fa0 first, GenIt_7c9fa0 last, GenIt_7c9fa0 dest, TrivialTag_7c9fa0);  // 0x007b0040
+struct PtrFixVec_7c9fa0 {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    int    mAllocName;
+    void** mpPoolBegin;
+    void** DoRealloc(unsigned n, void** first, void** last);   // 0x007c98b0
+    void DoDestroyValues(void** first, void** last);           // 0x00b007f0
+    void DoFree(void** p, unsigned)
+    {
+        if (p && p != mpPoolBegin) operator delete[](p);
+    }
+    void DoAssignFromIterator(void** first, void** last, RATag_7c9fa0 tag);
+};
+
 // @ 0x007c9fa0
-void AutoRefVecView::DoAssignFromIterator(AutoRef* first, AutoRef* last)
+void PtrFixVec_7c9fa0::DoAssignFromIterator(void** first, void** last, RATag_7c9fa0 tag)
 {
-    AutoRef* b = mpBegin;
-    int n = (int)(last - first);
-    if (n > (int)(mpCap - b)) {
-        AutoRef* nb = (AutoRef*)VecAllocGrow(n, first, last);
-        VecDestroyRange16(b, mpEnd);
-        if (b != 0 && b != mInline)
-            operator delete[](b);
-        mpBegin = nb;
-        mpEnd = nb + n;
-        mpCap = nb + n;
-        return;
+    const unsigned n = (unsigned)(last - first);
+    if (n > (unsigned)(mpCapacity - mpBegin)) {
+        void** const pNewData = DoRealloc(n, first, last);
+        DoDestroyValues(mpBegin, mpEnd);
+        DoFree(mpBegin, (unsigned)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = mpBegin + n;
+        mpCapacity = mpEnd;
+    } else if (n <= (unsigned)(mpEnd - mpBegin)) {
+        void** const pNewEnd = PtrCopy_7c9fa0(first, last, mpBegin);
+        DoDestroyValues(pNewEnd, mpEnd);
+        mpEnd = pNewEnd;
+    } else {
+        void** const position = first + (mpEnd - mpBegin);
+        PtrCopy_7c9fa0(first, position, mpBegin);
+        const GenIt_7c9fa0 i(PtrUninitCopy_7c9fa0(GenIt_7c9fa0(position), GenIt_7c9fa0(last), GenIt_7c9fa0(mpEnd), TrivialTag_7c9fa0()));
+        mpEnd = i.mIterator;
     }
-    if (n <= (int)(mpEnd - b)) {
-        AutoRef* e = (AutoRef*)VecCopyImpl(first, last, b);
-        VecDestroyRange16(e, mpEnd);
-        mpEnd = e;
-        return;
-    }
-    AutoRef* mid = first + (mpEnd - b);
-    VecCopyImpl(first, mid, b);
-    VecUninitCopy(0, mid, last, mpEnd, 0);
-    mpEnd = mpBegin + n;
 }
 
 // @ 0x007ca060
