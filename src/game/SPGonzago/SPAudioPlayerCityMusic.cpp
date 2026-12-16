@@ -1964,33 +1964,58 @@ int* FUN_00eae540(int* v, int* other)
     return v;
 }
 
+// The float vector 0x00eae8a0 fills: eastl::vector<float> whose allocator hands back no memory
+// (its allocate is inlined to 0), so reserve() moves the data to address 0.
+struct ReadFloatVec_eae8a0 {
+    float* mpBegin;      // +0x00
+    float* mpEnd;        // +0x04
+    float* mpCapacity;   // +0x08
+    static float* DoAllocate(unsigned int) { return 0; }
+    float* erase(float* first, float* last)
+    {
+        FUN_11e0744_memcpy(first, last, (unsigned int)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void reserve(unsigned int n)
+    {
+        if (n > (unsigned int)(mpCapacity - mpBegin)) {
+            float* const pNewData = DoAllocate(n);
+            memcpy(pNewData, mpBegin, (unsigned int)((char*)mpEnd - (char*)mpBegin));
+            const int nPrevSize = (int)(mpEnd - mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewData + nPrevSize;
+            mpCapacity = pNewData + n;
+        }
+    }
+    void push_back(const float& value)
+    {
+        if (mpEnd < mpCapacity) {
+            float* const p = mpEnd++;
+            if (p)
+                *p = value;
+        } else {
+            ((cFloatVec*)this)->FUN_00eadf40(mpEnd, (float*)&value);
+        }
+    }
+};
+
 // @ 0x00eae8a0
 void FUN_00eae8a0(IReader* reader, int* v)
 {
-    int* begin = (int*)v[0];
-    int* end = (int*)v[1];
-    FUN_11e0744_memcpy(begin, end, 0);
-    end -= end - begin;
-    v[1] = (int)end;
-    int count = 0;
-    IStream* s = reader->v20()->s18();
-    EA::IO::ReadInt32((EA::IO::IStream*)s, &count, 1, 0);
-    unsigned n = (unsigned)count;
-    if ((unsigned)(v[2] - v[0]) >> 2 < n) {
-        FUN_11e0744_memcpy((void*)0, (void*)v[0], (unsigned)(v[1] - v[0]));
-        int old = v[0];
-        v[0] = 0;
-        v[1] = ((v[1] - ((int)v[0] - (int)v[0])) >> 2) * 4;
-        v[2] = (int)n * 4;
-    }
-    for (unsigned i = 0; i < n; ++i) {
-        IStream* s2 = reader->v20()->s18();
-        int val = 0;
-        EA::IO::ReadInt32((EA::IO::IStream*)s2, &val, 1, 0);
-        if ((int*)v[1] < (int*)v[2])
-            *(int*)v[1] = val, v[1] += 4;
-        else
-            ((cFloatVec*)v)->FUN_00eadf40((float*)v[1], (float*)&val);
+    ReadFloatVec_eae8a0* const list = (ReadFloatVec_eae8a0*)v;
+    list->clear();
+    unsigned int count = 0;
+    unsigned int i = 0;
+    IStream* const s = reader->v20()->s18();
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)&count, 1, 0);
+    list->reserve(count);
+    for (; i < count; ++i) {
+        float value;
+        IStream* const s2 = reader->v20()->s18();
+        EA::IO::ReadInt32((EA::IO::IStream*)s2, (int*)&value, 1, 0);
+        list->push_back(value);
     }
     reader->v1c();
 }
