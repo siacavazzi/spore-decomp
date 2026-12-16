@@ -43,3 +43,4 @@
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?Erase@Tree00eb6280@@QAEXPAUNode00eb6280@@@Z  00eb6280  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?GetType@cEapdMessage@@QAEIXZ  00fcc210  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?GetPanel@MinimapHost@@QAEPAXXZ  01067e60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPLinkMissingB.cpp  ?Sort_e1c9b0@@YAXPAUElem_e1c9b0@@0UCmp_e1c9b0@@@Z  00e1c9b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
