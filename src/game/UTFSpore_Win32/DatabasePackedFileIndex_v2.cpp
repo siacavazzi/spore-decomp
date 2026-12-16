@@ -474,6 +474,34 @@ bool EA::ResourceMan::PFIndexModifiable::ReadFromMemory(void const * data, unsig
 void* FUN_006bf7d0(void*, void*)
 { return 0; }
 
+struct Elem_6bf870 { char mData[4]; };
+struct Cmp_6bf870 { unsigned int mPad; };
+void FUN_006bf5d0(Elem_6bf870* first, Elem_6bf870* last, int kRecursionCount, Cmp_6bf870 compare); // 0x006bf5d0 eastl::quick_sort_impl
+void FUN_006be690(Elem_6bf870* first, Elem_6bf870* last, Cmp_6bf870 compare);   // 0x006be690 eastl::insertion_sort
+void FUN_006be6e0(Elem_6bf870* first, Elem_6bf870* last, Cmp_6bf870 compare);   // 0x006be6e0 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_6bf870(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x006bf870
+void Sort_6bf870(Elem_6bf870* first, Elem_6bf870* last, Cmp_6bf870 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_006bf5d0(first, last, 2 * Log2_6bf870(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_006be690(first, first + 28, compare);
+            FUN_006be6e0(first + 28, last, compare);
+        }
+        else
+            FUN_006be690(first, last, compare);
+    }
+}
+
 // @ 0x006bf8f0
 void FUN_006bf8f0(void*, void*, void*, void*)
 {}
