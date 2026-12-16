@@ -883,6 +883,15 @@ void EA::UTFWin::Window::InvalidateLayout()
 // @ 0x00960ae0
 void WindowLayout::UpdateAncestorFlags()
 {
+  const bool bSet = (mFlags & 0x400) || (mStateBits0 & 2);
+  for (eastl::intrusive_list_node* node = mChildList.mAnchor.mpNext;
+       node != &mChildList.mAnchor; node = node->mpNext) {
+    WindowLayout* const child = FromChildNode(node);
+    if (bSet != (bool)((child->mStateBits0 >> 1) & 1)) {
+      child->mStateBits0 = (unsigned char)(((bSet << 1) ^ child->mStateBits0) & 2) ^ child->mStateBits0;
+      child->UpdateAncestorFlags();
+    }
+  }
 }
 
 // @ 0x00960b40
