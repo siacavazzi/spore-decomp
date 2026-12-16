@@ -26,4 +26,4 @@
 01021ca0 ?FUN_01021ca0@@YAXPAH0H@Z          # heap erase
 01021d40 ?FUN_01021d40@@YAXXZ  # FUN_01021d40 migrated from s01020e80 (verbatim, slice spelling)
 01021da0 ?FUN_01021da0@@YAHPAXE@Z           # background-sim deleting dtor
-01021e00 ?FUN_01021e00@@YAXHHH@Z            # heapify
+01021e00 ?FUN_01021e00@@YAXPAUHeapRef_01021e00@@0H@Z  # heapify (eastl::make_heap)
