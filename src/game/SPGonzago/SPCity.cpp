@@ -7004,6 +7004,58 @@ void CStub::FUN_00bdbbb0()
     m53c = acc * 0.1f;
 }
 
+struct V3_bdbc20 { float x, y, z; };
+struct Spawner_bdbc20 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void* Spawn(int* key, int kind, void* pos, void* orient, int a);   // +0x30
+};
+struct Q4_bdbc20 {
+    float x, y, z, w;
+    Q4_bdbc20(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
+};
+struct C4_bdbc20 {
+    float r, g, b, a;
+    C4_bdbc20(float x, float y, float z, float w) : r(x), g(y), b(z), a(w) {}
+    C4_bdbc20(const C4_bdbc20& o) : r(o.r), g(o.g), b(o.b), a(o.a) {}
+    C4_bdbc20& operator=(const C4_bdbc20& o) { r = o.r; g = o.g; b = o.b; a = o.a; return *this; }
+};
+struct QF_bdbc20 {
+    float x, y, z, w;
+    QF_bdbc20(const Q4_bdbc20& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+};
+static inline Q4_bdbc20 Swz_bdbc20(QF_bdbc20 q) { return Q4_bdbc20(q.y, -q.x, q.w, -q.z); }
+// the city's placement sub-object at +0x34 of m320
+struct Orient_bdbc20 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const V3_bdbc20* GetPos();      // +0x2c
+    virtual const Q4_bdbc20* GetQuat();     // +0x30
+};
+struct Base0_bdbc20 { virtual void b00(); char pad[0x34 - 4]; };
+struct Own320_bdbc20 : Base0_bdbc20, Orient_bdbc20 {};
+// the city's animating creature (cAnimatingCreature)
+struct Crt_bdbc20 {
+    virtual void v00();
+    virtual int  CreateB(int id, int a);    // +0x04
+    virtual int  CreateA(int id, int a);    // +0x08
+    virtual void SetOn(int e, int on);      // +0x0c
+    virtual void v10(); virtual void v14();
+    virtual void Start(int e);              // +0x18
+    virtual void v1c(); virtual void v20();
+    virtual void SetScale(int e, float s);  // +0x24
+    V3_bdbc20 pos;                          // +0x04
+    Q4_bdbc20 quat;                         // +0x10
+    char pad20[0x3c - 0x20];
+    float f3c;                              // +0x3c
+    char pad40[0x74 - 0x40];
+    C4_bdbc20 color;                        // +0x74
+    void FUN_00a04c80(int m);               // 0x00a04c80 (set mode)
+    void FUN_00a047d0(int v);               // 0x00a047d0
+};
+
 // @ 0x00bdbc20
 void CStub::FUN_00bdbc20(int* flag)
 {
@@ -7016,8 +7068,7 @@ void CStub::FUN_00bdbc20(int* flag)
     void* a = (**(void*(__thiscall**)(void*))(vpt(sp) + 0x74))(sp);
     if (*flag == 0)
         flag = (int*)(m590->FUN_00bef950() + 0x504);
-    void* cr = (**(void*(__thiscall**)(void*, int*, int, void*, void*, int))(vpt(a) + 0x30))
-        (a, flag, 2, &gOriginPosition, &g_156e16c, 1);
+    void* cr = ((Spawner_bdbc20*)a)->Spawn(flag, 2, &gOriginPosition, &g_156e16c, 1);
     void* old = m764;
     if (cr != old) {
         if (cr)
@@ -7027,35 +7078,24 @@ void CStub::FUN_00bdbc20(int* flag)
             ((cAnimatingCreature_s00a0_4d20*)old)->Release();
     }
     if (m764 != 0) {
-        FUN_00a04c80(m764, 6);
-        void* c = m764;
-        void* p1 = (**(void*(__thiscall**)(void*))(vpt(m320) + 0x2c))((char*)m320 + 0x34);
-        *(float*)((char*)c + 4) = ((float*)p1)[0];
-        *(float*)((char*)c + 8) = ((float*)p1)[1];
-        *(float*)((char*)c + 0xc) = ((float*)p1)[2];
-        void* q = (**(void*(__thiscall**)(void*))(vpt(m320) + 0x30))((char*)m320 + 0x34);
-        float* qf = (float*)q;
-        c = m764;
-        *(float*)((char*)c + 0x10) = qf[1];
-        *(float*)((char*)c + 0x14) = -qf[0];
-        *(float*)((char*)c + 0x18) = qf[3];
-        *(float*)((char*)c + 0x1c) = -qf[2];
-        *(float*)((char*)m764 + 0x3c) = 60.0f;
-        float* civ = (float*)((char*)m590 + 0xc4);
-        void* cc = m764;
-        *(float*)((char*)cc + 0x74) = civ[0];
-        *(float*)((char*)cc + 0x78) = civ[1];
-        *(float*)((char*)cc + 0x7c) = civ[2];
-        *(float*)((char*)cc + 0x80) = 1.0f;
-        int e1 = (**(int(__thiscall**)(void*, int, int))(vpt(m764) + 8))(m764, 0x8bff672a, 0);
+        Crt_bdbc20* c = (Crt_bdbc20*)m764;
+        c->FUN_00a04c80(6);
+        Crt_bdbc20* c1 = (Crt_bdbc20*)m764;
+        c1->pos = *((Own320_bdbc20*)m320)->GetPos();
+        QF_bdbc20 q(*((Own320_bdbc20*)m320)->GetQuat());
+        ((Crt_bdbc20*)m764)->quat = Q4_bdbc20(q.y, -q.x, q.w, -q.z);
+        ((Crt_bdbc20*)m764)->f3c = 60.0f;
+        Crt_bdbc20* cc = (Crt_bdbc20*)m764;
+        const V3_bdbc20* civ = (const V3_bdbc20*)((char*)m590 + 0xc4);
+        cc->color = C4_bdbc20(civ->x, civ->y, civ->z, 1.0f);
+        int e1 = cc->CreateA(0x8bff672a, 0);
         m7b0 = e1;
-        (**(void(__thiscall**)(void*, int, int))(vpt(m764) + 0xc))(m764, e1, 1);
-        (**(void(__thiscall**)(void*, int))(vpt(m764) + 0x18))(m764, e1);
-        int e2 = (**(int(__thiscall**)(void*, int, int))(vpt(m764) + 4))(m764, 0x8ff6177c, 0);
-        (**(void(__thiscall**)(void*, int, int))(vpt(m764) + 0x24))(m764, e2, *(int*)&kEmitScale);
-        int e3 = (**(int(__thiscall**)(void*, int, int))(vpt(m764) + 4))(m764, 0x64be2be, 0);
-        m7b4 = e3;
-        FUN_00a047d0(m764, 1);
+        ((Crt_bdbc20*)m764)->SetOn(e1, 1);
+        ((Crt_bdbc20*)m764)->Start(e1);
+        int e2 = ((Crt_bdbc20*)m764)->CreateB(0x8ff6177c, 0);
+        ((Crt_bdbc20*)m764)->SetScale(e2, kEmitScale);
+        m7b4 = ((Crt_bdbc20*)m764)->CreateB(0x64be2be, 0);
+        ((Crt_bdbc20*)m764)->FUN_00a047d0(1);
     }
 }
 
