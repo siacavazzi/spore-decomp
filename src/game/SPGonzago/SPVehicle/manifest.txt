@@ -91,3 +91,4 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?Write@cVehicle@@QAE_NPAUcArchive@@@Z  00c9e9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  _FUN_00ca85c0  00ca85c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?SortClosest@@YAXPAPAURefCounted@@0UClosestCompare@@@Z  00caa0c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca0ba0@@YAXPAUSortRef_ca0ba0@@0USortCmp_ca0ba0@@@Z  00ca0ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
