@@ -1,35 +1,40 @@
-// Slice s00e5a910: SP cell-game height clamp helper. /O2, SSE (/arch:SSE /fp:fast).
+// Slice s00e5a910: SP cell-game height clamp helper. /O2 /arch:SSE /fp:fast (the compares
+// still come out as ucomiss + lahf + test ah,0x44).
 #include "game/types.h"
 
 extern float kFloorLevel;   // @ 0x013eb1bc
-extern int* gspCellGame;    // @ 0x016b3c04
 struct cCellGame {
     char pad00[0x7c];
     int mHeightMode;        // +0x7c
 };
+struct cCellGameOwner {
+    char pad00[0x5190];
+    cCellGame* mpCellGame;  // +0x5190
+};
+extern cCellGameOwner* gspCellGame;    // @ 0x016b3c04
+
+static inline const float& NotFloorOr(const float& v, const float& fallback)
+{
+    return (v != kFloorLevel) ? v : fallback;
+}
 
 // @ 0x00e5a910
-// Behavioural reconstruction of the guard ladder and the three-way mode switch:
-//   a2/a3/a4 (xmm1/xmm3/xmm2) each "!=" kFloorLevel (unordered counts as different),
-//   and a1 (xmm4) tested the same way, loading a1 only on the two paths that need it.
-//   all four equal -> 1.0f; otherwise a1 == kFloorLevel is stored back as 0.0f, then
-//   mHeightMode picks: 0 -> a2 (else a1), 1 -> a3 (else a1), 2 -> a4 (else a1), else a1.
-// Bytes differ: retail holds the arguments in xmm1..xmm4 with ucomiss/lahf/test ah,0x44,
-// while this TU's float arguments stay in x87. See nonmatching.txt.
+// a2/a3/a4 all at the floor level: 1.0f when a1 is too, else fall through to the mode
+// switch; otherwise a floor-level a1 becomes 0.0f. Mode 0/1/2 pick a2/a3/a4 unless that
+// one is at the floor level (then a1); any other mode gives 1.0f.
 float HeightBlend(float a1, float a2, float a3, float a4)
 {
-    const float floorLevel = kFloorLevel;
-    if (a2 != floorLevel && a3 != floorLevel && a4 != floorLevel) {
-        if (a1 == floorLevel)
+    if (a2 == kFloorLevel && a3 == kFloorLevel && a4 == kFloorLevel) {
+        if (a1 == kFloorLevel)
             return 1.0f;
-    } else if (a1 == floorLevel) {
+    } else if (a1 == kFloorLevel) {
         a1 = 0.0f;
     }
 
-    switch (((cCellGame*)(gspCellGame + 0x5190 / 4))->mHeightMode) {
-    case 0:  return (a2 == floorLevel) ? a1 : a2;
-    case 1:  return (a3 == floorLevel) ? a1 : a3;
-    case 2:  return (a4 == floorLevel) ? a1 : a4;
-    default: return a1;
+    switch (gspCellGame->mpCellGame->mHeightMode) {
+    case 0:  return NotFloorOr(a2, a1);
+    case 1:  return NotFloorOr(a3, a1);
+    case 2:  return NotFloorOr(a4, a1);
     }
+    return 1.0f;
 }
