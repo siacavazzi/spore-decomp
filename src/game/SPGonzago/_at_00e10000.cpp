@@ -1715,23 +1715,44 @@ Pair* __cdecl pairCopyConstruct(Pair* first, Pair* last, Pair* out) // 0x00e1e24
     return out;
 }
 
-// @ 0x00e1e2d0
-void __cdecl pairSiftUp(Pair* base, int top, int hole, uint32_t key, uint8_t flag, RefObj* obj) // 0x00e1e2d0
-{
-    int parent = (hole - 1) >> 1;
-    while (hole > top && base[parent].mKey < key) {
-        base[hole].mKey = base[parent].mKey;
-        base[hole].mFlag = base[parent].mFlag;
-        assignObjLazy(base[hole].mpObj, base[parent].mpObj);
-        hole = parent;
-        parent = (parent - 1) >> 1;
+void __cdecl pairSiftUp(Pair* base, int top, int hole, uint32_t key, uint8_t flag, RefObj* obj); // 0x00e1e2d0, the old view for the callers
+// heap element: a 32-bit key, a flag byte and an intrusive pointer; ordered by key through a stateless functor
+struct ObjRef_e1e2d0 {
+    RefObj* mpObject;
+    ObjRef_e1e2d0(const ObjRef_e1e2d0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjRef_e1e2d0() { if (mpObject) mpObject->Release(); }
+    ObjRef_e1e2d0& operator=(const ObjRef_e1e2d0& x) { return operator=(x.mpObject); }
+    ObjRef_e1e2d0& operator=(RefObj* pObject) {
+        if (pObject != mpObject) {
+            RefObj* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
     }
-    base[hole].mKey = key;
-    base[hole].mFlag = flag;
-    assignObjLazy(base[hole].mpObj, obj);
-    if (obj)
-        obj->Release();
+};
+struct Elem_e1e2d0 {
+    uint32_t mKey;
+    bool mFlag;
+    ObjRef_e1e2d0 mpObj;
+};
+struct KeyLess_e1e2d0 {
+    bool operator()(const Elem_e1e2d0& a, const Elem_e1e2d0& b) const { return a.mKey < b.mKey; }
+};
+// @ 0x00e1e2d0
+void __cdecl FUN_00e1e2d0(Elem_e1e2d0* first, int topPosition, int position, Elem_e1e2d0 value, KeyLess_e1e2d0 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(*(first + parentPosition), value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
 }
+
 
 // @ 0x00e1e390
 Pair* __cdecl pairAssign(Pair* first, Pair* last, Pair* out) // 0x00e1e390
