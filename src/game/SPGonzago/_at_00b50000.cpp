@@ -3457,27 +3457,33 @@ extern "C" void FUN_00b53aa0(int* p, void* out)
                   id, p[2], p[0], (double)*(float*)&p[4], s3, s4, (int)p);
 }
 
+// for (it = map.begin(); it != map.end(); ++it) { string16 s; FUN_00b53aa0(&it->value, s); } over the global
+// global eastl hash_map (bucket array 0x01569c9c, bucket count 0x01569ca0); node next at +0x90.
+struct Str16_b53b20 {
+    char* mpBegin; char* mpEnd; char* mpCapacity; int mAllocator;
+    Str16_b53b20() { mpBegin = (char*)&gEmptyString16; mpEnd = (char*)&gEmptyString16; mpCapacity = (char*)&gEmptyString16 + 1; }
+    ~Str16_b53b20() { if (1 < mpCapacity - mpBegin && mpBegin != 0) operator_delete(mpBegin); }
+};
+struct HNode_b53b20 { char pad[0x10]; int mValue[0x20]; HNode_b53b20* mpNext; };
+struct HIt_b53b20 {
+    HNode_b53b20* mpNode;
+    HNode_b53b20** mpBucket;
+    void increment_bucket() { ++mpBucket; while (*mpBucket == 0) ++mpBucket; mpNode = *mpBucket; }
+    void increment() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; }
+};
 // @ 0x00b53b20
 extern "C" void FUN_00b53b20(void)
 {
-    int* base = g_1569c9c;
-    int* it = base;
-    int v = *it;
-    if (v == 0) {
-        do { it++; } while (*it == 0);
-        v = *it;
-    }
-    int end = base[g_1569ca0];
-    while (v != end) {
-        char* buf[3];
-        buf[0] = (char*)&gEmptyString16;
-        buf[1] = (char*)&gEmptyString16;
-        buf[2] = (char*)0x01667bad;
-        FUN_00b53aa0((int*)(v + 0x10), buf);
-        if (1 < buf[2] - buf[0] && buf[0] != 0)
-            operator_delete(buf[0]);
-        v = *(int*)(v + 0x90);
-        while (v == 0) { it++; v = *it; }
+    HNode_b53b20** const buckets = (HNode_b53b20**)g_1569c9c;
+    HIt_b53b20 it;
+    it.mpNode = *buckets;
+    it.mpBucket = (HNode_b53b20**)g_1569c9c;
+    if (it.mpNode == 0)
+        it.increment_bucket();
+    HNode_b53b20* const end = buckets[g_1569ca0];
+    for (; it.mpNode != end; it.increment()) {
+        Str16_b53b20 s;
+        FUN_00b53aa0(it.mpNode->mValue, &s);
     }
 }
 
