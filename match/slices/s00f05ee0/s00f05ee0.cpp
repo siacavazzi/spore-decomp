@@ -608,40 +608,78 @@ bool cSPPlayModeSubModeMovie::BeginRecording(u8 flag)
 }
 
 // ---------------------------------------------------------------------------
+extern "C" long _InterlockedExchangeAdd(volatile long*, long);
+#pragma intrinsic(_InterlockedExchangeAdd)
+extern "C" char* g_16c7aa4;   // 0x016c7aa4
+struct ResKey_f06ac0 { u32 instance, type, group; };
+struct ResMgr_f06ac0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void* GetImage(ResKey_f06ac0 key, int flags);   // +0x1c
+};
+struct ImgPtr_f06ac0 {
+    void* p;
+    ImgPtr_f06ac0(void* q) : p(q) { if (p) _InterlockedExchangeAdd((volatile long*)((char*)p + 8), 1); }
+    ~ImgPtr_f06ac0()
+    {
+        if (p) {
+            volatile long* rc = (volatile long*)((char*)p + 8);
+            _InterlockedExchangeAdd(rc, -1);
+            if (_InterlockedExchangeAdd(rc, 0) < 1) _InterlockedExchangeAdd(rc, 1);
+            else                                    _InterlockedExchangeAdd(rc, 0);
+        }
+    }
+};
+static inline void PushImg_f06ac0(RefVec* v, ImgPtr_f06ac0& a)
+{
+    if (v->mpEnd < v->mpCap) {
+        void** pos = v->mpEnd++;
+        if (pos) {
+            *pos = a.p;
+            _InterlockedExchangeAdd((volatile long*)((char*)a.p + 8), 1);
+        }
+    } else {
+        v->DoInsertValue(v->mpEnd, &a);
+    }
+}
+
 // @ 0x00f06ac0  cSPPlayModeSubModeMovie::ClearIndicatorTextures()
 void cSPPlayModeSubModeMovie::ClearIndicatorTextures()
 {
-    void** b = mVecA.mpBegin;
-    void** e = mVecA.mpEnd;
+    RefVec* va = &mVecA;
+    void** b = va->mpBegin;
+    void** e = va->mpEnd;
     void* r = FUN_006f43e0(e, e, b);
-    mVecA.DestroyRange(r, mVecA.mpEnd);
-    mVecA.mpEnd = (void**) ((char*) mVecA.mpEnd + ((char*) e - (char*) b) * -1);
+    va->DestroyRange(r, va->mpEnd);
+    va->mpEnd += -(e - b);
 
-    b = mVecB.mpBegin;
-    e = mVecB.mpEnd;
+    RefVec* vb = &mVecB;
+    b = vb->mpBegin;
+    e = vb->mpEnd;
     r = FUN_006f43e0(e, e, b);
-    mVecB.DestroyRange(r, mVecB.mpEnd);
-    mVecB.mpEnd = (void**) ((char*) mVecB.mpEnd + ((char*) e - (char*) b) * -1);
+    vb->DestroyRange(r, vb->mpEnd);
+    vb->mpEnd += -(e - b);
 
-    char* src = (char*) (*(u32*) (0x16c7aa4 + 0x74));
-    src = *(char**) (src + 0x10) + 8;
+    ResKey_f06ac0* src = (ResKey_f06ac0*)(*(char**)(*(char**)(g_16c7aa4 + 0x74) + 0x10) + 8);
     int off = -0x38;
     int n = 0x32;
     do {
-        u32 v10 = *(u32*) (src + 0x10);
-        u32 v08 = *(u32*) (src + 0x08);
-        u32 v0c = *(u32*) (src + 0x0c);
-        u32 h1 = ((u32) (off - 100) ^ v10) & 0xff ^ v10;
-        void* mgr = FUN_0067dd60();
-        void* r1 = ((FnR2) VT(mgr, 0x1c))(mgr, (void*) v08, (void*) (size_t) h1);
-        (void) r1;
-        u32 v10b = *(u32*) (src + 0x10);
-        u32 v10c = *(u32*) (src + 0x10);
-        mgr = FUN_0067dd60();
-        u32 h2 = (v10b ^ ((u32) off)) & 0xff ^ v10c;
-        void* r2 = ((FnR2) VT(mgr, 0x1c))(mgr, (void*) v08, (void*) (size_t) h2);
-        (void) v0c;
-        (void) r2;
+        ResKey_f06ac0 k1 = *src;
+        k1.group = ((u32)(off - 100) ^ k1.group) & 0xff ^ k1.group;
+        void* r1 = ((ResMgr_f06ac0*)FUN_0067dd60())->GetImage(k1, 0);
+        ResKey_f06ac0 k2 = k1;
+        k2.group = (src->group ^ (u32)off) & 0xff ^ src->group;
+        void* r2 = ((ResMgr_f06ac0*)FUN_0067dd60())->GetImage(k2, 0);
+        if (r1 && r2) {
+            {
+                ImgPtr_f06ac0 a(r1);
+                PushImg_f06ac0(va, a);
+            }
+            {
+                ImgPtr_f06ac0 c(r2);
+                PushImg_f06ac0(vb, c);
+            }
+        }
         ++off;
         --n;
     } while (n != 0);

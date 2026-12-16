@@ -11,7 +11,7 @@
 00ae98d0  86  move_backward: complete.  Equiv UNSUPPORTED (all inputs fault, as above).
                fault on read before reaching the body).
                differ.  Equiv WEAK 26.8% coverage.
-00ae9f50 386  SpaceTool::OnShutdown0: complete (kept noinline).  Equiv WEAK 7.1% coverage
+00ae9f50 386  other: SpaceTool::OnShutdown0 149 -> 35 diff lines (W11f): SlotMessage ctor (id first, volatile vptr 0x13eb90c, _InterlockedExchange ref, vptr 0x13eb844, flags), mp20 cached after the ctor, else-arm city count as an inline, named MessageServer local before the post, RecordEvent2(0x1e5e7302, audio) arg order (was swapped), eastl string allocator word (m74 at +0x74), empty()/c_str()/clear() inlines. Left: cl jump-threads the three `isZeroType ? a : b` data selects (stores sunk into one zero arm, no mp20 reload) where retail keeps three selects and tests bl each time; tried bool/char/int flag.
                (only the early-out paths are reachable with generated inputs).
                unresolved neighbour call FUN_00aea170 to the real original code, which then
                reads a pointer field of our separately-allocated test object (UC_ERR_READ_

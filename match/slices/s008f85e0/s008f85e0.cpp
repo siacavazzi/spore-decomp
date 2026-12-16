@@ -440,12 +440,16 @@ bool CSSParser::ParsePropertyCollectionFrom(wchar16* pSource, StackAllocator* pA
                 sep = 1;
             }
         }
-        if (list.mpFirst != 0) {
-            Property* p = list.mpFirst;
-            while (p->mpNext != 0)
+        Property* first = list.mpFirst;
+        if (first != 0) {
+            Property* p = first;
+            Property* last;
+            do {
+                last = p;
                 p = p->mpNext;
-            p->mpNext = ppHeads[sep];
-            ppHeads[sep] = list.mpFirst;
+            } while (p != 0);
+            last->mpNext = ppHeads[sep];
+            ppHeads[sep] = first;
         }
         while (parser.mToken == 2) {
             parser.mTokenValue.Empty();
