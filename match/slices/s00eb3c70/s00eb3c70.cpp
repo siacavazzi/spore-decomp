@@ -244,6 +244,11 @@ __declspec(noinline) void __fastcall FUN_00eb4130(void* obj)
     U4(p, 0x40) = (unsigned)DAT_016c729c;
 }
 
+struct Vec3EB {
+    float x, y, z;
+    Vec3EB(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+
 // @ 0x00eb41f0  FUN_00eb41f0
 // Big default-state initialiser: field block, two spine clears, three spline clears
 // and a virtual tail call when +0x10 is set.
@@ -287,9 +292,7 @@ __declspec(noinline) void __fastcall FUN_00eb41f0(void* obj)
     U4(p, 0x124) = (unsigned)DAT_015a9424;
     U4(p, 0x128) = (unsigned)DAT_015a9428;
     U4(p, 0x12C) = (unsigned)DAT_015a942c;
-    U4(p, 0x2DC) = 0;
-    U4(p, 0x2E0) = 0;
-    U4(p, 0x2E4) = 0;
+    *(Vec3EB*)(p + 0x2DC) = Vec3EB(0.0f, 0.0f, 0.0f);
 
     ((ExtEB*)(p + 0x2A0))->ClearV();                       // 0x0069d100
     U4(p, 0x14) = 4;
