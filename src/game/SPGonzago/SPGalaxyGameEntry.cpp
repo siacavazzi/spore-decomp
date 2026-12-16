@@ -18518,37 +18518,87 @@ Entry188& Entry188::ctorr(const Entry188& o)
     return *this;
 }
 
-// @ 0x00dfd080
-Huge_s00df_c5b0& Huge_s00df_c5b0::copyCtor(const Huge_s00df_c5b0& o)
+// Huge's copy constructor as the compiler generated it (no member has a destructor, so no EH frame): three
+// eastl::fixed_vector<0x44-byte, 5> copies (point at the inline buffer, then operator= 0x00dfcb00), the 0x3c-byte
+// sub-object's copy ctor (0x00dfb280), the scalars, and an eastl::vector<0x20-byte> copy (VectorBase(n, allocator)
+// out of line at 0x00dfa400, then uninitialized_copy_ptr through the generic_iterator-typed 0x00c04920).
+struct E44_dfd080 { char mData[0x44]; };
+struct FVec44_dfd080 {
+    E44_dfd080* mpBegin;      // +0x00
+    E44_dfd080* mpEnd;        // +0x04
+    E44_dfd080* mpCapacity;   // +0x08
+    u32 mAlloc0c;             // +0x0c
+    u32 mAlloc10;             // +0x10
+    u32 mOverflow;            // +0x14
+    E44_dfd080 mBuffer[5];    // +0x18
+    FVec44_dfd080(const FVec44_dfd080& x)
+    {
+        mpBegin = mBuffer;
+        mpEnd = mpBegin;
+        mOverflow = 0;
+        mpCapacity = mpBegin + 5;
+        operator=(x);
+    }
+    FVec44_dfd080& operator=(const FVec44_dfd080& x);   // 0x00dfcb00
+};
+struct Sub448_dfd080 {
+    char mData[0x3c];
+    Sub448_dfd080(const Sub448_dfd080& x);              // 0x00dfb280
+};
+struct E20_dfd080 { char mData[0x20]; };
+struct Tag_dfd080 {};
+template <typename It> struct GenIter_dfd080 {
+    It mIterator;
+    GenIter_dfd080() : mIterator(It()) {}
+    explicit GenIter_dfd080(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+GenIter_dfd080<E20_dfd080*> __cdecl UninitCopy_dfd080(GenIter_dfd080<const E20_dfd080*> first, GenIter_dfd080<const E20_dfd080*> last,
+                                                     GenIter_dfd080<E20_dfd080*> result, Tag_dfd080 tag);
+static __forceinline E20_dfd080* UninitCopyNoTag_dfd080(const E20_dfd080* first, const E20_dfd080* last, E20_dfd080* result)
 {
-    m00 = o.m00;
-    m01 = o.m01;
-    m02 = o.m02;
-    struct Init { static void Run(Vec44* v) {
-        char* beg = (char*)v + 0x18;
-        v->mpBegin = beg;
-        v->mpEnd   = beg;
-        v->mpCap   = beg + 0x154;
-        v->mOwner  = 0;
-    } };
-    Init::Run(&mVec04);
-    mVec04.assignFrom(o.mVec04);
-    Init::Run(&mVec170);
-    mVec170.assignFrom(o.mVec170);
-    Init::Run(&mVec2dc);
-    mVec2dc.assignFrom(o.mVec2dc);
-    FUN_00dfb280((char*)this + 0x448, 0, (const char*)&o + 0x448);
-    f484 = o.f484; f488 = o.f488; f48c = o.f48c; f490 = o.f490;
-    f494 = o.f494; f498 = o.f498; f49c = o.f49c; f4a0 = o.f4a0;
-    m4a4 = o.m4a4; m4a8 = o.m4a8; m4ac = o.m4ac; m4b0 = o.m4b0;
-    m4b4 = o.m4b4; m4b8 = o.m4b8; m4bc = o.m4bc; m4c0 = o.m4c0; m4c4 = o.m4c4;
-    m4c8 = o.m4c8;
-    unsigned n = (unsigned)((char*)o.mp4ccEnd - (char*)o.mp4ccBegin) / 0x20;
-    FUN_00dfa400(&mp4ccBegin, 0, n, (char*)&o + 0x4d8);
-    void* cur = mp4ccBegin;
-    placeCopy20(&cur, o.mp4ccBegin, o.mp4ccEnd, mp4ccBegin, &o);
-    mp4ccEnd = cur;
-    return *this;
+    Tag_dfd080 tag;
+    const GenIter_dfd080<E20_dfd080*> i(UninitCopy_dfd080(GenIter_dfd080<const E20_dfd080*>(first), GenIter_dfd080<const E20_dfd080*>(last),
+                                                         GenIter_dfd080<E20_dfd080*>(result), tag));
+    return i.base();
+}
+struct Alloc_dfd080 { u32 mWord; };
+struct VecBase20_dfd080 {
+    E20_dfd080* mpBegin;
+    E20_dfd080* mpEnd;
+    E20_dfd080* mpCapacity;
+    Alloc_dfd080 mAllocator;
+    VecBase20_dfd080(unsigned n, const Alloc_dfd080& allocator);   // 0x00dfa400
+};
+struct Vec20_dfd080 : VecBase20_dfd080 {
+    Vec20_dfd080(const Vec20_dfd080& x)
+        : VecBase20_dfd080((unsigned)(x.mpEnd - x.mpBegin), x.mAllocator)
+    {
+        mpEnd = UninitCopyNoTag_dfd080(x.mpBegin, x.mpEnd, mpBegin);
+    }
+};
+struct HugeCopy_dfd080 {
+    u8 m00, m01, m02;                     // +0x000
+    u8 pad03;
+    FVec44_dfd080 mVec04;                 // +0x004
+    FVec44_dfd080 mVec170;                // +0x170
+    FVec44_dfd080 mVec2dc;                // +0x2dc
+    Sub448_dfd080 mSub448;                // +0x448
+    float f484, f488, f48c, f490, f494, f498, f49c, f4a0;
+    u32 m4a4, m4a8, m4ac, m4b0, m4b4, m4b8, m4bc, m4c0, m4c4;
+    u8 m4c8;                              // +0x4c8
+    Vec20_dfd080 mVec4cc;                 // +0x4cc
+    HugeCopy_dfd080(const HugeCopy_dfd080& o);
+};
+typedef char HugeCopy_dfd080_check[(sizeof(HugeCopy_dfd080) == 0x4dc) ? 1 : -1];
+// @ 0x00dfd080
+HugeCopy_dfd080::HugeCopy_dfd080(const HugeCopy_dfd080& o)
+    : m00(o.m00), m01(o.m01), m02(o.m02),
+      mVec04(o.mVec04), mVec170(o.mVec170), mVec2dc(o.mVec2dc), mSub448(o.mSub448),
+      f484(o.f484), f488(o.f488), f48c(o.f48c), f490(o.f490), f494(o.f494), f498(o.f498), f49c(o.f49c), f4a0(o.f4a0),
+      m4a4(o.m4a4), m4a8(o.m4a8), m4ac(o.m4ac), m4b0(o.m4b0), m4b4(o.m4b4), m4b8(o.m4b8), m4bc(o.m4bc), m4c0(o.m4c0), m4c4(o.m4c4),
+      m4c8(o.m4c8), mVec4cc(o.mVec4cc)
+{
 }
 
 // @ 0x00dfd250
