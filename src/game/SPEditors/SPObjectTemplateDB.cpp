@@ -6501,84 +6501,125 @@ bool cSPObjectTemplateDB_s0056_1970::IsKeyMatching(const ResourceKey_s0056_1970&
 }
 }  // namespace SP
 
-// @ 0x005609a0
 namespace SP {
+namespace otdb_5609a0 {
+template <int N> inline void ScratchSlots() { unsigned int s[N]; }
+struct Elem12 { uint32_t d[3]; };
+struct Alloc { Alloc() {} };
+struct KeyVec {
+    Elem12* mpBegin;
+    Elem12* mpEnd;
+    Elem12* mpCapacity;
+    uint32_t mAllocator[2];
+    KeyVec(const Alloc& a = Alloc()) : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~KeyVec()
+    {
+        for (Elem12* p = mpBegin; p < mpEnd; ++p) {
+        }
+        ScratchSlots<3>();
+        ((VecBase54*)this)->destroy();
+    }
+};
+struct MapNode { void* link; uint32_t value; };
+struct MapRange { MapNode* first; MapNode* second; };
+struct TraitMap {
+    MapNode* mpBegin;
+    MapNode* mpEnd;
+    void equal_range(MapRange* out, const void* key);                      // 0x0056f3e0
+    MapNode* end() { return mpEnd; }
+    MapNode* find(const void* key)
+    {
+        MapRange r;
+        equal_range(&r, key);
+        if (r.first != r.second)
+            return r.first;
+        return end();
+    }
+};
+struct InsertResult { void* it; bool second; InsertResult() {} };
+struct IndexSet {
+    InsertResult insert(const int& key);                                   // 0x00554020
+};
+struct IRes {
+    virtual void v0();
+    virtual void Release();
+};
+struct ResPtr {
+    IRes* mp;
+    ResPtr() : mp(0) {}
+    ~ResPtr() { if (mp) mp->Release(); }
+    IRes** operator&()
+    {
+        if (mp) {
+            IRes* const pOld = mp;
+            mp = 0;
+            pOld->Release();
+        }
+        return &mp;
+    }
+};
+struct IResObj {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual int GetFlags();                                                // 0x20
+    virtual void v09(); virtual void v0a(); virtual void v0b(); virtual void v0c();
+    virtual void v0d(); virtual void v0e(); virtual void v0f();
+    virtual void Refresh(const ResourceKey54* key);                        // 0x40
+};
+struct IResMgr {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual bool GetResource(const ResourceKey54* key, IRes** ppOut);      // 0x14
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v0a();
+    virtual void v0b(); virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15();
+    virtual IResObj* FindCached(const ResourceKey54* key);                  // 0x58
+    virtual void v17(); virtual void v18(); virtual void v19(); virtual void v1a();
+    virtual void Release(IRes* res, int flags);                            // 0x6c
+};
+inline void RefreshIfDirty(IResObj* res, const ResourceKey54& key)
+{
+    if ((res->GetFlags() & 2) == 0)
+        return;
+    res->Refresh(&key);
+}
+}  // namespace otdb_5609a0
+// @ 0x005609a0
 bool EcxStub9a::FUN_005609a0(void* pKey, char flag)
 {
-    void* this_ = this;
-    if (flag != 0) {
+    using namespace otdb_5609a0;
+    if ((unsigned char)flag != 0)
         ((Pollinator54*)SP_GetPollinator())->PostAddPending(pKey);
-    }
-    int index = ((DBLookup54*)this_)->FindAssetIndex(pKey);
-    if (index == -1)
-        return false;
-
-    char* asset = (char*)(index * 0x50 + *(int*)((char*)this_ + 0x14));
-    ((DBLookup54*)this_)->DecreasePopulation(index);
-
-    uint32_t value = 0;
-    ItPair54 mapIt;
-    ((Map54*)((char*)this_ + 0xdc))->equal_range(&mapIt, (char*)pKey + 4);
-    void* it = (mapIt.first != mapIt.second) ? mapIt.first
-                                             : *(void**)((char*)this_ + 0xe0);
-    if (it != *(void**)((char*)this_ + 0xe0)) {
-        value = *(uint32_t*)((char*)it + 4);
-    }
-    ((TraitData54*)((char*)this_ + 0x174))->Blend(false, asset + 0x10, value);
-
-    IterBool54 ins;
-    void* insPair = ((VecSet54*)((char*)this_ + 0x28))->insert(&ins, &index);
-    if (!*(char*)((char*)insPair + 4))
-        return false;
-
-    ResourceKey54 key = *(ResourceKey54*)pKey;
-    key.mTypeID = 0x2d5c9af;
-    Vec12_54 params;
-    params.mpBegin = 0;
-    params.mpEnd = 0;
-    params.mpCap = 0;
-    if (FUN_0055cd90(&key, &params, 0)) {
-        ((DBLookup54*)this_)->FUN_0055d790(index, &params);
-        {
-            void* mgr = *(void**)0x015e3f00;
-            const void* res = ((const void* (__thiscall*)(void*, const void*))
-                               (*(void***)mgr)[0x58 / 4])(mgr, &key);
-            if (res != 0) {
-                int resFlags = ((int (__thiscall*)(void*))(*(void***)res)[0x20 / 4])((void*)res);
-                if ((resFlags & 2) != 0) {
-                    ((void (__thiscall*)(void*, const void*))
-                     (*(void***)res)[0x40 / 4])((void*)res, &key);
-                }
+    int idx = ((DBLookup54*)this)->FindAssetIndex(pKey);
+    if (idx != -1) {
+        char* pAsset = (char*)(idx * 0x50 + *(int*)((char*)this + 0x14));
+        ((DBLookup54*)this)->DecreasePopulation(idx);
+        uint32_t traitValue = 0;
+        MapNode* found = ((TraitMap*)((char*)this + 0xdc))->find((char*)pKey + 4);
+        if (found != ((TraitMap*)((char*)this + 0xdc))->end())
+            traitValue = found->value;
+        ((TraitData54*)((char*)this + 0x174))->Blend(false, pAsset + 0x10, traitValue);
+        ScratchSlots<6>();
+        if (((IndexSet*)((char*)this + 0x28))->insert(idx).second) {
+            ResourceKey54 key = *(ResourceKey54*)pKey;
+            key.mTypeID = 0x2d5c9af;
+            KeyVec keys;
+            if (FUN_0055cd90(&key, &keys, 0)) {
+                ((DBLookup54*)this)->FUN_0055d790(idx, &keys);
+                IResObj* res = ((IResMgr*)g_pOTDBService)->FindCached(&key);
+                if (res)
+                    RefreshIfDirty(res, key);
+                ResourceKey54 rk2 = *(ResourceKey54*)pKey;
+                rk2.mTypeID = 0x2d5c9af;
+                ResPtr data;
+                if (((IResMgr*)g_pOTDBService)->GetResource(&rk2, &data))
+                    ((IResMgr*)g_pOTDBService)->Release(data.mp, 0);
+                ((FeatVec54*)(pAsset + 0x10))->clear();
             }
-        }
-        {
-            ResourceKey54 key2 = *(ResourceKey54*)pKey;
-            key2.mTypeID = 0x2d5c9af;
-            void* ref = 0;
-            if (ref != 0) {
-                void* old = ref;
-                ref = 0;
-                ((void (__thiscall*)(void*))(*(void***)old)[1])(old);
-            }
-            void* mgr = *(void**)0x015e3f00;
-            bool got = ((GetRes0cFn)(*(void***)mgr)[0x14 / 4])(mgr, &key2, &ref, 0, 0, 0, 0);
-            if (got && ref != 0) {
-                ((void (__thiscall*)(void*, void*, int))(*(void***)mgr)[0x6c / 4])(mgr, ref, 0);
-            }
-            ((FeatVec54*)(asset + 0x10))->clear();
-            if (ref != 0) {
-                void* old = ref;
-                ref = 0;
-                ((void (__thiscall*)(void*))(*(void***)old)[1])(old);
-            }
+            return true;
         }
     }
-
-    char result = 1;
-    for (char* p = (char*)params.mpBegin; p < (char*)params.mpEnd; p += 0xc) {
-    }
-    ((VecBase54*)&params)->destroy();
-    return result != 0;
+    return false;
 }
 }  // namespace SP
 
