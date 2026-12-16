@@ -1,4 +1,4 @@
-// Flags: /O2 /MD /Gy /vc71 /TP /arch:SSE
+// Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 // RenderWare audio (EA mixer) plug-in parameter setters: 0x01153940 gain/ramp, 0x01153f90 sinc filter taps, 0x01154410 gain apply.
 #include <math.h>
 #include "sse_helpers.h"
