@@ -1339,18 +1339,34 @@ AnimationInfoStorage* CopyBackwardAnimationInfoRange(AnimationInfoStorage* first
     return dst;
 }
 
+// cAnimInfo as eastl::fill assigns it: the polymorphic cAnimation (implicit operator=: action, the
+// timer's AutoRefCount, the 0x70-byte payload byte by byte), then the object AutoRefCount and the type.
+struct AnimRefV_7f7ce0 {
+    EA::COM::IRefCount* mpObject;
+    AnimRefV_7f7ce0& operator=(const AnimRefV_7f7ce0& o) { RefAssign(mpObject, o.mpObject); return *this; }
+};
+struct AnimTimerV_7f7ce0 {
+    virtual void v0();
+    AnimRefV_7f7ce0 mpTimeFunction;
+};
+struct AnimV_7f7ce0 {
+    virtual void v0();
+    AnimationActionFn mActionFunc;
+    AnimTimerV_7f7ce0 mTimer;
+    char mData[0x70];
+};
+struct AnimInfo2V_7f7ce0 {
+    virtual void v0();
+    AnimV_7f7ce0 mAnimation;
+    AnimRefV_7f7ce0 mpObject;
+    uint32_t mType;
+};
+
 // @ 0x007f7ce0
-AnimInfoStorage* FillCopyAnimInfoRange(AnimInfoStorage* first, AnimInfoStorage* last, const AnimInfoStorage* src)
+void FillAnimInfo_7f7ce0(AnimInfo2V_7f7ce0* first, AnimInfo2V_7f7ce0* last, const AnimInfo2V_7f7ce0& value)
 {
-    while (first != last) {
-        first->mAnimation.mActionFunc = src->mAnimation.mActionFunc;
-        RefAssign(first->mAnimation.mTimer.mpTimeFunction, src->mAnimation.mTimer.mpTimeFunction);
-        memcpy(first->mAnimation.mData, src->mAnimation.mData, sizeof(first->mAnimation.mData));
-        RefAssign(first->mpObject, src->mpObject);
-        first->mType = src->mType;
-        ++first;
-    }
-    return first;
+    for (; first != last; ++first)
+        *first = value;
 }
 
 // 0x007f7db0: not byte-exact; the byte-exact version is the lifted one in match/slices/s007f7db0/s007f7db0.cpp
