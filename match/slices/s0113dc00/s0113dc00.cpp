@@ -205,19 +205,19 @@ int Dac_CmdB(int arg)
 {
     Dac* self = *(Dac**)((char*)arg + 4);
     if (g_16e6306 != 0) {
-        unsigned n = (unsigned char)g_16e6306;
-        float v = *(float*)((char*)arg + 8);
-        int u = 0;
+        int n = (unsigned char)g_16e6306;
+        double rate;
         int i = 0;
-        int found = 0;
-        if (n != 0) {
+        bool found = false;
+        if (n > 0) {
+            float v = *(float*)((char*)arg + 8);
             do {
-                if (g_16e6320[i] >= v) { u = *(int*)&g_16e6320[i]; found = 1; break; }
+                if (g_16e6320[i] >= v) { rate = g_16e6320[i]; found = true; break; }
                 i++;
-            } while (i < (int)n);
+            } while (i < n);
         }
-        if (!found) u = *(int*)&g_16e631c[n];
-        *(int*)((char*)self + 0x30) = u;
+        if (!found) rate = g_16e631c[n];
+        *(float*)((char*)self + 0x30) = (float)rate;
         System* sys = *(System**)((char*)self + 4);
         float f = *(float*)((char*)self + 0x30);
         float r = 256.0f / f;

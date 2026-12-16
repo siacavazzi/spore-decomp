@@ -4,11 +4,14 @@
 //
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 
+struct ProgressCount_s00f1_9d10 {
+    int  mDone;                                 // +0x00
+    char pad4[0x28];
+    int  mTotal;                                // +0x2c
+};
 struct ProgressEntry_s00f1_9d10 {
     char pad0[4];
-    int  mDone;                                 // +0x04
-    char pad8[0x28];
-    int  mTotal;                                // +0x30
+    ProgressCount_s00f1_9d10 mCount;            // +0x04
     char pad34[0x1ac - 0x34];
 };
 
@@ -27,10 +30,15 @@ extern const float g_1485720;                   // 0x01485720 (1.0f)
 template <class T> inline const T& Smaller(const T& a, const T& b) { return (a < b) ? a : b; }
 template <class T> inline const T& Larger(const T& a, const T& b) { return (a < b) ? b : a; }
 
+struct EntryVec_s00f1_9d10 {
+    ProgressEntry_s00f1_9d10* mpBegin;
+    ProgressEntry_s00f1_9d10* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    const ProgressEntry_s00f1_9d10& operator[](int i) const { return mpBegin[i]; }
+};
 struct cScenarioPlayProgressBar_s00f1_9d10 {
     char pad[0x64];
-    ProgressEntry_s00f1_9d10* mpEntriesBegin;   // +0x64
-    ProgressEntry_s00f1_9d10* mpEntriesEnd;     // +0x68
+    EntryVec_s00f1_9d10 mEntries;               // +0x64
     char pad6c[0x24];
     int  mPlayState;                            // +0x90
     char pad94[0x24];
@@ -43,20 +51,24 @@ struct cScenarioPlayProgressBar_s00f1_9d10 {
 float __thiscall cScenarioPlayProgressBar_s00f1_9d10::ScanFrac()
 {
     float sum = 0.0f;
-    int n = (int)(mpEntriesEnd - mpEntriesBegin);
+    int n = mEntries.size();
     if (n == 0 && mPlayState == 5) {
         sum = g_1485720;
-    } else if (n > 0) {
-        ProgressEntry_s00f1_9d10* e = mpEntriesBegin;
-        for (int i = n; i != 0; --i, ++e) {
-            if (e->mTotal > 0) {
-                float a = (float)e->mDone / (float)e->mTotal;
+    } else {
+        for (int i = 0; i < n; ++i) {
+            const ProgressCount_s00f1_9d10& e = mEntries[i].mCount;
+            int done = e.mDone;
+            int total = e.mTotal;
+            if (total > 0) {
+                float a = (float)done / (float)total;
                 float one = g_1485720;
-                sum += Smaller(a, one);
+                sum = sum + Smaller(a, one);
             }
         }
     }
     const int one = 1;
-    float frac = (float)mSlotIndex + sum / (float)Larger(n, one);
-    return frac / (float)g_16c7aa4->mpDefs->GetCount();
+    float d = (float)Larger(one, n);
+    float frac = (float)mSlotIndex + sum / d;
+    int count = g_16c7aa4->mpDefs->GetCount();
+    return frac / (float)count;
 }

@@ -177,8 +177,10 @@ void __fastcall FUN_006792f0(char* p) {
 }
 
 // ---- 0x00679340 : assign an intrusive refcount vector (complete) -----
-extern int* FUN_006782c0(void* dst, void* src, void* end);
-extern void FUN_00829110(void* out, void* a, void* b, void* c, void* d);
+extern int* FUN_006782c0(int* first, int* last, int* dest);            // eastl::copy
+struct RefVecCopyTag { };                                              // false_type, passed uninitialised
+struct RefVecIt { int* p; };                                           // generic_iterator, returned in memory
+extern RefVecIt FUN_00829110(int* first, int* last, int* dest, RefVecCopyTag tag);   // uninitialized_copy_impl
 struct RefVec {
     int* mpBegin; int* mpEnd; int* mpCapacity; char pad[4]; int* mpInline;
     void Assign(int* first, int* last, int* extra);
@@ -187,29 +189,24 @@ struct RefVec {
 };
 // @ 0x00679340
 void RefVec::Assign(int* first, int* last, int* extra) {
-    int* begin = mpBegin;
-    unsigned n = ((char*)last - (char*)first) >> 2;
-    int* capEnd = mpCapacity;
-    unsigned cap = ((char*)capEnd - (char*)begin) >> 2;
-    if (n > cap) {
-        int* nb = FUN_00679020(n, first, last);
+    const unsigned n = (unsigned)(last - first);
+    if (n > (unsigned)(mpCapacity - mpBegin)) {
+        int* const nb = FUN_00679020(n, first, last);
         FUN_00b007f0(mpBegin, mpEnd);
         if (mpBegin && mpBegin != mpInline) DeleteObj(mpBegin);
-        int* e = (int*)((char*)nb + n * 4);
-        mpBegin = nb; mpEnd = e; mpCapacity = e;
-        return;
+        mpBegin = nb;
+        mpEnd = mpBegin + n;
+        mpCapacity = mpEnd;
+    } else if (n <= (unsigned)(mpEnd - mpBegin)) {
+        int* const ne = FUN_006782c0(first, last, mpBegin);
+        FUN_00b007f0(ne, mpEnd);
+        mpEnd = ne;
+    } else {
+        int* const position = first + (mpEnd - mpBegin);
+        FUN_006782c0(first, position, mpBegin);
+        RefVecCopyTag tag;
+        mpEnd = FUN_00829110(position, last, mpEnd, tag).p;
     }
-    unsigned have = ((char*)mpEnd - (char*)begin) >> 2;
-    if (n <= have) {
-        int* e = FUN_006782c0(begin, first, last);
-        FUN_00b007f0(e, mpEnd);
-        mpEnd = e;
-        return;
-    }
-    int* mid = (int*)((char*)first + have * 4);
-    int* e = FUN_006782c0(begin, first, mid);
-    FUN_00829110(&last, mid, last, mpEnd, last);
-    mpEnd = last;
 }
 
 // ---- 0x00679400 : destructor ----------------------------------------

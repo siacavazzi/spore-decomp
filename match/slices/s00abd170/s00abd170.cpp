@@ -279,6 +279,18 @@ void* Eff::FUN_00abd540(char del) {
 }
 
 // ---------------------------------------------------------------- 0x00abd590
+// the child pass: every child that accepts (slot 0x10) gets p (slot 0xc), then the list is cleared
+static __forceinline void NotifyChildren_abd590(char* self, void* p)
+{
+    if (D(self, 0xac) == D(self, 0xb0))
+        return;
+    Vector* v = (Vector*)(self + 0xac);
+    for (unsigned i = 0; i < (unsigned)(v->mpEnd - v->mpBegin); ++i) {
+        if (VCB0((void*)((int*)D(self, 0xac))[i], 0x10))
+            VCV((void*)v->mpBegin[i], 0xc, p);
+    }
+    v->Erase((void*)v->mpBegin, (void*)v->mpEnd);
+}
 // @ 0x00ABD590
 void Eff::FUN_00abd590(void* p) {
     if (D(this, 0xa8) != 0) {
@@ -289,16 +301,8 @@ void Eff::FUN_00abd590(void* p) {
             VC0V(q, 4);
         }
     }
-    if (p != 0) {
-        Vector* v = (Vector*)((char*)this + 0xac);
-        if (v->mpBegin != v->mpEnd) {
-            for (unsigned i = 0; i < (unsigned)(v->mpEnd - v->mpBegin); ++i) {
-                if (VCB0((void*)v->mpBegin[i], 0x10))
-                    VCV((void*)v->mpBegin[i], 0xc, p);
-            }
-            v->Erase((void*)v->mpBegin, (void*)v->mpEnd);
-        }
-    }
+    if (p != 0)
+        NotifyChildren_abd590((char*)this, p);
     B(this, 0x1c) = 0;
 }
 
