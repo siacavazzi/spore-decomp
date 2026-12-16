@@ -407,27 +407,24 @@ int hkClassMember::getSizeInBytes() const
 	case TYPE_POINTER: case TYPE_FUNCTIONPOINTER: case TYPE_ARRAY:
 	case TYPE_SIMPLEARRAY: case TYPE_HOMOGENEOUSARRAY: case TYPE_VARIANT:
 	{
-		int n = m_cArraySize;
-		if (n == 0)
-			n = 1;
-		return s_classMemberTypeProperties[m_type].m_size * n;
+		int n = m_cArraySize ? m_cArraySize : 1;
+		result = s_classMemberTypeProperties[m_type].m_size * n;
+		break;
 	}
 	case TYPE_ZERO:
-		return s_classMemberTypeProperties[m_subtype].m_size;
+		result = s_classMemberTypeProperties[m_subtype].m_size;
+		break;
 	case TYPE_ENUM:
 	{
-		int n = m_cArraySize;
-		if (n == 0)
-			n = 1;
-		int bits = (int)m_flags * n;   // enum storage size in bits
-		return bits / 8;
+		int n = m_cArraySize ? m_cArraySize : 1;
+		result = (int)m_flags * n / 8;   // enum storage size in bits
+		break;
 	}
 	case TYPE_STRUCT:
 	{
-		int n = m_cArraySize;
-		if (n == 0)
-			n = 1;
-		return m_class->getObjectSize() * n;
+		int n = m_cArraySize ? m_cArraySize : 1;
+		result = m_class->getObjectSize() * n;
+		break;
 	}
 	}
 	return result;
