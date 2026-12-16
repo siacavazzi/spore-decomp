@@ -28,3 +28,4 @@
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?FUN_010541f0@@YGDH@Z  010541f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?ShowScanEventLog@@YAXUScanEventData@@HHHH@Z  010531b0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?FUN_010542a0@@YGDH@Z  010542a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?PlaceObject_CanUseTool@@YG_NPAVcSPPlaceObjectToolStrategy@@_NPAH@Z  01057bd0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
