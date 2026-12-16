@@ -1977,29 +1977,48 @@ wchar_t const * SP::cTribePlanner::GetStatString(SP::cGonzagoSimulator::eStatStr
     return g_statString.mpBegin;
 }
 
+// The float vector 0x00ce27a0 fills, with eastl's clear() and push_back() inlined; reserve (0x004e0880)
+// and the grow-at-end insert (0x00455660) are its out-of-line members.
+extern "C" void* __cdecl memcpy_thunk_ce27a0(void*, const void*, unsigned int);  // 0x011e0744
+struct cFloatVecRd_ce27a0 {
+    float* mpBegin;
+    float* mpEnd;
+    float* mpCapacity;
+    void reserve(uint32_t n);                                   // 0x004e0880
+    void DoInsertValueEnd(float* pos, const float* pValue);     // 0x00455660
+    __forceinline float* erase(float* first, float* last)
+    {
+        memcpy_thunk_ce27a0(first, last, (unsigned)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+    __forceinline void push_back(const float& value)
+    {
+        if (mpEnd < mpCapacity) {
+            float* const p = mpEnd++;
+            if (p) *p = value;
+        } else {
+            DoInsertValueEnd(mpEnd, &value);
+        }
+    }
+};
+
 // @ 0x00ce27a0
 extern "C" void FUN_00ce27a0(int* pSerializer, PtrVector* pVector) throw(...)
 {
-    ISerializer* pSer = (ISerializer*)pSerializer;
-    memmove(pVector->mpBegin, pVector->mpEnd, 0);
-    pVector->mpEnd = pVector->mpBegin;
-
+    ISerializer* const pSer = (ISerializer*)pSerializer;
+    cFloatVecRd_ce27a0* const v = (cFloatVecRd_ce27a0*)pVector;
+    v->clear();
     uint32_t uCount = 0;
-    EA::IO::ReadInt32((EA::IO::IStream*)(pSer->GetIO()->GetStream()), (int*)&uCount, 1, 0);
-    pVector->reserve(uCount);
-
-    uint32_t uIndex = 0;
-    uint32_t uValue;
-    while (uIndex < uCount) {
-        EA::IO::ReadInt32((EA::IO::IStream*)(pSer->GetIO()->GetStream()), (int*)&uValue, 1, 0);
-        uint32_t* pEnd = pVector->mpEnd;
-        if (pEnd < pVector->mpCapacity) {
-            pVector->mpEnd = pEnd + 1;
-            *pEnd = uValue;
-        } else {
-            pVector->push_back(uValue);
-        }
-        ++uIndex;
+    EA::IO::IStream* const s = (EA::IO::IStream*)(pSer->GetIO()->GetStream());
+    EA::IO::ReadInt32(s, (int*)&uCount, 1, 0);
+    v->reserve(uCount);
+    for (uint32_t i = 0; i < uCount; ++i) {
+        EA::IO::IStream* const s2 = (EA::IO::IStream*)(pSer->GetIO()->GetStream());
+        float val;
+        EA::IO::ReadInt32(s2, (int*)&val, 1, 0);
+        v->push_back(val);
     }
     pSer->EndRecord();
 }
