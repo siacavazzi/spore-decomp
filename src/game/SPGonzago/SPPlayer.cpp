@@ -3167,25 +3167,27 @@ void** cHashtableHeader::Insert3(void** ppOut, const uint32_t* pKey, bool bFlag)
     *((bool*)(ppOut + 2)) = true;
     return ppOut;}
 
+// eastl hashtable insert(value) with the unique-keys true_type tag passed by value (0x00de5df0)
+struct cU32HashInsert_s00c7_77e0 {
+    struct UniqueKeysTag { uint8_t c; };
+    void InsertU32(cInsertResult* pOut, const uint32_t* pKey, UniqueKeysTag tag);   // 0x00de5df0
+};
 // @ 0x00c777e0
 void __cdecl Read_00c777e0(ISerializerStream_s00c7_7380* pStream, cHashtableHeader* pData)
 {
     pData->DoFreeNodes(pData->mpBuckets, pData->mnBucketCount);
-    uint32_t nZero = 0;
-    pData->mnElementCount = nZero;
+    pData->mnElementCount = 0;
 
-    uint32_t nCount = nZero;
+    uint32_t nCount = 0;
     void* io = GetIOStream(pStream);
     ReadInt32(io, &nCount, 1, 0);
-    uint32_t nKey;
-    int i = 0;
-    for (; i < (int)nCount; ++i) {
+    for (uint32_t i = 0; i < nCount; ++i) {
+        uint32_t nKey;
         void* io = GetIOStream(pStream);
         ReadInt32(io, &nKey, 1, 0);
         pStream->v1c();
         cInsertResult res;
-        bool bFlag = false;
-        pData->InsertU32(&res, &nKey, bFlag);
+        ((cU32HashInsert_s00c7_77e0*)pData)->InsertU32(&res, &nKey, cU32HashInsert_s00c7_77e0::UniqueKeysTag());
     }
     pStream->v1c();
 }
