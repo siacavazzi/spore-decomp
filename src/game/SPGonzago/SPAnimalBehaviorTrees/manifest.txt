@@ -154,3 +154,4 @@
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?OFFER_ITEM_Tick@@YA_NPAUCreature@@PAX111PAUS1@@@Z  00d83a60  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?SelectResourceText@BehaviorTextSelector@@QAEXIHPBUBehaviorTextMask@@PAVcString@SP@@@Z  00aeebe0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?HOLDING_CREATURE_Decide@SP@@YAMPAXNIPAUbehavior_memory_block@nSPBehaviorTree@@AA_NPAUdecider@3@PAUdecider_state@3@@Z  00d7da70  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?EAT_BUNDLE_Tick@@YA_NPAUcSPCreatureBase_s00d9_bee0@@HHHHPAUEAT_BUNDLE_state@@PA_N@Z  00d9c9c0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

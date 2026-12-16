@@ -4275,7 +4275,8 @@ template <class B> struct VPad_s00d9_bee0<0, B> : B {};
 struct Vec3_s00d9_bee0 {
     float x, y, z;
 };
-extern "C" void* __cdecl FUN_00b3d4c0_s00d9_bee0(int a, void* b, void* c);
+struct cAgentOrderManager;
+cAgentOrderManager* __cdecl FUN_00b3d4c0_s00d9_bee0();   // 0x00b3d4c0 (no arguments: mov eax,[g]; ret)
 struct cSPCreatureBase_s00d9_bee0;
 struct ICreatureNoun : VPad_s00d9_bee0<6, IRefCount> {              // slots 0x08..0x1c
     virtual u32 GetNounID();                             // +0x20 (slot 8)
@@ -4365,7 +4366,7 @@ struct cSPCreatureBase_s00d9_bee0 : ICreatureMisc {
 };
 struct cAgentOrderManager {
     void FUN_00ac79e0(void* pTarget, u32 nField128);     // 0x00ac79e0  (result of FUN_00b3d2b0)
-    void FUN_00ba48b0();                                 // 0x00ba48b0  (result of FUN_00b3d4c0)
+    void FUN_00ba48b0(int a, void* b, void* c);          // 0x00ba48b0  (result of FUN_00b3d4c0, ret 0xc)
 };
 cAgentOrderManager* __cdecl FUN_00b3d2b0_s00d9_bee0();   // 0x00b3d2b0
 struct EAT_BUNDLE_state {
@@ -15754,14 +15755,18 @@ bool __cdecl EAT_BUNDLE_Tick(cSPCreatureBase_s00d9_bee0* c, int, int, int, int, 
         break;
     case 2:
         if (c->AnimationFinished(s->mAnimHandle)) {
-            Vec3_s00d9_bee0 pos = *s->mpTarget->mLoco_34.GetPosition();
+            const Vec3_s00d9_bee0* pp = s->mpTarget->mLoco_34.GetPosition();
+            Vec3_s00d9_bee0 pos;
+            pos.x = pp->x;
+            pos.y = pp->y;
+            pos.z = pp->z;
             FUN_00b3d2b0_s00d9_bee0()->FUN_00ac79e0(s->mpTarget, s->mpTarget->mField_128);
             if (s->mpTarget != 0) {
                 cEatTarget* old = s->mpTarget;
                 s->mpTarget = 0;
                 old->Release();
             }
-            ((cAgentOrderManager*)FUN_00b3d4c0_s00d9_bee0(3, (u8*)c + 0xb28, c))->FUN_00ba48b0();
+            FUN_00b3d4c0_s00d9_bee0()->FUN_00ba48b0(3, (u8*)c + 0xb28, c);
             s->mAnimHandle = c->PlayAnimationWithTargetPos(0xd20446b0, &pos, -1);
             s->mState = 3;
             return true;
