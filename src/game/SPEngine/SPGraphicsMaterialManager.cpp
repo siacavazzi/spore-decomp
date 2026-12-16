@@ -1919,28 +1919,57 @@ void** VecB::Shrink(void** first, void** last)
     return first;
 }
 
+// vector<AutoRefCount<RC3c>>::DoInsertValues(position, n, value), EASTL verbatim. The uninitialized
+// copy / fill_n helpers take a trailing by-value type-traits tag (an empty struct, pushed as garbage).
+struct MMRefTag {};
+typedef MMRefIt (*MMRefUninitCopyT)(MMRef*, MMRef*, MMRef*, MMRefTag);
+typedef void (*MMRefFillNT)(MMRef*, unsigned, const MMRef&, MMRefTag);
+static inline MMRef* MMRefRelocate(MMRef* first, MMRef* last, MMRef* dest)
+{
+    return (MMRef*)MemCopyThunk(dest, first, (char*)last - (char*)first) + (last - first);
+}
+struct MMRefTemp : MMRef {
+    MMRefTemp(const MMRef& o) : MMRef(o) {}
+    ~MMRefTemp() { if (p) ((ShaderStateRaw*)p)->Release(); }
+};
+
 // @ 0x0070fb00
 void __fastcall VecARef_Insert(VecARef* self, int, void** pos, unsigned n, void** value)
 {
-    unsigned cap = (unsigned)((self->mpEnd - self->mpBegin) >> 2);
-    if (cap < n)
-    {
-        unsigned prev = (unsigned)((self->mpEnd - self->mpBegin) >> 2);
-        unsigned grow = prev ? prev * 2 : 1;
-        unsigned nw = prev + n;
-        if (nw < grow) nw = grow;
-        void** nd = (nw == 0) ? 0 : (void**)operator new[](nw * 4, "Graphics", 0, 0, ALLOC_FILE, 0xd1);
-        void** p = (void**)MemCopyThunk(nd, self->mpBegin, (char*)pos - (char*)self->mpBegin);
-        p = (void**)((char*)p + ((pos - self->mpBegin)));
-        // construct n copies of *value
-        for (unsigned i = 0; i < n; i++)
-            *p++ = *value;
-        p = (void**)MemCopyThunk(p, pos, (char*)self->mpEnd - (char*)pos);
-        if (self->mpBegin != 0 && *(int*)((char*)self->mpBegin - 4) != 0)
+    MMRef* const position = (MMRef*)pos;
+    MMRef*& mpEnd = *(MMRef**)&self->mpEnd;
+    MMRefTag tag;
+    if (n <= (unsigned)(self->mpCap - self->mpEnd)) {
+        if (n > 0) {
+            const MMRefTemp temp(*(MMRef*)value);
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            MMRef* const pEnd = mpEnd;
+            if (n < nExtra) {
+                ((MMRefUninitCopyT)MMRefUninitCopy)(pEnd - n, pEnd, pEnd, tag);
+                mpEnd += n;
+                CopyBackwardA((void**)position, (void**)(pEnd - n), (void**)pEnd);
+                FillA((void**)position, (void**)(position + n), (void**)&temp);
+            } else {
+                ((MMRefFillNT)MMRefFillN)(pEnd, n - nExtra, temp, tag);
+                mpEnd += n - nExtra;
+                ((MMRefUninitCopyT)MMRefUninitCopy)(position, pEnd, mpEnd, tag);
+                mpEnd += nExtra;
+                FillA((void**)position, (void**)pEnd, (void**)&temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - (MMRef*)self->mpBegin);
+        const unsigned nGrowSize = (nPrevSize > 0) ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
+        MMRef* const pNewData = nNewSize ? (MMRef*)operator new[](nNewSize * 4, "Graphics", 0, 0, ALLOC_FILE, 0xd1) : 0;
+        MMRef* pNewEnd = MMRefRelocate((MMRef*)self->mpBegin, position, pNewData);
+        ((MMRefFillNT)MMRefFillN)(pNewEnd, n, *(MMRef*)value, tag);
+        pNewEnd = MMRefRelocate(position, mpEnd, pNewEnd + n);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1])
             operator delete[](self->mpBegin);
-        self->mpBegin = nd;
-        self->mpEnd = p;
-        self->mpCap = nd + nw;
+        self->mpBegin = (void**)pNewData;
+        mpEnd = pNewEnd;
+        self->mpCap = (void**)(pNewData + nNewSize);
     }
 }
 
