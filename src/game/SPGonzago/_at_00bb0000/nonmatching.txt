@@ -7,7 +7,6 @@
 00bbdff0 702 flags: /O2 /MD /Gy /TP /arch:SSE
 00bbe470 211 flags: /O2 /MD /Gy /TP /arch:SSE
 00bbe5f0 210 UNSUPPORTED /O2 /MD /Gy /TP /arch:SSE /fp:fast unresolved _GetSpaceCombatTuning, ?GetModelOffset@ViewSCTuning@@QAEPAMXZ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00bbe740 189 UNSUPPORTED /O2 /MD /Gy /TP /arch:SSE /fp:fast unresolved ?GetNumBuildings@ViewCity@@QAEHXZ, ?GetNumTurrets@ViewCity@@QAEHXZ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00bbea40 148 FAIL /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest FAIL 5/35 valid mismatched; vcall addRef sret + FUN_00bbd1f0 call shape flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00bbecc0 301 FAIL /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest FAIL 5/5 valid mismatched; first ecx untouched by original flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00bbee30 490 FAIL /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest FAIL 5/5 valid mismatched; first eax flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
