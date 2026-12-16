@@ -387,56 +387,72 @@ void V12::insert_n(V3* pos, unsigned n, const V3& v)
 // ===================================================================================================
 // 0x00aba040  vector<float>::insert_n(pos, n, value)
 // ===================================================================================================
-// @ 0x00aba040
-void VF::insert_n(float* pos, unsigned n, const float& v)
+extern "C" __declspec(dllimport) void* __cdecl memmove(void* dst, const void* src, size_t n);
+void* __cdecl VfMemMove(void* dst, const void* src, size_t n);   // 0x011e0744
+// eastl trivially-copyable helpers for float
+static inline float* VfUninitCopy(float* first, float* last, float* dest)
 {
-    float* end = mEnd;
-    if ((unsigned)(mCap - end) < n) {
-        unsigned have = (unsigned)(end - mBegin);
-        unsigned newCap = have * 2;
-        if (have == 0)
-            newCap = 1;
-        unsigned want = have + n;
-        if (want < newCap)
-            want = newCap;
-        float* p = want ? (float*)ea_allocate(want * 4, "EASTL", 0, 0, 0x013ebb38, 0xd1) : 0;
-        ea_copy(mBegin, pos, p);
-        unsigned i;
-        for (i = 0; i < n; i++)
-            p[have + i] = v;
-        float* newEnd = (float*)ea_copy(pos, end, p + have + n);
-        if (mBegin != 0 && (void*)mBegin != mInline)
-            sp_free(mBegin);
-        mBegin = p;
-        mEnd   = newEnd;
-        mCap   = p + want;
-        return;
-    }
-    if (n == 0)
-        return;
+    return (float*)VfMemMove(dest, first, (size_t)((char*)last - (char*)first)) + (last - first);
+}
+static inline float* VfCopyBackward(float* first, float* last, float* resultEnd)
+{
+    return (float*)memmove(resultEnd - (last - first), first, (size_t)((char*)last - (char*)first));
+}
+static inline void VfFill(float* first, float* last, const float& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+static inline void VfUninitFillN(float* first, unsigned n, const float& value)
+{
+    const float temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
 
-    float tmp = v;
-    float* e = mEnd;
-    unsigned tail = (unsigned)(e - pos);
-    if (n < tail) {
-        float* split = e - n;
-        memmove_impl(split, pos, (e - split) * 4);
-        mEnd = mEnd + n;
-        memmove_impl(pos + n, pos, (split - pos) * 4);
-        float* q = pos;
-        while (q != pos + n)
-            *q++ = tmp;
-        return;
+static inline float* VfFillNRet(float* first, unsigned n, const float& value)
+{
+    const float temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+    return first;
+}
+
+// @ 0x00aba040
+void VF::insert_n(float* position, unsigned n, const float& value)
+{
+    if (n <= (unsigned)(mCap - mEnd)) {
+        if (n > 0) {
+            const float temp = value;
+            const unsigned nExtra = (unsigned)(mEnd - position);
+            float* const pEnd = mEnd;
+            if (n < nExtra) {
+                VfUninitCopy(pEnd - n, pEnd, pEnd);
+                mEnd += n;
+                VfCopyBackward(position, pEnd - n, pEnd);
+                VfFill(position, position + n, temp);
+            } else {
+                VfUninitFillN(pEnd, n - nExtra, temp);
+                mEnd += n - nExtra;
+                VfUninitCopy(position, pEnd, mEnd);
+                mEnd += nExtra;
+                VfFill(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mEnd - mBegin);
+        const unsigned nGrowSize = (nPrevSize > 0) ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
+        float* const pNewData = nNewSize ? (float*)ea_allocate(nNewSize * 4, "EASTL", 0, 0, 0x013ebb38, 0xd1) : 0;
+        float* pNewEnd = VfUninitCopy(mBegin, position, pNewData);
+        pNewEnd = VfFillNRet(pNewEnd, n, value);
+        pNewEnd = VfUninitCopy(position, mEnd, pNewEnd);
+        if (mBegin && (void*)mBegin != mInline)
+            sp_free(mBegin);
+        mBegin = pNewData;
+        mEnd = pNewEnd;
+        mCap = pNewData + nNewSize;
     }
-    unsigned extra = n - tail;
-    float* fillEnd = e + extra;
-    while (e != fillEnd)
-        *e++ = tmp;
-    mEnd = mEnd + extra;
-    memmove_impl(pos + extra, pos, (tail) * 4);
-    float* q = pos;
-    while (q != pos + extra)
-        *q++ = tmp;
 }
 
 // ===================================================================================================
