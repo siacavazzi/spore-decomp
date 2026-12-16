@@ -267,7 +267,10 @@ virtual void v8c();
     virtual void v94(void* arg);                  // 0x94
 };
 extern "C" int      __cdecl TerrainFlagForType(int kind, const Vector3* p) throw(...);         // 0x00c9e8e0
-void     __cdecl FUN_00c6f770(uint32_t id, int idx, uint32_t val); // 0x00c6f770
+// The noun's model-setting method (thiscall, ret 0xc).
+struct cGateNoun {
+    void SetModel(uint32_t id, int idx, uint32_t val);           // 0x00c6f770
+};
 struct SpatialBase {                        // cSpatialObject
     void  Ctor();                           // 0x00c89630
     bool  Write(void* s);                   // 0x00c88a90
@@ -1245,10 +1248,9 @@ void cCityWalls::UpdateGatePosition(int idx)
         }
     }
     void* noun = *(void**)(self + 0x10c);
-    Vector3* slot = field_124.mpBegin + idx;
     (*(void (__thiscall*)(void*, Vector3*))*(void**)(*(uint32_t*)((uint32_t)noun + 0x70) + 0x94))(
-        (void*)((uint32_t)noun + 0x70), slot);
-    FUN_00c6f770(0x065658d2, -1, *(uint32_t*)slot);
+        (void*)((uint32_t)noun + 0x70), &field_124.mpBegin[idx]);
+    (*(cGateNoun**)(self + 0x10c))->SetModel(0x065658d2, -1, *(uint32_t*)&field_124.mpBegin[idx]);
 }
 
 // @ 0x00bec860
