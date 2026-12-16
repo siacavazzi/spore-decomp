@@ -865,6 +865,7 @@ struct WStr_s00e2_b9d0
     wchar_t* mpBegin;      // +0x00
     wchar_t* mpEnd;        // +0x04
     wchar_t* mpCapacity;   // +0x08
+    int      mAllocator;   // +0x0c (empty eastl::allocator slot)
 };
 }
 namespace civroll {
@@ -1219,7 +1220,6 @@ void SetValueTextForRollover(cSPUIRolloverCivRelationship_s00e2_b9d0* layout, ui
 
     SetNumberString((long long)fabs((double)(value * 100.0f)), number, 0x40);
 
-    Variant_s00e2_b9d0 var;
     WStr_s00e2_b9d0 text;
     text.mpBegin = 0;
     text.mpEnd = 0;
@@ -1249,12 +1249,15 @@ void SetValueTextForRollover(cSPUIRolloverCivRelationship_s00e2_b9d0* layout, ui
         child->SetColor(0xffff0000);
     }
 
-    var.mFlags = 0;
-    var.mTypeId = 0;
-    var.Set(0x13, 9, &text, 0x10, 1);
-    layout->SetProp(id, &var, 1, 0);
-    if (var.mFlags & 4)
-        ((EA::Variant*)&var)->Destruct(0);
+    {
+        Variant_s00e2_b9d0 var;
+        var.mFlags = 0;
+        var.mTypeId = 0;
+        var.Set(0x13, 9, &text, 0x10, 1);
+        layout->SetProp(id, &var, 1, 0);
+        if (var.mFlags & 4)
+            ((EA::Variant*)&var)->Destruct(0);
+    }
     WStr_Free(text);
 }
 }  // namespace civroll
