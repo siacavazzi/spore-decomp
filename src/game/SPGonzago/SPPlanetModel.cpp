@@ -3377,33 +3377,37 @@ void Vec3f_ReverseSwap(Vec3f *pBegin, Vec3f *pEnd)
     }
 }
 
+struct V2DTag { V2DTag() {} };
+template <class P> struct V2DIt {
+    P mIterator;
+    explicit V2DIt(P p) : mIterator(p) {}
+};
+V2DIt<Vertex2D*> __cdecl V2DUninitCopy(V2DIt<const Vertex2D*> first, V2DIt<const Vertex2D*> last, V2DIt<Vertex2D*> dest, V2DTag);   // 0x00b7f5c0
+inline Vertex2D* V2DUCP(const Vertex2D* first, const Vertex2D* last, Vertex2D* result)
+{
+    const V2DIt<Vertex2D*> i(V2DUninitCopy(V2DIt<const Vertex2D*>(first), V2DIt<const Vertex2D*>(last), V2DIt<Vertex2D*>(result), V2DTag()));
+    return i.mIterator;
+}
+
 // @ 0x00b855e0
 Vertex2D *Vertex2DVec::Assign(const Vertex2DVec *pSrc)
 {
-    if (pSrc == this)
-        return (Vertex2D *)this;
-    Vertex2D *pFirst = pSrc->mpBegin;
-    Vertex2D *pLast = pSrc->mpEnd;
-    u32 n = (u32)(pLast - pFirst);
-    u32 cap = (u32)(mpCap - mpBegin);
-    if (n > cap) {
-        Vertex2D *pNew = ReallocAssign(n, pFirst, pLast);
-        if (BlockIsOurs(mpBegin))
-            operator_delete_array(mpBegin);
-        mpCap = pNew + n;
-        mpBegin = pNew;
-        mpEnd = pNew + n;
-        return (Vertex2D *)this;
-    }
-    u32 size = (u32)(mpEnd - mpBegin);
-    if (size < n) {
-        FUN_720250_CopyVertex3D(pFirst, pFirst + size, mpBegin);
-        FUN_00b7f5c0(&pLast, mpBegin + size, pLast, mpEnd, pLast);
+    if (pSrc != this) {
+        const u32 n = (u32)(pSrc->mpEnd - pSrc->mpBegin);
+        if (n > (u32)(mpCap - mpBegin)) {
+            Vertex2D* const pNewData = ReallocAssign(n, pSrc->mpBegin, pSrc->mpEnd);
+            if (BlockIsOurs(mpBegin))
+                operator_delete_array(mpBegin);
+            mpBegin = pNewData;
+            mpCap = mpBegin + n;
+        } else if (n > (u32)(mpEnd - mpBegin)) {
+            FUN_720250_CopyVertex3D(pSrc->mpBegin, pSrc->mpBegin + (mpEnd - mpBegin), mpBegin);
+            V2DUCP(pSrc->mpBegin + (mpEnd - mpBegin), pSrc->mpEnd, mpEnd);
+        } else {
+            FUN_720250_CopyVertex3D(pSrc->mpBegin, pSrc->mpEnd, mpBegin);
+        }
         mpEnd = mpBegin + n;
-        return (Vertex2D *)this;
     }
-    FUN_720250_CopyVertex3D(pFirst, pLast, mpBegin);
-    mpEnd = mpBegin + n;
     return (Vertex2D *)this;
 }
 
