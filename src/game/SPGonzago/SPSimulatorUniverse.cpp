@@ -2198,6 +2198,46 @@ void __cdecl UniverseEventMapIndex()
 void UniverseAdjustShockHeap(tGrobShockData* first, int hole, int count, int top,
                             tGrobShockData value, UniverseShockCompare compare); // 0x01011900
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_1012200 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_1012200 {
+    Obj_1012200* mpObject;
+    Ref_1012200(const Ref_1012200& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_1012200() { if (mpObject) mpObject->Release(); }
+    Ref_1012200& operator=(const Ref_1012200& x) { return operator=(x.mpObject); }
+    Ref_1012200& operator=(Obj_1012200* pObject) {
+        if (pObject != mpObject) {
+            Obj_1012200* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_1012200*() const { return mpObject; }
+};
+struct Cmp_1012200 { float x, y, z; Cmp_1012200(const Cmp_1012200& v) : x(v.x), y(v.y), z(v.z) {} };  // holds a Vector3 (memberwise copy)
+const Ref_1012200& Median_1012200(const Ref_1012200& a, const Ref_1012200& b, const Ref_1012200& c, Cmp_1012200 compare);     // 0x0100ef40 eastl::median
+Ref_1012200* GetPartition_1012200(Ref_1012200* first, Ref_1012200* last, Ref_1012200 pivotValue, Cmp_1012200 compare);       // 0x01011730 eastl::get_partition
+void PartialSort_1012200(Ref_1012200* first, Ref_1012200* middle, Ref_1012200* last, Cmp_1012200 compare);              // 0x010117c0 eastl::partial_sort
+// @ 0x01012200
+void QuickSortImpl_1012200(Ref_1012200* first, Ref_1012200* last, int kRecursionCount, Cmp_1012200 compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Ref_1012200* const position(GetPartition_1012200(first, last,
+            Median_1012200(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        QuickSortImpl_1012200(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_1012200(first, last, last, compare);
+}
+
 // @ 0x01012330
 void UniverseMakeShockHeap(tGrobShockData* first, tGrobShockData* last,
                           UniverseShockCompare compare)

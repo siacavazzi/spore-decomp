@@ -27,3 +27,4 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?erase@ShockVec@@QAEPAUtGrobShockData_s0101_37b0@@PAU2@0@Z  01013ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_010144c0@@YAXPAXPAUcStarRefVec@@@Z  010144c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Insert@cUniversePairVector@SP@@QAEPAUtUniversePair@2@PAU32@ABU32@@Z  010153a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?QuickSortImpl_1012200@@YAXPAURef_1012200@@0HUCmp_1012200@@@Z  01012200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
