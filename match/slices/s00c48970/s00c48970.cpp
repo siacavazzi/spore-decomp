@@ -441,7 +441,8 @@ void SPObject::FUN_00c48e00(WStr* out)
 SPObject::SPObject()
 {
     BaseCtor();
-    mpVtbl34 = (void*)0x13eb384;
+    // base-class vptr store; the compiler keeps it although the next one overwrites it
+    *(void* volatile*)&mpVtbl34 = (void*)0x13eb384;
     mpVtbl0  = (void*)0x146d188;
     mpVtbl4  = (void*)0x146d174;
     mpVtbl34 = (void*)0x146d164;
@@ -525,7 +526,7 @@ SPObject::SPObject()
         u32* last  = mVec134.mpEnd;
         u32* end   = mVec134.mpEnd;
         memcpy(first, last, (char*)end - (char*)last);
-        mVec134.mpEnd = end - (last - first);
+        mVec134.mpEnd -= (last - first);
     }
 }
 
