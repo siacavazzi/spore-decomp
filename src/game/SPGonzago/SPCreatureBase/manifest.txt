@@ -157,3 +157,4 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FindNextValid@Simulator_cCreatureBase@@QAEIH@Z  00c0f810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FindByCombatant@Simulator_cCreatureBase@@QAEIH@Z  00c0f8f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?CountValid@Simulator_cCreatureBase@@QAEHXZ  00c0f570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c06630@@YAXPAPAX00UCmp_c06630@@@Z  00c06630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
