@@ -3038,13 +3038,13 @@ void SP::cPlayer_s00c7_7380::RemoveEmbassyFromPlanet(void* pStarRecordRef)
     cPlayerTree* pTree = &mEmbassyTree;
     cTreeNode* pNode;
     pTree->Find(&pNode, &nKey);
-    cTreeNode* pEnd = (cTreeNode*)&pTree->mpEnd;
-    if (pEnd == pNode)
+    if (pNode == (cTreeNode*)&mEmbassyTree.mpEnd)
         return;
+    cTreeNode* n = pNode;
     --pTree->mnCount;
-    RBTreeIncrement(pNode);
-    RBTreeErase(pNode, &pTree->mpEnd);
-    operator_delete(pNode);
+    RBTreeIncrement(n);
+    RBTreeErase(n, &pTree->mpEnd);
+    operator_delete(n);
 }
 
 // @ 0x00c774b0
