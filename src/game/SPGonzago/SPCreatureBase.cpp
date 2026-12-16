@@ -9297,14 +9297,12 @@ void Simulator_cCreatureBase::ResetCombatants()
 // @ 0x00c0f510
 bool Simulator_cCreatureBase::IsSlotEmpty(uint32_t nIndex)
 {
-    int nCount = (int)(mpSlotsEnd - mpSlotsBegin);
+    struct SlotRange { cCombatantSlot* b; cCombatantSlot* e; };   // size() through the vector, not the fields
+    SlotRange* r = (SlotRange*)&mpSlotsBegin;
     bool bEmpty = true;
-    if (nIndex < (uint32_t)nCount) {
+    if (nIndex < (uint32_t)(r->e - r->b)) {
         cCombatantSlot* pSlot = &mpSlotsBegin[nIndex];
-        if (pSlot->mpCombatant != nullptr)
-            bEmpty = false;
-        if (pSlot->mSecondaryKey != 0)
-            bEmpty = false;
+        bEmpty = pSlot->mpCombatant == nullptr && pSlot->mSecondaryKey == 0;
     }
     return bEmpty;
 }
@@ -9312,9 +9310,13 @@ bool Simulator_cCreatureBase::IsSlotEmpty(uint32_t nIndex)
 // @ 0x00c0f570
 int Simulator_cCreatureBase::CountValid()
 {
+    struct SlotRange { cCombatantSlot* b; cCombatantSlot* e; };
+    SlotRange* r = (SlotRange*)&mpSlotsBegin;
     int nValid = 0;
-    for (int i = 0; i < (int)(mpSlotsEnd - mpSlotsBegin); ++i) {
-        if (mpSlotsBegin[i].mSecondaryKey != 0 || mpSlotsBegin[i].mpCombatant != 0)
+    uint32_t i = 0;
+    uint32_t nCount = (uint32_t)(r->e - r->b);
+    for (; i < nCount; ++i) {
+        if (!IsSlotEmpty(i))
             ++nValid;
     }
     return nValid;
@@ -9329,79 +9331,105 @@ bool Simulator_cCreatureBase::IsFull()
 // @ 0x00c0f620
 uint32_t Simulator_cCreatureBase::FindFirstEmpty()
 {
-    uint32_t nCount = (uint32_t)(mpSlotsEnd - mpSlotsBegin);
-    for (uint32_t i = 0; i < nCount; ++i) {
-        cCombatantSlot* pSlot = &mpSlotsBegin[i];
-        if (pSlot->mpCombatant == nullptr && pSlot->mSecondaryKey == 0)
-            return i;
+    struct SlotRange { cCombatantSlot* b; cCombatantSlot* e; };
+    SlotRange* r = (SlotRange*)&mpSlotsBegin;
+    uint32_t nResult = 0xffffffff;
+    uint32_t i = 0;
+    uint32_t nCount = (uint32_t)(r->e - r->b);
+    for (; i < nCount; ++i) {
+        if (IsSlotEmpty(i)) {
+            nResult = i;
+            break;
+        }
     }
-    return 0xffffffff;
+    return nResult;
 }
 
 // @ 0x00c0f6b0
 uint32_t Simulator_cCreatureBase::FindRandomEmpty()
 {
-    int nValid = CountValid();
-    int nCount = (int)(mpSlotsEnd - mpSlotsBegin);
-    int nEmpty = nCount - nValid;
-    uint32_t nPick = RandomGet().RandomUint32Uniform(nEmpty);
-    int nSeen = 0;
-    for (int i = 0; i < nCount; ++i) {
-        if (mpSlotsBegin[i].mpCombatant == nullptr && mpSlotsBegin[i].mSecondaryKey == 0) {
-            if (nSeen == (int)nPick)
-                return (uint32_t)i;
+    struct SlotRange { cCombatantSlot* b; cCombatantSlot* e; };
+    SlotRange* r = (SlotRange*)&mpSlotsBegin;
+    uint32_t nResult = 0xffffffff;
+    uint32_t nValid = (uint32_t)CountValid();
+    uint32_t nPick = sMathRandom.RandomUint32Uniform((uint32_t)(r->e - r->b) - nValid);
+    uint32_t nSeen = 0;
+    uint32_t i = 0;
+    uint32_t nCount = (uint32_t)(r->e - r->b);
+    for (; i < nCount; ++i) {
+        if (IsSlotEmpty(i)) {
+            if (nSeen == nPick) {
+                nResult = i;
+                break;
+            }
             ++nSeen;
         }
     }
-    return 0xffffffff;
+    return nResult;
 }
 
 // @ 0x00c0f780
 uint32_t Simulator_cCreatureBase::FindFirstValid()
 {
-    uint32_t nCount = (uint32_t)(mpSlotsEnd - mpSlotsBegin);
-    for (uint32_t i = 0; i < nCount; ++i) {
-        if (mpSlotsBegin[i].mpCombatant != nullptr || mpSlotsBegin[i].mSecondaryKey != 0)
-            return i;
+    struct SlotRange { cCombatantSlot* b; cCombatantSlot* e; };
+    SlotRange* r = (SlotRange*)&mpSlotsBegin;
+    uint32_t nResult = 0xffffffff;
+    uint32_t i = 0;
+    uint32_t nCount = (uint32_t)(r->e - r->b);
+    for (; i < nCount; ++i) {
+        if (!IsSlotEmpty(i)) {
+            nResult = i;
+            break;
+        }
     }
-    return 0xffffffff;
+    return nResult;
 }
 
 // @ 0x00c0f810
 uint32_t Simulator_cCreatureBase::FindNextValid(int nAfter)
 {
-    int nCount = (int)(mpSlotsEnd - mpSlotsBegin);
-    for (int i = nAfter + 1; i < nCount; ++i) {
-        if (mpSlotsBegin[i].mpCombatant != nullptr || mpSlotsBegin[i].mSecondaryKey != 0)
-            return (uint32_t)i;
+    struct SlotRange { cCombatantSlot* b; cCombatantSlot* e; };
+    SlotRange* r = (SlotRange*)&mpSlotsBegin;
+    int nCount = (int)(r->e - r->b);
+    uint32_t nResult = 0xffffffff;
+    int i = nAfter + 1;
+    for (; i < nCount; ++i) {
+        if (!IsSlotEmpty(i)) {
+            nResult = i;
+            break;
+        }
     }
-    return 0xffffffff;
+    return nResult;
 }
 
 // @ 0x00c0f8a0
 cCombatant* Simulator_cCreatureBase::GetAt(uint32_t nIndex)
 {
+    struct SlotRange { cCombatantSlot* b; cCombatantSlot* e; };   // size() through the vector, not the fields
+    SlotRange* r = (SlotRange*)&mpSlotsBegin;
     cCombatant* pResult = nullptr;
-    _ReadWriteBarrier();
-    uint32_t nAt = nIndex;
-    unsigned nCount = (unsigned)(mpSlotsEnd - mpSlotsBegin);
-    if (nAt < nCount)
-        pResult = mpSlotsBegin[nAt].mpCombatant;
+    if (nIndex < (unsigned)(r->e - r->b))
+        pResult = mpSlotsBegin[nIndex].mpCombatant;
     return pResult;
 }
 
 // @ 0x00c0f8f0
 uint32_t Simulator_cCreatureBase::FindByCombatant(int nCombatant)
 {
-    uint32_t result = 0xffffffff;
-    uint32_t nCount = (uint32_t)(mpSlotsEnd - mpSlotsBegin);
-    for (uint32_t i = 0; i < nCount; ++i) {
+    struct SlotRange { cCombatantSlot* b; cCombatantSlot* e; };
+    SlotRange* r = (SlotRange*)&mpSlotsBegin;
+    uint32_t nResult = 0xffffffff;
+    uint32_t i = 0;
+    uint32_t nCount = (uint32_t)(r->e - r->b);
+    for (; i < nCount; ++i) {
         if (nCombatant == 0)
-            return 0xffffffff;
-        if ((int)(intptr_t)mpSlotsBegin[i].mpCombatant == nCombatant)
-            return i;
+            break;
+        if ((int)(intptr_t)mpSlotsBegin[i].mpCombatant == nCombatant) {
+            nResult = i;
+            break;
+        }
     }
-    return result;
+    return nResult;
 }
 
 // @ 0x00c0f960
