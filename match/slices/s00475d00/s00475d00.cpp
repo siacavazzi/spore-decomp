@@ -182,16 +182,30 @@ E12* UninitCopy12(E12* first, E12* last, E12* dest)
     return result;
 }
 
-// @ 0x004769b0
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned int bytes);   // 0x011e0744 (memcpy)
+// eastl::copy as /Ob1 expands it: the chooser's constant type-trait bools live in the frame.
+inline uint* CopyChooser(uint* first, uint* last, uint* result)
+{
+    // The chooser's constant trait flags. cl /Od places same-scope locals by name, so these names give
+    // retail's frame slots.
+    const bool kMemC = false;
+    const bool kMoveA = false;
+    const bool kTrivB = true;
+    return (uint*)FUN_011e0744(result, first, (char*)last - (char*)first) + (last - first);
+}
+inline void DestroyUints(uint* first, uint* last)
+{
+    for (; first < last; ++first) {}
+}
+// @ 0x004769b0
 struct Vec4 {
     uint* mpBegin; uint* mpEnd; uint* mpCapacity; void* mAllocator;
     uint* erase(uint* first, uint* last);
 };
 uint* Vec4::erase(uint* first, uint* last)
 {
-    uint* newEnd = (uint*)FUN_011e0744(first, last, (char*)mpEnd - (char*)last) + (mpEnd - last);
-    for (uint* p = newEnd; p < mpEnd; ++p) {}
+    uint* const newEnd = CopyChooser(last, mpEnd, first);
+    DestroyUints(newEnd, mpEnd);
     mpEnd -= (last - first);
     return first;
 }
