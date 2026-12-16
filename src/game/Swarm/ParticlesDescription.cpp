@@ -935,23 +935,46 @@ void Float6::Shift(float dx, float dy, float dz)
     v[3] += dx; v[4] += dy; v[5] += dz;
 }
 
+// eastl::generic_iterator<Rec7*>: wraps a pointer; returned through a hidden pointer.
+struct Rec7Iter_a9a310 {
+    Rec7* mIterator;
+    Rec7Iter_a9a310() {}
+    explicit Rec7Iter_a9a310(Rec7* p) : mIterator(p) {}
+    Rec7* base() const { return mIterator; }
+};
+struct Rec7NotTrivialTag_a9a310 { Rec7NotTrivialTag_a9a310() {} };
+Rec7Iter_a9a310 __cdecl Rec7UninitCopyImpl_a9a310(Rec7Iter_a9a310 first, Rec7Iter_a9a310 last,
+                                                  Rec7Iter_a9a310 dest, Rec7NotTrivialTag_a9a310);  // 0x00a99350
+// eastl::uninitialized_copy_ptr
+inline Rec7* Rec7UninitializedCopyPtr_a9a310(Rec7* first, Rec7* last, Rec7* result)
+{
+    const Rec7Iter_a9a310 i(Rec7UninitCopyImpl_a9a310(Rec7Iter_a9a310(first), Rec7Iter_a9a310(last),
+                                                      Rec7Iter_a9a310(result), Rec7NotTrivialTag_a9a310()));
+    return i.base();
+}
+
 // @ 0x00a9a310
 RecVec* RecVec::reserveFill(const RecVec* src)
 {
-    uint32_t n = src->size();
-    ((::Vec28*)this)->Construct(n, (int)(&src->mpCap));
-    RotateCopy(src->mpBegin, src->mpEnd, mpBegin, 0);
-    mpEnd = mpBegin + n;
+    ((::Vec28*)this)->Construct((int)(src->mpEnd - src->mpBegin), (int)((const char*)src + 0xc));
+    mpEnd = Rec7UninitializedCopyPtr_a9a310(src->mpBegin, src->mpEnd, mpBegin);
     return this;
+}
+
+Rec7Iter_a9a310 __cdecl Rec7UninitMoveImpl_a9a370(Rec7Iter_a9a310 first, Rec7Iter_a9a310 last,
+                                                  Rec7Iter_a9a310 dest, Rec7NotTrivialTag_a9a310);  // 0x00a993b0
+inline Rec7* Rec7UninitializedMovePtr_a9a370(Rec7* first, Rec7* last, Rec7* result)
+{
+    const Rec7Iter_a9a310 i(Rec7UninitMoveImpl_a9a370(Rec7Iter_a9a310(first), Rec7Iter_a9a310(last),
+                                                      Rec7Iter_a9a310(result), Rec7NotTrivialTag_a9a310()));
+    return i.base();
 }
 
 // @ 0x00a9a370
 RecVec* RecVec::reserveFill2(const RecVec* src)
 {
-    uint32_t n = src->size();
-    ((::Vec28*)this)->Construct(n, (int)(&src->mpCap));
-    RotateCopy2(src->mpBegin, src->mpEnd, mpBegin);
-    mpEnd = mpBegin + n;
+    ((::Vec28*)this)->Construct((int)(src->mpEnd - src->mpBegin), (int)((const char*)src + 0xc));
+    mpEnd = Rec7UninitializedMovePtr_a9a370(src->mpBegin, src->mpEnd, mpBegin);
     return this;
 }
 
