@@ -3932,6 +3932,34 @@ void GridVec_s0065_35b0::resize(unsigned n)
     }
 }
 
+struct Elem_653ee0 { char mData[32]; };
+typedef bool (*Cmp_653ee0)(const Elem_653ee0&, const Elem_653ee0&);
+void FUN_00653820(Elem_653ee0* first, Elem_653ee0* last, int kRecursionCount, Cmp_653ee0 compare); // 0x00653820 eastl::quick_sort_impl
+void FUN_0064f540(Elem_653ee0* first, Elem_653ee0* last, Cmp_653ee0 compare);   // 0x0064f540 eastl::insertion_sort
+void FUN_0064f630(Elem_653ee0* first, Elem_653ee0* last, Cmp_653ee0 compare);   // 0x0064f630 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_653ee0(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x00653ee0
+void Sort_653ee0(Elem_653ee0* first, Elem_653ee0* last, Cmp_653ee0 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_00653820(first, last, 2 * Log2_653ee0(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_0064f540(first, first + 28, compare);
+            FUN_0064f630(first + 28, last, compare);
+        }
+        else
+            FUN_0064f540(first, last, compare);
+    }
+}
+
 // @ 0x00653f50
 void QuickSortImplA(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, int kRecursionCount, CompareA compare)
 {
