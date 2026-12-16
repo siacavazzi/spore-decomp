@@ -1,1 +1,2 @@
 # va  diff-bytes  reason
+00d83b40  14  regalloc: complete (Tick_AnimEvent); only diffs are cl register choices: Creature* loaded to ecx then copied to esi (retail loads esi then mov ecx,esi) and the (done==0)+2 state in eax (retail edx); tried hoisting c above the switch (worse), done ? 2 : 3 (same); prove.py UNKNOWN (switch table)
