@@ -105,7 +105,7 @@ int  Reader_Pull_116bba0(Reader* r, int n, int* buf);
 int  Reader_Pull_116be60(Reader* r, int n, int* buf);
 int  Reader_Pull_116bf40(Reader* r, int n, int* buf);
 int  Reader_Pull_116c060(Reader* r, int n, int* buf);
-int  Reader_Pull_116c0f0(Reader* r, int n, int* buf);
+int  Reader_Pull_116c0f0(Reader* r, int n, int* buf, int* out);   // the reader type passes 3; the code uses a 4th slot
 
 // ---------------------------------------------------------------------------
 // 0x01169f50  Dct32 -- 32-point DCT, defined in another part of this object.
@@ -697,7 +697,7 @@ void Reader_Init_116c0c0(Reader* r, Patch* p)
 // 0x0116c0f0  reader pull (windowed variant)
 // ===========================================================================
 // @ 0x0116c0f0
-int Reader_Pull_116c0f0(Reader* r, int n, int* buf)
+int Reader_Pull_116c0f0(Reader* r, int n, int* /*buf*/, int* out)
 {
     unsigned start = (unsigned)r->f20;
     unsigned end   = (unsigned)r->f24;
@@ -706,12 +706,12 @@ int Reader_Pull_116c0f0(Reader* r, int n, int* buf)
     r->f20 = start + n;
     if ((unsigned)r->f20 < end) {
         ((void (__cdecl*)(int, void*, void*))g_converter_16e817c)(
-            n, (void*)(r->f1c + start * 2), buf);
+            n, (void*)(r->f1c + start * 2), out);
         return 1;
     }
     int cnt = end - start;
     ((void (__cdecl*)(int, void*, void*))g_converter_16e817c)(
-        cnt, (void*)(r->f1c + start * 2), buf);
-    SNDMEMI_alloc((int*)((char*)buf + cnt * 4), (n - cnt) * 4);
+        cnt, (void*)(r->f1c + start * 2), out);
+    SNDMEMI_alloc((int*)((char*)out + cnt * 4), (n - cnt) * 4);
     return 1;
 }

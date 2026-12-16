@@ -6,4 +6,4 @@
 0116bba0 457 /vc71 /O2 /MD /Gy /TP /arch:SSE FAIL - past-the-args scratch slot in the ReadB loop
 0116bf40 177 /vc71 /O2 /MD /Gy /TP /arch:SSE FAIL - F_0113f780 count out-parameter is a frame local, so the passed pointer differs from the original's
 0116c060 80 /vc71 /O2 /MD /Gy /TP /arch:SSE UNSUPPORTED - harness read from unmapped memory (no valid input)
-0116c0f0 30 /vc71 /O2 /MD /Gy /TP /arch:SSE FAIL - the original converts into the 4th stack argument (the caller passes none), not into buf; not expressible in the 3-argument reader entry-point type
+0116c0f0 5 schedule: W2c gave it the 4-argument signature it really has (Reader*, n, unused buf, out; retail reads out at [esp+0x10]); 30 -> 5 lines. Residue: retail computes the cmp after storing f20 and loading f1c, and (n - cnt) * 4 is `add esi,esi` twice in retail but `shl esi,2` here (*2*2, sums, unsigned casts, helper tried)
