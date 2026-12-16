@@ -1089,35 +1089,54 @@ void cCreatureTimerBar::SetBarPosition(float fValue)
     pWindow->SetPosition(pPosition[0], fValue);
 }
 
+struct HTNode_00d2bf60;
+struct HTView_00d2bf60 {
+    unsigned int m00;
+    HTNode_00d2bf60** mpBucketArray;     // +0x04
+    unsigned int mnBucketCount;      // +0x08
+    unsigned int mnElementCount;     // +0x0c
+    unsigned int mRehashPolicy[3];   // +0x10
+    void* mpFreeList;                // +0x1c
+    unsigned int m20;
+    void* mpPoolBegin;               // +0x24
+    void* mpPoolEnd;                 // +0x28
+    unsigned int mnNodeSize;         // +0x2c
+    void* mpInlineBuckets;           // +0x30
+};
+struct PoolLink_00d2bf60 { PoolLink_00d2bf60* mpNext; };
+struct Pool_00d2bf60 {
+    PoolLink_00d2bf60* mpHead;
+    __forceinline void deallocate(void* p)
+    {
+        ((PoolLink_00d2bf60*)p)->mpNext = mpHead;
+        mpHead = (PoolLink_00d2bf60*)p;
+    }
+};
 // @ 0x00d2bf60
 void cBucketTable::Rebuild(uint32_t nBucketCount)
 {
-    void** pNewBuckets = (void**)AllocHashBuckets(nBucketCount);
-
-    for (uint32_t nBucket = 0; nBucket < mnBucketCount; nBucket++) {
-        cBucketNode* pNode = (cBucketNode*)mpBuckets[nBucket];
-        while (pNode != nullptr) {
-            uint32_t nHash = pNode->mnHash;
-            mpBuckets[nBucket] = pNode->mpNext;
-            pNode->mpNext = (cBucketNode*)pNewBuckets[nHash % nBucketCount];
-            pNewBuckets[nHash % nBucketCount] = pNode;
-            pNode = (cBucketNode*)mpBuckets[nBucket];
+    // eastl hashtable::DoRehash over the fixed hashtable layout.
+    HTView_00d2bf60* const h = (HTView_00d2bf60*)this;
+    HTNode_00d2bf60** const pNewBucketArray = (HTNode_00d2bf60**)(AllocHashBuckets(nBucketCount));
+    for (unsigned int i = 0; i < h->mnBucketCount; ++i) {
+        HTNode_00d2bf60* pNode;
+        while ((pNode = h->mpBucketArray[i]) != 0) {
+            const int* const k = (const int*)pNode;
+            const unsigned int nNewBucketIndex = (unsigned int)(((const cBucketNode*)k)->mnHash) % nBucketCount;
+            h->mpBucketArray[i] = *(HTNode_00d2bf60**)((char*)pNode + 0x14);
+            *(HTNode_00d2bf60**)((char*)pNode + 0x14) = pNewBucketArray[nNewBucketIndex];
+            pNewBucketArray[nNewBucketIndex] = pNode;
         }
     }
-
-    void* pOldBuckets = mpBuckets;
-    if (mnBucketCount > 1 && pOldBuckets != mpSentinel) {
-        if (pOldBuckets >= mpPoolLo && pOldBuckets < mpPoolHi) {
-            *(void**)pOldBuckets = mpFreeHead;
-            mpFreeHead = pOldBuckets;
-        }
-        else {
-            operator delete[](pOldBuckets);
-        }
+    void* const pOld = h->mpBucketArray;
+    if (h->mnBucketCount > 1 && pOld != h->mpInlineBuckets) {
+        if ((const char*)pOld >= (const char*)h->mpPoolBegin && (const char*)pOld < (const char*)h->mpPoolEnd)
+            reinterpret_cast<Pool_00d2bf60*>(&h->mpFreeList)->deallocate(pOld);
+        else
+            operator delete[](pOld);
     }
-
-    mpBuckets = pNewBuckets;
-    mnBucketCount = nBucketCount;
+    h->mnBucketCount = nBucketCount;
+    h->mpBucketArray = pNewBucketArray;
 }
 
 // @ 0x00d2c000
