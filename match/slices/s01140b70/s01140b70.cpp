@@ -525,23 +525,29 @@ extern "C" void FUN_01141230(int* list, int* node)
 // ===========================================================================
 //  FUN_01141270
 // ===========================================================================
-// @ 0x01141270
-extern "C" void* FUN_01141270(uint32_t param_1)
+struct HandleNode_01141270 {
+    HandleNode_01141270* mpNext;    // +0x00
+    uint32_t pad04[2];
+    int mHandle;                    // +0x0c
+};
+
+static inline char* LookupHandleOwner_01141270(int handle)
 {
-    if ((int)param_1 < 0)
+    if (handle < 0)
         return 0;
-    int o = (int)FUN_01132300(param_1 & 0xff);
+    return (char*)FUN_01132300(handle & 0xff);
+}
+
+// @ 0x01141270
+extern "C" void* FUN_01141270(int handle)
+{
+    char* o = LookupHandleOwner_01141270(handle);
     if (o == 0)
         return 0;
-    int p = *(int*)((char*)o + 0x114);
-    if (p != 0) {
-        while (*(uint32_t*)((char*)p + 0xc) != param_1) {
-            p = *(int*)p;
-            if (p == 0)
-                break;
-        }
-    }
-    return (void*)p;
+    HandleNode_01141270* p = *(HandleNode_01141270**)(o + 0x114);
+    while (p != 0 && p->mHandle != handle)
+        p = p->mpNext;
+    return p;
 }
 
 // ===========================================================================
