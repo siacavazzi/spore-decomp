@@ -752,6 +752,9 @@ struct W {
 };
 struct RelCell { char pad00[0x4a8]; int f4a8; int f4ac; char pad4b0[0x18]; uint8_t f4c8; char pad4c9[3]; void* f4cc; void* f4d0; };
 struct HashNode_s00ba_2590 { int key[8]; HashNode_s00ba_2590* next; };
+struct RelObj_ba31d0 { virtual void v00(); virtual void Release(); };
+struct RelNode_ba31d0 { RelObj_ba31d0* mpValue; int mKey; RelNode_ba31d0* mpNext; };
+struct RelIter_ba31d0 { RelNode_ba31d0* mpNode; RelNode_ba31d0** mpBucket; };
 struct HashPolicy {
   float f0; float f4; unsigned cap;
   void __thiscall CheckSize(void* out, unsigned mask, unsigned count, int grow);  // 0x00921440
@@ -760,6 +763,7 @@ struct HashSet {
   int pad0; HashNode_s00ba_2590** buckets; unsigned mask; int count;
   float f10; float f14; unsigned cap;
   void __thiscall Rehash(unsigned newmask);   // 0x00ba29d0
+  RelIter_ba31d0 DoErase(RelIter_ba31d0 i);   // 0x00ba31d0 (eastl erase(iterator))
 };
 struct InsertRes { unsigned char flag; char pad[3]; unsigned size; };
 // ---- items of slice s00ba2590 end
@@ -2279,19 +2283,31 @@ void* __thiscall W::Run_00ba30c0(void* out, uint32_t* key, int)
 }
 
 // @ 0x00ba31d0
-void* __thiscall W::Run_00ba31d0(void* out, void* nodev, void** head)
+RelIter_ba31d0 HashSet::DoErase(RelIter_ba31d0 i)
 {
-  HashSet* self = (HashSet*)this;
-  HashNode_s00ba_2590* node = (HashNode_s00ba_2590*)nodev;
-  HashNode_s00ba_2590* prev = (HashNode_s00ba_2590*)*head;
-  *(void**)((char*)out + 4) = head;
-  *(void**)out = node->next;
-  if (prev == node) *head = node->next;
-  else { HashNode_s00ba_2590* p = prev->next; while (p != node) { prev = p; p = p->next; } prev->next = p->next; }
-  if (*(void**)node) Release(*(void**)node);
-  operator_delete__(node);
-  --self->count;
-  return out;
+    RelIter_ba31d0 iNext;
+    iNext.mpBucket = i.mpBucket;
+    iNext.mpNode = i.mpNode->mpNext;
+    while (iNext.mpNode == 0)
+        iNext.mpNode = *++iNext.mpBucket;
+
+    RelNode_ba31d0* pNode = i.mpNode;
+    RelNode_ba31d0* pNodeCurrent = *i.mpBucket;
+    if (pNodeCurrent == pNode) {
+        *i.mpBucket = pNodeCurrent->mpNext;
+    } else {
+        RelNode_ba31d0* pNodeNext = pNodeCurrent->mpNext;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->mpNext;
+        }
+        pNodeCurrent->mpNext = pNodeNext->mpNext;
+    }
+    if (RelObj_ba31d0* const p = pNode->mpValue)
+        p->Release();
+    operator_delete__(pNode);
+    --count;
+    return iNext;
 }
 
 // @ 0x00ba3310
