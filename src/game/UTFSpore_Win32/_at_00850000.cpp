@@ -601,7 +601,7 @@ struct Master {
     void (*fn00)(void *);
     void (*fn04)(void *);
     void (*fn08)(void *);
-    void (*fn0c)(void *, i32, i32 *, void **);
+    void (*fn0c)(void *, i32 *, i32, void **);
     i32 *buf10;   // +0x10 fixed-point coefficient tables
     i32 *buf14;   // +0x14
     i32 *buf18;   // +0x18
@@ -2537,19 +2537,19 @@ void FUN_0085d3c0(void *param_1, i32 param_2, i32 *param_3, i32 param_4, i32 par
         n = 1;
         m->f24 = 0;
     } else {
-        n = 2;
-        if ((u32)m->f2c < 2) n = (u32)m->f2c;
-        i32 i2 = *param_6;
-        if ((u32)(param_7 - i2) < n) n = (u32)(param_7 - i2);
         void *stk[2];
-        stk[0] = *(void **)(param_5 + i2 * 4);
-        if (n < 2) {
-            stk[1] = (void *)&m->buf20;
-            m->f24 = 1;
+        n = 2;
+        if (n > (u32)m->f2c) n = (u32)m->f2c;
+        param_7 -= *param_6;
+        if (n > (u32)param_7) n = (u32)param_7;
+        stk[0] = ((void **)param_5)[*param_6];
+        if (n > 1) {
+            stk[1] = ((void **)param_5)[*param_6 + 1];
         } else {
-            stk[1] = *(void **)(param_5 + 4 + i2 * 4);
+            stk[1] = m->buf20;
+            m->f24 = 1;
         }
-        m->fn0c(param_1, param_2, param_3, stk);
+        m->fn0c(param_1, (i32 *)param_2, *param_3, stk);
     }
     *param_6 += n;
     m->f2c -= n;
@@ -2679,13 +2679,13 @@ void FUN_0085d830(void *param_1)
     m->f28 = (u32)(c->f78 * c->f70);
     if (c->f538 == 2) {
         m->fn04 = (void (*)(void *))&FUN_0085d3c0;
-        m->fn0c = (void (*)(void *, i32, i32 *, void **))&FUN_0085d610;
+        m->fn0c = (void (*)(void *, i32 *, i32, void **))&FUN_0085d610;
         m->buf20 = (u8 *)c->mem->alloc_large(param_1, 1, m->f28);
         return FUN_0085d2d0(param_1);
     }
     m->buf20 = 0;
     m->fn04 = (void (*)(void *))&Fn_0085d480;
-    m->fn0c = (void (*)(void *, i32, i32 *, void **))&FUN_0085d4c0;
+    m->fn0c = (void (*)(void *, i32 *, i32, void **))&FUN_0085d4c0;
     return FUN_0085d2d0(param_1);}
 
 // @ 0x0085d8b0
