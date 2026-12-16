@@ -5515,6 +5515,26 @@ void SortHeapLt(FKP* first, FKP* last, uint32_t compare)
     }
 }
 
+// ModelInfo as the copy loop sees it: id, two words, a 4-float sub-object, then a 3x3 matrix whose rows
+// are assigned from by-value temporaries.
+struct Row3_748170 {
+    float x, y, z;
+    Row3_748170() {}
+    Row3_748170(float a, float b, float c) : x(a), y(b), z(c) {}
+    Row3_748170 Get() const { return Row3_748170(x, y, z); }
+};
+struct Mat3_748170 {
+    Row3_748170 r0, r1, r2;
+    Mat3_748170(const Mat3_748170& o) { r0 = o.r0.Get(); r1 = o.r1.Get(); r2 = o.r2.Get(); }
+};
+struct MI_748170 {
+    uint32_t id;
+    unsigned short a, b;
+    struct Q4 { float x, y, z, w; Q4(const Q4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {} } q;
+    Mat3_748170 rot;
+};
+inline void* operator new(unsigned int, MI_748170* p) { return p; }
+
 // @ 0x00748170
 extern "C" MI_748170* FUN_00748170(MI_748170* first, MI_748170* last, MI_748170* dst) throw(...)
 {
