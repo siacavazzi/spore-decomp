@@ -3463,7 +3463,20 @@ extern uint8_t DAT_01601760;                    // EA::Random RNG
 static const char STR_0148c304[] = "0 1 1 1";               // "0 1 1 1"
 using UI::Vector3;
 using UI::ScenarioGoal;
-struct HashIt { void* node; void** bucket; };
+struct HashTbl_00f1f180 { void* m0; void** mpBuckets; int mnCount; };
+struct HashOwner_00f1f180 { char pad[0x17a0]; HashTbl_00f1f180 mHash; };
+struct HashIt {
+    void* node; void** bucket;
+    HashIt() {}
+    HashIt(void* n, void** b) : node(n), bucket(b) {}
+    bool operator!=(const HashIt& o) const { return node != o.node; }
+    void operator++()
+    {
+        node = *(void**)((char*)node + 8);
+        while (node == 0)
+            node = *++bucket;
+    }
+};
 struct cScenarioPlayProgressBar_s00f1_ef90
     : public UI::ScenarioPlayState
 {
@@ -3507,9 +3520,10 @@ struct cScenarioPlayProgressBar_s00f1_ef90
 struct cPlanetModel { void MaskContinentBits(); };
 struct cScreen
 {
-    void setX();                                    // 0x00ad7e90
+    void setX(int a);                               // 0x00ad7e90
 };
-struct cTriggerMgr_s00f1_ef90  { void PostTrigger(int, int, int, int, int); };
+struct cTriggerMgr_s00f1_ef90  { void PostTrigger(int id, int, int, int, int, int); };
+void* GetTriggerMgr_0();   // 0x00b3d4d0 (no arguments: mov eax,[g]; ret)
 struct cGameNounManager_s00f1_ef90
 {
     void* GetAvatar();                              // 0x00b1fdb0
@@ -8799,13 +8813,13 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f180()
                 *w |= 1u << (bits & 0x1f);
             }
             *(float*)((char*)*(void**)((char*)avatar + 0xb54) + 0x80) = 0.0f;
-            void* hash = (char*)*(void**)((char*)*(void**)((char*)avatar + 0xb54) + 0x17c) + 0x17a0;
+            HashOwner_00f1f180* owner = *(HashOwner_00f1f180**)((char*)*(void**)((char*)avatar + 0xb54) + 0x17c);
+            HashTbl_00f1f180* hash = &owner->mHash;
             HashIt it = ((cScenarioPlayProgressBar_s00f1_ef90*)hash)->FUN_00594410();
-            void* end;
+            const HashIt end(hash->mpBuckets[hash->mnCount], &hash->mpBuckets[hash->mnCount]);
             void* node = it.node;
             void** bucket = it.bucket;
-            end = ((void**)*(void**)((char*)hash + 4))[*(int*)((char*)hash + 8)];
-            while (node != end)
+            while (node != end.node)
             {
                 void* e = *(void**)((char*)node + 4);
                 void* o = *(void**)((char*)e + 0x8c);
@@ -8816,19 +8830,13 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f180()
                     (*(void (__thiscall**)(void*, int))(*(char**)o + 0x30))(o, 1);
                 }
                 node = *(void**)((char*)node + 8);
-                if (node == 0)
-                {
-                    do
-                    {
-                        bucket = (void**)((char*)bucket + 4);
-                        node = *bucket;
-                    } while (node == 0);
-                }
+                while (node == 0)
+                    node = *++bucket;
             }
         }
-        ((cScreen*)GetTriggerMgr(1))->setX();
+        ((cScreen*)GetTriggerMgr_0())->setX(1);
         unsigned idx = ((cRandomLCG*)&DAT_01601760)->RandomUint32Uniform((DAT_016c82c0 - DAT_016c82bc) >> 4);
-        ((cTriggerMgr_s00f1_ef90*)GetTriggerMgr(*(int*)(DAT_016c82bc + idx * 16)))->PostTrigger(1, 0, 0, 0, 1);
+        ((cTriggerMgr_s00f1_ef90*)GetTriggerMgr_0())->PostTrigger(*(int*)(DAT_016c82bc + idx * 16), 1, 0, 0, 0, 1);
         mState = 1;
     }
     else
