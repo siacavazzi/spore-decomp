@@ -1526,27 +1526,45 @@ extern "C" int FUN_00ac8fa0(int* p, int a, int b) throw(...)
     return b;
 }
 
+// The record stream (self) hands out a host whose stream takes the 32-bit writes.
+struct IStreamHost_ac9040 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14();
+    virtual void* GetStream();                       // +0x18
+};
+struct IOStream_ac9040 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void EndRecord();                        // +0x1c
+    virtual IStreamHost_ac9040* GetHost();           // +0x20
+};
+// The write takes its value by const reference, so the int argument becomes an
+// unsigned temporary built while the call's arguments are evaluated.
+static inline void WriteRefU_ac9040(void* stream, const unsigned int& value)
+{
+    WriteUint32v(stream, (void*)&value, 1, 0);
+}
+
 // @ 0x00ac9040
 extern "C" void FUN_00ac9040(int* self, int** arr) throw(...)
 {
-    int* first = arr[0];
+    IOStream_ac9040* os = (IOStream_ac9040*)self;
+    int count = ((char*)arr[1] - (char*)arr[0]) >> 5;
+    IStreamHost_ac9040* h = os->GetHost();
+    WriteRefU_ac9040(h->GetStream(), count);
+    int* it = arr[0];
     int* last = arr[1];
-    int count = ((char*)last - (char*)first) >> 5;
-    int* q = (int*)(*(void* (__thiscall**)(int*))((char*)VT(self) + 0x20))(self);
-    void* stream = (*(void* (__thiscall**)(int*))((char*)VT(q) + 0x18))(q);
-    WriteUint32v(stream, &count, 1, 0);
-    int* it = first;
     while (it != last) {
-        int* q2 = (int*)(*(void* (__thiscall**)(int*))((char*)VT(self) + 0x20))(self);
-        void* stream2 = (*(void* (__thiscall**)(int*))((char*)VT(q2) + 0x18))(q2);
-        WriteUint32v(stream2, it, 1, 0);
-        (*(void (__thiscall**)(int*))((char*)VT(self) + 0x1c))(self);
+        int v = *it;
+        IStreamHost_ac9040* h2 = os->GetHost();
+        WriteRefU_ac9040(h2->GetStream(), v);
+        os->EndRecord();
         SP::cVarListSerializer srl((uchar*)it + 4, (SP::cDataSerializerGeneric*)g_1566000, 0x1a80d26);
         srl.Serialize(*(SP::cIObjectDatabaseOStream*)self);
-        (*(void (__thiscall**)(int*))((char*)VT(self) + 0x1c))(self);
+        os->EndRecord();
         it += 8;
     }
-    (*(void (__thiscall**)(int*))((char*)VT(self) + 0x1c))(self);
+    os->EndRecord();
 }
 
 // @ 0x00ac9110
