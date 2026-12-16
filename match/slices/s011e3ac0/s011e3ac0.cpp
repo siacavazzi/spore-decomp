@@ -323,11 +323,33 @@ void Arena_FUN_011e4670(int param_1, int param_2)
     *(int*)(param_2 + 0x28) = *(int*)(param_2 + 0x28) + 0x1c;
 }
 
+struct RwBaseResourceDescriptor {
+    unsigned int size;
+    unsigned int alignment;
+    RwBaseResourceDescriptor() : size(0), alignment(1) {}
+    RwBaseResourceDescriptor(unsigned int s, unsigned int a) : size(s), alignment(a) {}
+};
+struct RwResourceDescriptor {
+    RwBaseResourceDescriptor m_base[4];
+    RwResourceDescriptor(unsigned int size, unsigned int alignment)
+    {
+        m_base[0] = RwBaseResourceDescriptor(size, alignment);
+    }
+};
+
+// Size of an arena section manifest with `count` entries (inlined into Initialize).
+inline RwResourceDescriptor ArenaSectionManifest_GetResourceDescriptor(int count)
+{
+    unsigned int size = count * 4 + 0xc;
+    return RwResourceDescriptor(size, 4);
+}
+
 // @ 0x011e4910
 void* ArenaSectionManifest_Initialize(void* param_1, int param_2)
 {
     int* p = *(int**)param_1;
-    memset(p, 0, param_2 * 4 + 0xc);
+    RwResourceDescriptor rd = ArenaSectionManifest_GetResourceDescriptor(param_2);
+    memset(p, 0, rd.m_base[0].size);
     p[0] = (int)rw_FindTypeReg(0x10004);
     p[2] = (int)(p + 3);
     p[1] = param_2;
@@ -352,19 +374,9 @@ int Arena_FUN_011e4970(int param_1, int param_2)
 }
 
 // @ 0x011e49d0
-int* Arena_FUN_011e49d0(int* param_1, int param_2)
+RwResourceDescriptor Arena_FUN_011e49d0(int count)
 {
-    param_1[1] = 1;
-    param_1[3] = 1;
-    *param_1 = 0;
-    param_1[2] = 0;
-    param_1[5] = 1;
-    param_1[4] = 0;
-    param_1[7] = 1;
-    param_1[6] = 0;
-    *param_1 = param_2 * 4 + 0xc;
-    param_1[1] = 4;
-    return param_1;
+    return ArenaSectionManifest_GetResourceDescriptor(count);
 }
 
 // ---------------------------------------------------------------- arena loading
