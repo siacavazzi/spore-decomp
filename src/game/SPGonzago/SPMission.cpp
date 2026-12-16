@@ -2484,57 +2484,66 @@ LAB_cleanup0:
     return 1;
 }
 
+struct Msg_00c4a6b0 { u32 m0, m4; struct Cmd_00c4a6b0* m8; u32 mc, m10, m14, m18; };
+struct Cmd_00c4a6b0 {
+    u32 m0, m4, m8, mc; u8 pad10[0x34 - 0x10]; u32 m34; u32 m38; u32 m3c; u8 pad40[0x50 - 0x40]; u8 m50[4];
+    void* Resolve(u32 v);                                                // 0x006c0200
+};
+struct Tri_00c4a6b0 { u32 a, b, c; };
+struct E12_00c4a6b0 {
+    u32 b[3];
+    E12_00c4a6b0(void* s, void* owner);                                  // 0x00ae9640
+    ~E12_00c4a6b0();                                                     // 0x00ae9670
+};
+struct Slot_00c4a6b0 {
+    void Add(E12_00c4a6b0* e);                                           // 0x00aeb5b0
+};
+struct MMgr_00c4a6b0 {
+    void* GetActive();                                                   // 0x00bddd00
+    void SetActive(void* m);                                             // 0x00febf20
+};
+MMgr_00c4a6b0* __cdecl MissionManager_00c4a6b0();                       // 0x00feb9f0 (no arguments)
 // @ 0x00c4a6b0
 bool SP::cSPMission::HandleMessage(unsigned int msg, void * m)
 {
-    u8* p = (u8*)this;
-    if (msg > 0x35ec3de) {
-        if (msg != 0x4249453) {
-            return false;
+    u8* p = (u8*)this + 0x34;
+    switch (msg) {
+    case 0x2489760:
+        if (MissionManager_00c4a6b0()->GetActive() == this)
+            MissionManager_00c4a6b0()->SetActive(0);
+        break;
+    case 0x248975f:
+        if (GetUniverseContext() == 0 && ld32(p, 0x1b4) == (int)FUN_01021260()) {
+            MissionManager_00c4a6b0()->SetActive(this);
+            st32(p, 0xfc, ld32(p, 0xfc) | 0x40);
         }
-        u8* a = *(u8**)((char*)m + 0x1c);
-        cSPMission* mis = (cSPMission*)((char*)this - 0x34);
-        (*(void(__thiscall**)(void*, u8*))((char*)vtbl(mis) + 0x190))(mis, a);
-        return true;
-    }
-    if (msg == 0x35ec3de) {
+        break;
+    case 0x35ec3de: {
         if (ld32(p, 0x148) != 0) return true;
-        void* c = *(void**)((char*)m + 8);
-        if (c == 0) return true;
-        if (ld32(c, 0xc) != 0) return true;
-        if (ld32(c, 0x38) != (int)0xc8fbf7d7) return true;
-        if (ld32(c, 0x3c) != 0x49aa3a54) return true;
-        u32 r = (u32)FUN_006c0200(c, (void*)ld32(c, 0x34));
-        if ((*(char(__thiscall**)(void*, u32))((char*)vtbl(this) + 0x134))(this, r) == 0) return true;
-        u32 r2 = (u32)FUN_006c0200(c, (void*)ld32(c, 0x34));
-        int idx = (*(int(__thiscall**)(void*, u32))((char*)vtbl(this) + 0x110))(this, r2);
+        Cmd_00c4a6b0* c = ((Msg_00c4a6b0*)m)->m8;
+        if (c == 0 || c->mc != 0 || c->m38 != 0xc8fbf7d7 || c->m3c != 0x49aa3a54) return true;
+        cSPMission* mis = (cSPMission*)(this);
+        if ((*(char(__thiscall**)(void*, void*))((char*)vtbl(mis) + 0x134))(mis, c->Resolve(c->m34)) == 0) return true;
+        int idx = (*(int(__thiscall**)(void*, void*))((char*)vtbl(mis) + 0x110))(mis, c->Resolve(c->m34));
         if (idx != -1) {
-            void* s = (*(void*(__thiscall**)(void*, int))((char*)vtbl(this) + 0xa4))(this, idx);
-            u8 buf[12];
-            E12_Init(buf, s);
-            FUN_00aeb5b0((char*)c + 0x50, buf);
-            FUN_00ae9670(buf);
+            E12_00c4a6b0 e((*(void*(__thiscall**)(void*, int))((char*)vtbl(mis) + 0xa4))(mis, idx), mis);
+            ((Slot_00c4a6b0*)c->m50)->Add(&e);
         }
         return true;
     }
-    if (msg == 0x248975f) {
-        if (GetUniverseContext() != 0) return true;
-        if (ld32(p, 0x1b4) != (int)FUN_01021260()) return true;
-        cSPMission* mis = (cSPMission*)((char*)this - 0x34);
-        void* mgr = GetMissionManager(mis);
-        FUN_00febf20(mgr, mis);
-        st32(p, 0xfc, ld32(p, 0xfc) | 0x40);
-        return true;
+    case 0x4249453: {
+        Tri_00c4a6b0 t;
+        t.a = ((Msg_00c4a6b0*)m)->m18;
+        t.b = (u32)((Msg_00c4a6b0*)m)->m8;
+        t.c = ((Msg_00c4a6b0*)m)->m10;
+        cSPMission* mis = (cSPMission*)(this);
+        (*(void(__thiscall**)(void*, Tri_00c4a6b0*))((char*)vtbl(mis) + 0x190))(mis, &t);
+        break;
     }
-    if (msg == 0x2489760) {
-        cSPMission* mis = (cSPMission*)((char*)this - 0x34);
-        void* mgr = GetMissionManager(mis);
-        if (FUN_00bddd00(mgr) != mis) return true;
-        void* mgr2 = GetMissionManager(mis);
-        FUN_00febf20(mgr2, 0);
-        return true;
+    default:
+        return false;
     }
-    return false;
+    return true;
 }
 
 // @ 0x00c4a850
