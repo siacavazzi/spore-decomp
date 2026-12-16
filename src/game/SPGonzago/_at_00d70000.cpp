@@ -678,13 +678,16 @@ float FUN_00d77400(Creature* self)
         if (!self->Func_c0ba30()) {
             Tribe* tribe = (Tribe*)((SP::cSPCreatureCitizen*)self)->GetTribe();
             if (tribe->IsAvailableInCurrentPlanet()) {
-                float* a = ((float* (__thiscall*)(VtblObj*))tribe->mPos120.mVtbl[0x2c / 4])(&tribe->mPos120);
+                Tribe* t2 = (Tribe*)((SP::cSPCreatureCitizen*)self)->GetTribe();
+                float* a = ((float* (__thiscall*)(VtblObj*))t2->mPos120.mVtbl[0x2c / 4])(&t2->mPos120);
                 float* b = ((float* (__thiscall*)(VtblObj*))self->mVec.mVtbl[0x2c / 4])(&self->mVec);
-                float dx = b[0] - a[0];
-                float dy = b[1] - a[1];
-                float dz = b[2] - a[2];
-                float radius = ((float (__thiscall*)(Tribe*))tribe->mVtbl[0x60 / 4])(tribe);
-                if ((dz * dz + dx * dx) + dy * dy < radius * radius) {
+                struct { float x, y, z; } d;
+                d.x = b[0] - a[0];
+                d.y = b[1] - a[1];
+                d.z = b[2] - a[2];
+                Tribe* t3 = (Tribe*)((SP::cSPCreatureCitizen*)self)->GetTribe();
+                float radius = ((float (__thiscall*)(Tribe*))t3->mVtbl[0x60 / 4])(t3);
+                if ((d.z * d.z + d.x * d.x) + d.y * d.y < radius * radius) {
                     self->mFlags |= 0x10u;
                     ((::Tribe_s00c8_e6b0*)tribe)->Func_c8e6b0();
                     return 1.0f;
