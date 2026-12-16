@@ -6393,22 +6393,45 @@ void __thiscall cTribe_s00c9_47d0::SquirtFishingSplash(float radius)
     ShowFishingString(radius, &pos);
 }
 
-// @ 0x00c94c30
-template <> SpVector<Vector3_s00c9_47d0>& SpVector<Vector3_s00c9_47d0>::operator=(const SpVector<Vector3_s00c9_47d0>& x)
+// eastl::vector<Rec28> (0x1c-byte trivially copyable elements) operator=; retail shares the
+// 0x00a7a930 copy with the Swarm Rec7 vectors.
+struct Rec28 { uint32_t w[7]; };
+Rec28* __cdecl Rec28Copy(const Rec28* first, const Rec28* last, Rec28* dest);   // 0x00a7a930
+struct Rec28Tag { Rec28Tag() {} };
+template <class P> struct Rec28It {
+    P mIterator;
+    explicit Rec28It(P p) : mIterator(p) {}
+};
+Rec28It<Rec28*> __cdecl Rec28UninitCopy(Rec28It<const Rec28*> first, Rec28It<const Rec28*> last, Rec28It<Rec28*> dest, Rec28Tag);   // 0x00c92ce0
+inline Rec28* Rec28UCP(const Rec28* first, const Rec28* last, Rec28* result)
 {
-    if (this != &x) {
+    const Rec28It<Rec28*> i(Rec28UninitCopy(Rec28It<const Rec28*>(first), Rec28It<const Rec28*>(last), Rec28It<Rec28*>(result), Rec28Tag()));
+    return i.mIterator;
+}
+struct Rec28Vec {
+    Rec28* mpBegin;
+    Rec28* mpEnd;
+    Rec28* mpCapacity;
+    Rec28* DoRealloc(unsigned n, const Rec28* first, const Rec28* last);   // 0x00c93d60
+    Rec28Vec& operator=(const Rec28Vec& x);
+};
+
+// @ 0x00c94c30
+Rec28Vec& Rec28Vec::operator=(const Rec28Vec& x)
+{
+    if (&x != this) {
         const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
-        if (capacity() < n) {
-            Vector3_s00c9_47d0* pNew = grow_copy(n, x.mpBegin, x.mpEnd);
+        if (n > (unsigned)(mpCapacity - mpBegin)) {
+            Rec28* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
             if (mpBegin && ((uint32_t*)mpBegin)[-1])
                 operator_delete__(mpBegin);
-            mpBegin = pNew;
-            mpCapacity = pNew + n;
-        } else if (size() < n) {
-            copy_impl(x.mpBegin, x.mpBegin + size(), mpBegin);
-            uninitialized_copy(x.mpBegin + size(), x.mpEnd, mpEnd);
+            mpBegin = pNewData;
+            mpCapacity = mpBegin + n;
+        } else if (n > (unsigned)(mpEnd - mpBegin)) {
+            Rec28Copy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            Rec28UCP(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
         } else {
-            copy_impl(x.mpBegin, x.mpEnd, mpBegin);
+            Rec28Copy(x.mpBegin, x.mpEnd, mpBegin);
         }
         mpEnd = mpBegin + n;
     }
