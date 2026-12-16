@@ -2011,6 +2011,8 @@ extern void  __cdecl  FUN_00b47e00(void* a, void* b, void* c);
 extern void  __cdecl  FUN_00b56090(void* a, void* b, void* c, void* d);
 extern void  __cdecl  FUN_00b45b50(void* k, void** ref, int flag);
 extern float __cdecl  FUN_00b3dcd0(void* o);
+struct ContactBody_b4bc20 { float GetInvMass(); };   // 0x00b3dcd0 (thiscall view)
+template <class T> inline const T& Min_b4bc20(const T& a, const T& b) { return (b < a) ? b : a; }
 extern char  __cdecl  FUN_00b3dd40(void* o);
 extern char  __cdecl  FUN_00b3d5f0(void* o);
 extern void* __fastcall FUN_00b72160(void* ht);
@@ -5921,16 +5923,14 @@ void __cdecl FUN_00b4bc20(char* a, char* b, float* p3, float* p4, float f1, floa
     *(uint*)(rec + 0x1c) = *(uint*)((char*)p4 + 4);
     *(uint*)(rec + 0x20) = *(uint*)((char*)p4 + 8);
     *(uint*)(rec + 0x38) = g_167eb70_s00b4_b590->mTick;
-    float d1 = FUN_00b3dcd0(a);
-    float d2 = FUN_00b3dcd0(b);
+    float d1 = ((ContactBody_b4bc20*)a)->GetInvMass();
+    float d2 = ((ContactBody_b4bc20*)b)->GetInvMass();
     *(float*)(rec + 0x30) = 1.0f / (d2 + d1);
 
-    float cur = *(float*)(rec + 0x24);
-    float m = (cur > -f1) ? cur : -f1;
-    *(float*)(rec + 0x24) = m;
-    float acc = m + g_167eb70_s00b4_b590->ac;
-    float s = (acc >= 0.0f) ? acc : 0.0f;
-    float r = (s / f2) * -0.1f;
+    float ac = g_167eb70_s00b4_b590->ac;
+    float& cur = *(float*)(rec + 0x24);
+    cur = Min_b4bc20(cur, -f1);   // eastl::min shape: (b < a) ? b : a, by reference
+    float r = (Min_b4bc20(0.0f, cur + ac) / f2) * -0.1f;
     *(float*)(rec + 0x34) = r;
     *(float*)(rec + 0x34) = g_167eb70_s00b4_b590->a8 * r;
 }
