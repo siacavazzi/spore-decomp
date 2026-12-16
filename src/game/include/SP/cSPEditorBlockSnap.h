@@ -48,7 +48,7 @@ void __fastcall CountedRelease(void* p);                             // @ 0x40f3
 struct SnapModelPtr {
     cMWModel_s004a_3dc0* p;
     SnapModelPtr(cMWModel_s004a_3dc0* q) : p(q) { if (p) p->AddRef(); }
-    ~SnapModelPtr() { if (p) CountedRelease(p); }
+    ~SnapModelPtr() { uint32_t unused[1]; if (p) CountedRelease(p); }
     cMWModel_s004a_3dc0* get() const { return p; }
     cMWModel_s004a_3dc0* operator->() const { return p; }
 };

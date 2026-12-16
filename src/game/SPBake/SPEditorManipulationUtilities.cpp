@@ -11026,7 +11026,7 @@ Vec3V_s004a_3dc0 operator*(const float& s, const Vec3_s004a_3dc0& v);           
 Vec3V_s004a_3dc0 operator+(const Vec3_s004a_3dc0& a, const Vec3V_s004a_3dc0& b);         // 0x0041dc10
 Vec3V_s004a_3dc0 operator-(const Vec3_s004a_3dc0& a, const Vec3_s004a_3dc0& b);           // 0x0041db10
 struct Vec3L_s004a_3dc0 : Vec3_s004a_3dc0 {                     // VectorLength's argument, built from a Vector3Value
-    Vec3L_s004a_3dc0(const Vec3V_s004a_3dc0& o) { ScratchSlots<1>(); x = o.x; y = o.y; z = o.z; }
+    Vec3L_s004a_3dc0(const Vec3V_s004a_3dc0& o) { x = o.x; y = o.y; z = o.z; }
 };
 float Length_s004a_3dc0(const Vec3L_s004a_3dc0& v);                                        // 0x0040ae50
 Vec3_s004a_3dc0 Normalize_s004a_3dc0(const Vec3_s004a_3dc0& v);                            // 0x00436ce0
