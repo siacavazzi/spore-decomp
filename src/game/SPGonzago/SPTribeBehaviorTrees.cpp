@@ -4201,17 +4201,17 @@ struct nSPBehaviorTree {
 namespace SP {
 struct cSomeMgr {
     cVecRange* FUN_00bc7610(uint32_t key, int zero);                // 0x00bc7610 (ret 8)
-    uint32_t   FUN_00bc65f0();                                      // 0x00bc65f0
+    uint32_t   FUN_00bc65f0(void* elem, void* where);               // 0x00bc65f0 (ret 8)
     bool       FUN_00bc3df0(uint32_t id);                           // 0x00bc3df0 (ret 4)
     void       FUN_00bc5040(uint32_t id);                           // 0x00bc5040 (ret 4)
     uint32_t   FUN_00bc4900(uint32_t id);                           // 0x00bc4900 (ret 4)
-    uint32_t   FUN_00bc4900(void* id, void* c, uint32_t flagWord);  // 0x00bc4900 (ret 0xc)
+    bool       FUN_00bc4900_3(int32_t id, void* c, bool flag);       // 0x00bc4900 (ret 0xc)
     uint32_t   FUN_00bc64a0(uint32_t a, uint32_t b, void* x, void* y);  // 0x00bc64a0
     int32_t    FUN_00bc3db0(uint32_t x);                            // 0x00bc3db0
 };
 }
 namespace SP {
-cSomeMgr* FUN_00b3d4e0_a();                                          // (no stack args)
+cSomeMgr* FUN_00b3d4e0_a();                                          // 0x00b3d4e0 (no stack args)
 }
 namespace SP {
 cSomeMgr* FUN_00b3d4e0_b();                                          // (no stack args)
@@ -4247,6 +4247,10 @@ namespace SP {
 struct cPlanetQuery {
     void FUN_00b45410();                                            // 0x00b45410
 };
+struct cPlanetQuery1 {
+    void FUN_00b45410(void* loco);                                  // 0x00b45410 (ret 4)
+};
+cPlanetQuery1* FUN_00b3d310_0();                                    // 0x00b3d310 (no arguments)
 }
 namespace SP {
 cPlanetQuery* __stdcall FUN_00b3d310_s00da_dce0(void* p);                      // 0x00b3d310
@@ -9308,7 +9312,7 @@ bool FUN_00dae0b0(cSPCreatureBase_s00da_dce0* c, int, int, int, int, ChaseBlock*
 
 // @ 0x00dae2a0
 namespace SP {
-uint32_t TRIBE_VIGNETTE_Activate(cSPCreatureBase_s00da_dce0* c, int, int, int, int, VignetteBlock* st, VignetteRequest* req)
+bool TRIBE_VIGNETTE_Activate(cSPCreatureBase_s00da_dce0* c, int, int, int, int, VignetteBlock* st, VignetteRequest* req)
 {
     st->mfTimeout = g_1473c70;
     st->mb4 = 0;
@@ -9316,47 +9320,35 @@ uint32_t TRIBE_VIGNETTE_Activate(cSPCreatureBase_s00da_dce0* c, int, int, int, i
 
     uint32_t index = req->mIndex & 0xffff;
     uint32_t key = req->mKey;
-    // The original stores only the low byte (the flag) into an uninitialised stack dword, so
-    // its upper three bytes are the 0xcc stack-fill pattern.  Reproduce the whole word: the
-    // callee can observe it (a plain dword test reads a "false" flag as true).
-    uint32_t flagWord = 0xcccccc00u | (uint32_t)((req->mIndex & 0xffff0000) != 0);
+    bool flag = (req->mIndex >> 16) != 0;
 
     cTribe_s00da_dce0* tribe = c->GetTribe();
     if (tribe->m26c == -1) {
-        cVecRange* list = ((cVecRange*)((WEMap*)SP::CinematicManager())->FUN_00bc7610(key, 0));
+        cVecRange* list = FUN_00b3d4e0_a()->FUN_00bc7610(key, 0);
         if (list != 0) {
-            uint32_t count = (uint32_t)((char*)list->end - (char*)list->begin) / 0x7b4;
-            if (index < count) {
+            char* begin = (char*)list->begin;
+            if (index < (uint32_t)(((char*)list->end - begin) / 0x7b4)) {
+                char* elem = begin + index * 0x7b4;
                 Vec3_s00da_dce0 tmp;
-                void* a = tribe->mSub.Slot5c(&tmp);
-                void* b = tribe->mSub.Slot2c(a);
-                uint32_t elem = (uint32_t)((char*)list->begin + index * 0x7b4);
-                tribe->m26c = (int32_t)((cSomeMgr*)SP::CinematicManager())->FUN_00bc65f0();
-                (void)elem;
-                (void)b;
+                tribe->m26c = (int32_t)FUN_00b3d4e0_a()->FUN_00bc65f0(elem, tribe->mSub.Slot2c(tribe->mSub.Slot5c(&tmp)));
             }
         }
         if (tribe->m26c == -1)
-            return 0;
+            return false;
     }
 
     cBundleObj* bundle = (cBundleObj*)c->mBundle.FUN_00cee330();
     if (bundle != 0) {
-        float v = bundle->mf134;
-        cTribe_s00da_dce0* t1 = c->GetTribe();
-        t1->FUN_00c94b50(v);
+        c->GetTribe()->FUN_00c94b50(bundle->mf134);
         cTribe_s00da_dce0* t2 = c->GetTribe();
-        void* arg = t2 != 0 ? (void*)&t2->m20c : 0;
-        FUN_00b3d2b0_s00da_dce0()->FUN_00ac7eb0(bundle, arg);
+        FUN_00b3d2b0_s00da_dce0()->FUN_00ac7eb0(bundle, t2 != 0 ? (void*)&t2->m20c : 0);
     }
 
     c->mLoco.NotifyEc();
-    void* loco = &c->mLoco;
-    FUN_00b3d310_s00da_dce0(loco)->FUN_00b45410();
+    FUN_00b3d310_0()->FUN_00b45410(&c->mLoco);
 
-    uint32_t id = (uint32_t)tribe->m26c;
-    st->mVignette = (int32_t)id;
-    return ((cSomeMgr*)SP::CinematicManager())->FUN_00bc4900((void*)id, c, flagWord);
+    st->mVignette = tribe->m26c;
+    return FUN_00b3d4e0_a()->FUN_00bc4900_3(tribe->m26c, c, flag);
 }
 }  // namespace SP
 
