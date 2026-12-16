@@ -2475,25 +2475,62 @@ void* AdjustThunk_00b5b5d0::FUN_00b5b5d0_adjust(unsigned id)
     return 0;
 }
 
-// @ 0x00dc2e40
-cSpatialObject_s00dc_2720** FUN_00dc2e40(cSpatialObject_s00dc_2720** first, cSpatialObject_s00dc_2720** last, cSpatialObject_s00dc_2720* cursor, AgentDistanceCompare pred)
-{
-    for (;;) {
-        while (pred.FUN_00ac0730(ObjectSpatial(*first), ObjectSpatial(cursor)))
-            ++first;
-        do {
-            --last;
-        } while (pred.FUN_00ac0730(ObjectSpatial(cursor), ObjectSpatial(*last)));
-
-        if (first >= last)
-            break;
-        FUN_00b2af00(first, last);
-        ++first;
+cSpatialObject_s00dc_2720** FUN_00dc2e40(cSpatialObject_s00dc_2720** first, cSpatialObject_s00dc_2720** last, cSpatialObject_s00dc_2720* cursor, AgentDistanceCompare pred); // 0x00dc2e40, the old view for the callers
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_dc2e40Body {
+    virtual void AddRef();
+    virtual void Release();
+    char mBody[0x11c];
+};
+// the positioned interface the comparator reads, at +0x120
+struct Base_dc2e40 {
+    virtual void b00();
+};
+struct Obj_dc2e40 : Obj_dc2e40Body, Base_dc2e40 {
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_dc2e40 {
+    Obj_dc2e40* mpObject;
+    Ref_dc2e40(const Ref_dc2e40& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_dc2e40() { if (mpObject) mpObject->Release(); }
+    Ref_dc2e40& operator=(const Ref_dc2e40& x) { return operator=(x.mpObject); }
+    Ref_dc2e40& operator=(Obj_dc2e40* pObject) {
+        if (pObject != mpObject) {
+            Obj_dc2e40* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
     }
-    if (cursor)
-        cursor->Release();
-    return first;
+    operator Obj_dc2e40*() const { return mpObject; }
+};
+struct V3_dc2e40 {
+    float x, y, z;
+    V3_dc2e40(const V3_dc2e40& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_dc2e40 {
+    V3_dc2e40 mP;
+    bool operator()(Base_dc2e40* a, Base_dc2e40* b) const;   // 0x00ac0730
+};
+void FUN_00b2af00(int* a, int* b);   // 0x00b2af00 eastl::iter_swap over intrusive pointers
+// @ 0x00dc2e40
+Ref_dc2e40* GetPartition_dc2e40(Ref_dc2e40* first, Ref_dc2e40* last, Ref_dc2e40 pivotValue, Cmp_dc2e40 compare)
+{
+    // eastl::get_partition
+    for (; ; ++first) {
+        while (compare(*first, pivotValue))
+            ++first;
+        --last;
+        while (compare(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
+        FUN_00b2af00((int*)first, (int*)last);
+    }
 }
+
 
 // @ 0x00dc2ee0
 void FUN_00dc2ee0(cSpatialObject_s00dc_2720** begin, cSpatialObject_s00dc_2720** first, cSpatialObject_s00dc_2720** last, AgentDistanceCompare pred)
