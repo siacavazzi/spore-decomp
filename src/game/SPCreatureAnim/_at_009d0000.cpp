@@ -2493,7 +2493,9 @@ Limb* Locomotion::FindLimbAboveThreshold(float threshold)
 void Locomotion::ComputeRatios()
 {
     float base = ((nSPCreatureAnimDynamics*)&mLimbsBegin[0])->getMinBoneValue();
-    int n = (int)(mLimbsEnd - mLimbsBegin);
+    struct LimbRange { Limb* b; Limb* e; };
+    LimbRange* r = (LimbRange*)&mLimbsBegin;
+    int n = (int)(r->e - r->b);
     for (int i = 1; i < n; ++i) {
         Limb* limb = &mLimbsBegin[i];
         limb->mRatio = base / ((nSPCreatureAnimDynamics*)limb)->getMinBoneValue();
