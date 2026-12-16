@@ -1,4 +1,4 @@
 # va  diff-bytes  reason
-01102010 3788 complete queryRay; x87 scheduling/branch layout of 4KB recursive MOPP walker not matched flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
+01102010 3788 regalloc: /vc71 (no EH/GS) + aligned 0x20-byte hkMoppState + Duff-style shared split/plane blocks + add-composed bytes fix layout; left: stack-slot packing, skipHi/st regalloc, x87 order in split body flags: /vc71 /O2 /MD /Gy /TP
 01102fc0 230 hkBool is a class (returned via a hidden pointer), so the signature/symbol now matches; the container is loaded only after the n>0 check [equiv: PASS 332 valid inputs, 100.0% coverage] flags: /vc71 /O2 /MD /Gy /TP
 01103140 231 havok-equivalent flags: /vc71 /O2 /MD /Gy /TP
