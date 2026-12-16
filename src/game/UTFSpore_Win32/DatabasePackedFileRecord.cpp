@@ -259,15 +259,20 @@ PFRecordReadImpl* PFRecordReadImpl::InitFromCopy(const PFRecordReadImpl& src, co
     this->mpParent = parent;
     this->mnAccessFlags = 1;
     this->mVtblIStream = vtbl_IStream_default;
-    InitReadStream(this);
+    *reinterpret_cast<void* volatile*>(&this->mVtblRecord) = vtbl_PFRecordRead;
+    *reinterpret_cast<void* volatile*>(&this->mVtblIStream) = vtbl_PFRecordRead_IStream;
+    this->mpBuffer = 0;
+    this->mnBufferSize = 0xffffffff;
+    this->mStreamMemory.Construct("ResourceMan/PFRecordRead");
     this->mRecordInfo = src.mRecordInfo;
-    this->mnPosition = src.mnPosition;
+    this->mnPosition = 0;
     this->mnSize = src.mnSize;
-    this->mStreamFlags = src.mStreamFlags;
+    this->mStreamFlags = *reinterpret_cast<const volatile uint8_t*>(&src.mStreamFlags);
     _InterlockedExchange(&this->mnStreamRefCount, 1);
-    if ((this->mStreamFlags & 2) != 0) {
-        int shared = src.mStreamMemory.GetSize();
-        this->mStreamMemory.Attach(src.mStreamMemory.mpSharedPointer, static_cast<unsigned>(shared));
+    this->mStreamMemory.AddRef();
+    if ((*reinterpret_cast<volatile uint8_t*>(&this->mStreamFlags) & 2) != 0) {
+        void* shared = src.mStreamMemory.mpSharedPointer;
+        this->mStreamMemory.Attach(shared, static_cast<unsigned>(src.mStreamMemory.GetSize()));
         this->mStreamMemory.SetPosition(0, static_cast<EA::IO::PositionType>(0));
     }
     return this;
