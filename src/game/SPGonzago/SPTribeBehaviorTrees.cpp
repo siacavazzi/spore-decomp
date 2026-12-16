@@ -7802,34 +7802,29 @@ F10 __cdecl FUN_00daa2f0(int pSelf, u32, u32, u32, void* stim, u8* outflag)
 }
 
 // @ 0x00daa420
-F10 __cdecl FUN_00daa420(int pSelf, u32, u32, u32, void* stim, u8* outflag, int in20)
+struct Vec3_daa420 { float x, y, z; };
+struct Stim_daa420 {
+  void FUN_00d997e0();                       // 0x00d997e0 (thiscall)
+};
+F10 __cdecl FUN_00daa420(int pSelf, u32, u32, u32, void* stim, u8* outflag, u32, int in20)
 {
   if (stim != 0) {
-    FUN_00d997e0(stim);
+    ((Stim_daa420*)stim)->FUN_00d997e0();
   }
   *outflag = 1;
   void* pEntry = FUN_00d99420((void*)(*(int*)(pSelf + 0xb4c) + 0x1d0), *(u32*)(in20 + 0x2d));
   FUN_00d996e0(pEntry, stim);
-  float fRange = (float)(int)*(void**)((char*)stim + 0xc);
-  if ((int)*(void**)((char*)stim + 0xc) < 0) {
-    fRange = fRange + 4.2949673e+09f;
-  }
+  float fRadius = (float)*(unsigned*)((char*)stim + 0x18) * 0.5f;
   int* pTargetObj = *(int**)((char*)stim + 0x4);
-  int pTargetLoc;
-  if (pTargetObj == 0) {
-    pTargetLoc = 0;
-  } else {
-    pTargetLoc = (*(int(__thiscall**)(void*, u32))(*(void***)pTargetObj + 0x5c / 4))(pTargetObj, 0xb033b403);
-  }
-  int q0 = *(int*)(pTargetLoc + 0x34);
-  float* pPos = ((TFV)(*(void***)q0)[0x2c / 4])((void*)(pTargetLoc + 0x34));
-  float fTargetX = *pPos;
-  float fTargetY = pPos[1];
-  float fTargetZ = pPos[2];
-  int p0 = *(int*)(pSelf + 0xc0);
-  pPos = ((TFV)(*(void***)p0)[0x2c / 4])((void*)(pSelf + 0xc0));
-  if (((pPos[2] - fTargetZ) * (pPos[2] - fTargetZ) + (pPos[1] - fTargetY) * (pPos[1] - fTargetY)) +
-      (*pPos - fTargetX) * (*pPos - fTargetX) < (fRange * 0.5f) * (fRange * 0.5f)) {
+  int pTargetLoc = pTargetObj ? (*(int(__thiscall**)(void*, u32))(*(void***)pTargetObj + 0x5c / 4))(pTargetObj, 0xb033b403) : 0;
+  float* pT = ((TFV)(*(void***)(pTargetLoc + 0x34))[0x2c / 4])((void*)(pTargetLoc + 0x34));
+  Vec3_daa420 t;
+  t.x = pT[0]; t.y = pT[1]; t.z = pT[2];
+  float* pPos = ((TFV)(*(void***)(pSelf + 0xc0))[0x2c / 4])((void*)(pSelf + 0xc0));
+  float dx = pPos[0] - t.x;
+  float dy = pPos[1] - t.y;
+  float dz = pPos[2] - t.z;
+  if (dz * dz + dy * dy + dx * dx < fRadius * fRadius) {
     return 1.0f;
   }
   return 0.0f;
