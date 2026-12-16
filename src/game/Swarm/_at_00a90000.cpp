@@ -987,6 +987,7 @@ struct SwarmRecVec {
     Rec7*   AllocMoveN(uint32_t n, const Rec7* first, const Rec7* last); // 0x00a9a2b0
 
     void    insert(Rec7* pos, uint32_t n, const Rec7& v);   // @ 0x00a99640
+    Rec7*   erase(Rec7* first, Rec7* last);                 // 0x00d73090
     void    resize(uint32_t n);                             // @ 0x00a99a10
     void    resizeZero(uint32_t n);                         // @ 0x00a99a90
     SwarmRecVec* reserveFill(const SwarmRecVec* src);                 // @ 0x00a9a310
@@ -3176,13 +3177,11 @@ cEffectParams::~cEffectParams()
 // @ 0x00a99a10
 void SwarmRecVec::resize(uint32_t n)
 {
-    if (size() < n) {
-        uint32_t extra = n - size();
+    if (n > (uint32_t)(mpEnd - mpBegin)) {
         Rec7 tmp;
-        UninitialisedFill(mpEnd, extra, &tmp);   // member helper bumps mpEnd internally
+        UninitialisedFill(mpEnd, n - (uint32_t)(mpEnd - mpBegin), &tmp);   // member helper bumps mpEnd internally
     } else {
-        DestroyRangeRec7(mpBegin + n, mpEnd);
-        mpEnd = mpBegin + n;
+        erase(mpBegin + n, mpEnd);
     }
 }
 
