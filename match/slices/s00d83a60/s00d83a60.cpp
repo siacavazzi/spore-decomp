@@ -211,18 +211,18 @@ struct S3 {
     int handle;               // +0x28
 };
 
+struct BBox6 { float v[6]; };
+
 // @ 0x00d83c30
 bool __cdecl Tick_Approach(Creature* c, void* a2, void* a3, void* a4, void* a5, S3* st, float dt)
 {
     IdleNode* r = c->mpBehavior->PlayIdleAnimation(0, 0x40000);
-    if (r == 0) return false;
-    Creature* g = st->tgt;
-    if (g == 0) return false;
-    if (st->tgtObj == 0) return false;
-    if (r->kind != 6) return false;
+    if (r == 0 || st->tgt == 0 || st->tgtObj == 0 || r->kind != 6) return false;
 
+    float boxA[6];
+    float boxB[6];
     float lim = 20.0f;
-    bool bb = (AT(unsigned, g, 0xb58) >> 9) & 1;
+    bool bb = (AT(unsigned, st->tgt, 0xb58) >> 9) & 1;
     if (GetCurrentGameMode() == 0x1654c10) {
         lim = 5.0f;
         bb = false;
@@ -231,7 +231,7 @@ bool __cdecl Tick_Approach(Creature* c, void* a2, void* a3, void* a4, void* a5, 
         if (bb) {
             st->state = 3;
         } else {
-            void* x = AT(void*, g, 0xb4c);
+            void* x = AT(void*, st->tgt, 0xb4c);
             if (x != 0 && AT(int, x, 0x1d8) != 0x39f8e85)
                 st->state = 3;
         }
@@ -253,8 +253,7 @@ bool __cdecl Tick_Approach(Creature* c, void* a2, void* a3, void* a4, void* a5, 
         ((FnP0)VT(loco)[11])(loco);
         ((FnP0)VT(tl)[11])(tl);
         ((FnP0)VT(loco)[26])(loco);
-        float box[6];
-        float* bx = (float*)((void* (__thiscall*)(void*, float*))VT(&st->tgt->loco)[27])(&st->tgt->loco, box);
+        float* bx = (float*)((void* (__thiscall*)(void*, float*))VT(&st->tgt->loco)[27])(&st->tgt->loco, boxA);
         Vec3 center;
         center.x = (bx[0] + bx[3]) * 0.5f;
         center.y = (bx[4] + bx[1]) * 0.5f;
@@ -272,8 +271,7 @@ bool __cdecl Tick_Approach(Creature* c, void* a2, void* a3, void* a4, void* a5, 
         if (c->AnimationFinished2(st->handle)) {
             unsigned id = st->flag ? 0x4f7caaa : 0x39e4c68;
             if (!c->FUN_00c0e0c0(id)) {
-                float box[6];
-                float* bx = (float*)((void* (__thiscall*)(void*, float*))VT(&st->tgt->loco)[27])(&st->tgt->loco, box);
+                float* bx = (float*)((void* (__thiscall*)(void*, float*))VT(&st->tgt->loco)[27])(&st->tgt->loco, boxB);
                 Vec3 center;
                 center.x = (bx[3] + bx[0]) * 0.5f;
                 center.y = (bx[4] + bx[1]) * 0.5f;
@@ -395,15 +393,11 @@ struct S5 {
 bool __cdecl Tick_Chase(Creature* c, void* a2, void* a3, void* a4, void* a5, S5* st, float dt)
 {
     IdleNode* r = c->mpBehavior->PlayIdleAnimation(0, 0x40000);
-    if (r == 0) return false;
-    Creature* g = st->tgt;
-    if (g == 0) return false;
-    if (st->tgtObj == 0) return false;
-    if (r->kind != 7) return false;
+    if (r == 0 || st->tgt == 0 || st->tgtObj == 0 || r->kind != 7) return false;
 
     float tm = st->timer;
     if (tm > 0.0f && st->state != 2) {
-        void* x = AT(void*, g, 0xb4c);
+        void* x = AT(void*, st->tgt, 0xb4c);
         if (x != 0 && AT(int, x, 0x1d8) != 0x39f6486)
             st->state = 3;
     }
@@ -439,7 +433,8 @@ bool __cdecl Tick_Chase(Creature* c, void* a2, void* a3, void* a4, void* a5, S5*
     }
     case 1: {
         unsigned id = st->flag ? 0x4f7caf0 : 0x39e4c77;
-        bool ev = c->WaitForAnimEventOrEnd(g_Handle1590c38, &c, id, 0, 1);
+        unsigned evOut;
+        bool ev = c->WaitForAnimEventOrEnd(g_Handle1590c38, &evOut, id, 0, 1);
         if (st->done == 0) {
             if (ev || c->AnimationFinished2(st->handle)) {
                 if (st->tgt->FUN_00c15d50(st->tgtObj, 0, 0)) {
