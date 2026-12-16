@@ -1098,13 +1098,14 @@ struct PreloadKeyVec : PreloadKeyVecBase {
 };
 struct Tmp7c {
     char raw[0x7c];
-    void Init(int v);
-    void Destroy();
+    explicit Tmp7c(int v);   // 0x00764760 (the BoneRangeItem init, used as the element ctor)
+    ~Tmp7c();                // 0x0041f2d0
 };
 struct V7cB {
     char* b; char* e; char* c;
     void Resize(uint32_t n);
-    void InsertFill(char* pos, uint32_t n, void* value);
+    void InsertFill(char* pos, uint32_t n, const Tmp7c& value);   // 0x00767350
+    void insert(char* pos, uint32_t n, const Tmp7c& value) { InsertFill(pos, n, value); }
     void DestroyRange(char* first, char* last);
 };
 struct IObjRef {
@@ -3218,12 +3219,8 @@ PreloadKeyVec::PreloadKeyVec(void* arg) : PreloadKeyVecBase(m18)
 // @ 0x007682a0
 void V7cB::Resize(uint32_t n)
 {
-    uint32_t count = (uint32_t)((e - b) / 0x7c);
-    if (count < n) {
-        Tmp7c tmp;
-        tmp.Init(0);
-        InsertFill(e, n - count, &tmp);
-        tmp.Destroy();
+    if (n > (uint32_t)((e - b) / 0x7c)) {
+        insert(e, n - (uint32_t)((e - b) / 0x7c), Tmp7c(0));
     } else {
         DestroyRange(b + n * 0x7c, e);
     }
