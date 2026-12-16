@@ -269,40 +269,21 @@ int hkBufferedStreamWriter::flushBuffer()
 // @ 0x010809a0
 int hkBufferedStreamWriter::write(const void* buf, int nbytes)
 {
-	int space = m_bufSize - m_current;
+	const char* cmem = (const char*)buf;
 	int left = nbytes;
-	if (space < nbytes)
+	int space = m_bufSize - m_current;
+	while (left > space)
 	{
-		do
-		{
-			hkString::memCpy(m_buf + m_current, buf, space);
-			buf = (const char*)buf + space;
-			int filled = m_current + space;
-			left -= space;
-			space = 0;
-			m_current = filled;
-			if (m_stream != 0)
-			{
-				// Inlined flushBuffer(): push the whole buffer through to the wrapped writer.
-				if (filled > 0)
-				{
-					do
-					{
-						int w = m_stream->write(m_buf + space, filled - space);
-						space += w;
-						if (w == 0)
-							goto flushDone;
-					} while (space < filled);
-				}
-				m_current = 0;
-			}
-flushDone:
-			if (space != filled)
-				return nbytes - left;
-			space = m_bufSize - m_current;
-		} while (space < left);
+		hkString::memCpy(m_buf + m_current, cmem, space);
+		cmem += space;
+		m_current += space;
+		left -= space;
+		int filled = m_current;
+		if (flushBuffer() != filled)
+			return nbytes - left;
+		space = m_bufSize - m_current;
 	}
-	hkString::memCpy(m_buf + m_current, buf, left);
+	hkString::memCpy(m_buf + m_current, cmem, left);
 	m_current += left;
 	return nbytes;
 }
