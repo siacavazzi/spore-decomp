@@ -1047,6 +1047,34 @@ void cSPUIFeedListCategory_s0066_4c90::ShutdownChildren()
 }
 
 
+struct Elem_6657f0 { char mData[4]; };
+struct Cmp_6657f0 { unsigned int mPad; };
+void FUN_00665370(Elem_6657f0* first, Elem_6657f0* last, int kRecursionCount, Cmp_6657f0 compare); // 0x00665370 eastl::quick_sort_impl
+void FUN_00664700(Elem_6657f0* first, Elem_6657f0* last, Cmp_6657f0 compare);   // 0x00664700 eastl::insertion_sort
+void FUN_00664800(Elem_6657f0* first, Elem_6657f0* last, Cmp_6657f0 compare);   // 0x00664800 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_6657f0(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x006657f0
+void Sort_6657f0(Elem_6657f0* first, Elem_6657f0* last, Cmp_6657f0 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_00665370(first, last, 2 * Log2_6657f0(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_00664700(first, first + 28, compare);
+            FUN_00664800(first + 28, last, compare);
+        }
+        else
+            FUN_00664700(first, last, compare);
+    }
+}
+
 // @ 0x00665870
 void FUN_00665870(char* p)
 {
