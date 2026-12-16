@@ -6,7 +6,6 @@
 00a212b0 77 complete; eastl list splice (relink nodes); fixed wrong receiver (param_1 not node) and field +0x14, cdecl->__stdcall; equiv PASS (262 valid, 95.2% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 00a21310 86 complete; eastl list erase; fixed bogus 3rd param 'target' -> a1, cdecl->__stdcall; equiv PASS (226 valid, 91.7% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 00a21cb0 59 complete; eastl list insert helper; fixed cdecl->__stdcall (ret 0xc) and return a1; equiv PASS (315 valid, 93.1% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
-00a21eb0 128 complete; voice hash-bucket rehash (node next at +0x10); fixed inverted tail free-list branch (inline-pool ptr pushed on free list, not delete()d); equiv WEAK (104 valid, 100% coverage); thiscall stub-class member flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 00a22060 123 complete; voice hash-bucket rehash (node next at +0x1e4); equiv WEAK (46.9% coverage); now a thiscall stub-class member flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 00a22110 125 complete; hash-bucket rehash (node next at +0x24); fixed next-link read as value (*(node+0x24)) and inverted tail free-list branch; equiv WEAK (42 valid, 95.3% coverage); thiscall stub-class member flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 00a22370 123 HTable20::Rehash: complete; same bucket-array reload difference
