@@ -288,7 +288,27 @@ struct HashSetRaw {                          // eastl hash set of PlugIn*, reach
     uint32_t* mpBuckets;                     // +4
     uint32_t mnBucketCount;                  // +8
     uint32_t End() { uint32_t* p = mpBuckets + mnBucketCount; return *p; }
+    struct Iter { uint32_t mNode; uint32_t* mpBucket;
+        Iter(uint32_t n, uint32_t* b) : mNode(n), mpBucket(b) {}
+        explicit Iter(uint32_t* b) : mNode(*b), mpBucket(b) {} };
+    Iter EndB() { return Iter(mpBuckets + mnBucketCount); }
+    Iter EndIt() { return Iter(mpBuckets[mnBucketCount], mpBuckets + mnBucketCount); }
     void* Find(uint32_t* outIter, rw::audio::core::PlugIn_s00a3_3ee0** key);                           // FUN_00a23ef0
+    // the same find (0x00a23ef0, matched via match/synth/eastl_hashtable_find_u32), body visible, noinline:
+    // cl then knows it touches only outIter and keeps the key's owner in a register
+    __declspec(noinline) uint32_t* FindVis(uint32_t* outIter, rw::audio::core::PlugIn_s00a3_3ee0* const& key)
+    {
+        const uint32_t c = mnBucketCount;
+        uint32_t* const pb = mpBuckets;
+        const uint32_t n = (uint32_t)key % c;
+        uint32_t* p = (uint32_t*)pb[n];
+        for (; p; p = (uint32_t*)p[1])
+            if ((uint32_t)key == p[0])
+                break;
+        if (p) { outIter[0] = (uint32_t)p; outIter[1] = (uint32_t)(pb + n); }
+        else   { outIter[0] = pb[c]; outIter[1] = (uint32_t)(pb + c); }
+        return outIter;
+    }
 };
 }
 }
@@ -709,8 +729,8 @@ bool Submix_s00a3_3ee0::DisconnectSendFromSubmix(rw::audio::core::PlugIn_s00a3_3
     if (plugin->mpDesc->guid != kGuidSend)
         return false;
     uint32_t it[2];
-    mSendPlugins.Find(it, &plugin);
-    if (it[0] == mSendPlugins.End())
+    mSendPlugins.FindVis(it, plugin);
+    if (it[0] == mSendPlugins.EndB().mNode)
         return false;
     ((PHTable*)&mSendPlugins)->EraseNode((PHNode**)it, (PHNode*)it[0], (PHNode**)it[1]);
     typedef void (__thiscall *Fn)(Submix_s00a3_3ee0*);
