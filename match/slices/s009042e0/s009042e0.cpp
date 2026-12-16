@@ -79,46 +79,48 @@ int __fastcall FUN_009042e0(void* parser) {
     return iVar2;
 }
 
+// expat CONTENT_SCAFFOLD (0x1c) and XML_Content (0x14); XML_Char is UTF-16 here
+struct Scaffold_904400 { int type; int quant; const ushort* name; int firstchild; int lastchild; int childcnt; int nextsib; };
+struct Content_904400 { int type; int quant; ushort* name; uint numchildren; Content_904400* children; };
+struct Dtd_904400 { char pad[0xa4]; Scaffold_904400* scaffold; };
+
 // @ 0x00904400 -- build_model
 // Walks the DTD scaffolding from element index param_2, emitting the content
 // model entries (quantifier, name, children) through param_3/param_4/param_5.
 void __cdecl FUN_00904400(void* param_1, int param_2, int* param_3, int* param_4, int* param_5) {
-    char* d = (char*)at<int>(param_1, 0x164);
-    param_2 = param_2 * 0x1c;
-    *param_3 = at<int>(at<int>(d, 0xa4), param_2);
-    param_3[1] = at<int>(at<int>(d, 0xa4), param_2 + 4);
-    if (*param_3 == 4) {
-        param_3[2] = *param_5;
-        short* psVar4 = (short*)at<int>(at<int>(d, 0xa4), param_2 + 8);
-        *(short*)*param_5 = *psVar4;
-        *param_5 = *param_5 + 2;
-        short sVar2 = *psVar4;
-        while (sVar2 != 0) {
-            short* psVar1 = psVar4 + 1;
-            psVar4 = psVar4 + 1;
-            *(short*)*param_5 = *psVar1;
-            *param_5 = *param_5 + 2;
-            sVar2 = *psVar4;
+    Dtd_904400* const dtd = at<Dtd_904400*>(param_1, 0x164);
+    int src_node = param_2;
+    Content_904400* dest = (Content_904400*)param_3;
+    Content_904400** contpos = (Content_904400**)param_4;
+    ushort** strpos = (ushort**)param_5;
+    dest->type = dtd->scaffold[src_node].type;
+    dest->quant = dtd->scaffold[src_node].quant;
+    if (dest->type == 4) {
+        const ushort* src;
+        dest->name = *strpos;
+        src = dtd->scaffold[src_node].name;
+        for (;;) {
+            *(*strpos)++ = *src;
+            if (!*src)
+                break;
+            src++;
         }
-        param_3[3] = 0;
-        param_3[4] = 0;
-        return;
+        dest->numchildren = 0;
+        dest->children = 0;
     }
-    param_3[3] = at<int>(at<int>(d, 0xa4), param_2 + 0x14);
-    param_3[4] = *param_4;
-    *param_4 = *param_4 + param_3[3] * 0x14;
-    int iVar6 = at<int>(at<int>(d, 0xa4), param_2 + 0xc);
-    uint uVar5 = 0;
-    if (param_3[3] != 0) {
-        int off = 0;
-        do {
-            FUN_00904400(param_1, iVar6, (int*)(param_3[4] + off), param_4, param_5);
-            off += 0x14;
-            uVar5 = uVar5 + 1;
-            iVar6 = at<int>(at<int>(d, 0xa4), 0x18 + iVar6 * 0x1c);
-        } while (uVar5 < (uint)param_3[3]);
+    else {
+        uint i;
+        int cn;
+        dest->numchildren = dtd->scaffold[src_node].childcnt;
+        dest->children = *contpos;
+        *contpos += dest->numchildren;
+        for (i = 0, cn = dtd->scaffold[src_node].firstchild;
+             i < dest->numchildren;
+             i++, cn = dtd->scaffold[cn].nextsib) {
+            FUN_00904400(param_1, cn, (int*)&(dest->children[i]), param_4, param_5);
+        }
+        dest->name = 0;
     }
-    param_3[2] = 0;
 }
 
 // @ 0x00904510 -- getElementType copy helper (parser passed in ebx)
