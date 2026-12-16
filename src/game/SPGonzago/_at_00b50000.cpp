@@ -2382,6 +2382,15 @@ IterS* TblS::erase(IterS* out, NodeS* node, NodeS** bucket)
 }
 
 // @ 0x00b51780
+static __forceinline RangeOut* MakeRangeA(RangeOut* out, NodeA* first, NodeA** firstBucket,
+                                          NodeA* last, NodeA** lastBucket)
+{
+    out->first = first;
+    out->firstBucket = firstBucket;
+    out->last = last;
+    out->lastBucket = lastBucket;
+    return out;
+}
 RangeOut* TblA::equal_range(RangeOut* out, const u32* key)
 {
     u32 c3 = key[2];
@@ -2390,7 +2399,6 @@ RangeOut* TblA::equal_range(RangeOut* out, const u32* key)
     NodeA** b = &buckets[idx];
     NodeA* n = DoFindNode(buckets[idx], key, code);
     if (n) {
-        out->first = n;
         NodeA* e = n->next;
         while (e && key[0] == e->key[0] && key[1] == e->key[1] && c3 == e->key[2])
             e = e->next;
@@ -2401,18 +2409,10 @@ RangeOut* TblA::equal_range(RangeOut* out, const u32* key)
                 ++pb;
             e = *pb;
         }
-        out->last = e;
-        out->firstBucket = b;
-        out->lastBucket = pb;
-        return out;
+        return MakeRangeA(out, n, b, e, pb);
     }
     NodeA** endb = &buckets[bucketCount];
-    NodeA* endn = *endb;
-    out->first = endn;
-    out->firstBucket = endb;
-    out->last = endn;
-    out->lastBucket = endb;
-    return out;
+    return MakeRangeA(out, *endb, endb, *endb, endb);
 }
 
 // @ 0x00b51840
