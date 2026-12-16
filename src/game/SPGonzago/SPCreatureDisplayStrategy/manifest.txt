@@ -6,3 +6,4 @@
 ../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?ReloadTuning@cCreatureDisplayStrategy@@QAEXXZ  00d2c280  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?AddPosseItem@cCreatureDisplayStrategy@@QAEXPAX@Z  00d2c2e0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?Append@cRoundedQueue@SP@@QAEXM@Z  00d2d560  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?DoErase@cNodeList@@QAE?AUEraseIter_d2c9f0@@U2@@Z  00d2c9f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
