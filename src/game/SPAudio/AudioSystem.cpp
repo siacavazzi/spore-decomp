@@ -5678,39 +5678,37 @@ void HashB_00a22060::Rehash(unsigned a)
     mnBuckets = count;
 }
 
+struct PoolLink_a22110 { PoolLink_a22110* mpNext; };
+struct Pool_a22110 {
+    PoolLink_a22110* mpHead;
+    __forceinline void deallocate(void* p)
+    {
+        ((PoolLink_a22110*)p)->mpNext = mpHead;
+        mpHead = (PoolLink_a22110*)p;
+    }
+};
 // @ 0x00a22110
 void HashC_00a22110::Rehash(unsigned a)
 {
-    int count = (int)a;
-    HashNodeC** newTable = (HashNodeC**)Alloc(a);
-    int i = 0;
-    for (i = 0; (unsigned)i < mnBuckets; ++i) {
-        HashNodeC* node = mpBuckets[i];
-        if (node == 0) continue;
-        for (;;) {
-            unsigned bucket = (node->mKey) % a;
-            HashNodeC* next = node->mpNext;
-            mpBuckets[i] = next;
-            HashNodeC** head = &newTable[bucket];
-            node->mpNext = *head;
-            *head = node;
-            node = mpBuckets[i];
-            if (node == 0) break;
+    HashNodeC** const pNewBucketArray = (HashNodeC**)Alloc(a);
+    for (unsigned i = 0; i < mnBuckets; ++i) {
+        HashNodeC* pNode;
+        while ((pNode = mpBuckets[i]) != 0) {
+            const unsigned nNewBucketIndex = (unsigned)(pNode->mKey) % a;
+            mpBuckets[i] = pNode->mpNext;
+            pNode->mpNext = pNewBucketArray[nNewBucketIndex];
+            pNewBucketArray[nNewBucketIndex] = pNode;
         }
     }
-    if (mnBuckets > 1) {
-        void* p = mpBuckets;
-        if (p != mpInline) {
-            if ((char*)p >= mpPoolBegin && (char*)p < mpPoolEnd) {
-                *(void**)p = mpFreeList;
-                mpFreeList = p;
-            } else {
-                operator delete[](p);
-            }
-        }
+    void* const pOld = mpBuckets;
+    if (mnBuckets > 1 && pOld != (void*)mpInline) {
+        if ((const char*)pOld >= (const char*)mpPoolBegin && (const char*)pOld < (const char*)mpPoolEnd)
+            reinterpret_cast<Pool_a22110*>(&mpFreeList)->deallocate(pOld);
+        else
+            operator delete[](pOld);
     }
-    mpBuckets = newTable;
-    mnBuckets = count;
+    mnBuckets = a;
+    mpBuckets = pNewBucketArray;
 }
 
 // @ 0x00a22220
