@@ -60,11 +60,14 @@ struct ByteVector {      // eastl::vector<unsigned char>
     ByteVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
     void clear();
 };
+static __forceinline uint8_t* ByteVector_erase(ByteVector* v, uint8_t* first, uint8_t* last) {
+    DoInsertValue(first, last, (unsigned)(v->mpEnd - last));
+    v->mpEnd -= (last - first);
+    return first;
+}
+#define erase_(a, b) ByteVector_erase(this, a, b)
 inline void ByteVector::clear() {
-    uint8_t* first = mpBegin;
-    uint8_t* last = mpEnd;
-    DoInsertValue(first, last, (unsigned)(mpEnd - last));
-    mpEnd -= (last - first);
+    erase_(mpBegin, mpEnd);
 }
 struct WStringVector {   // eastl::vector<WString>
     WString* mpBegin; WString* mpEnd; WString* mpCapacity;
@@ -585,14 +588,12 @@ void IMECompositionStringDataEx::Reset()
     }
     mTextAttributeData.clear();
     mbCompositionStarted = false;
-    if (mStringData.mpBegin == mStringData.mpEnd) {
-        mpStringData = 0;
-        mpTextAttributeData = 0;
-        mnDataLength = 0;
+    if (WSEmpty(mStringData)) {
+        mpStringData = 0; mpTextAttributeData = 0; mnDataLength = 0;
     } else {
-        mpStringData = mStringData.mpBegin;
+        mpStringData = WSData(mStringData);
         mpTextAttributeData = mTextAttributeData.mpBegin;
-        mnDataLength = (unsigned)(mStringData.mpEnd - mStringData.mpBegin);
+        mnDataLength = WSSize(mStringData);
     }
 }
 
