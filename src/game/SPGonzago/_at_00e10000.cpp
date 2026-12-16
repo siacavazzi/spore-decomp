@@ -2270,27 +2270,36 @@ void __fastcall FUN_00e1ef90(void* self, int, void* item, int flag)
         (*(void (__thiscall**)(void*))(*(char**)veh + 8))(veh);
 }
 
+int __cdecl FUN_00e1f2c0(Pair* first, Pair* last, int cmp); // 0x00e1f2c0, the old view for the callers
+// heap element: a 32-bit key, a flag byte and an intrusive pointer; ordered by key through a stateless functor
+struct ObjRef_e1f2c0 {
+    RefObj* mpObject;
+    ObjRef_e1f2c0(const ObjRef_e1f2c0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjRef_e1f2c0() { if (mpObject) mpObject->Release(); }
+};
+struct Elem_e1f2c0 {
+    uint32_t mKey;
+    bool mFlag;
+    ObjRef_e1f2c0 mpObj;
+};
+struct KeyLess_e1f2c0 {
+    bool operator()(const Elem_e1f2c0& a, const Elem_e1f2c0& b) const { return a.mKey < b.mKey; }
+};
+void __cdecl FUN_00e1e8c0(Elem_e1f2c0* first, int topPosition, int heapSize, int position, Elem_e1f2c0 value, KeyLess_e1f2c0 compare); // 0x00e1e8c0 eastl::adjust_heap
 // @ 0x00e1f2c0
-int __cdecl FUN_00e1f2c0(Pair* first, Pair* last, int cmp)
+void __cdecl FUN_00e1f2c0(Elem_e1f2c0* first, Elem_e1f2c0* last, KeyLess_e1f2c0 compare)
 {
-    int n = (int)(((char*)last - (char*)first) / 0xc);
-    int r = (int)(u32)(0x2aaaaaabu * (u32)((char*)last - (char*)first));
-    if (n > 1) {
-        int i = ((n - 2) >> 1) + 1;
-        Pair* p = first + i;
+    // eastl::make_heap
+    const int heapSize = (int)(last - first);
+    if (heapSize >= 2) {
+        int parentPosition = ((heapSize - 2) >> 1) + 1;
         do {
-            u32 key = p[-1].mKey;
-            u8 flag = p[-1].mFlag;
-            RefObj* ref = p[-1].mpObj;
-            --i;
-            if (ref)
-                (*(void (__thiscall**)(RefObj*))(*(char**)ref + 4))(ref);
-            pairSiftDown(first, i, n, i, key, flag, ref, cmp);
-            --p;
-        } while (i != 0);
+            --parentPosition;
+            FUN_00e1e8c0(first, parentPosition, heapSize, parentPosition, *(first + parentPosition), compare);
+        } while (parentPosition != 0);
     }
-    return r;
 }
+
 
 extern "C" char g_vtbl_14803ac[];  // 0x014803ac panel vtable
 extern "C" char g_vtbl_1480390[];  // 0x01480390 its vtable at +8
