@@ -1965,6 +1965,7 @@ struct VecF32 {
     int    mAlloc;      // +0x0c
     float* mpInline;    // +0x10
     void DoInsertValueF32(float* position, float const& value);
+    void DoFree(float* p, unsigned int n);
 };
 struct VecU8 {
     unsigned char* mpBegin;     // +0x00
@@ -2661,6 +2662,45 @@ template <> void vector_s004c_d1b0<Rec38>::DoInsertValue(Rec38* position, const 
 }
 }  // namespace eastl
 
+// eastl's memmove/memcpy paths for trivially copyable elements, inlined as retail's /Od body keeps them
+namespace vecf32_4ce310 {
+__declspec(dllimport) void* __cdecl ImportedMemmove(void* dst, const void* src, unsigned int n);   // the CRT import
+template <typename T>
+inline void CopyBackwardTrivial(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = true;
+    ImportedMemmove(dest - (last - first), first, (size_t)((char*)last - (char*)first));
+}
+template <typename T>
+inline T* UninitCopyImpl(const T* first, const T* last, T* dest)
+{
+    return (T*)memcpy(dest, first, (size_t)((char*)last - (char*)first)) + (last - first);
+}
+template <typename T>
+inline T* UninitCopyTrivial(T* first, T* last, T* dest)
+{
+    T* pcy;
+    const bool fcp = true;
+    bool yg;
+    pcy = UninitCopyImpl(first, last, dest);
+    yg = true;
+    return pcy;
+}
+inline void FreeBuffer(void* p, unsigned int)
+{
+    void* pBlock = p;
+    operator delete[](pBlock);
+}
+
+}  // namespace vecf32_4ce310
+inline void VecF32::DoFree(float* p, unsigned int n)
+{
+    if (p && p != mpInline)
+        vecf32_4ce310::FreeBuffer(p, n * sizeof(float));
+}
+
 // @ 0x004ce310
 void VecF32::DoInsertValueF32(float* position, float const& value)
 {
@@ -2668,38 +2708,23 @@ void VecF32::DoInsertValueF32(float* position, float const& value)
         const float* pValue = &value;
         if ((pValue >= position) && (pValue < mpEnd))
             ++pValue;
-        *(float*)mpEnd = *(float*)(mpEnd - 1);
-        memmove((void*)(mpEnd - ((((char*)(mpEnd - 1) - (char*)position) >> 2) << 2)),
-                position, (unsigned int)((char*)(mpEnd - 1) - (char*)position));
+        ::new ((void*)mpEnd) float(*(mpEnd - 1));
+        vecf32_4ce310::CopyBackwardTrivial(position, mpEnd - 1, mpEnd);
         *position = *pValue;
         ++mpEnd;
-        return;
+    } else {
+        const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        float* const pNewData = nNewSize ? (float*)EASTL_Allocate(&mAlloc, nNewSize * sizeof(float), 4, 0) : 0;
+        float* pNewEnd = vecf32_4ce310::UninitCopyTrivial(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) float(value);
+        ++pNewEnd;
+        pNewEnd = vecf32_4ce310::UninitCopyTrivial(position, mpEnd, pNewEnd);
+        DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-
-    unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
-    unsigned int nNewSize = (nPrevSize == 0) ? 1u : (nPrevSize << 1);
-    float* pNewData;
-    if (nNewSize == 0)
-        pNewData = 0;
-    else
-        pNewData = (float*)EASTL_Allocate(&mAlloc, nNewSize << 2, 4, 0);
-
-    float* begin = mpBegin;
-    void* p = memcpy(pNewData, begin, (unsigned int)((char*)position - (char*)begin));
-    float* pNewEnd = (float*)((char*)p + (((char*)position - (char*)begin) >> 2) * 4);
-    if (pNewEnd != 0)
-        *pNewEnd = value;
-
-    float* end = mpEnd;
-    void* r = memcpy(pNewEnd + 1, position, (unsigned int)((char*)end - (char*)position));
-    float* pNewEnd2 = (float*)((char*)r + ((((char*)end - (char*)position) >> 2) * 4));
-
-    if (mpBegin != 0 && mpBegin != mpInline)
-        operator delete[](mpBegin);
-
-    mpBegin = pNewData;
-    mpEnd = pNewEnd2;
-    mpCapacity = pNewData + nNewSize;
 }
 
 // @ 0x004ce550
