@@ -1362,6 +1362,59 @@ float PirateRaidEvent::GetEventFrequency(unsigned __int64 deltaMs)
     return 0.0f;
 }
 
+struct V3_1010290 {
+    float x, y, z;
+    V3_1010290(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_1010290(const V3_1010290& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_1010290 operator-(const V3_1010290& v) const { return V3_1010290(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_1010290 {
+    virtual void AddRef();
+    virtual void Release();
+    struct Pos_1010290* GetOwner() const;   // 0x00b8de30
+};
+struct Pos_1010290 {
+    const V3_1010290& GetPosition() const;   // 0x005c65e0
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_1010290 {
+    Obj_1010290* mpObject;
+    Ref_1010290(const Ref_1010290& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_1010290() { if (mpObject) mpObject->Release(); }
+    Ref_1010290& operator=(const Ref_1010290& x) { return operator=(x.mpObject); }
+    Ref_1010290& operator=(Obj_1010290* pObject) {
+        if (pObject != mpObject) {
+            Obj_1010290* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_1010290*() const { return mpObject; }
+};
+// orders objects by their squared distance from a point
+struct Cmp_1010290 {
+    V3_1010290 mP;
+    bool operator()(Obj_1010290* a, Obj_1010290* b) const
+    {
+        const V3_1010290 da(a->GetOwner()->GetPosition() - mP);
+        const V3_1010290 db(b->GetOwner()->GetPosition() - mP);
+        return da.SquaredLength() < db.SquaredLength();
+    }
+};
+void AdjustHeap_1010290(Ref_1010290* first, int topPosition, int heapSize, int position, Ref_1010290 value, Cmp_1010290 compare); // 0x0100ffc0 eastl::adjust_heap
+// @ 0x01010290
+void PopHeap_1010290(Ref_1010290* first, Ref_1010290* last, Cmp_1010290 compare)
+{
+    // eastl::pop_heap
+    const Ref_1010290 tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    AdjustHeap_1010290(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
+}
+
 // @ 0x010104c0
 void FUN_010104c0(void)
 {}
