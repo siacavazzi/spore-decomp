@@ -123,6 +123,14 @@ static double RandomRange(double lo, double hi) {
   return v;
 }
 
+// Same draw with the clamp as a value expression (no assigned v): retail 0x00b94be0's shape.
+static double RandomRangeE(double lo, double hi) {
+  double range = hi - lo;
+  double r = g_1601760.RandomDoubleUniform();
+  double v = r * range + lo;
+  return v >= hi ? hi : (lo > v ? lo : v);
+}
+
 // ===========================================================================
 // message layout shared by the CA methods
 // ===========================================================================
@@ -472,59 +480,56 @@ void CA::funcAC0(int param2, unsigned short* param3, void* param4)
   ((cSPTransformOps*)param4)->Assign(param3);
 }
 
+struct BeQuat { float x, y, z, w; };
+struct BeVec3 { float x, y, z; BeVec3() {} BeVec3(float a, float b, float c) : x(a), y(b), z(c) {} };
+
 // @ 0x00b94be0
 void CA::funcBE0(int param2, unsigned short* param3, unsigned short* param4)
 {
   g_1601760.RandomDoubleUniform();   // retail burns one sample first
 
-  // The two samples are doubles; len is squared in double too, so the loop test is exact.
-  // Retail orders the exit tests as `if (len <= mLo) break; if (mHi > len) loop; break;`
-  // (a NaN mLo/mHi therefore exits rather than spinning forever), so mirror that order.
-  double a = 0.0, b = 0.0, len = 0.0;
-  for (;;) {
-    float hi = mHi;
-    a = RandomRange(-(double)hi, (double)hi);
-    b = RandomRange(-(double)hi, (double)hi);
-    len = sqrt(a * a + b * b);
-    // First test in the x87 register (extended len vs mLo); the second one rounds len to
-    // float into memory and compares in SSE, exactly as retail's `fst dword` + `comiss` does.
-    if (len <= (double)mLo) break;
-    volatile float lenf = (float)len;
-    if (mHi > lenf) continue;
-    break;
+  BeVec3 v;
+  float zero = 0.0f;
+  float len;
+  do {
+    double a = RandomRangeE(-(double)mHi, (double)mHi);
+    double b = RandomRangeE(-(double)mHi, (double)mHi);
+    v = BeVec3((float)b, (float)a, zero);
+    len = (float)sqrt(a * a + b * b);
+  } while (len > mLo && mHi > len);
+
+  float x, y, z;
+  {
+  BeQuat qt;
+  const BeQuat* qp = (const BeQuat*)QuaternionFromMatrix33(&qt, (char*)param2 + 0x14, 0.0f);
+  BeQuat q;
+  q.x = qp->x;
+  q.y = qp->y;
+  q.z = qp->z;
+  q.w = qp->w;
+  BeVec3 out;
+  const BeVec3* op = (const BeVec3*)FUN_0059aed0(&out, &v, &q);
+  x = *(float*)(param2 + 4) + op->x;
+  y = *(float*)(param2 + 8) + op->y;
+  z = *(float*)(param2 + 0xc) + op->z;
   }
 
-  float q[4];
-  float* qp = QuaternionFromMatrix33(q, (char*)param2 + 0x14, 0.0f);
+  XformMsg* m3 = (XformMsg*)param3;
+  XformMsg* m4 = (XformMsg*)param4;
+  m3->mat = *(const Matrix33*)(param2 + 0x14);
+  m3->flags |= 2;
+  m3->seq++;
+  m4->mat = *(const Matrix33*)(param2 + 0x14);
+  m4->flags |= 2;
+  m4->seq++;
 
-  float v[3] = { (float)b, (float)a, 0.0f };  // retail builds {(float)b,(float)a,0}
-  float out[3];
-  float* op = FUN_0059aed0(out, v, qp);
-
-  float x = op[0] + *(float*)(param2 + 4);
-  float y = *(float*)(param2 + 8) + op[1];
-  float z = *(float*)(param2 + 0xc) + op[2];
-
-  for (int i = 0; i < 9; i++) {
-    ((float*)(param3 + 10))[i] = ((float*)(param2 + 0x14))[i];
-    ((float*)(param4 + 10))[i] = ((float*)(param2 + 0x14))[i];
-  }
-  param3[0] |= 2;
-  param3[1]++;
-  param4[0] |= 2;
-  param4[1]++;
-
-  param3[1]++;
-  param3[0] |= 4;
-  *(float*)(param3 + 2) = x;
-  *(float*)(param3 + 4) = y;
-  *(float*)(param3 + 6) = z;
-
-  param4[0] |= 4;
-  param4[1]++;
-  *(float*)(param4 + 2) = x;
-  *(float*)(param4 + 4) = y;
-  *(float*)(param4 + 6) = z;
+  m3->seq++;
+  m3->flags |= 4;
+  BeVec3 p(x, y, z);
+  *(BeVec3*)&m3->x = p;
+  m4->flags |= 4;
+  m4->seq++;
+  *(BeVec3*)&m4->x = p;
 }
 
 // @ 0x00b94de0

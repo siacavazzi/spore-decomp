@@ -1919,57 +1919,65 @@ void** VecB::Shrink(void** first, void** last)
     return first;
 }
 
-// vector<AutoRefCount<RC3c>>::DoInsertValues(position, n, value), EASTL verbatim. The uninitialized
-// copy / fill_n helpers take a trailing by-value type-traits tag (an empty struct, pushed as garbage).
-struct MMRefTag {};
-typedef MMRefIt (*MMRefUninitCopyT)(MMRef*, MMRef*, MMRef*, MMRefTag);
-typedef void (*MMRefFillNT)(MMRef*, unsigned, const MMRef&, MMRefTag);
-static inline MMRef* MMRefRelocate(MMRef* first, MMRef* last, MMRef* dest)
+// eastl::vector<AutoRefCount<T>>::DoInsertValues (RC3c family): element = one AddRef'd pointer
+struct CRef {
+    ShaderStateRaw* p;
+    CRef(const CRef& o) : p(o.p) { if (p) p->AddRef(); }
+    ~CRef() { if (p) p->Release(); }
+};
+struct CRefTag {};
+struct CRefIt { CRef* p; CRefIt() {} };
+CRefIt CRefUninitCopy(CRef* first, CRef* last, CRef* dest, CRefTag);   // 0x0070e8c0
+void CRefFillN(CRef* dest, unsigned n, const CRef& v, CRefTag);        // 0x0070e9a0
+CRef* CRefCopyBackward(CRef* first, CRef* last, CRef* dest);           // 0x0070e3e0
+void CRefFill(CRef* first, CRef* last, const CRef& v);                 // 0x0070e950
+static inline CRef* CRefRelocate(CRef* first, CRef* last, CRef* dest)
 {
-    return (MMRef*)MemCopyThunk(dest, first, (char*)last - (char*)first) + (last - first);
+    return (CRef*)MemCopyThunk(dest, first, (char*)last - (char*)first) + (last - first);
 }
-struct MMRefTemp : MMRef {
-    MMRefTemp(const MMRef& o) : MMRef(o) {}
-    ~MMRefTemp() { if (p) ((ShaderStateRaw*)p)->Release(); }
+struct CRefVec {
+    CRef* mpBegin;
+    CRef* mpEnd;
+    CRef* mpCapacity;
+    void DoInsertValues(CRef* position, unsigned n, const CRef& value);
 };
 
 // @ 0x0070fb00
-void __fastcall VecARef_Insert(VecARef* self, int, void** pos, unsigned n, void** value)
+void CRefVec::DoInsertValues(CRef* position, unsigned n, const CRef& value)
 {
-    MMRef* const position = (MMRef*)pos;
-    MMRef*& mpEnd = *(MMRef**)&self->mpEnd;
-    MMRefTag tag;
-    if (n <= (unsigned)(self->mpCap - self->mpEnd)) {
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
         if (n > 0) {
-            const MMRefTemp temp(*(MMRef*)value);
+            const CRef temp = value;
+            CRefTag tag;
             const unsigned nExtra = (unsigned)(mpEnd - position);
-            MMRef* const pEnd = mpEnd;
+            CRef* const pEnd = mpEnd;
             if (n < nExtra) {
-                ((MMRefUninitCopyT)MMRefUninitCopy)(pEnd - n, pEnd, pEnd, tag);
+                CRefUninitCopy(pEnd - n, pEnd, pEnd, tag);
                 mpEnd += n;
-                CopyBackwardA((void**)position, (void**)(pEnd - n), (void**)pEnd);
-                FillA((void**)position, (void**)(position + n), (void**)&temp);
+                CRefCopyBackward(position, pEnd - n, pEnd);
+                CRefFill(position, position + n, temp);
             } else {
-                ((MMRefFillNT)MMRefFillN)(pEnd, n - nExtra, temp, tag);
+                CRefFillN(pEnd, n - nExtra, temp, tag);
                 mpEnd += n - nExtra;
-                ((MMRefUninitCopyT)MMRefUninitCopy)(position, pEnd, mpEnd, tag);
+                CRefUninitCopy(position, pEnd, mpEnd, tag);
                 mpEnd += nExtra;
-                FillA((void**)position, (void**)pEnd, (void**)&temp);
+                CRefFill(position, pEnd, temp);
             }
         }
     } else {
-        const unsigned nPrevSize = (unsigned)(mpEnd - (MMRef*)self->mpBegin);
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        CRefTag tag;
         const unsigned nGrowSize = (nPrevSize > 0) ? nPrevSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
-        MMRef* const pNewData = nNewSize ? (MMRef*)operator new[](nNewSize * 4, "Graphics", 0, 0, ALLOC_FILE, 0xd1) : 0;
-        MMRef* pNewEnd = MMRefRelocate((MMRef*)self->mpBegin, position, pNewData);
-        ((MMRefFillNT)MMRefFillN)(pNewEnd, n, *(MMRef*)value, tag);
-        pNewEnd = MMRefRelocate(position, mpEnd, pNewEnd + n);
-        if (self->mpBegin && ((int*)self->mpBegin)[-1])
-            operator delete[](self->mpBegin);
-        self->mpBegin = (void**)pNewData;
+        CRef* const pNewData = nNewSize ? (CRef*)operator new[](nNewSize * sizeof(CRef), "Graphics", 0, 0, ALLOC_FILE, 0xd1) : 0;
+        CRef* const pMid = CRefRelocate(mpBegin, position, pNewData);
+        CRefFillN(pMid, n, value, tag);
+        CRef* const pNewEnd = CRefRelocate(position, mpEnd, pMid + n);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
         mpEnd = pNewEnd;
-        self->mpCap = (void**)(pNewData + nNewSize);
+        mpCapacity = pNewData + nNewSize;
     }
 }
 
@@ -1992,27 +2000,65 @@ void __stdcall HashChainDtorA(void** buckets, unsigned n)
     }
 }
 
-// @ 0x0070fd50
-void __fastcall VecBRef_Insert(VecARef* self, int, void** pos, unsigned n, void** value)
+// eastl::vector<AutoRefCount<cFragmentShader>>::DoInsertValues (RC3b family): element = one AddRef'd pointer
+struct BRef {
+    FragShaderRaw* p;
+    BRef(const BRef& o) : p(o.p) { if (p) ((S_006e54c0*)p)->f(); }
+    ~BRef() { if (p) p->Release(); }
+};
+struct BRefTag {};
+struct BRefIt { BRef* p; BRefIt() {} };
+BRefIt BRefUninitCopy(BRef* first, BRef* last, BRef* dest, BRefTag);   // 0x0070e8c0
+void BRefFillN(BRef* dest, unsigned n, const BRef& v, BRefTag);        // 0x0070e9a0
+BRef* BRefCopyBackward(BRef* first, BRef* last, BRef* dest);           // 0x0070e430
+void BRefFill(BRef* first, BRef* last, const BRef& v);                 // 0x0070ea20
+static inline BRef* BRefRelocate(BRef* first, BRef* last, BRef* dest)
 {
-    unsigned cap = (unsigned)((self->mpEnd - self->mpBegin) >> 2);
-    if (cap < n)
-    {
-        unsigned prev = (unsigned)((self->mpEnd - self->mpBegin) >> 2);
-        unsigned grow = prev ? prev * 2 : 1;
-        unsigned nw = prev + n;
-        if (nw < grow) nw = grow;
-        void** nd = (nw == 0) ? 0 : (void**)operator new[](nw * 4, "Graphics", 0, 0, ALLOC_FILE, 0xd1);
-        void** p = (void**)MemCopyThunk(nd, self->mpBegin, (char*)pos - (char*)self->mpBegin);
-        p = (void**)((char*)p + ((pos - self->mpBegin)));
-        for (unsigned i = 0; i < n; i++)
-            *p++ = *value;
-        p = (void**)MemCopyThunk(p, pos, (char*)self->mpEnd - (char*)pos);
-        if (self->mpBegin != 0 && *(int*)((char*)self->mpBegin - 4) != 0)
-            operator delete[](self->mpBegin);
-        self->mpBegin = nd;
-        self->mpEnd = p;
-        self->mpCap = nd + nw;
+    return (BRef*)MemCopyThunk(dest, first, (char*)last - (char*)first) + (last - first);
+}
+struct BRefVec {
+    BRef* mpBegin;
+    BRef* mpEnd;
+    BRef* mpCapacity;
+    void DoInsertValues(BRef* position, unsigned n, const BRef& value);
+};
+
+// @ 0x0070fd50
+void BRefVec::DoInsertValues(BRef* position, unsigned n, const BRef& value)
+{
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const BRef temp = value;
+            BRefTag tag;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            BRef* const pEnd = mpEnd;
+            if (n < nExtra) {
+                BRefUninitCopy(pEnd - n, pEnd, pEnd, tag);
+                mpEnd += n;
+                BRefCopyBackward(position, pEnd - n, pEnd);
+                BRefFill(position, position + n, temp);
+            } else {
+                BRefFillN(pEnd, n - nExtra, temp, tag);
+                mpEnd += n - nExtra;
+                BRefUninitCopy(position, pEnd, mpEnd, tag);
+                mpEnd += nExtra;
+                BRefFill(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        BRefTag tag;
+        const unsigned nGrowSize = (nPrevSize > 0) ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
+        BRef* const pNewData = nNewSize ? (BRef*)operator new[](nNewSize * sizeof(BRef), "Graphics", 0, 0, ALLOC_FILE, 0xd1) : 0;
+        BRef* const pMid = BRefRelocate(mpBegin, position, pNewData);
+        BRefFillN(pMid, n, value, tag);
+        BRef* const pNewEnd = BRefRelocate(position, mpEnd, pMid + n);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
 
@@ -2035,26 +2081,77 @@ void __stdcall HashChainDtorB(void** buckets, unsigned n)
     }
 }
 
-// @ 0x0070ffa0
-void __fastcall VecAtom_Insert(VecARef* self, int, void** pos, unsigned n, void** value)
-{
-    unsigned cap = (unsigned)((self->mpEnd - self->mpBegin) >> 2);
-    if (cap < n)
+// eastl::fixed_vector<AutoRefCount<T>> (atomic refcount at +8)::DoInsertValues; frees only a heap buffer
+struct ARef {
+    char* p;
+    static long Add(char* q, long v) { return _InterlockedExchangeAdd((volatile long*)(q + 8), v); }
+    ARef(const ARef& o) : p(o.p) { if (p) Add(p, 1); }
+    ~ARef()
     {
-        unsigned prev = (unsigned)((self->mpEnd - self->mpBegin) >> 2);
-        unsigned grow = prev ? prev * 2 : 1;
-        unsigned nw = prev + n;
-        if (nw < grow) nw = grow;
-        void** nd = (nw == 0) ? 0 : (void**)operator new[](nw * 4, "Graphics", 0, 0, ALLOC_FILE, 0xd1);
-        void** p = (void**)MemCopyThunk(nd, self->mpBegin, (char*)pos - (char*)self->mpBegin);
-        p = (void**)((char*)p + ((pos - self->mpBegin)));
-        for (unsigned i = 0; i < n; i++) { *p = *value; if (*p) ++*(volatile long*)((char*)*p + 8); ++p; }
-        p = (void**)MemCopyThunk(p, pos, (char*)self->mpEnd - (char*)pos);
-        if (self->mpBegin != 0 && *(int*)((char*)self->mpBegin - 4) != 0)
-            operator delete[](self->mpBegin);
-        self->mpBegin = nd;
-        self->mpEnd = p;
-        self->mpCap = nd + nw;
+        if (p) {
+            Add(p, -1);
+            if (Add(p, 0) < 1)
+                Add(p, 1);
+            else
+                Add(p, 0);
+        }
+    }
+};
+struct ARefTag {};
+struct ARefIt { ARef* p; ARefIt() {} };
+extern "C" ARefIt ARefUninitCopy(ARef* first, ARef* last, ARef* dest, ARefTag);   // 0x0070ea70
+extern "C" void ARefFillN(ARef* dest, unsigned n, const ARef& v, ARefTag);        // 0x0070eb30
+extern "C" ARef* ARefCopyBackward(ARef* first, ARef* last, ARef* dest);           // 0x006f4450
+extern "C" void ARefFill(ARef* first, ARef* last, const ARef& v);                 // 0x0070eac0
+static inline ARef* ARefRelocate(ARef* first, ARef* last, ARef* dest)
+{
+    return (ARef*)MemCopyThunk(dest, first, (char*)last - (char*)first) + (last - first);
+}
+struct ARefVec {
+    ARef* mpBegin;
+    ARef* mpEnd;
+    ARef* mpCapacity;
+    void* mpAllocName;
+    ARef* mpBuffer;      // +0x10 fixed buffer
+    void DoInsertValues(ARef* position, unsigned n, const ARef& value);
+};
+
+// @ 0x0070ffa0
+void ARefVec::DoInsertValues(ARef* position, unsigned n, const ARef& value)
+{
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const ARef temp = value;
+            ARefTag tag;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            ARef* const pEnd = mpEnd;
+            if (n < nExtra) {
+                ARefUninitCopy(pEnd - n, pEnd, pEnd, tag);
+                mpEnd += n;
+                ARefCopyBackward(position, pEnd - n, pEnd);
+                ARefFill(position, position + n, temp);
+            } else {
+                ARefFillN(pEnd, n - nExtra, temp, tag);
+                mpEnd += n - nExtra;
+                ARefUninitCopy(position, pEnd, mpEnd, tag);
+                mpEnd += nExtra;
+                ARefFill(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        ARefTag tag;
+        const unsigned nGrowSize = (nPrevSize > 0) ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
+        ARef* const pNewData = nNewSize ? (ARef*)operator new[](nNewSize * sizeof(ARef), "Graphics", 0, 0, ALLOC_FILE, 0xd1) : 0;
+        ARef* const pMid = ARefRelocate(mpBegin, position, pNewData);
+        ARefFillN(pMid, n, value, tag);
+        ARef* const pNewEnd = ARefRelocate(position, mpEnd, pMid + n);
+        if (mpBegin && mpBegin != mpBuffer)
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
 

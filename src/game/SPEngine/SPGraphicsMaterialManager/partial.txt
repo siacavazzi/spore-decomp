@@ -2,9 +2,6 @@
 0070ec80  999   SP::cMaterialManager::Init; timer branch simplified
 0070f0d0  500   SP::cMaterialManager::WriteShaders; in-place path omitted
 0070f6f0  349   vector<16-byte>::insert; in-place move path omitted
-0070fb00  999   frame: now the full EASTL DoInsertValues (temp AddRef copy with EH dtor, pEnd cached, MMRefUninitCopy/MMRefFillN called through casts that add the by-value tag, memcpy relocation in the grow path); left: cl keeps 2 locals where retail has 1 (retail puts the hidden-return temp in the dead n slot and pushes position as the tag), n lives in edx not ebp (W6c)
-0070fd50  999   vector<AutoRefCount>::insert (c); in-place path omitted
-0070ffa0  999   vector<AutoRefCount>::insert (atomic); in-place path omitted
 00710510 vector::DoInsertValues(position,n,value) realloc path reconstructed but the element type (refcount at +8) and the three helper callees are guessed, not verified
 00710790 cMaterialManager::GetExternalReferences: hashtable scan + arena export walk abbreviated (inner 16-byte record block omitted)
 00710a50 cTextureManager::GetAllTextures: only the entry guard reconstructed; the 1.4 KB serialization body is omitted

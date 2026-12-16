@@ -77,7 +77,7 @@ class cPlanetModel { public:
     int      GetContinent(Vector3* pos);                                // 0x00b88590 (thiscall, ret 4)
     bool     GetSurfaceFrame(Vector3* pos, float radius, Vector3* out); // 0x00b88f60 (thiscall, ret 0xc)
     bool     RayCast(Vector3* pos, float step, Vector3* out,
-                     float a, float b, float c);                        // 0x00b88770 (thiscall, ret 0x18)
+                     float a, int b, int c);                            // 0x00b88770 (thiscall, ret 0x18)
 };
 cPlanetModel* PlanetModel();                                            // 0x00b3d350
 
@@ -511,9 +511,7 @@ public:
     float    mEatingBoost;         // +0xa4
     float    mFoodEaten;           // +0xa8
     float    mFishIdleMin;         // +0xac
-    float    mFishIdleVar;         // +0xb0
-    float    mFishPerSecond;       // +0xb4
-    float    mFoodPerFish;         // +0xb8
+    Vector3  mFishPos;             // +0xb0
     void*    mpTribe;              // +0xbc  AutoRefCount<cTribe>
     uint64_t mLastTime;            // +0xc0
     Vector3  mClosestLand;         // +0xc8
@@ -561,9 +559,8 @@ SP::cAgentInfo* SP::cAgentInfoMap::FindOrAdd(uint32_t* pKey)
 
 // ---- behaviour method bodies ----------------------------------------------------------------
 
-extern float DAT_0169eee0;    // 0x0169eee0  fish idle value A
-extern float DAT_0169eee4;    // 0x0169eee4  fish idle value B
-extern float DAT_0169eee8;    // 0x0169eee8  fish idle value C
+extern Vector3 DAT_0169eee0;  // 0x0169eee0  default fish spot (3 floats)
+inline const float& MaxF(const float& a, const float& b) { return (a < b) ? b : a; }
 extern int   DAT_0158128c;    // 0x0158128c  game-bundle owner used by GetPropertyT
 extern float DAT_013ec5b4;    // 0x013ec5b4  closest-hot-spot test distance
 extern float DAT_01473c70;    // 0x01473c70  fish-location radius (10.0f)
@@ -579,17 +576,11 @@ void SP::cTribeGameBehaviorFish::PreAction_A()
             mbStartedToFish = ((cLocoStub*)((char*)citizen + 0xc0))->Slot58();
             cTribe* tribe = citizen->GetTribe();
 
-            mFishIdleVar   = DAT_0169eee0;
-            mFishPerSecond = DAT_0169eee4;
-            mFoodPerFish   = DAT_0169eee8;
+            Vector3& fishPos = mFishPos;
+            fishPos = DAT_0169eee0;
 
-            void* slot = 0;
-            if (mTargetIndex != 0x3fffffff) {
-                void* block = mTargetBlocks[mTargetIndex >> 7];
-                slot = *(void**)((char*)block + (mTargetIndex & 0x7f) * 8 + 4);
-                if (slot != 0)
-                    slot = ((cTargetSlot*)slot)->Find(0xe69e1e);
-            }
+            void* entry = (mTargetIndex != 0x3fffffff) ? *(void**)((char*)mTargetBlocks[mTargetIndex >> 7] + (mTargetIndex & 0x7f) * 8 + 4) : 0;
+            void* slot = entry ? ((cTargetSlot*)entry)->Find(0xe69e1e) : 0;
 
             Vector3* spotPos = (Vector3*)((char*)slot + 0x24);
             mLastTime = (uint64_t)(uint32_t)SetupHotSpot(spotPos, 0);
@@ -598,18 +589,15 @@ void SP::cTribeGameBehaviorFish::PreAction_A()
             float fishRadius  = GetPropertyT_float(DAT_0158128c, (int)0xe87e0b26u, 100.0f);
             float fishSpacing = GetPropertyT_float(DAT_0158128c, (int)0xb8ff9702u, 3.0f);
 
-            if ((uint32_t)mLastTime != 0xffffffffu) {
+            if (mLastTime != 0xffffffffffffffffull) {
                 Vector3 hit;
-                float step = fishRadius >= 15.0f ? fishRadius : 15.0f;
-                if (planet->RayCast(spotPos, step, &hit, 0.5f, 0.0f, 0.0f)) {
-                    mFishIdleVar   = hit.x;
-                    mFishPerSecond = hit.y;
-                    mFoodPerFish   = hit.z;
+                if (planet->RayCast(spotPos, MaxF(fishRadius, 15.0f), &hit, 0.5f, 0, 0)) {
+                    mFishPos = hit;
 
                     Vector3* leaderPos = tribe->mLeader.At0x2c();
                     int continent = PlanetModel()->GetContinent(leaderPos);
-                    cSurfaceSampler* sampler = SamplerFromPos((uint32_t)mLastTime);
-                    PlaceSurfaceSamples(continent, sampler, &hit, fishRadius, fishSpacing);
+                    PlaceSurfaceSamples(continent, SamplerFromPos((uint32_t)mLastTime), &mFishPos,
+                                        fishRadius, fishSpacing);
                 }
             }
 
