@@ -546,19 +546,21 @@ bool CSSParser::ParsePosition(void* pList) {
 // @ 0x008f8340  EA::XHTML::Style::CSSParser::ParseBoxEdge
 bool CSSParser::ParseBoxEdge(PropertyList* pList, void* pEdge) {
     Length len(0.0f, Unit_Number);
-    if (!MatchLength(&len)) {
-        if (MatchKeyword(L"auto")) {
-            len.mUnits = Unit_Auto;  // 0xa
-            len.mValue = 0.0f;
-        } else if (MatchKeyword(L"inherit")) {
-            len.mUnits = Unit_Inherit;  // 0xb
-            len.mValue = 0.0f;
-        } else {
+    Property* p;
+    if (MatchLength(&len)) {
+        p = CreatePropLenIdx(mAllocator, &StyleState::SetBoxOffset, len, (int)(intptr_t)pEdge);
+    } else {
+        Units u;
+        if (MatchKeyword(L"auto"))
+            u = Unit_Auto;
+        else if (MatchKeyword(L"inherit"))
+            u = Unit_Inherit;
+        else
             return false;
-        }
+        len.mValue = 0.0f;
+        len.mUnits = u;
+        p = CreatePropLenIdx(mAllocator, &StyleState::SetBoxOffset, len, (int)(intptr_t)pEdge);
     }
-    Property* p = CreatePropLenIdx(mAllocator, &StyleState::SetBoxOffset, len,
-                                   (int)(intptr_t)pEdge);
     p->mpNext = pList->mpFirst;
     pList->mpFirst = p;
     return true;
