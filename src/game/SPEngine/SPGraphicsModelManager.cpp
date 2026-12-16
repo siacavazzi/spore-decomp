@@ -5388,23 +5388,38 @@ extern "C" void FUN_00747b70(E3CResult* res, E3C* first, E3C* last, E3C* dst) th
     }
 }
 
-// @ 0x00747c90
-extern "C" void* FUN_00747c90(E3C* dst, int n, E3C* value) throw(...)
-{
-    // the original only computes eax after the n>0 test, so an n==0 call returns
-    // the caller's incoming eax unchanged
-    uint32_t entryEax;
-    __asm { mov entryEax, eax }
-    if ((uint32_t)n == 0)
-        return (void*)entryEax;
-    Plain3C74* d = (Plain3C74*)dst;
-    Plain3C74* v = (Plain3C74*)value;
-    for (uint32_t i = (uint32_t)n; i != 0; --i, ++d) {
-        if (d == 0) break;
-        *d = *v;
+// eastl::uninitialized_fill_n_impl for a 0x3c-byte element: the copy ctor copies a Vec4 member
+// field by field (fld/fstp) and rebuilds three Vec3 members through temporaries (movss into a
+// stack temp, then dword moves), which also sets cl's +0x10 cursor bias.
+struct Vec3_747c90 {
+    float x, y, z;
+    Vec3_747c90() {}
+    Vec3_747c90(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+struct Vec4_747c90 {
+    float x, y, z, w;
+    Vec4_747c90(const Vec4_747c90& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+};
+struct Elem3C_747c90 {
+    uint32_t key;
+    unsigned short a, b;
+    Vec4_747c90 q;
+    Vec3_747c90 v0, v1, v2;
+    __forceinline Elem3C_747c90(const Elem3C_747c90& o)
+        : key(o.key), a(o.a), b(o.b), q(o.q)
+    {
+        v0 = Vec3_747c90(o.v0.x, o.v0.y, o.v0.z);
+        v1 = Vec3_747c90(o.v1.x, o.v1.y, o.v1.z);
+        v2 = Vec3_747c90(o.v2.x, o.v2.y, o.v2.z);
     }
-    // the original keeps the cursor pre-biased by +0x10 and hands it back in eax
-    return (char*)d + 0x10;
+};
+
+// @ 0x00747c90
+extern "C" void FUN_00747c90(Elem3C_747c90* dst, unsigned n, const Elem3C_747c90* value)
+{
+    Elem3C_747c90* currentDest = dst;
+    for (; n > 0; --n, ++currentDest)
+        ::new(&*currentDest) Elem3C_747c90(*value);
 }
 
 // @ 0x00747eb0
