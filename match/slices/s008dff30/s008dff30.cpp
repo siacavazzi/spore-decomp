@@ -323,7 +323,7 @@ class Manager { public:
     int  Fn8e08c0(U32Vec* pOut, uint32 nKey);
     int  Fn8e0950(KeyVec* pOut, uint32 nKey);
     int  Fn8e0a30(KeyVec* pKeys, void* pArg, PtrVec* pFactories);
-    int  Fn8e0c10(void* pUnused, KeyVec* pOut, uint32 nKey);
+    int  Fn8e0c10(KeyVec* pOut, void* pFilter, bool bCompressed);
     char RegisterChangeNotification(void* pUnused, Key key, int nPriority);
     char RegisterDatabase(char bAdd, void* pDatabase, int a3);
 };
@@ -913,54 +913,61 @@ int Manager::Fn8e0a30(KeyVec* pKeys, void* pArg, PtrVec* pFactories)
 }
 
 // ===========================================================================
-// @ 0x008E0C10
+// Fn8e0c10's views: a database / compressor with the key-listing virtuals, the
+// listed resource (key at +8, Release in slot 1) and its eastl::list node.
+struct KLResource {
+    virtual void AddRef();
+    virtual void Release();
+    Key mKey;   // +0x08
+};
+struct KLNodeBase { KLNodeBase* mpNext; KLNodeBase* mpPrev; };
+struct KLListNode : KLNodeBase { KLResource* mpValue; };
+struct KLList {
+    KLNodeBase mNode;
+    KLList() { mNode.mpNext = mNode.mpPrev = 0; mNode.mpNext = mNode.mpPrev = &mNode; }
+    ~KLList() {
+        KLListNode* pNode = (KLListNode*)mNode.mpNext;
+        while (pNode != (KLListNode*)&mNode) {
+            KLListNode* const pTemp = pNode;
+            pNode = (KLListNode*)pNode->mpNext;
+            if (pTemp->mpValue)
+                pTemp->mpValue->Release();
+            operator delete(pTemp);
+        }
+    }
+};
+struct KLSource {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20();
+    virtual void GetResourceList(KLList* pList, void* pFilter);       // +0x24
+    virtual void v28(); virtual void v2c();
+    virtual int  GetKeyList(KeyVec* pOut, void* pFilter);             // +0x30
+};
+struct KLCompressorEntry { KLSource* mpObject; uint32 mExtra; };
+struct KLDBNode { KLDBNode* mpNext; KLSource* mpDatabase; };
+
+// @ 0x008E0C10 ?Fn8e0c10@Manager@ResourceMan@EA@@QAEHPAUKeyVec@23@PAX_N@Z
 // ===========================================================================
-int Manager::Fn8e0c10(void* pUnused, KeyVec* pOut, uint32 nKey)
+int Manager::Fn8e0c10(KeyVec* pOut, void* pFilter, bool bCompressed)
 {
-    (void)pUnused;
     int nCount = 0;
-    if ((char)nKey == 0) {
-        for (DBNode* pNode = mDatabaseList->mpHead; pNode; pNode = pNode->mpNext) {
-            void* pDB = pNode->mpDatabase;
-            typedef int (__thiscall* FnVf30)(void*, KeyVec*, void*);
-            nCount += ((FnVf30)(*(void***)pDB)[0x30 / 4])(pDB, pOut, (void*)nKey);
+    if (bCompressed) {
+        KLList resourceList;
+        for (KLCompressorEntry* it = (KLCompressorEntry*)mpCompressorBegin; it != (KLCompressorEntry*)mpCompressorEnd; ++it)
+            it->mpObject->GetResourceList(&resourceList, pFilter);
+        for (KLListNode* pNode = (KLListNode*)resourceList.mNode.mpNext; pNode != (KLListNode*)&resourceList.mNode; pNode = (KLListNode*)pNode->mpNext) {
+            const Key& key = pNode->mpValue->mKey;
+            if (pOut->mpEnd < pOut->mpCap)
+                ::new ((void*)pOut->mpEnd++) Key(key);
+            else
+                pOut->DoInsertValue(pOut->mpEnd, &key);
+            ++nCount;
         }
         return nCount;
     }
-
-    CNode anchor;
-    anchor.mpNext = &anchor;
-    anchor.mpPrev = &anchor;
-
-    for (uint32* pIt = (uint32*)mpCompressorBegin; pIt != (uint32*)mpCompressorEnd; pIt += 2) {
-        void* pObj = (void*)*pIt;
-        typedef void (__thiscall* FnVf24)(void*, CNode*, void*);
-        ((FnVf24)(*(void***)pObj)[0x24 / 4])(pObj, &anchor, (void*)nKey);
-    }
-
-    for (CNode* pNode = anchor.mpNext; pNode != &anchor; pNode = pNode->mpNext) {
-        Key* pKey = (Key*)((char*)pNode->mpData + 8);
-        Key* pEnd = pOut->mpEnd;
-        if (pEnd < pOut->mpCap) {
-            pOut->mpEnd = pEnd + 1;
-            if (pEnd) { pEnd->mInstance = pKey->mInstance; pEnd->mType = pKey->mType; pEnd->mGroup = pKey->mGroup; }
-        } else {
-            pOut->DoInsertValue(pEnd, pKey);
-        }
-        ++nCount;
-    }
-
-    CNode* pNode = anchor.mpNext;
-    while (pNode != &anchor) {
-        CNode* pNext = pNode->mpNext;
-        if (pNode->mpData) {
-            void* pObj = pNode->mpData;
-            void** pVt = *(void***)pObj;
-            ((void (__thiscall*)(void*))pVt[1])(pObj);
-        }
-        operator delete(pNode);
-        pNode = pNext;
-    }
+    for (KLDBNode* pNode = (KLDBNode*)mDatabaseList->mpHead; pNode; pNode = pNode->mpNext)
+        nCount += pNode->mpDatabase->GetKeyList(pOut, pFilter);
     return nCount;
 }
 
