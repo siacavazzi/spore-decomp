@@ -66,7 +66,7 @@ struct RefObj {
     virtual void AddRef();
     virtual void Release();
     int mnRefCount;
-    RefObj() { _InterlockedExchange((volatile long*)&mnRefCount, 0); }
+    RefObj() { volatile long* p = (volatile long*)&mnRefCount; _InterlockedExchange(p, 0); }
 };
 }
 namespace SP {
