@@ -512,37 +512,58 @@ void ConstructWStringsN(WString* dst, unsigned count, const WString* src)
     } while (count != 0);
 }
 
+// eastl::basic_string<wchar_t> as uninitialized_copy_ptr copy-constructs it.
+struct WStrAlloc_84a9a0 { int a; WStrAlloc_84a9a0(const WStrAlloc_84a9a0&) {} };
+struct WStrV_84a9a0 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    WStrAlloc_84a9a0 mAllocator;
+    static wchar_t* DoAllocate(unsigned n)
+    {
+        return (wchar_t*)operator new[](n * sizeof(wchar_t), "EASTL", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    }
+    static wchar_t* CharStringUninitializedCopy(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination)
+    {
+        const unsigned n = (unsigned)(pSourceEnd - pSource);
+        DoInsertValue(pDestination, pSource, n * sizeof(wchar_t));
+        return pDestination + n;
+    }
+    void AllocateSelf()
+    {
+        mpBegin = gEmptyString16;
+        mpEnd = gEmptyString16;
+        mpCapacity = gEmptyString16 + 1;
+    }
+    void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = DoAllocate(n);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + n;
+        } else
+            AllocateSelf();
+    }
+    void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd)
+    {
+        const unsigned n = (unsigned)(pEnd - pBegin);
+        AllocateSelf(n + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+    WStrV_84a9a0(const WStrV_84a9a0& x) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(x.mAllocator)
+    {
+        RangeInitialize(x.mpBegin, x.mpEnd);
+    }
+};
+inline void* operator new(unsigned int, WStrV_84a9a0* p) { return p; }
+
 // @ 0x0084a9a0
 WString* UninitializedCopyWStrings(const WString* first, const WString* last, WString* dst)
 {
-    if (first == last)
-        return dst;
-    do {
-        if (dst) {
-            dst->mpBegin = 0;
-            dst->mpEnd = 0;
-            dst->mpCapacity = 0;
-            unsigned n = (unsigned)(first->mpEnd - first->mpBegin);
-            if (n + 1 < 2) {
-                dst->mpBegin = (wchar_t*)0x1667bac;
-                dst->mpEnd = (wchar_t*)0x1667bac;
-                dst->mpCapacity = (wchar_t*)0x1667bae;
-            } else {
-                unsigned bytes = (n + 1) * 2;
-                uint8_t* q = (uint8_t*)operator new[](bytes, "EASTL", 0, 0,
-                    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-                dst->mpBegin = (wchar_t*)q;
-                dst->mpEnd = (wchar_t*)q;
-                dst->mpCapacity = (wchar_t*)(q + bytes);
-            }
-            wchar_t* d = dst->mpBegin;
-            DoInsertValue(d, first->mpBegin, n * 2);
-            dst->mpEnd = d + n;
-            *dst->mpEnd = 0;
-        }
-        first = (const WString*)((const char*)first + 0x10);
-        dst = (WString*)((char*)dst + 0x10);
-    } while (first != last);
+    for (; first != last; ++first, ++dst)
+        ::new ((WStrV_84a9a0*)dst) WStrV_84a9a0(*(const WStrV_84a9a0*)first);
     return dst;
 }
 
