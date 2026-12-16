@@ -1467,6 +1467,64 @@ extern "C" tGrobShockData* __cdecl FUN_01010bb0(tGrobShockData* first, tGrobShoc
 void FUN_01010c20(void)
 {}
 
+struct V3_1010c70 {
+    float x, y, z;
+    V3_1010c70(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_1010c70(const V3_1010c70& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_1010c70 operator-(const V3_1010c70& v) const { return V3_1010c70(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_1010c70 {
+    virtual void AddRef();
+    virtual void Release();
+    struct Pos_1010c70* GetOwner() const;   // 0x00b8de30
+};
+struct Pos_1010c70 {
+    const V3_1010c70& GetPosition() const;   // 0x005c65e0
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_1010c70 {
+    Obj_1010c70* mpObject;
+    Ref_1010c70(const Ref_1010c70& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_1010c70() { if (mpObject) mpObject->Release(); }
+    Ref_1010c70& operator=(const Ref_1010c70& x) { return operator=(x.mpObject); }
+    Ref_1010c70& operator=(Obj_1010c70* pObject) {
+        if (pObject != mpObject) {
+            Obj_1010c70* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_1010c70*() const { return mpObject; }
+};
+// orders objects by their squared distance from a point
+struct Cmp_1010c70 {
+    V3_1010c70 mP;
+    bool operator()(Obj_1010c70* a, Obj_1010c70* b) const
+    {
+        const V3_1010c70 da(a->GetOwner()->GetPosition() - mP);
+        const V3_1010c70 db(b->GetOwner()->GetPosition() - mP);
+        return da.SquaredLength() < db.SquaredLength();
+    }
+};
+void AdjustHeap_1010c70(Ref_1010c70* first, int topPosition, int heapSize, int position, Ref_1010c70 value, Cmp_1010c70 compare); // 0x0100ffc0 eastl::adjust_heap
+// @ 0x01010c70
+void MakeHeap_1010c70(Ref_1010c70* first, Ref_1010c70* last, Cmp_1010c70 compare)
+{
+    // eastl::make_heap
+    const int heapSize = (int)(last - first);
+    if (heapSize >= 2) {
+        int parentPosition = ((heapSize - 2) >> 1) + 1;
+        do {
+            --parentPosition;
+            AdjustHeap_1010c70(first, parentPosition, heapSize, parentPosition, *(first + parentPosition), compare);
+        } while (parentPosition != 0);
+    }
+}
+
 // @ 0x01010e30
 tGrobShockData* __cdecl FUN_01010e30(tGrobShockData* first, tGrobShockData* last, tGrobShockData* result)
 {
