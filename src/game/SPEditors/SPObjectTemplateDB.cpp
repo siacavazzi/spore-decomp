@@ -6005,27 +6005,52 @@ bool cSPObjectTemplateDB_s0055_ce80::FUN_0055d790(void* pKey, void* pList)
 }
 }  // namespace SP
 
-// @ 0x0055d9e0
 namespace SP {
+namespace otdb_55d9e0 {
+template <int N> inline void ScratchSlots() { unsigned int s[N]; }
+struct FalseType {};
+struct RawPair {
+    uint32_t first;
+    IRefObj_s0055_ce80* second;
+    RawPair(const uint32_t& a, IRefObj_s0055_ce80* const& b) : first(a), second(b) {}
+};
+inline RawPair make_pair(uint32_t a, IRefObj_s0055_ce80* b) { return RawPair(a, b); }
+struct RefPtr {
+    IRefObj_s0055_ce80* mp;
+    RefPtr(IRefObj_s0055_ce80* p) : mp(p) { if (mp) mp->AddRef(); }
+    ~RefPtr() { if (mp) mp->Release(); }
+};
+struct ValuePair {
+    uint32_t first;
+    RefPtr second;
+    ValuePair(const RawPair& x) : first(x.first), second(x.second) {}
+};
+struct Iter { void* mpNode; Iter() {} };
+struct IterBool { void* mpNode; bool second; IterBool() {} };
+struct ClassTree {
+    Iter DoInsertKey(const ValuePair& value, FalseType);          // AddKey0
+    Iter insert(const ValuePair& value) { return DoInsertKey(value, FalseType()); }
+};
+struct KeySet {
+    IterBool insert(const uint32_t& key);                         // AddKey1
+};
+}  // namespace otdb_55d9e0
+// @ 0x0055d9e0
 char cSPObjectTemplateDB_s0055_ce80::FUN_0055d9e0(void* pObj, int count, void* pItems, char flag)
 {
+    using namespace otdb_55d9e0;
     char result = 0;
-    if (pObj == 0)
-        return 0;
-    bool add = true;
-    if (!flag) {
-        int a = ((IRefObj_s0055_ce80*)pObj)->GetB();
-        int b = ((IRefObj_s0055_ce80*)pObj)->GetA();
-        add = IsPillRecordStale(b, a);
-    }
-    for (int i = 0; i < count; ++i) {
-        uint32_t item = ((uint32_t*)pItems)[i];
-        void* tmp;
-        ((DBSub*)((char*)this + 0x208))->AddKey0(&tmp, &item, 0);
-        if (add) {
-            ((DBSub*)((char*)this + 0x228))->AddKey1(&tmp, &item);
+    if (pObj != 0) {
+        bool add = (unsigned char)flag ||
+                   IsPillRecordStale(((IRefObj_s0055_ce80*)pObj)->GetA(), ((IRefObj_s0055_ce80*)pObj)->GetB());
+        for (unsigned int i = 0; i < (unsigned int)count; ++i) {
+            uint32_t item = ((uint32_t*)pItems)[i];
+            ((ClassTree*)((char*)this + 0x208))->insert(ValuePair(make_pair(item, (IRefObj_s0055_ce80*)pObj)));
+            if (add)
+                ((KeySet*)((char*)this + 0x228))->insert(item);
+            result = 1;
+            ScratchSlots<9>();
         }
-        result = 1;
     }
     return result;
 }
