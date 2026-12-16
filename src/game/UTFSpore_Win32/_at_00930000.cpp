@@ -1777,26 +1777,27 @@ Variant_s0093_d740* Variant_s0093_d740::SetVariant8(const unsigned short* p) thr
 }
 }  // namespace EA
 
+extern "C" void* __cdecl memset_93dcc0(void* p, int c, unsigned n);  // 0x011e073e (memset thunk)
 // @ 0x0093dcc0
 void HashTable::Rehash(unsigned n)
 {
-    unsigned int size = n * 4;
-    char* buckets = (char*)operator new[](size + 4, "EASTL", 0, 0, "EASTL/allocator.h", 0xd1);
-    buckets[size] = (char)0xff;
-    *(unsigned int*)(buckets + size) = 0xffffffff;
+    // eastl hashtable::DoRehash: DoAllocateBuckets (allocate n + 1, clear, end sentinel ~0), relink, free the old array.
+    unsigned int** const pNewBucketArray =
+        (unsigned int**)operator new[]((n + 1) * sizeof(void*), g_13f2150, 0, 0, kEastlAllocFile, 0xd1);
+    memset_93dcc0(pNewBucketArray, 0, n * sizeof(void*));
+    pNewBucketArray[n] = (unsigned int*)~0u;
     for (unsigned i = 0; i < mnBucketCount; ++i) {
-        int* node = (int*)mpBuckets[i];
-        while (node) {
-            unsigned b = ((unsigned)*(unsigned short*)((char*)node + 4) + (unsigned)node[0]) % n;
+        int* node;
+        while ((node = (int*)mpBuckets[i]) != 0) {
+            const unsigned b = ((unsigned)*(unsigned short*)((char*)node + 4) + (unsigned)node[0]) % n;
             mpBuckets[i] = node[3];
-            node[3] = *(int*)(buckets + b * 4);
-            *(int**)(buckets + b * 4) = node;
-            node = (int*)mpBuckets[i];
+            node[3] = (int)pNewBucketArray[b];
+            pNewBucketArray[b] = (unsigned int*)node;
         }
     }
     if (mnBucketCount > 1) operator delete[](mpBuckets);
-    mpBuckets = (unsigned int*)buckets;
     mnBucketCount = n;
+    mpBuckets = (unsigned int*)pNewBucketArray;
 }
 
 // @ 0x0093dd80
