@@ -452,6 +452,34 @@ void QuickSortPlanets(void** ppFirst, void** ppLast, int32_t nDepth, cPointerCom
         SortPlanetPartition(ppFirst, ppLast, ppLast, pCompare);
 }
 
+struct Elem_1022070 { char mData[4]; };
+typedef bool (*Cmp_1022070)(const Elem_1022070&, const Elem_1022070&);
+void FUN_01021fd0(Elem_1022070* first, Elem_1022070* last, int kRecursionCount, Cmp_1022070 compare); // 0x01021fd0 eastl::quick_sort_impl
+void FUN_01021420(Elem_1022070* first, Elem_1022070* last, Cmp_1022070 compare);   // 0x01021420 eastl::insertion_sort
+void FUN_01021500(Elem_1022070* first, Elem_1022070* last, Cmp_1022070 compare);   // 0x01021500 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_1022070(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x01022070
+void Sort_1022070(Elem_1022070* first, Elem_1022070* last, Cmp_1022070 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_01021fd0(first, last, 2 * Log2_1022070(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_01021420(first, first + 28, compare);
+            FUN_01021500(first + 28, last, compare);
+        }
+        else
+            FUN_01021420(first, last, compare);
+    }
+}
+
 // @ 0x010220e0
 void cSPBackgroundSimManager::Read(cVarListSerializer* pSerializer)
 {
