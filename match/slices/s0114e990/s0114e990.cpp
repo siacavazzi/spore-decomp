@@ -97,14 +97,13 @@ struct Rechannel {
 // @ 0x0114ec60
 int __cdecl RechannelProcess(Rechannel* self, AudioProcessContext* ctx)
 {
-    u32 inCh = ctx->mbChannelCount;
     u32 numSamples = (u32)ctx->mNumSamples;
+    u32 inCh = ctx->mbChannelCount;
 
     if (!numSamples)
         self->mbFlag20 = (u8)inCh;
 
-    u32 outCh = self->mbChannelCount;
-    if (inCh != outCh)
+    if (inCh != self->mbChannelCount)
     {
         if (numSamples)
         {
@@ -117,30 +116,19 @@ int __cdecl RechannelProcess(Rechannel* self, AudioProcessContext* ctx)
             u32 srcCount = inCh;
             if (srcCount > 6)
                 srcCount = 6;
-            u32 c = 0;
-            if (srcCount != 0)
-            {
-                do {
-                    srcPtr[c] = src->mpSamples + src->muStride * c;
-                    ++c;
-                } while (c < srcCount);
-            }
+            u32 c;
+            for (c = 0; c < srcCount; ++c)
+                srcPtr[c] = src->mpSamples + src->muStride * c;
 
-            c = 0;
-            if (outCh != 0)
-            {
-                do {
-                    dstPtr[c] = dst->mpSamples + dst->muStride * c;
-                    ++c;
-                } while (c < outCh);
-            }
+            for (c = 0; c < self->mbChannelCount; ++c)
+                dstPtr[c] = dst->mpSamples + dst->muStride * c;
 
-            ReChannelGainWrite(dstPtr, srcPtr, 1.0f, outCh, inCh, (s32)numSamples);
+            ReChannelGainWrite(dstPtr, srcPtr, 1.0f, self->mbChannelCount, inCh, (s32)numSamples);
         }
 
-        AudioChannelBuffer* tmp = ctx->mpSrcBuffer;
-        ctx->mpSrcBuffer = ctx->mpDstBuffer;
-        ctx->mpDstBuffer = tmp;
+        AudioChannelBuffer* tmp = ctx->mpDstBuffer;
+        ctx->mpDstBuffer = ctx->mpSrcBuffer;
+        ctx->mpSrcBuffer = tmp;
         ctx->mbChannelCount = self->mbChannelCount;
     }
     return 1;
