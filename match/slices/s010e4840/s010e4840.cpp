@@ -41,6 +41,17 @@ struct hkAgentFuncsLocal { hkAgentFuncs m_funcs; unsigned int m_reserved; };
 		c_[0].m_time0 = HK_RDTSC32(); \
 		hkTlsSet(g_hkMonitorStreamCurrentTls, (char*)c_ + 0x10); } } while (0)
 
+// The static traversal entry points (staticGetClosestPoints/staticGetPenetrations) read the tick count through a
+// stack slot (rdtsc; mov [esp+N],eax; mov eax,[esp+N]).
+#define HK_TIMER_BEGIN_2CMD_SLOT() do { \
+	void* hkEnd_ = hkTlsGet(g_hkMonitorStreamEndTls); \
+	if (hkTlsGet(g_hkMonitorStreamCurrentTls) < hkEnd_) { \
+		hkMonitorCommand* c_ = (hkMonitorCommand*)hkTlsGet(g_hkMonitorStreamCurrentTls); \
+		c_[0].m_commandAndMonitor = "LtBvTree"; \
+		c_[1].m_commandAndMonitor = "QueryTree"; \
+		{ volatile hkUint32 t_ = HK_RDTSC32(); c_[0].m_time0 = t_; } \
+		hkTlsSet(g_hkMonitorStreamCurrentTls, (char*)c_ + 0x10); } } while (0)
+
 // Shape types the registration below uses (see hkShapeType in the binary).
 enum { HK_SHAPE_ALL_TYPE = -1, HK_SHAPE_BV_TREE_TYPE = 3 };
 
@@ -197,23 +208,25 @@ void hkBvTreeAgent::staticLinearCast(const hkCdBody& bodyA, const hkCdBody& body
 void hkBvTreeAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput& input,
                                            hkCdPointCollector& collector)
 {
-	HK_TIMER_BEGIN_2CMD();
+	HK_TIMER_BEGIN_2CMD_SLOT();
 
 	// the query volume is bodyA's aabb, grown by the tolerance, expressed in bodyB's space
-	hkTransform bodyBToA;
-	bodyBToA.setMulInverseMul(*(const hkTransform*)bodyB.m_motion, *(const hkTransform*)bodyA.m_motion);
-	hkAabb aabb;
-	bodyA.m_shape->getAabb(bodyBToA, input.m_tolerance, aabb);
-
 	hkInplaceArray<unsigned int, 128> keys;
-	keys.m_data = keys.m_storage;
-	keys.m_size = 0;
-	keys.m_capacityAndFlags = (int)0x80000080;
-
 	// the static entry points are handed the BV tree body itself, whose shape is the collection the keys are
 	// gathered from (the virtual entry points below navigate through hkBvTreeShape::m_shapeCollection instead)
+	{
+		hkTransform bodyBToA;
+		bodyBToA.setMulInverseMul(*(const hkTransform*)bodyB.m_motion, *(const hkTransform*)bodyA.m_motion);
+		hkAabb aabb;
+		bodyA.m_shape->getAabb(bodyBToA, input.m_tolerance, aabb);
+
+		keys.m_data = keys.m_storage;
+		keys.m_size = 0;
+		keys.m_capacityAndFlags = (int)0x80000080;
+
+		static_cast<hkShapeCollection*>(const_cast<hkShape*>(bodyB.m_shape))->shapeCollectionSlot9(aabb, keys);
+	}
 	hkShapeCollection* container = static_cast<hkShapeCollection*>(const_cast<hkShape*>(bodyB.m_shape));
-	container->shapeCollectionSlot9(aabb, keys);
 
 	HK_TIMER_COMMAND("StNarrowPhase");
 
@@ -248,22 +261,24 @@ void hkBvTreeAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdBody
 void hkBvTreeAgent::staticGetPenetrations(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput& input,
                                           hkCdBodyPairCollector& collector)
 {
-	HK_TIMER_BEGIN_2CMD();
-
-	hkTransform bodyBToA;
-	bodyBToA.setMulInverseMul(*(const hkTransform*)bodyB.m_motion, *(const hkTransform*)bodyA.m_motion);
-	hkAabb aabb;
-	bodyA.m_shape->getAabb(bodyBToA, input.m_tolerance, aabb);
+	HK_TIMER_BEGIN_2CMD_SLOT();
 
 	hkInplaceArray<unsigned int, 128> keys;
-	keys.m_data = keys.m_storage;
-	keys.m_size = 0;
-	keys.m_capacityAndFlags = (int)0x80000080;
-
 	// the static entry points are handed the BV tree body itself, whose shape is the collection the keys are
 	// gathered from (the virtual entry points below navigate through hkBvTreeShape::m_shapeCollection instead)
+	{
+		hkTransform bodyBToA;
+		bodyBToA.setMulInverseMul(*(const hkTransform*)bodyB.m_motion, *(const hkTransform*)bodyA.m_motion);
+		hkAabb aabb;
+		bodyA.m_shape->getAabb(bodyBToA, input.m_tolerance, aabb);
+
+		keys.m_data = keys.m_storage;
+		keys.m_size = 0;
+		keys.m_capacityAndFlags = (int)0x80000080;
+
+		static_cast<hkShapeCollection*>(const_cast<hkShape*>(bodyB.m_shape))->shapeCollectionSlot9(aabb, keys);
+	}
 	hkShapeCollection* container = static_cast<hkShapeCollection*>(const_cast<hkShape*>(bodyB.m_shape));
-	container->shapeCollectionSlot9(aabb, keys);
 
 	HK_TIMER_COMMAND("StNarrowPhase");
 
