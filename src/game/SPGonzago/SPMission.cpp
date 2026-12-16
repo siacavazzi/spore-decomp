@@ -842,8 +842,7 @@ void cSPMission_s00c4_5860::PostLoad()
     (*(void(__thiscall**)(void*, u32, u32, void**))((char*)*(void**)mgr + 0x2c))(mgr, *(u32*)&mRewardMoney, 0x2ae1a8e, &mpMissionPropList);
     if (mpMissionPropList == 0) {
         mState = 1;
-        cMissionManager* mm = (cMissionManager*)GetMissionManager((u32)(void*)this);
-        mm->RemoveMission();
+        ((cMissionManager*)GetMissionManager())->RemoveMission(this);
         (*(void(__thiscall**)(void*))((char*)*(void**)this + 0x44))(this);
     }
     if (mState == 2 || mState == 3) {
@@ -906,58 +905,41 @@ u32 cSPMission_s00c4_5860::CanAccept()
     return 1;
 }
 
+struct RejectKey_00c468b0 { u32 a, b, c; };
+
 // @ 0x00c468b0
 void cSPMission_s00c4_5860::OnReject()
 {
-    if ((mFlags130 & 8) != 0) {
-        cMissionManager* mm = (cMissionManager*)GetMissionManager(*(u32*)&mRewardMoney);
-        mm->Event();
-    }
+    u32 shifted = mFlags130 >> 3;
+    bool requiresCheck = (shifted & 1) != 0;
+    if (requiresCheck)
+        ((cMissionManager*)GetMissionManager())->Event(*(u32*)&mRewardMoney);
     cEntity* owner = (cEntity*)GetOwnerEmpire();
     if (owner != 0 && owner != (cEntity*)GetPlayerEmpire()) {
-        f32 rel = FUN_00c45970();
-        rel = fabsf(rel);
-        {
-            u32 oid = owner->mEmpireID;
-            u32 id = GetPlayerEmpireID();
-            cRelationshipManager* rm = RelationshipManager();
-            rm->RecordEvent(oid, id, 0x526e51d, rel);
-        }
-        {
-            u32 oid2 = owner->mEmpireID;
-            u32 id2 = GetPlayerEmpireID();
-            cRelationshipManager* rm2 = RelationshipManager();
-            rm2->RelGetRelation(oid2, id2, 0);
-        }
-        cSPUILayoutCtor();
-        cSPUILayoutAdd();
+        f32 rel = fabsf(FUN_00c45970());
+        u32 oid = owner->mEmpireID;
+        RelationshipManager()->RecordEvent(oid, GetPlayerEmpireID(), 0x526e51d, rel);
+        u32 oid2 = owner->mEmpireID;
+        RelationshipManager()->RelGetRelation(oid2, GetPlayerEmpireID(), 0);
+        cSPUILayoutGet_c469f0()->FUN_00dd27c0();
     }
     SP::cTelemetryItem* v = static_cast<SP::cTelemetryItem*>(SP::SpaceGameGet()->f5180(4));
     v->SetDataSize(8);
-    v->mData.mpBegin[7].mFloat = mRewardMoney;
+    *(u32*)&v->mData.mpBegin[7].mFloat = *(u32*)&mRewardMoney;
 
     cProperty_s00c4_5860* prop = ((MissionPropList*)mpMissionPropList)->GetPropertyByKey(0x1625a62e);
-    u16 flags = prop->mFlags & 0x30;
-    i32 count;
-    if (flags != 0) {
-        count = prop->mCount;
-        if (count <= 0)
-            return;
-    } else {
-        if (prop->mType == 0)
-            return;
-        count = 1;
-    }
-    do {
+    i32 count = (prop->mFlags & 0x30) ? prop->mCount : (prop->mType != 0);
+    const RejectKey_00c468b0* keys = (prop->mFlags & 0x30) ? (const RejectKey_00c468b0*)prop->mpValue
+                                   : (prop->mType ? (const RejectKey_00c468b0*)prop : 0);
+    for (i32 i = 0; i < count; ++i) {
         MissionKey key;
-        key.a = *(u32*)prop->mpValue;
+        key.a = keys[i].a;
         key.b = 0;
         key.c = 0;
         cSimSpaceGame* game = (cSimSpaceGame*)SpaceGameGet();
         cPlayerInventory* inv = game->GetPlayerInventory();
         inv->AddTool(&key);
-        --count;
-    } while (count != 0);
+    }
 }
 
 // @ 0x00c469f0
