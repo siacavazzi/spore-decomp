@@ -2044,26 +2044,77 @@ void __stdcall HashChainDtorB(void** buckets, unsigned n)
     }
 }
 
-// @ 0x0070ffa0
-void __fastcall VecAtom_Insert(VecARef* self, int, void** pos, unsigned n, void** value)
-{
-    unsigned cap = (unsigned)((self->mpEnd - self->mpBegin) >> 2);
-    if (cap < n)
+// eastl::fixed_vector<AutoRefCount<T>> (atomic refcount at +8)::DoInsertValues; frees only a heap buffer
+struct ARef {
+    char* p;
+    static long Add(char* q, long v) { return _InterlockedExchangeAdd((volatile long*)(q + 8), v); }
+    ARef(const ARef& o) : p(o.p) { if (p) Add(p, 1); }
+    ~ARef()
     {
-        unsigned prev = (unsigned)((self->mpEnd - self->mpBegin) >> 2);
-        unsigned grow = prev ? prev * 2 : 1;
-        unsigned nw = prev + n;
-        if (nw < grow) nw = grow;
-        void** nd = (nw == 0) ? 0 : (void**)operator new[](nw * 4, "Graphics", 0, 0, ALLOC_FILE, 0xd1);
-        void** p = (void**)MemCopyThunk(nd, self->mpBegin, (char*)pos - (char*)self->mpBegin);
-        p = (void**)((char*)p + ((pos - self->mpBegin)));
-        for (unsigned i = 0; i < n; i++) { *p = *value; if (*p) ++*(volatile long*)((char*)*p + 8); ++p; }
-        p = (void**)MemCopyThunk(p, pos, (char*)self->mpEnd - (char*)pos);
-        if (self->mpBegin != 0 && *(int*)((char*)self->mpBegin - 4) != 0)
-            operator delete[](self->mpBegin);
-        self->mpBegin = nd;
-        self->mpEnd = p;
-        self->mpCap = nd + nw;
+        if (p) {
+            Add(p, -1);
+            if (Add(p, 0) < 1)
+                Add(p, 1);
+            else
+                Add(p, 0);
+        }
+    }
+};
+struct ARefTag {};
+struct ARefIt { ARef* p; ARefIt() {} };
+extern "C" ARefIt ARefUninitCopy(ARef* first, ARef* last, ARef* dest, ARefTag);   // 0x0070ea70
+extern "C" void ARefFillN(ARef* dest, unsigned n, const ARef& v, ARefTag);        // 0x0070eb30
+extern "C" ARef* ARefCopyBackward(ARef* first, ARef* last, ARef* dest);           // 0x006f4450
+extern "C" void ARefFill(ARef* first, ARef* last, const ARef& v);                 // 0x0070eac0
+static inline ARef* ARefRelocate(ARef* first, ARef* last, ARef* dest)
+{
+    return (ARef*)MemCopyThunk(dest, first, (char*)last - (char*)first) + (last - first);
+}
+struct ARefVec {
+    ARef* mpBegin;
+    ARef* mpEnd;
+    ARef* mpCapacity;
+    void* mpAllocName;
+    ARef* mpBuffer;      // +0x10 fixed buffer
+    void DoInsertValues(ARef* position, unsigned n, const ARef& value);
+};
+
+// @ 0x0070ffa0
+void ARefVec::DoInsertValues(ARef* position, unsigned n, const ARef& value)
+{
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const ARef temp = value;
+            ARefTag tag;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            ARef* const pEnd = mpEnd;
+            if (n < nExtra) {
+                ARefUninitCopy(pEnd - n, pEnd, pEnd, tag);
+                mpEnd += n;
+                ARefCopyBackward(position, pEnd - n, pEnd);
+                ARefFill(position, position + n, temp);
+            } else {
+                ARefFillN(pEnd, n - nExtra, temp, tag);
+                mpEnd += n - nExtra;
+                ARefUninitCopy(position, pEnd, mpEnd, tag);
+                mpEnd += nExtra;
+                ARefFill(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        ARefTag tag;
+        const unsigned nGrowSize = (nPrevSize > 0) ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
+        ARef* const pNewData = nNewSize ? (ARef*)operator new[](nNewSize * sizeof(ARef), "Graphics", 0, 0, ALLOC_FILE, 0xd1) : 0;
+        ARef* const pMid = ARefRelocate(mpBegin, position, pNewData);
+        ARefFillN(pMid, n, value, tag);
+        ARef* const pNewEnd = ARefRelocate(position, mpEnd, pMid + n);
+        if (mpBegin && mpBegin != mpBuffer)
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
 
