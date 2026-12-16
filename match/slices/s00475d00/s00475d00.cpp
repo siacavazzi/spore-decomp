@@ -201,7 +201,7 @@ uint* Vec4::erase(uint* first, uint* last)
 template void vecE8a4<E8, 4>::DoInsertValue(E8*, const E8&);
 // 0x00476440: byte-exact as AlignedPairVector2<E8, 2> in src/game/UTFSpore_Win32/instantiate.cpp
 template void vecE8a2<E8, 2>::DoInsertValue(E8*, const E8&);
-// @ 0x00476680
+// 0x00476680: byte-exact as AlignedQuadVector<F16Quad, 4> in src/game/UTFSpore_Win32/instantiate.cpp
 template void vecE16<E16, 4>::DoInsertValue(E16*, const E16&);
 // @ 0x00476ae0
 template void vec<E64, 4>::DoInsertValue(E64*, const E64&);
