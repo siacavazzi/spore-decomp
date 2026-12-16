@@ -462,12 +462,29 @@ struct ICheatCmd {            // cICommand: AddRef at +0xc, Release at +0x10
   virtual void Release();
 };
 
+struct CheatNameLess {
+  __forceinline bool operator()(const CheatName& a, const CheatName& b) const { return _stricmp(a.b, b.b) < 0; }
+};
+struct CheatRef { ICheatCmd* p; CheatRef() : p(0) {} ~CheatRef() { if (p) p->Release(); } };
 // pair<const string, AutoRefCount<cICommand>>
 struct CheatNamePair {
   char* kb; char* ke; char* kcap; void* kal;
   ICheatCmd* val;
-  CheatNamePair* Make(const CheatName* k, ICheatCmd** pVal);   // 0x0067ee60, ret 8, returns this
+  CheatNamePair* Make(const CheatName* k, const CheatRef& v);   // 0x0067ee60, ret 8, returns this
   ~CheatNamePair();                                    // 0x0067e830
+  void RangeInit(unsigned n);                          // 0x00475ab0
+  __declspec(noinline) CheatNamePair(const CheatName* k, const CheatRef& v) {  // body of 0x0067ee60
+    kb = 0; ke = 0; kcap = 0;
+    const char* b = k->b;
+    unsigned n = (unsigned)(k->e - b);
+    RangeInit(n + 1);
+    char* d = kb;
+    CopyBytes(d, b, n);
+    ke = d + n;
+    *ke = 0;
+    val = v.p;
+    if (val) val->AddRef();
+  }
 };
 
 struct CheatMapNode { void* link[4]; CheatName key; ICheatCmd* val; };   // key +0x10, value +0x20
@@ -479,27 +496,37 @@ struct CheatCmdMap {
   void* hdr;                                     // +0
   CheatMapNode anchor_;                               // +4 header node
   void LowerBound(CheatMapNode** ppOut, const CheatName* k);                       // 0x0067e5c0, ret 8
-  CheatMapNode** Insert(CheatMapNode** ppOut, InsHint hint, CheatNamePair* v, InsTag tag);  // 0x0067f790, ret 0x10
+  CheatMapNode** Insert(CheatMapNode** ppOut, InsHint hint, const CheatNamePair& v, InsTag tag);  // 0x0067f790, ret 0x10
   void InsertKey(InsResult* pOut, const CheatName* k, InsTag tag);                   // 0x0067f0c0, ret 0xc
   ICheatCmd** AddCheat(const CheatName* k);                                        // 0x0067fb80
+  __forceinline CheatMapNode* InsertHint(InsHint position, const CheatNamePair& value) {
+    InsTag tag;
+    tag.c = 0;
+    CheatMapNode* res;
+    Insert(&res, position, value, tag);
+    return res;
+  }
+  __declspec(noinline) InsHint LowerBoundV(const CheatName* k) {  // body of 0x0067e5c0
+    CheatMapNode* res = &anchor_;
+    CheatMapNode* n = (CheatMapNode*)anchor_.link[2];
+    while (n) {
+      if (_stricmp(n->key.b, k->b) >= 0) { res = n; n = (CheatMapNode*)n->link[1]; }
+      else n = (CheatMapNode*)n->link[0];
+    }
+    InsHint it;
+    it.node = res;
+    return it;
+  }
 };
 
 // @ 0x0067fb80
 ICheatCmd** CheatCmdMap::AddCheat(const CheatName* k) {
-  CheatMapNode* pos;
-  LowerBound(&pos, k);
-  if (pos != (CheatMapNode*)((char*)this + 4) && _stricmp(k->b, pos->key.b) >= 0)
-    return &pos->val;
-  ICheatCmd* zero = 0;
-  CheatNamePair pair;
-  InsTag tag;
-  tag.c = 0;
-  InsHint hint;
-  hint.node = pos;
-  CheatMapNode* res;
-  Insert(&res, hint, pair.Make(k, &zero), tag);
-  CheatMapNode* n = res;
-  return &n->val;
+  InsHint itLB = LowerBoundV(k);
+  if (itLB.node == &anchor_ || CheatNameLess()(*k, itLB.node->key)) {
+    CheatRef zero;
+    itLB.node = InsertHint(itLB, CheatNamePair(k, zero));
+  }
+  return &itLB.node->val;
 }
 
 struct CheatMgr {
