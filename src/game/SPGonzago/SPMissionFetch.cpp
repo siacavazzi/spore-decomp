@@ -656,6 +656,8 @@ struct SpeciesMgr { };   // 0x004df550 (editor) / 0x00b90410 (plant)
 extern "C" void  __cdecl FUN_00bc1b10(TerraMgr* mgr, void* planet, void* x, void* y) throw(...); // 0x00bc1b10
 void* __cdecl FUN_00b3d3d0(void* p);                   // 0x00b3d3d0
 void  FUN_0103aa00(void* p);                           // 0x0103aa00 (thiscall)
+struct C543Mgr { void FUN_0103aa00(void* planet); };   // 0x0103aa00 (thiscall, ret 4)
+C543Mgr* C543Acc();                                    // 0x00b3d3d0 (mov eax,[g]; zero-arg accessor)
 void* __cdecl FUN_00c71e30(void* planet);              // 0x00c71e30
 typedef void (__thiscall *VFn0)(void* pThis);
 typedef bool (__thiscall *VFnB)(void* pThis);
@@ -1564,8 +1566,7 @@ bool FetchMission::Init()
             pp.mCost = 2;
             void* pl = PickPlanet(&pp);
             if (pl) {
-                void* q = FUN_00b3d3d0(pl);
-                FUN_0103aa00(q);
+                C543Acc()->FUN_0103aa00(pl);
             }
             ((TwoArrayOwner*)&pp)->Free();
         }
