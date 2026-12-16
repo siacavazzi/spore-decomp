@@ -1411,9 +1411,61 @@ void UniverseEventClock::UpdateEvent(u64 elapsed)
     }
 }
 
+// Local views for the reward-tier classifier at 0x010107b0.
+struct cRewardTierNode {                                   // eastl rbtree node, map<uint32_t, float>
+    cRewardTierNode* mpRight;                              // +0x00
+    cRewardTierNode* mpLeft;                               // +0x04
+    cRewardTierNode* mpParent;                             // +0x08
+    char mColor;                                           // +0x0c
+    uint32_t mKey;                                         // +0x10
+    float mValue;                                          // +0x14
+};
+struct cRewardTierMap {
+    cRewardTierNode** find(cRewardTierNode** pIt, const uint32_t* pKey);   // 0x00e5c780
+};
+struct cRewardTierStarManager {
+    uint32_t GetActivePoliticalID();                       // 0x00885c90
+};
+cRewardTierStarManager* RewardTierStarManager();           // 0x00b3d2a0
+struct cRewardTierOwner {
+    char pad000[0x140];
+    float mOwnTier1, mOwnTier2, mOwnTier3;                 // +0x140
+    char pad14c[0x164 - 0x14c];
+    float mOtherTier1, mOtherTier2, mOtherTier3;           // +0x164
+    char pad170[0x17c - 0x170];
+    cRewardTierMap mProgress;                              // +0x17c
+    cRewardTierNode mAnchor;                               // +0x180
+    int GetRewardTier(uint32_t politicalID);
+    float GetProgress(const uint32_t& politicalID)
+    {
+        cRewardTierNode* it;
+        cRewardTierNode* pNode = *mProgress.find(&it, &politicalID);
+        return (pNode != &mAnchor) ? pNode->mValue : 0.0f;
+    }
+    static bool IsActiveEmpire(const uint32_t& politicalID)
+    {
+        return politicalID == RewardTierStarManager()->GetActivePoliticalID();
+    }
+};
+
 // @ 0x010107b0
-void FUN_010107b0(void)
-{}
+// Classifies a civilization's progress into reward tiers 0..3, with separate thresholds
+// for the player's own empire.
+int cRewardTierOwner::GetRewardTier(uint32_t politicalID)
+{
+    float value = GetProgress(politicalID);
+    bool bOwn = IsActiveEmpire(politicalID);
+    float t1 = bOwn ? mOwnTier1 : mOtherTier1;
+    float t2 = bOwn ? mOwnTier2 : mOtherTier2;
+    float t3 = bOwn ? mOwnTier3 : mOtherTier3;
+    if (value >= t3)
+        return 3;
+    if (value >= t2)
+        return 2;
+    if (value >= t1)
+        return 1;
+    return 0;
+}
 
 // @ 0x01010870
 tGrobShockData* tGrobShockData::FUN_01010870(const tGrobShockData& o)
