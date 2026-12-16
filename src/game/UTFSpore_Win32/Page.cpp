@@ -516,11 +516,6 @@ EA::XHTML::Layout::TextStyleHashNode* TextStyle_CopyCtor(void* pDst,
 void Hashtable_GetRehashHint(EA::XHTML::Layout::RehashHint* pOut,
                              unsigned int nBucketCount, unsigned int nSize, int a);
 
-static inline int Hashtable_GetNextBucketCount(unsigned int nSize)
-{
-    return static_cast<int>(nSize);
-}
-
 struct SizeNode {
     virtual void vf0();
     virtual void vf1();
@@ -718,34 +713,43 @@ extern "C" int IntRange_Equals(IntRange* a, IntRange* b) throw(...)
     return 1;
 }
 
+// The hash functor is an empty member of the hashtable at +2: hash_code_t operator()(const TextStyle*) const.
+struct PoolLink_8ebb30 { PoolLink_8ebb30* mpNext; };
+struct Pool_8ebb30 {
+    PoolLink_8ebb30* mpHead;
+    __forceinline void deallocate(void* p)
+    {
+        ((PoolLink_8ebb30*)p)->mpNext = mpHead;
+        mpHead = (PoolLink_8ebb30*)p;
+    }
+};
+struct TextStyleHashFn_8ebb30 {
+    unsigned int operator()(const EA::Text::TextStyle* pStyle) const;  // 0x00894440
+};
 // @ 0x008ebb30
 void EA::XHTML::Layout::TextStyleHashtable::DoRehash(unsigned int nNewBucketCount)
 {
-    TextStyleHashNode** pBucketsNew =
-        reinterpret_cast<TextStyleHashNode**>(Hashtable_GetNextBucketCount(nNewBucketCount));
+    TextStyleHashNode** const pBucketsNew = DoAllocateBuckets(nNewBucketCount);
     for (unsigned int i = 0; i < mnBucketCount; i++) {
-        TextStyleHashNode* pNode = mpBuckets[i];
-        while (pNode) {
-            unsigned int h = ComputeStyleHash(&pNode->mStyle);
+        TextStyleHashNode* pNode;
+        while ((pNode = mpBuckets[i]) != 0) {
+            const unsigned int nNewBucketIndex =
+                (*reinterpret_cast<const TextStyleHashFn_8ebb30*>(reinterpret_cast<const char*>(this) + 2))(&pNode->mStyle) %
+                nNewBucketCount;
             mpBuckets[i] = pNode->mpNext;
-            pNode->mpNext = pBucketsNew[h % nNewBucketCount];
-            pBucketsNew[h % nNewBucketCount] = pNode;
-            pNode = mpBuckets[i];
+            pNode->mpNext = pBucketsNew[nNewBucketIndex];
+            pBucketsNew[nNewBucketIndex] = pNode;
         }
     }
-    TextStyleHashNode** pOld = mpBuckets;
+    TextStyleHashNode** const pOld = mpBuckets;
     if (mnBucketCount > 1 && pOld != mpInlineBuckets) {
-        if (mpPoolBegin <= pOld && pOld < mpPoolEnd) {
-            *reinterpret_cast<void**>(pOld) = mpFreeList;
-            mpFreeList = pOld;
-            mpBuckets = pBucketsNew;
-            mnBucketCount = nNewBucketCount;
-            return;
-        }
-        operator delete[](pOld);
+        if (pOld >= mpPoolBegin && pOld < mpPoolEnd) {
+            reinterpret_cast<Pool_8ebb30*>(&mpFreeList)->deallocate(pOld);
+        } else
+            operator delete[](pOld);
     }
-    mpBuckets = pBucketsNew;
     mnBucketCount = nNewBucketCount;
+    mpBuckets = pBucketsNew;
 }
 
 // @ 0x008ebc50
