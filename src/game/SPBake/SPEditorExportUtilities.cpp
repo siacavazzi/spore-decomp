@@ -1761,21 +1761,21 @@ void BuildCreatureMaterialInfo(cPtrList* out, unsigned id, int tex0, int tex1, i
     ScratchSlots<12>();
 }
 
+template <typename T> inline const T& PartitionMax(const T& a, const T& b) { return (a < b) ? b : a; }
+
 // @ 0x00460a80
-int PartitionBoneChildren(const short* parents, int target, int* ids, int count)
+struct BoneParentLink { short parent; short pad; };
+int PartitionBoneChildren(const BoneParentLink* parents, int target, int* ids, int count)
 {
     int out = 0;
-    int i = 0;
-    while (i < count) {
-        if (target == parents[ids[i] * 2]) {
+    for (int i = 0; i < count; i = PartitionMax(i + 1, out)) {
+        if (target == parents[ids[i]].parent) {
             int id = ids[i];
             ids[i] = ids[out];
             ids[out] = id;
             out++;
             out += PartitionBoneChildren(parents, id, ids + out, count - out);
         }
-        int nxt = i + 1;
-        i = (nxt < out) ? out : nxt;
     }
     return out;
 }
