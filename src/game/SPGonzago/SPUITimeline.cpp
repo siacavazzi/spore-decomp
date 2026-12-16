@@ -6419,9 +6419,11 @@ void CollectSpeciesModelKeys(KeyVector_s00e4_3270* keys)
     cGameNounManager_s00e4_3270* pManager = NounManager_s00e4_3270();
     GameDataVector* nouns = static_cast<GameDataVector*>(pManager->GetGameDataVector(
         (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00accc30, (void*)0x00b1e500, (void*)0x01be418e));
-    keys->reserve(nouns->count() + keys->size());
+    int have = keys->size();
+    GameDataList& list = nouns->mList;
+    keys->reserve(list.size() + have);
     cSpeciesProfile_s00e4_3270* avatarProfile = GetSpeciesManager()->GetAvatarProfile();
-    for (cGameNoun** pNoun = nouns->mList.mpBegin, ** pNounEnd = nouns->mList.mpEnd; pNoun != pNounEnd;
+    for (cGameNoun** pNoun = list.mpBegin, ** pNounEnd = list.mpEnd; pNoun != pNounEnd;
          ++pNoun) {
         cSpeciesProfile_s00e4_3270* profile = (*pNoun)->mpProfile;
         if (profile != 0 && profile != avatarProfile)
@@ -6438,8 +6440,10 @@ void CollectAllSpeciesModelKeys(KeyVector_s00e4_3270* keys)
     cGameNounManager_s00e4_3270* pManager = NounManager_s00e4_3270();
     GameDataVector* nouns = static_cast<GameDataVector*>(pManager->GetGameDataVector(
         (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00accc30, (void*)0x00b1e500, (void*)0x01be418e));
-    keys->reserve(nouns->count() + keys->size());
-    for (cGameNoun** pNoun = nouns->mList.mpBegin, ** pNounEnd = nouns->mList.mpEnd; pNoun != pNounEnd;
+    int have = keys->size();
+    GameDataList& list = nouns->mList;
+    keys->reserve(list.size() + have);
+    for (cGameNoun** pNoun = list.mpBegin, ** pNounEnd = list.mpEnd; pNoun != pNounEnd;
          ++pNoun) {
         cSpeciesProfile_s00e4_3270* profile = (*pNoun)->mpProfile;
         if (profile != 0)
