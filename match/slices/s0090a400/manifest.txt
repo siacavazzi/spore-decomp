@@ -19,3 +19,4 @@ slices/s0090a400/s0090a400.cpp  ?notation3@@YAHPAUprolog_state@@HPBD1PBUencoding
 slices/s0090a400/s0090a400.cpp  ?notation4@@YAHPAUprolog_state@@HPBD1PBUencoding@@@Z  0090b2a0
 slices/s0090a400/s0090a400.cpp  _XML_ParserCreate_MM  0090aed0  /O2 /MD /Gy /EHsc /TP
 slices/s0090a400/s0090a400.cpp  _XML_ParserCreate  0090af20  /O2 /MD /Gy /EHsc /TP
+slices/s0090a400/s0090a400.cpp  _XML_ExternalEntityParserCreate  0090ac10  /O2 /MD /Gy /EHsc /TP /arch:SSE
