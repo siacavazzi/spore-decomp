@@ -20,7 +20,6 @@
 007470c0 142 member release sequence shape differs; equiv: WEAK 81.8% cov
 00747270 90 cLoadingModel dtor shape differs; equiv: FAIL 5/5 mismatch (execution)
 00747b70 179 uninitialized_copy of refcounted 0x3c elements shape differs
-00747c90 128 uninitialized_fill_n shape differs
 00748170 127 uninitialized_copy of plain 0x3c elements shape differs
 00748280 121 deque uninitialized_copy shape differs
 00748380 119 deque copy_backward shape differs
