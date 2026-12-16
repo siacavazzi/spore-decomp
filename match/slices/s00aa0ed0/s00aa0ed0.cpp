@@ -119,6 +119,7 @@ struct cMetaParticlesDescription {
     int mRefCount;                     // 0x04
     uint32_t mFlags;                   // 0x08 (low 32 bits of bitset<40>)
     uint32_t mFlagsHi;                 // 0x0c
+    bool Flag(int n) const { return (mFlags >> n) & 1; }
     Vector2 mParticleLifetime;         // 0x10
     float mPrerollTime;                // 0x18
     char pad1c[8];
@@ -401,49 +402,43 @@ void cMetaParticlesEffect::EmitRate(float dt)
     float rate = mCurrentEmitScale * mDesc->mRateCurve.mpBegin[0];
     int count = SseCeilToInt(rate);
 
-    if ((double)mCurrentCycle <= mParticleSystemTime) {
-        for (;;) {
-            if ((mDesc->mFlags >> 30) & 1)
-                ClearParticles();
+    while (mParticleSystemTime >= (double)mCurrentCycle) {
+        if (mDesc->Flag(30))
+            ClearParticles();
 
-            float cycleTime = (float)((mParticleSystemTime - (double)mCurrentCycle) *
-                                      (double)mDesc->mRateCurveTime);
-            if (cycleTime < mDesc->mParticleLifetime.y && count > 0) {
-                int i = count;
-                do {
-                    SpawnOne(cycleTime);
-                } while (--i);
-            }
+        float cycleTime = (float)((mParticleSystemTime - (double)mCurrentCycle) *
+                                  (double)mDesc->mRateCurveTime);
+        if (cycleTime < mDesc->mParticleLifetime.y && count > 0) {
+            int i = count;
+            do {
+                SpawnOne(cycleTime);
+            } while (--i);
+        }
 
-            ++mCurrentCycle;
-            if (mDesc->mRateCurveCycles != 0 && mCurrentCycle >= mDesc->mRateCurveCycles) {
-                if ((mDesc->mFlags >> 31) & 1)
-                    return;
-                Stop(0);
+        ++mCurrentCycle;
+        if (mDesc->mRateCurveCycles > 0 && mCurrentCycle >= mDesc->mRateCurveCycles) {
+            if (mDesc->Flag(31))
+                return;
+            Stop(0);
+            return;
+        }
+
+        if (mDesc->mEmitRetrigger.x >= g_1485378) {
+            const cMetaParticlesDescription* d = mDesc;
+            double lo = d->mEmitRetrigger.x;
+            double hi = d->mEmitRetrigger.y;
+            double v = g_sRandom_Swarm.RandomDoubleUniform() * (hi - lo) + lo;
+            if (v >= hi)
+                v = hi;
+            else if (lo > v)
+                v = lo;
+            mParticleSystemTime -= v * mInverseRateCurveTime;
+            if ((double)mCurrentCycle > mParticleSystemTime) {
+                mRetriggerTime = (float)(((double)mCurrentCycle - mParticleSystemTime) *
+                                         (double)mDesc->mRateCurveTime);
+                mParticleSystemTime = (double)mCurrentCycle;
                 return;
             }
-
-            if (mDesc->mEmitRetrigger.x >= g_1485378) {
-                double lo = mDesc->mEmitRetrigger.x;
-                double hi = mDesc->mEmitRetrigger.y;
-                double r = g_sRandom_Swarm.RandomDoubleUniform();
-                double vary = r * (hi - lo) + lo;
-                if (vary < hi) {
-                    hi = vary;
-                    if (vary < lo)
-                        hi = lo;
-                }
-                mParticleSystemTime -= hi * mInverseRateCurveTime;
-                if (mParticleSystemTime < (double)mCurrentCycle) {
-                    mRetriggerTime = (float)(((double)mCurrentCycle - mParticleSystemTime) *
-                                             (double)mDesc->mRateCurveTime);
-                    mParticleSystemTime = (double)mCurrentCycle;
-                    return;
-                }
-            }
-
-            if (mParticleSystemTime < (double)mCurrentCycle)
-                return;
         }
     }
 }

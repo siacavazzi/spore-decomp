@@ -1,3 +1,3 @@
 0x00aa0ed0  803  complete; codegen diverges (target uses and esp,-16 aligned frame, SSE loop math, different block layout); equiv gate FAILs on fake-state inputs
-0x00aa1290  375  complete; codegen diverges (target aligned frame and esp,-8, SSE rate multiply); equiv PASS 332 valid inputs / 80% coverage
+0x00aa1290  -  frame: 33 diff lines left; top-tested while loop, bool Flag(n) getter (shr/test dl,1), unsigned `cycles > 0`, desc pointer in a local for the retrigger read; left: frame 0x24 vs 0x1c (ours 8-aligns the hi/cycleTime slot, retail packs the doubles into 4-byte float slots), one clamp fstp, retrigger-time fmul operand
 0x00aa1610  1227  complete; large codegen divergence (target 1353 bytes, SSE force math); equiv UNSUPPORTED (harness cannot build valid fake-state inputs)
