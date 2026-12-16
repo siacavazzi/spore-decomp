@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+slices/s00d63fd0/s00d63fd0.cpp  ?ResetBehavior_00d65150@@YAXPAUcSPCreatureBase@@@Z  00d65150  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
