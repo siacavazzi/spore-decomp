@@ -1214,51 +1214,46 @@ void TSI::FUN_008d3b10(OwnerNode* node)
     }
 }
 
+// a 16-byte glyph key: ordered by mA, then mHi and mLo (larger first), then mB; the comparator is 4 bytes
+struct GlyphKey_8d3b70 {
+    uint32_t mA;
+    uint32_t mB;
+    uint16_t mLo;
+    uint16_t mHi;
+    uint32_t mD;
+};
+struct GlyphLess_8d3b70 {
+    uint32_t mPad;
+    bool operator()(const GlyphKey_8d3b70& a, const GlyphKey_8d3b70& b) const
+    {
+        if (a.mA != b.mA)
+            return a.mA < b.mA;
+        if (a.mHi != b.mHi)
+            return a.mHi > b.mHi;
+        if (a.mLo != b.mLo)
+            return a.mLo > b.mLo;
+        return a.mB < b.mB;
+    }
+};
+void FUN_008d3a10(GlyphKey_8d3b70* first, int topPosition, int position, GlyphKey_8d3b70 value, GlyphLess_8d3b70 compare); // 0x008d3a10 eastl::promote_heap
 // @ 0x008d3b70
-void FUN_008d3b70(int param_1, int param_2, int param_3, int param_4, HeapKey16 value, int param_9)
+void FUN_008d3b70(GlyphKey_8d3b70* first, int topPosition, int heapSize, int position, GlyphKey_8d3b70 value, GlyphLess_8d3b70 compare)
 {
-    unsigned param_5 = value.k0, param_6 = value.k1, param_7 = value.k2, param_8 = value.k3;
-    unsigned u;
-    int i2, i3, i4, i6;
-    unsigned* p;
-    bool b;
-    (void)param_9;
-    while (true) {
-        i4 = param_4 * 2;
-        i6 = i4 + 2;
-        if (param_3 <= i6) break;
-        i2 = i6 * 0x10;
-        u = *(unsigned*)(i2 - 0x10 + param_1);
-        i3 = i2 + param_1;
-        b = *(unsigned*)(i2 + param_1) < u;
-        if (*(unsigned*)(i2 + param_1) == u) {
-            b = *(unsigned short*)(i3 - 6) <= *(unsigned short*)(i3 + 10);
-            if (*(unsigned short*)(i3 + 10) == *(unsigned short*)(i3 - 6)) {
-                b = *(unsigned short*)(i3 - 8) <= *(unsigned short*)(i3 + 8);
-                if (*(unsigned short*)(i3 + 8) == *(unsigned short*)(i3 - 8))
-                    b = *(unsigned*)(i3 + 4) < *(unsigned*)(i3 - 0xc);
-            }
-        }
-        if (b) i6 = i4 + 1;
-        i4 = i6 * 0x10 + param_1;
-        p = (unsigned*)(param_4 * 0x10 + param_1);
-        p[0] = *(unsigned*)(i6 * 0x10 + param_1);
-        p[1] = *(unsigned*)(i4 + 4);
-        p[2] = *(unsigned*)(i4 + 8);
-        p[3] = *(unsigned*)(i4 + 0xc);
-        param_4 = i6;
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
     }
-    if (i6 == param_3) {
-        p = (unsigned*)(i6 * 0x10 - 0x10 + param_1);
-        *(unsigned*)(param_4 * 0x10 + param_1) = p[0];
-        i6 = param_4 * 0x10 + param_1;
-        *(unsigned*)(i6 + 4) = p[1];
-        *(unsigned*)(i6 + 8) = p[2];
-        *(unsigned*)(i6 + 0xc) = p[3];
-        param_4 = i4 + 1;
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
     }
-    FUN_008d3a10(param_1, param_2, param_4, param_5, param_6, param_7, param_8);
+    FUN_008d3a10(first, topPosition, position, value, compare);
 }
+
 
 // @ 0x008d3c60
 TSI* TSI::FUN_008d3c60(VAlloc* alloc)
