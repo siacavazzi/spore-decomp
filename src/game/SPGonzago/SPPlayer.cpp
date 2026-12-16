@@ -326,16 +326,21 @@ public:
     virtual int AddRef();                       // +0x00
     virtual int Release();                      // +0x04
 };
-class cStarManager_s00c7_93e0 {
-public:
-    void* GetEmpireByID();                      // 0x00ba9370
-};
 class cEmpire_s00c7_93e0 {
 public:
     uint8_t mPad00[0x84];                       // +0x00
     uint32_t mn84;                              // +0x84
     void FUN_00c322f0(uint32_t nArg);           // 0x00c322f0
     void FUN_00c313a0(uint32_t nArg);           // 0x00c313a0
+};
+class cStarManager_s00c7_93e0 {
+public:
+    cEmpire_s00c7_93e0* GetEmpireByID(void* id);  // 0x00ba9370
+};
+cStarManager_s00c7_93e0* __cdecl StarManager_93e0();  // 0x00b3d2a0 (no arguments)
+class cNounMgr_00c79fa0 {
+public:
+    uint32_t GetPlayerEmpireOrMinus1();         // 0x00b1f9d0
 };
 class cMessageServer {
 public:
@@ -4069,16 +4074,12 @@ void cPlayer::FUN_00c79fa0(cPlayerInner* pObj)
     if (pObj == 0)
         return;
     uint32_t v = pObj->mn70;
+    uint32_t vv = v;
 
-    if (pObj->FUN_00bb9ae0() == 5) {
-        void* pAvatar = pObj->GetAvatar();
-        if (pAvatar != (void*)SP_GetPlayerEmpireID()) {
-            void* pAvatar2 = pObj->GetAvatar();
-            cStarManager_s00c7_93e0* pSM = (cStarManager_s00c7_93e0*)FUN_00b3d2a0(pAvatar2);
-            cEmpire_s00c7_93e0* pEmpire = (cEmpire_s00c7_93e0*)pSM->GetEmpireByID();
-            if (pEmpire != 0 && !FUN_00c772c0(0x5f1f0ca))
-                pEmpire->FUN_00c313a0(1);
-        }
+    if (pObj->FUN_00bb9ae0() == 5 && pObj->GetAvatar() != (void*)SP_GetPlayerEmpireID()) {
+        cEmpire_s00c7_93e0* pEmpire = StarManager_93e0()->GetEmpireByID(pObj->GetAvatar());
+        if (pEmpire != 0 && !FUN_00c772c0(0x5f1f0ca))
+            pEmpire->FUN_00c313a0(1);
     }
 
     if (pObj->FUN_00bb9bd0())
@@ -4086,7 +4087,7 @@ void cPlayer::FUN_00c79fa0(cPlayerInner* pObj)
 
     if (pObj->FUN_00bb9c00()) {
         for (uint32_t* p = mVec1198.mpBegin; p != mVec1198.mpEnd; ++p) {
-            if (*p == v) {
+            if (v == *p) {
                 *p = mVec1198.mpEnd[-1];
                 mVec1198.mpEnd -= 1;
                 break;
@@ -4100,43 +4101,29 @@ void cPlayer::FUN_00c79fa0(cPlayerInner* pObj)
         if (q != 0)
             *q = v;
     } else {
-        mVec1184.DoInsertValue(mVec1184.mpEnd, v);
+        mVec1184.DoInsertValue(mVec1184.mpEnd, vv);
     }
 
     pObj->FUN_00bb9bb0(1);
     pObj->FUN_00bb9be0(1);
 
     if (pObj->FUN_00bb9ae0() == 5) {
-        void* pAvatar = pObj->GetAvatar();
-        cStarManager_s00c7_93e0* pSM = (cStarManager_s00c7_93e0*)FUN_00b3d2a0(pAvatar);
-        cEmpire_s00c7_93e0* pEmpire = (cEmpire_s00c7_93e0*)pSM->GetEmpireByID();
+        cEmpire_s00c7_93e0* pEmpire = StarManager_93e0()->GetEmpireByID(pObj->GetAvatar());
         if (pEmpire != 0)
             pEmpire->FUN_00c322f0(0);
     }
 
-    if (SP_SpaceGameGet() != 0) {
-        cNounMgr* pSG = (cNounMgr*)SP_SpaceGameGet();
-        if (pSG->GetPlayerTribe() != 0) {
-            cNounMgr* pSG2 = (cNounMgr*)SP_SpaceGameGet();
-            cTribe* pTribe = (cTribe*)pSG2->GetPlayerTribe();
-            ((SP::cSPBadgeManager*)pTribe)->FUN_00fe5430(2, 1);
-        }
-    }
+    if (SP_SpaceGameGet() != 0 && ((cNounMgr*)SP_SpaceGameGet())->GetPlayerTribe() != 0)
+        ((SP::cSPBadgeManager*)((cNounMgr*)SP_SpaceGameGet())->GetPlayerTribe())->FUN_00fe5430(2, 1);
 
-    if ((uint32_t)(pObj->AddRef() - 1) <= 2) {
-        cMessageServer* pMS = (cMessageServer*)SP::MessageServer();
-        pMS->v14(0xf46092d8, 0, 0);
-    }
+    if ((uint32_t)(pObj->AddRef() - 1) <= 2)
+        ((cMessageServer*)SP::MessageServer())->v14(0xf46092d8, 0, 0);
 
     if (pObj->FUN_00bb9ae0() == 5) {
-        void* pAvatar = pObj->GetAvatar();
-        cStarManager_s00c7_93e0* pSM = (cStarManager_s00c7_93e0*)FUN_00b3d2a0(pAvatar);
-        cEmpire_s00c7_93e0* pEmpire = (cEmpire_s00c7_93e0*)pSM->GetEmpireByID();
+        cEmpire_s00c7_93e0* pEmpire = StarManager_93e0()->GetEmpireByID(pObj->GetAvatar());
         if (pEmpire != 0) {
             uint32_t n84 = pEmpire->mn84;
-            SP::NounManager();
-            uint32_t nCur = SP_GetPlayerEmpireOrMinus1();
-            if (n84 != nCur)
+            if (n84 != ((cNounMgr_00c79fa0*)SP::NounManager())->GetPlayerEmpireOrMinus1())
                 FUN_00ba5bc0(pEmpire, 0);
         }
     }
