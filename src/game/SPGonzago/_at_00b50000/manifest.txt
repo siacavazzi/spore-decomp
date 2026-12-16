@@ -44,3 +44,4 @@
 ../src/game/SPGonzago/_at_00b50000.cpp  ?Init@cPoolHolderA@@QAEPAV1@HH@Z  00b547b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?Init@cPoolHolderB@@QAEPAV1@HH@Z  00b54890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?Init@cPoolHolderC@@QAEPAV1@HH@Z  00b54970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b50000.cpp  _FUN_00b539e0  00b539e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
