@@ -2659,17 +2659,29 @@ long double __stdcall Simulator_GetAdventurePressureFactor(cAdventurePlanet* pPl
     return fResult;
 }
 
+// The accessors 0x00b3d2a0 (StarManager), 0x00b3d360 (PlanetImpostorManager) and 0x01021300 (GetPlayerEmpire)
+// take no arguments; the pushes around them belong to the method called on their result.
+struct cStarManager_c4b2b0 {
+    bool PickRandomAsset(void* pOut, bool bFlag);                             // 0x00bb7940
+    void FUN_00baf790(void* pPlanetData, void* pEmpire, void* pAsset);        // 0x00baf790
+};
+struct cPlanetImpostorManager_c4b2b0 {
+    void FUN_00b7d580(cPlanet_s00c4_a850* pPlanet);                           // 0x00b7d580
+};
+cStarManager_c4b2b0* StarManager_c4b2b0();                                    // 0x00b3d2a0 SP::StarManager()
+cPlanetImpostorManager_c4b2b0* PlanetImpostorManager_c4b2b0();                // 0x00b3d360 SP::PlanetImpostorManager()
+void* GetPlayerEmpire_c4b2b0();                                               // 0x01021300 SP::GetPlayerEmpire()
+
 // @ 0x00c4b2b0
 void cSPMissionAdventureBase::InitAdventure()
 {
     FUN_00c47a10(this);
-    StarManager(&mpData1f4, 1)->PickRandomAsset();
+    StarManager_c4b2b0()->PickRandomAsset(&mpData1f4, true);
     if (mpData1f4) {
         cPlanet_s00c4_a850* pPlanet = GetTargetPlanet();
         void* pPlanetData = pPlanet->mpData13C;
-        void* pAssetRef = FUN_01021300(mpData1f4);
-        FUN_00baf790(StarManager(pPlanetData, pAssetRef));
-        FUN_00b7d580(FUN_00b3d360(pPlanet));
+        StarManager_c4b2b0()->FUN_00baf790(pPlanetData, GetPlayerEmpire_c4b2b0(), mpData1f4);
+        PlanetImpostorManager_c4b2b0()->FUN_00b7d580(pPlanet);
     }
 }
 
