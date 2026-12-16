@@ -1673,47 +1673,31 @@ struct cSpaceObject {
     virtual void* GetType();                                       // +0x20
 };
 
+extern "C" void* __cdecl Fn_00cd7d10(void) throw(...);   // 0x00cd7d10
+extern "C" void* __cdecl Fn_00acdff0(void) throw(...);   // 0x00acdff0
+extern int DAT_018c43e8;                                  // 0x018c43e8
+extern int DAT_016de144;                                  // 0x016de144
+struct HostPlanet_0102c600 { int Kind(); };
+struct HostVec_0102c600 { Planet_s0102_97e0_fp** mpBegin; Planet_s0102_97e0_fp** mpEnd; };              // 0x00c70e00
+struct HostMissions_0102c600 { bool PreventsHostility(void* planet, void* key); };   // 0x00fedea0 (ret 8)
+
 // @ 0x0102c600
 char IsHostileToAll(void* pPlanet)
 {
-    if (ResolveSpaceObject(pPlanet) == 0)
-        return 0;
-    int nMode = GetLanguageId(nullptr);
-    if (nMode != 5 && nMode != 4)
-        return 0;
-
-    cObjectVector* pCreatures = (cObjectVector*)GetCreatureDataVector();
-    void** pBegin = pCreatures->mpBegin;
-    int nCount = (int)(((uint8_t*)pCreatures->mpEnd - (uint8_t*)pBegin) >> 2);
-    for (int i = 0; i < nCount; ++i) {
-        void* pCreature = pBegin[i];
-        void* pOwner = ((void* (*)(void*))((void**)*(void**)pCreature)[0x4c >> 2])(pCreature);
-        (void)pOwner;
-        int nEmpire = GetLanguageOwner(0);
-        int nPlayerEmpire = GetEmpireId(nullptr);
-        if (nEmpire == nPlayerEmpire)
-            continue;
-        if ((float)((int*)pCreature)[0x1d2] < 100.0f) {
-            if (0.0f < (float)((int*)pCreature)[0x88])
-                goto CheckPrevention;
-            if (nEmpire != 0) {
-                (void)CheckMissionAllowed((void*)(intptr_t)nEmpire, (void*)(intptr_t)nPlayerEmpire);
-                if (IsCreatureComplete((void*)(intptr_t)nEmpire) != 0)
-                    goto CheckPrevention;
-            }
+    if (ResolveSpaceObject(pPlanet) != 0
+        && (((HostPlanet_0102c600*)pPlanet)->Kind() == 5 || ((HostPlanet_0102c600*)pPlanet)->Kind() == 4)) {
+    bool hostile = false;
+    HostVec_0102c600* v = (HostVec_0102c600*)(((Obj*)SP::NounManager())->F_21340((void*)Fn_00cd7d10, (void*)Fn_00d3d420,
+                                               (void*)Fn_00acdff0, (void*)FUN_00b1e500, &DAT_018c43e8) + 1);
+    for (unsigned i = 0; i < (unsigned)(v->mpEnd - v->mpBegin); ++i) {
+        if (IsPlanetAttackableByPlayer(v->mpBegin[i])) {
+            hostile = true;
+            break;
         }
-        continue;
-
-CheckPrevention:
-        {
-            void* pMission = nullptr;
-            (void)pMission;
-            void* pManager = GetMissionManager(pPlanet);
-            (void)pManager;
-            if (DoMissionsPreventHostility(pPlanet, (void*)0x016de144) == 0)
-                return 1;
-            return 0;
-        }
+    }
+    if (hostile && ((HostMissions_0102c600*)GetMissionManager())->PreventsHostility(pPlanet, &DAT_016de144))
+        return 0;
+    return hostile;
     }
     return 0;
 }
