@@ -1185,15 +1185,12 @@ bool cGraphicsSystemBakeView::InitSmallFinalBakedTexture()
 {
     int dim = mField170 >> 1;
     RectID tmp;
-    RectID* rt = mRTTManager->CreateRenderTarget(&tmp, dim, dim, 0x15, 0, 0xffffffff, 0);
-    int pageID = rt->mPageID;
-    int allocID = rt->mAllocID;
-    mRTTManager->SetRenderTargetName(pageID, allocID, "SmallFinalBakedRTT");
-    if (allocID != -1) {
-        void* image = mRTTManager->GetRenderTargetImage(pageID, allocID);
+    RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->CreateRenderTarget(&tmp, dim, dim, 0x15, 0, 0xffffffff, 0);
+    reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->SetRenderTargetName(rect, "SmallFinalBakedRTT");
+    if (rect.mAllocID != -1) {
+        void* image = reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->GetRenderTargetImage(rect);
         mSmallFinalBakedTexture.SetImageResource(image);
-        mSmallFinalBakedRectID.mPageID = pageID;
-        mSmallFinalBakedRectID.mAllocID = allocID;
+        mSmallFinalBakedRectID = rect;
         return true;
     }
     return false;
