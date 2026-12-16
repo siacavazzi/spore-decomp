@@ -2233,52 +2233,93 @@ void* cOwnerT::GetOwnerCivilization()
     return FUN_00b3d300()->GetCivilizationById(id2);
 }
 
+#ifndef VSLOT
+#define VSLOT(n) virtual void _v##n();
+#endif
+struct WVec_00bcd690 {
+    float x, y, z;
+    WVec_00bcd690() {}
+    WVec_00bcd690(float a, float b, float c) : x(a), y(b), z(c) {}
+    WVec_00bcd690(const WVec_00bcd690& o) : x(o.x), y(o.y), z(o.z) {}
+    WVec_00bcd690 operator+(const WVec_00bcd690& o) const { return WVec_00bcd690(x + o.x, y + o.y, z + o.z); }
+    WVec_00bcd690 operator*(float f) const { return WVec_00bcd690(x * f, y * f, z * f); }
+};
+struct WPod_00bcd690 { float x, y, z; };
+struct WNode_00bcd690 {                          // 0x38-stride wander node
+    u32 mField_00;
+    WPod_00bcd690 mPos;                          // +0x04
+    u8  pad_10[0x10];
+    WVec_00bcd690 mDir;                          // +0x20
+    u8  pad_2c[0xc];
+};
+struct WGameData_00bcd690 {
+    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7) VSLOT(8) VSLOT(9) VSLOT(10)
+    virtual const WVec_00bcd690* GetPosition();                      // +0x2c
+    VSLOT(12) VSLOT(13) VSLOT(14) VSLOT(15) VSLOT(16) VSLOT(17)
+    virtual bool IsActive();                                         // +0x48
+};
+struct WModel_00bcd690 {
+    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7)
+    virtual const WVec_00bcd690* GetOffset(WVec_00bcd690* out);        // +0x20
+};
+struct WSelf_00bcd690 {
+    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7)
+    VSLOT(8) VSLOT(9) VSLOT(10) VSLOT(11) VSLOT(12) VSLOT(13) VSLOT(14) VSLOT(15)
+    VSLOT(16) VSLOT(17) VSLOT(18)
+    virtual u32 GetID();                                             // +0x4c
+};
+struct WSpawner_00bcd690 {
+    void Spawn(u32 kind, int count, u32 id, WVec_00bcd690 pos, WVec_00bcd690 offset);   // 0x00d5cfd0
+};
+struct WEffects_00bcd690 { u8 pad[0xbc]; WSpawner_00bcd690* mpSpawner; };            // +0xbc
+WEffects_00bcd690* WEffects_b3d480();
+float WRandom_00bcd690(float range);                                                 // 0x0059da80 RandomRange                                                 // 0x00b3d480
 // @ 0x00bcd690
 void cOwnerT::GetNextWanderNode(char mode, int count)
 {
-    if (!((bool (__thiscall*)(void*))vc((u8*)this + 0x34, 0x48))((u8*)this + 0x34))
+    WGameData_00bcd690* gd = (WGameData_00bcd690*)((u8*)this + 0x34);
+    if (!gd->IsActive())
         return;
 
     u32 kind;
-    if (mode == 0) {
-        if (count != 0) return;
-        if ((float)RandomRange(1.0f) >= 0.33f) return;
-        kind = 1;
-        count = 2;
-    } else {
+    if (mode != 0) {
         kind = 2;
         count = 5;
+    } else {
+        if (count != 0)
+            return;
+        if (!(WRandom_00bcd690(1.0f) < 0.33f))
+            return;
+        kind = 1;
+        count = 2;
     }
 
     float ox = gDefaultOffset.x;
     float oy = gDefaultOffset.y;
     float oz = gDefaultOffset.z;
-    float px = ox, py = oy, pz = oz;
-
-    if (mode != 1 && *(u32*)((u8*)this + 0x308) != *(u32*)((u8*)this + 0x30c)) {
-        u32 span = *(u32*)((u8*)this + 0x30c) - *(u32*)((u8*)this + 0x308);
-        u32 i = sMathRandom.RandomUint32Uniform(span / 0x38);
-        u8* e = (u8*)(*(u32*)((u8*)this + 0x308) + i * 0x38);
-        px = *(float*)(e + 4);
-        py = *(float*)(e + 8);
-        pz = *(float*)(e + 0xc);
-        float s = (float)RandomRange(5.0f) + 4.0f;
-        ox = *(float*)(e + 0x20) * s;
-        oy = *(float*)(e + 0x24) * s;
-        oz = *(float*)(e + 0x28) * s;
+    float px, py, pz;
+    WNode_00bcd690** nodes = (WNode_00bcd690**)((u8*)this + 0x308);
+    if (mode != 1 && nodes[0] != nodes[1]) {
+        WNode_00bcd690* n = &nodes[0][sMathRandom.RandomUint32Uniform(nodes[1] - nodes[0])];
+        WPod_00bcd690 p = n->mPos;
+        WVec_00bcd690 o = n->mDir * (WRandom_00bcd690(5.0f) + 4.0f);
+        ox = o.x;
+        oy = o.y;
+        oz = o.z;
+        px = p.x;
+        py = p.y;
+        pz = p.z;
     } else {
-        Vec3 tmp;
-        float* r = (float*)((void* (__thiscall*)(void*, Vec3*))vc((u8*)this + 0x120, 0x20))(
-            (u8*)this + 0x120, &tmp);
-        float* q = (float*)((void* (__thiscall*)(void*))vc((u8*)this + 0x34, 0x2c))((u8*)this + 0x34);
-        px = r[0] + q[0];
-        py = r[1] + q[1];
-        pz = r[2] + q[2];
+        WVec_00bcd690 tmp;
+        const WVec_00bcd690* r = ((WModel_00bcd690*)((u8*)this + 0x120))->GetOffset(&tmp);
+        const WVec_00bcd690* q = gd->GetPosition();
+        WVec_00bcd690 sum = *r + *q;
+        px = sum.x;
+        py = sum.y;
+        pz = sum.z;
     }
-
-    void* eff = FUN_00b3d480(px, py, pz, ox, oy, oz);
-    u32 id = ((u32 (__thiscall*)(void*))vc(this, 0x4c))(this);
-    ((void (__thiscall*)(void*, u32, u32, u32))FUN_00d5cfd0)(*(void**)((u8*)eff + 0xbc), kind, count, id);
+    WEffects_b3d480()->mpSpawner->Spawn(kind, count, ((WSelf_00bcd690*)this)->GetID(),
+                                        WVec_00bcd690(px, py, pz), WVec_00bcd690(ox, oy, oz));
 }
 
 // @ 0x00bcd890
