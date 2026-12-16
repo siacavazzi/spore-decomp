@@ -328,6 +328,7 @@ void PropPanelAnim::FUN_01078b80(float x, float z)
 // =================================================================== @ 0x01078ec0
 // Snap the window to the nearer cell boundary: horizontal in mode 0x120ad1fb,
 // vertical otherwise.  Picks the larger of the two candidate distances.
+// @ 0x01078ec0
 void PropPanelAnim::FUN_01078ec0()
 {
     const Rectangle& r = mpWindow->GetRealArea();

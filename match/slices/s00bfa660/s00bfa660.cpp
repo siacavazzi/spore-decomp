@@ -67,6 +67,7 @@ struct cSPSimulatorSpaceGame {
 };
 
 // cSPSimulatorSpaceGame::FUN_00bfa660 @ 0x00bfa660
+// @ 0x00bfa660
 void cSPSimulatorSpaceGame::FUN_00bfa660(int param_2) {
     P self = (P)this;
     P player, cur, city, bestA, bestB, sph, gv, o;

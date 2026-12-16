@@ -365,6 +365,7 @@ template <class P> static __forceinline void DetachFromParent(const P& pWindow)
 }
 
 // 0x0106cc70
+// @ 0x0106cc70
 void cSPUISpace::UpdateTravelLine(cTravelTarget* pTarget)
 {
     int modeState;

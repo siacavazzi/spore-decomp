@@ -294,6 +294,7 @@ void cShadowWorld::Cleanup()
 // ===========================================================================
 // 0x00780810 : render-state apply (uses basis-map rasters as three textures)
 // ===========================================================================
+// @ 0x00780810
 void cShadowWorld::Apply()
 {
     if (mUnk14 != 0 && mUnk1ac >= g_140e8f8)

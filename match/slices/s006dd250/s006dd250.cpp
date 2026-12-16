@@ -120,6 +120,7 @@ int __fastcall FUN_006dd310(void* self)   // @ 0x006dd310
 }
 
 // 0x006dd390: create all vertex declarations and channel buffers
+// @ 0x006dd390
 void __fastcall FUN_006dd390(void* self)   // @ 0x006dd390
 {
     char* p = (char*)self;

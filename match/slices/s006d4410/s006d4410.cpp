@@ -91,8 +91,13 @@ bool NAME(float* out, int count, ElemTable* table, BakeEntry* entries, StreamDes
     return true;                                                                                      \
 }
 
+// @ 0x006d4410
 DEFINE_BAKE_DOT(Bake_6d4410, 3, 2, 1, 4, 1)   // @ 0x006d4410  uv2u16 / colour2f / dot
+// @ 0x006d46d0
 DEFINE_BAKE_DOT(Bake_6d46d0, 3, 4, 1, 4, 1)   // @ 0x006d46d0  uv4u16 / colour2f / dot
+// @ 0x006d49d0
 DEFINE_BAKE_DOT(Bake_6d49d0, 1, 4, 0, 2, 1)   // @ 0x006d49d0  uv4u8  / colour2f / dot
+// @ 0x006d4cd0
 DEFINE_BAKE_DOT(Bake_6d4cd0, 1, 2, 1, 2, 1)   // @ 0x006d4cd0  uv2u16 / colour2f / dot
+// @ 0x006d4fa0
 DEFINE_BAKE_DOT(Bake_6d4fa0, 1, 4, 1, 2, 1)   // @ 0x006d4fa0  uv4u16 / colour2f / dot

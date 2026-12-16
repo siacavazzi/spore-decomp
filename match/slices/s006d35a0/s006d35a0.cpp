@@ -44,7 +44,11 @@ bool Bake_6d35a0(float* out, int count, ElemTable* table, BakeEntry* entries, St
     }
     return true;
 }
+// @ 0x006d38b0
 DEFINE_BAKE(Bake_6d38b0, 2, 4, 0, 3, 1)   // @ 0x006d38b0  uv4u8  / const    / dot
+// @ 0x006d3b90
 DEFINE_BAKE(Bake_6d3b90, 2, 2, 1, 3, 1)   // @ 0x006d3b90  uv2u16 / const    / dot
+// @ 0x006d3e30
 DEFINE_BAKE(Bake_6d3e30, 2, 4, 1, 3, 1)   // @ 0x006d3e30  uv4u16 / const    / dot
+// @ 0x006d4110
 DEFINE_BAKE(Bake_6d4110, 3, 4, 0, 2, 1)   // @ 0x006d4110  uv4u8  / colour2f / dot

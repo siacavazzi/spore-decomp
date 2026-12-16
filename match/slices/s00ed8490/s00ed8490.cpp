@@ -349,6 +349,7 @@ static inline int count188(char* vec)             // (end - begin) / 0x188 as si
 }
 
 // FUN_00ed8a30 @ 0x00ed8a30
+// @ 0x00ed8a30
 void __cdecl FUN_00ed8a30(int a, int b)
 {
     int owner64 = -1, owner60 = -1, owner5c = -1;

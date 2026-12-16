@@ -92,6 +92,7 @@ void cPlanetModel::DirectionToSurfacePosition(Vec3* out, const Vec3* dir)
 // =======================================================================================
 // 00b81630 -- like above but the radius is clamped to at least the local height
 // =======================================================================================
+// @ 0x00b81630
 void cPlanetModel::FUN_00b81630(Vec3* out, const Vec3* dir)
 {
     float r = (float)GetRadiusAt((uint)dir);
@@ -209,6 +210,7 @@ void cPlanetModel::MakeRandomWorldPosition(Vec3* out, const Vec3* dir, float a, 
 // =======================================================================================
 // 00b81a40 -- variant of MakeRandomWorldPosition without the flag/range branch
 // =======================================================================================
+// @ 0x00b81a40
 void cPlanetModel::FUN_00b81a40(Vec3* out, const Vec3* dir, float a, float b)
 {
     float d0, d1, d2;
@@ -349,6 +351,7 @@ Vec3* cPlanetModel::FUN_00b82060(Vec3* out, int a, int b)
 // =======================================================================================
 // 00b82110 -- project a position towards a direction and pick the nearer point
 // =======================================================================================
+// @ 0x00b82110
 void cPlanetModel::FUN_00b82110(Vec3* out, Vec3* pa, Vec3* pb)
 {
     Vec3 local;

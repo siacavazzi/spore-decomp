@@ -206,6 +206,7 @@ public:
 
 // ---------------------------------------------------------------------------------------
 // 0x00E3CF60
+// @ 0x00e3cf60
 bool cSPUITradeItemInfo::Populate(cTradeSource* source)
 {
     if (!source || !source->GetItem())

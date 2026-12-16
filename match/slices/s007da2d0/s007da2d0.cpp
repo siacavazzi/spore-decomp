@@ -151,6 +151,7 @@ extern const cSPMatrix3 g_identity3;      // 0x01637eb8
 // ===========================================================================
 // 0x007da2d0  cMouseCameraController::ApplyMotion
 // ===========================================================================
+// @ 0x007da2d0
 void SP::cMouseCameraController::ApplyMotion(int mode, float a, float b)
 {
     switch (mode) {
@@ -219,6 +220,7 @@ void SP::cMouseCameraController::ApplyMotion(int mode, float a, float b)
 // ===========================================================================
 // 0x007da5f0  cMouseCameraController::BuildTransform
 // ===========================================================================
+// @ 0x007da5f0
 void SP::cMouseCameraController::BuildTransform(cTransform* out)
 {
     if (mCamOffset.mCurrent.z < mCameraMinZoomDistance)
@@ -273,6 +275,7 @@ void* SP_CreateMouseCameraController(void* arg)
 // ===========================================================================
 // 0x007da800  cMouseCameraController::ProcessInput
 // ===========================================================================
+// @ 0x007da800
 bool SP::cMouseCameraController::ProcessInput(float x, float y, int modifier)
 {
     if (modifier == 0)

@@ -264,6 +264,7 @@ VectorIF::VectorIF(const VectorIF& x)
 }
 
 // ---------------------------------------------------------------- @ 0x00530870
+// @ 0x00530870
 VectorIF& VectorIF::operator=(const VectorIF& x)
 {
     if (&x != this) {
