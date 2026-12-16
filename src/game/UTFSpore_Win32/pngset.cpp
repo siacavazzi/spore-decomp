@@ -204,28 +204,35 @@ __declspec(noinline) void png_set_gamma(PngStruct* png_ptr, PngInfo* info_ptr, d
 }
 
 // @ 0x008760c0
-__declspec(noinline) void png_set_gamma_fixed(PngStruct* png_ptr, PngInfo* info_ptr, png_fixed_point scrn_gamma)
+__declspec(noinline) void png_set_gamma_fixed(PngStruct* png_ptr, PngInfo* info_ptr, png_fixed_point int_gamma)
 {
+    png_fixed_point gamma;
+
     if (png_ptr == 0)
         return;
     if (info_ptr == 0)
         return;
 
-    if (scrn_gamma > 0x7fffffff)
+    if (int_gamma > 0x7fffffff)
     {
         png_warning(png_ptr, "Limiting gamma to 21474.83");
-        scrn_gamma = 0x7fffffff;
+        gamma = 0x7fffffff;
     }
-    else if (scrn_gamma < 0)
+    else
     {
-        png_warning(png_ptr, "Setting negative gamma to zero");
-        scrn_gamma = 0;
+        if (int_gamma < 0)
+        {
+            png_warning(png_ptr, "Setting negative gamma to zero");
+            gamma = 0;
+        }
+        else
+            gamma = int_gamma;
     }
 
     info_ptr->valid |= PNG_INFO_gAMA;
-    info_ptr->int_gamma = scrn_gamma;
-    info_ptr->gamma = (float)(scrn_gamma * 1e-05);
+    info_ptr->int_gamma = gamma;
+    info_ptr->gamma = (float)(gamma * 1e-05);
 
-    if (scrn_gamma == 0)
+    if (gamma == 0)
         png_warning(png_ptr, "Setting gamma=0");
 }
