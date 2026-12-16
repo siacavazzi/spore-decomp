@@ -122,3 +122,4 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?F05c60@EffectVec@@QAEPAU1@PAU1@@Z  00b05c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?sort_heap_range@@YAXPAPAX0UHeapPos@@@Z  00b03dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?sort_heap_range2@@YAXPAPAX0UHeapPos@@@Z  00b03ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c72d70@PlanetCls@@QAE_NH@Z  00c72d70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
