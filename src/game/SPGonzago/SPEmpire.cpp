@@ -1924,34 +1924,33 @@ void** __cdecl FUN_00c32030(void** pa, void** pb, void** pc, float px, float py,
     }
 }
 
+// stars ordered by squared distance from home: the comparator holds home as a Vector3 (memberwise copy ctor)
+struct V3_c32160 {
+    float x, y, z;
+    V3_c32160(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_c32160(const V3_c32160& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_c32160 operator-(const V3_c32160& v) const { return V3_c32160(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+struct DistCmp_c32160 {
+    V3_c32160 mHome;
+    static const V3_c32160& Pos(void* s) { return *(const V3_c32160*)((MC_s00c3_2980*)s)->f_005c65e0(); }
+    bool operator()(void* a, void* b) const
+        { V3_c32160 da(Pos(a) - mHome); V3_c32160 db(Pos(b) - mHome); return da.SquaredLength() < db.SquaredLength(); }
+};
 // @ 0x00c32160
-extern "C" void __cdecl FUN_00c32160(void** base, s32 holeIndex, s32 length, void* cmp, float px, float py, float pz) throw(...)
+void __cdecl FUN_00c32160(P* first, int topPosition, int position, P value, DistCmp_c32160 compare)
 {
-  s32 parent = (holeIndex - 1) >> 1;
-  while (holeIndex > length) {
-    float* cA = (float*)FUN_005c65e0(base[parent]);
-    float f1 = cA[0], f2 = cA[1], f3 = cA[2];
-    float* cB = (float*)FUN_005c65e0((void*)cmp);
-    if (((cB[2] - pz) * (cB[2] - pz) + (cB[1] - py) * (cB[1] - py)) + (cB[0] - px) * (cB[0] - px) <=
-        ((f3 - pz) * (f3 - pz) + (f1 - px) * (f1 - px)) + (f2 - py) * (f2 - py)) break;
-    void* t = base[holeIndex];
-    void* v = base[parent];
-    if (v != t) {
-      if (v != 0) (*(void(__thiscall**)(void*))VT(v, 0))(v);
-      base[holeIndex] = v;
-      if (t != 0) (*(void(__thiscall**)(void*))VT(t, 4))(t);
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(*(first + parentPosition), value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
     }
-    holeIndex = parent;
-    parent = (holeIndex - 1) >> 1;
-  }
-  void* cur = base[holeIndex];
-  if ((void*)cmp != cur) {
-    if (cmp != 0) (*(void(__thiscall**)(void*))VT(cmp, 0))((void*)cmp);
-    base[holeIndex] = (void*)cmp;
-    if (cur != 0) (*(void(__thiscall**)(void*))VT(cur, 4))(cur);
-  }
-  if (cmp != 0) (*(void(__thiscall**)(void*))VT(cmp, 4))((void*)cmp);
+    *(first + position) = value;
 }
+
 
 struct Bitset32_00c322c0 {
   u32 mWord[1];
