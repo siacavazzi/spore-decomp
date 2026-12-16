@@ -347,11 +347,10 @@ struct COps {
     void  FUN_00bcd130(u32);                          // 0x00bcd130
     u32   FUN_008e7f80();                             // 0x008e7f80 SP::cCombatant::GetDamageState
     u8    FUN_00b35d30(u32, f32, void*, u32);         // 0x00b35d30
-    void* FUN_00b7f250();                             // 0x00b7f250 SP::BuildSurfaceOrientation2
+    void* FUN_00b7f250(void* out, f32* pos, f32* dir); // 0x00b7f250 SP::BuildSurfaceOrientation2
     void  FUN_00b184c0();                             // 0x00b184c0 SP::cGameData::~cGameData
 };
 void* __cdecl FUN_00b7e560(void*);                    // 0x00b7e560 SP::RandomDirection3
-void* __stdcall FUN_00b3d350(void*, void*, void*);    // 0x00b3d350 SP::PlanetModel
 void* __cdecl FUN_00b3d240(u32, f32, void*, u32);    // 0x00b3d240
 void* __cdecl FUN_00ae3370(void*);                    // 0x00ae3370
 void* __cdecl FUN_00bcd430(void*);                    // 0x00bcd430
@@ -3854,33 +3853,30 @@ u8 cDefaultAoEArea::FUN_00cb5d80(f32* pos, f32* orient)
 }
 
 // @ 0x00cb5e10
+static inline void* AoECast_00cb5e10(const EA::AutoRefCount<ToolTargetObj>& r)
+{
+    void* o = r.get();
+    return o ? (void*)((u32 (__thiscall*)(void*, u32))VT(o)[0xb8 / 4])(o, 0x1186577) : 0;
+}
+struct AoEVec3 { f32 x, y, z; AoEVec3() {} AoEVec3(f32 a, f32 b, f32 c) : x(a), y(b), z(c) {} };
+struct AoEQuat { f32 x, y, z, w; };
 u8 cDefaultAoEArea::FUN_00cb5e10(f32* pos, f32* orient)
 {
-    cToolData* tool = (cToolData*)mpToolData;
-    if (tool == 0)
-        return 0;
-    if (tool->mpItem114 == 0)
+    if (mpToolData == 0 || ((cToolData*)mpToolData)->mpItem114.get() == 0)
         return 0;
 
-    void* i1 = tool->mpItem114;
-    void* o1 = (void*)((u32 (__thiscall*)(void*, u32))VT(i1)[0xb8 / 4])(i1, 0x1186577);
-    void* i2 = tool->mpItem118;
-    void* o2 = 0;
-    if (i2 != 0)
-        o2 = (void*)((u32 (__thiscall*)(void*, u32))VT(i2)[0xb8 / 4])(i2, 0x1186577);
+    void* o1 = AoECast_00cb5e10(((cToolData*)mpToolData)->mpItem114);
+    void* o2 = AoECast_00cb5e10(((cToolData*)mpToolData)->mpItem118);
 
     u32 f1 = *(u32*)((u8*)o1 + 0x50);
     if ((f1 & 0x10) != 0 && (f1 & 0x20) == 0) {
-        f32* p = (f32*)((void* (__thiscall*)(void*))VT(o1)[0x2c / 4])(o1);
-        pos[0] = p[0];
-        pos[1] = p[1];
-        pos[2] = p[2];
+        *(AoEVec3*)pos = *(AoEVec3*)((void* (__thiscall*)(void*))VT(o1)[0x2c / 4])(o1);
     } else {
         f32 tmp[6];
         f32* p = (f32*)((void* (__thiscall*)(void*, void*))VT(o1)[0x6c / 4])(o1, tmp);
-        pos[0] = (p[0] + p[3]) * gF_01471064;
-        pos[1] = (p[4] + p[1]) * gF_01471064;
-        pos[2] = (p[5] + p[2]) * gF_01471064;
+        *(AoEVec3*)pos = AoEVec3((p[0] + p[3]) * gF_01471064,
+                                 (p[4] + p[1]) * gF_01471064,
+                                 (p[5] + p[2]) * gF_01471064);
     }
 
     f32 cx, cy, cz;
@@ -3904,12 +3900,7 @@ u8 cDefaultAoEArea::FUN_00cb5e10(f32* pos, f32* orient)
     diff[2] = cz - pos[2];
 
     f32 tmpa[6];
-    void* pm = (void*)FUN_00b3d350(tmpa, pos, diff);
-    f32* r = (f32*)MOPS(pm)->FUN_00b7f250();
-    orient[0] = r[0];
-    orient[1] = r[1];
-    orient[2] = r[2];
-    orient[3] = r[3];
+    *(AoEQuat*)orient = *(AoEQuat*)MOPS(FUN_00b3d350())->FUN_00b7f250(tmpa, pos, diff);
     return 1;
 }
 
