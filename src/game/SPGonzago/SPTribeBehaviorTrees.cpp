@@ -9114,33 +9114,46 @@ unsigned TRIBE_DOMESTICATE_Tick(cSPCreatureCitizen_s00da_cd40* c, int, int, int,
 }
 }  // namespace SP
 
+namespace SP {
+// the watched attacker as AWARENESS_ATTACK_Tick sees it: the creature head (+0x00) and its locomotive base (+0xc0)
+struct AttackHead_s00da_dce0 {
+    virtual void AddRef();                                          // +0x00
+    virtual void Release();                                         // +0x04
+    virtual void pv2();                                             // +0x08
+    virtual void* GetAnimEvent(uint32_t eventId);                   // +0x0c
+    uint8_t pad04[0xc0 - 4];
+};
+struct AttackBlk_s00da_dce0 : AttackHead_s00da_dce0, Loco_s00da_dce0 {};
+}
 // @ 0x00dadce0
 namespace SP {
 bool AWARENESS_ATTACK_Tick(cSPCreatureBase_s00da_dce0* c, int, int, int, int, AwarenessAttackBlock* st, int)
 {
     cAnimNode* anim = c->mpBehavior->mStimuli.Play(0, 0x2000);
     if (anim != 0) {
-        cSPCreatureBase_s00da_dce0* blk = (cSPCreatureBase_s00da_dce0*)WatchMemoryBlock((uint32_t)anim);
+        AttackBlk_s00da_dce0* blk = (AttackBlk_s00da_dce0*)WatchMemoryBlock((uint32_t)anim);
         if (blk != 0) {
-            if (c->mLoco.IsNearGoal()) {
-                uint32_t id = 0;
-                int count = 0;
-                c->mpB54->Query((int*)&id, 0, &count, 0);
-                if (id == 0x4cff8) {
-                    if (count >= 3) {
-                        void* ev = blk->GetAnimEvent(0xee3f516e);
-                        c->mpBehavior->mStimuli.SetStimulus(0, 0x80, g_1486110_s00da_dce0, ev);
-                        return false;
-                    }
-                }
-                else if (!c->FUN_00c0e0c0(0x4cff8)) {
+            if (!c->mLoco.IsNearGoal())
+                return true;
+            uint32_t id = 0;
+            int count = 0;
+            c->mpB54->Query((int*)&id, 0, &count, 0);
+            if (id == 0x4cff8) {
+                if (count < 3)
+                    return true;
+                void* ev = blk->GetAnimEvent(0xee3f516e);
+                c->mpBehavior->mStimuli.SetStimulus(0, 0x80, g_1486110_s00da_dce0, ev);
+            }
+            else {
+                if (!c->FUN_00c0e0c0(0x4cff8)) {
                     ((SP::cSPTimer*)&c->mTimer)->Restart();
-                    c->PlayAnimationWithTargetObj(0x4cff8, &blk->mLoco, -1, -1);
+                    c->PlayAnimationWithTargetObj(0x4cff8, static_cast<Loco_s00da_dce0*>(blk), -1, -1);
                 }
+                return true;
             }
         }
     }
-    return true;
+    return false;
 }
 }  // namespace SP
 
