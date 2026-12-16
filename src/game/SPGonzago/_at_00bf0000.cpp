@@ -2686,13 +2686,13 @@ bool cGameData::StarMapContainsMap2(int value)
     return *out != &tree->mAnchor;
 }
 
+static inline void WriteU32_bf2ce0(EA::IO::IStream* w, uint32_t v) { EA::IO::WriteUint32(w, &v, 1, 0); }
+static inline void WriteF32_bf2ce0(EA::IO::IStream* w, float v) { EA::IO::WriteUint32(w, (uint32_t*)&v, 1, 0); }
 // @ 0x00bf2ce0
 void __cdecl FUN_00bf2ce0(SP::cIObjectDatabaseOStream* stream, int* set)
 {
 	uint32_t key = set[5];
-	EA::ResourceMan::Record* obj = stream->GetRecord();
-	EA::IO::IStream* writer = obj->GetStream();
-	EA::IO::WriteUint32(writer, &key, 1, 0);
+	WriteU32_bf2ce0(stream->GetRecord()->GetStream(), key);
 
 	for (int node = set[2]; node != (int)set + 4; node = (int)RBTreeIncrement((void*)node))
 	{
@@ -2704,10 +2704,7 @@ void __cdecl FUN_00bf2ce0(SP::cIObjectDatabaseOStream* stream, int* set)
 		((T1)(*(int*)(*(int*)stream + 0x2c)))((void*)stream, id);
 		stream->IsGood();
 
-		EA::ResourceMan::Record* o2 = stream->GetRecord();
-		uint32_t star = *(uint32_t*)(node + 0x14);
-		EA::IO::IStream* w2 = o2->GetStream();
-		EA::IO::WriteUint32(w2, &star, 1, 0);
+		WriteF32_bf2ce0(stream->GetRecord()->GetStream(), *(float*)(node + 0x14));
 		stream->IsGood();
 	}
 	stream->IsGood();
