@@ -64,6 +64,11 @@ struct HashIterator {
     unsigned char mFlag;
 };
 
+struct CellIter_7028e0 {
+    CellNode* mpNode;
+    CellNode** mpBucket;
+};
+
 struct HashIterator_00a3b2c0 {
     CellNode* mpNode;
     CellNode** mpBucket;
@@ -86,6 +91,7 @@ struct CellMap : public CellHashMap {
     } // 0x00a3b2c0
     CellNode* Insert(HashIterator* out, const value_type& value, UniqueKeys unique);       // 0x00702ea0
     HashIterator* Erase(HashIterator* out, CellNode* node, CellNode** bucket);            // 0x007028e0
+    CellIter_7028e0 DoErase(CellIter_7028e0 i);                                           // 0x007028e0 (eastl erase(iterator))
     void* CloneEntry(CellNode* src);                                                      // 0x00702980
     CellMap* CopyConstruct(const CellMap& src);                                           // 0x00702a10
     CellMap& Assign(const CellMap& src);                                                  // 0x00702f60
@@ -976,38 +982,36 @@ int SP::cHierGrid::LineQuery(const cSPVector3& p0, const cSPVector3& p1, float r
 }
 
 // @ 0x007028e0
-HashIterator* __thiscall CellMap::Erase(HashIterator* out, CellNode* node, CellNode** bucket)
+CellIter_7028e0 CellMap::DoErase(CellIter_7028e0 i)
 {
-    CellNode* next = node->mpNext;
-    out->mpBucket = bucket;
-    out->mpNode = next;
-    while (next == 0) {
-        out->mpBucket = out->mpBucket + 1;
-        next = *out->mpBucket;
-        out->mpNode = next;
-    }
-    CellNode* first = *bucket;
-    if (first == node) {
-        *bucket = node->mpNext;
+    CellIter_7028e0 iNext;
+    iNext.mpBucket = i.mpBucket;
+    iNext.mpNode = i.mpNode->mpNext;
+    while (iNext.mpNode == 0)
+        iNext.mpNode = *++iNext.mpBucket;
+
+    CellNode* pNode = i.mpNode;
+    CellNode* pNodeCurrent = *i.mpBucket;
+    if (pNodeCurrent == pNode) {
+        *i.mpBucket = pNodeCurrent->mpNext;
     } else {
-        CellNode* prev = first;
-        CellNode* n = first->mpNext;
-        while (n != node) {
-            prev = n;
-            n = n->mpNext;
+        CellNode* pNodeNext = pNodeCurrent->mpNext;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->mpNext;
         }
-        prev->mpNext = node->mpNext;
+        pNodeCurrent->mpNext = pNodeNext->mpNext;
     }
-    eastl::ListNodeBase* anchor = &node->mValue.second.mObjects.mNode;
-    eastl::ListNodeBase* it = anchor->mpNext;
-    while (it != anchor) {
-        eastl::ListNodeBase* nextNode = it->mpNext;
-        operator delete(it);
-        it = nextNode;
+    eastl::ListNodeBase* const anchor = &pNode->mValue.second.mObjects.mNode;
+    eastl::ListNodeBase* p = anchor->mpNext;
+    while (p != anchor) {
+        eastl::ListNodeBase* const pTemp = p;
+        p = p->mpNext;
+        operator delete(pTemp);
     }
-    operator delete(node);
-    mnElementCount += -1;
-    return out;
+    operator delete(pNode);
+    --mnElementCount;
+    return iNext;
 }
 
 // @ 0x00702980
