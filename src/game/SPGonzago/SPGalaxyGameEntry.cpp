@@ -3199,9 +3199,9 @@ public:
 cSomething* FUN_00b3d360_s00df_1e70();                                     // 0x00b3d360
 class cCommHost {
 public:
-    void Update();                                              // 0x00ae8510
+    void Update(int32_t nElapsedMs);                            // 0x00ae8510
 };
-cCommHost* FUN_00b3d490(int32_t nID);                           // 0x00b3d490
+cCommHost* FUN_00b3d490();                                      // 0x00b3d490 (no arguments)
 void FUN_00804ed0(float* pA, float* pB);                        // 0x00804ed0
 void __stdcall FUN_00dee9a0(float fA, float fB);                // 0x00dee9a0
 void FUN_00de3d40(Key* pOut, KeyVec* pKeys, Key* pBaseKey);     // 0x00de3d40
@@ -14728,20 +14728,19 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::DoStartNewGame(int32_t nElap
     }
 
     float afPair[2];
-    FUN_00804ed0(&afPair[0], &afPair[1]);
-    FUN_00dee9a0(afPair[1], afPair[0]);
+    FUN_00804ed0(&afPair[1], &afPair[0]);
+    ((SP::GalaxyUI*)this)->FUN_00dee9a0(afPair[1], afPair[0]);
 
     mStateList.Remove(nElapsedMs);
-    FUN_00b3d490(nElapsedMs)->Update();
+    FUN_00b3d490()->Update(nElapsedMs);
 
     if (mnCurrentState != 0xc)
         return;
 
-    if (mTimer.mnTimeLow == 0 && mTimer.mnTimeHigh == 0)
+    if (*(uint64_t*)&mTimer.mnTimeLow == 0)
         ((EA::Stopwatch*)&mTimer)->Restart();
 
-    long long nElapsed = mTimer.GetElapsedTime();
-    if ((float)(uint64_t)nElapsed * g_fElapsedTimeScale > 1.0f) {
+    if ((float)(uint64_t)mTimer.GetElapsedTime() * g_fElapsedTimeScale > 1.0f) {
         ((EA::Stopwatch*)&mTimer)->Stop();
         if (maModePanels[6].mnField10 == 0) {
             SetCurrentState(1);
