@@ -348,6 +348,7 @@ struct SimVector58 {
     SwarmElem* mpEnd;
     SwarmElem* mpCapacity;
     void __thiscall FreeRange(SwarmElem* first, SwarmElem* last);   // 0x00a87300
+    SwarmElem* DoRealloc(unsigned n, SwarmElem* first, SwarmElem* last);   // 0x00a878c0
     void __thiscall Insert(SwarmElem* pos, unsigned count, const SwarmElem* value);  // 0x00a87980
     SimVector58* __thiscall Assign(SimVector58* src);                      // 0x00a87b90
     void __thiscall EraseRange(SwarmElem* first, SwarmElem* last);                   // 0x00a87cd0
@@ -1968,32 +1969,40 @@ void __thiscall SimVector58::Insert(SwarmElem* pos, unsigned count, const SwarmE
     }
 }
 
+struct SETag_a87b90 { SETag_a87b90() {} };
+template <class P> struct SEIt_a87b90 {
+    P mIterator;
+    explicit SEIt_a87b90(P p) : mIterator(p) {}
+};
+SEIt_a87b90<SwarmElem*> __cdecl SEUninitCopy_a87b90(SEIt_a87b90<SwarmElem*> first, SEIt_a87b90<SwarmElem*> last,
+                                                    SEIt_a87b90<SwarmElem*> dest, SETag_a87b90);   // 0x00a87340
+inline SwarmElem* SEUCP_a87b90(SwarmElem* first, SwarmElem* last, SwarmElem* result)
+{
+    const SEIt_a87b90<SwarmElem*> i(SEUninitCopy_a87b90(SEIt_a87b90<SwarmElem*>(first), SEIt_a87b90<SwarmElem*>(last),
+                                                        SEIt_a87b90<SwarmElem*>(result), SETag_a87b90()));
+    return i.mIterator;
+}
+
 // @ 0x00a87b90
 SimVector58* __thiscall SimVector58::Assign(SimVector58* src)
 {
-    if (src == this)
-        return this;
-    unsigned srcCount = (unsigned)(((char*)src->mpEnd - (char*)src->mpBegin) / 0x58);
-    unsigned myCap = (unsigned)(((char*)mpCapacity - (char*)mpBegin) / 0x58);
-    if (myCap < srcCount) {
-        SwarmElem* nb = AllocCopyRange(srcCount, src->mpBegin, src->mpEnd);
-        FreeRange(mpBegin, mpEnd);
-        if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator delete[](mpBegin);
-        mpEnd = nb + srcCount;
-        mpBegin = nb;
-        mpCapacity = nb + srcCount;
-        return this;
-    }
-    unsigned myCount = (unsigned)(((char*)mpEnd - (char*)mpBegin) / 0x58);
-    if (myCount < srcCount) {
-        FUN_00a87470(src->mpBegin, src->mpBegin + myCount, mpBegin);
-        VecDoAssign((void**)&src, src->mpBegin + myCount, src->mpEnd, mpEnd, src->mpEnd);
-        mpEnd = mpBegin + srcCount;
-    } else {
-        SwarmElem* e = FUN_00a87470(src->mpBegin, src->mpEnd, mpBegin);
-        FreeRange(e, mpEnd);
-        mpEnd = mpBegin + srcCount;
+    if (src != this) {
+        const unsigned n = (unsigned)(src->mpEnd - src->mpBegin);
+        if (n > (unsigned)(mpCapacity - mpBegin)) {
+            SwarmElem* const pNewData = DoRealloc(n, src->mpBegin, src->mpEnd);
+            FreeRange(mpBegin, mpEnd);
+            if (mpBegin && ((int*)mpBegin)[-1] != 0)
+                operator delete[](mpBegin);
+            mpBegin = pNewData;
+            mpCapacity = mpBegin + n;
+        } else if (n > (unsigned)(mpEnd - mpBegin)) {
+            FUN_00a87470(src->mpBegin, src->mpBegin + (mpEnd - mpBegin), mpBegin);
+            SEUCP_a87b90(src->mpBegin + (mpEnd - mpBegin), src->mpEnd, mpEnd);
+        } else {
+            SwarmElem* const pNewEnd = FUN_00a87470(src->mpBegin, src->mpEnd, mpBegin);
+            FreeRange(pNewEnd, mpEnd);
+        }
+        mpEnd = mpBegin + n;
     }
     return this;
 }
