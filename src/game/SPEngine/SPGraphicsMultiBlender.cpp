@@ -61,9 +61,15 @@ struct KeyInfo {
     void (__cdecl* decodeQuat)(float* out, const void* in);
 };
 
+struct KeyMask {
+    unsigned char rot;
+    unsigned char trans;
+    unsigned char pad[2];
+};
+
 struct KeyFlags {
     int mHeader[2];
-    unsigned int mask;
+    KeyMask mask;
     float offX, scaleX;
     float offY, scaleY;
     float offZ, scaleZ;
@@ -178,6 +184,13 @@ static inline float HkSqrt(float v) {
 
 #define SPLAT(v, i) _mm_shuffle_ps((v), (v), _MM_SHUFFLE(i, i, i, i))
 
+union V4 {
+    __m128 v;
+    struct {
+        float x, y, z, w;
+    };
+};
+
 static __forceinline __m128 Dot4(__m128 a, __m128 b) {
     __m128 d = _mm_add_ps(_mm_mul_ps(SPLAT(a, 0), SPLAT(b, 0)), _mm_mul_ps(SPLAT(a, 1), SPLAT(b, 1)));
     d = _mm_add_ps(d, _mm_mul_ps(SPLAT(a, 2), SPLAT(b, 2)));
@@ -186,37 +199,59 @@ static __forceinline __m128 Dot4(__m128 a, __m128 b) {
 }
 
 static __forceinline __m128 CosV(__m128 v) {
-    __declspec(align(16)) float f[4];
-    _mm_store_ps(f, v);
-    return _mm_set1_ps((float)cos(f[0]));
+    return _mm_set1_ps((float)cos(v.m128_f32[0]));
 }
 
 static __forceinline __m128 SinV(__m128 v) {
-    __declspec(align(16)) float f[4];
-    _mm_store_ps(f, v);
-    return _mm_set1_ps((float)sin(f[0]));
+    return _mm_set1_ps((float)sin(v.m128_f32[0]));
 }
 
 static __forceinline __m128 AcosV(__m128 v) {
-    __declspec(align(16)) float f[4];
-    _mm_store_ps(f, v);
-    return _mm_set1_ps((float)acos(f[0]));
+    return _mm_set1_ps((float)acos(v.m128_f32[0]));
 }
 
-static __forceinline __m128 BlendQuat(__m128 a, __m128 b, __m128 t) {
-    __m128 zero = _mm_set1_ps(0.0f);
+static __forceinline __m128 WithLane(__m128 v, int i, float f) {
+    v.m128_f32[i] = f;
+    return v;
+}
+
+static __forceinline float GetLane(__m128 v, int i) {
+    return v.m128_f32[i];
+}
+
+static __forceinline float LaneX(__m128 v) {
+    V4 u;
+    u.v = v;
+    return u.x;
+}
+
+static __forceinline __m128 SetX(__m128 v, __m128 s) {
+    return _mm_shuffle_ps(_mm_shuffle_ps(v, s, 0x05), v, 0xe2);
+}
+
+static __forceinline __m128 SetY(__m128 v, __m128 s) {
+    return _mm_shuffle_ps(_mm_shuffle_ps(v, s, 0x50), v, 0xe8);
+}
+
+static __forceinline __m128 SetZ(__m128 v, __m128 s) {
+    return _mm_shuffle_ps(v, _mm_shuffle_ps(v, s, 0xaf), 0x24);
+}
+
+static __forceinline __m128 BlendQuat(__m128 a, __m128 b, float frac) {
+    __m128 t = _mm_set1_ps(frac);
     __m128 dot = Dot4(a, b);
-    if (_mm_cvtss_f32(dot) < 0.0f) {
+    __m128 zero = _mm_set1_ps(0.0f);
+    if (LaneX(zero) > LaneX(dot)) {
         a = _mm_mul_ps(_mm_set1_ps(-1.0f), a);
-        dot = _mm_sub_ps(zero, dot);
+        dot = _mm_sub_ps(_mm_setzero_ps(), dot);
     }
     __m128 cosLimit = CosV(_mm_set1_ps(kSlerpAngle));
-    if (_mm_cvtss_f32(dot) > _mm_cvtss_f32(cosLimit)) {
+    if (LaneX(dot) > LaneX(cosLimit)) {
         __m128 r;
-        if (_mm_cvtss_f32(Dot4(a, b)) > 0.0f)
+        if (LaneX(Dot4(a, b)) > LaneX(zero))
             r = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(b, a), t), a);
         else
-            r = _mm_add_ps(_mm_mul_ps(_mm_add_ps(b, a), _mm_sub_ps(zero, t)), a);
+            r = _mm_add_ps(_mm_mul_ps(_mm_add_ps(b, a), _mm_sub_ps(_mm_setzero_ps(), t)), a);
         __m128 sq = _mm_mul_ps(r, r);
         __m128 s = _mm_add_ps(sq, _mm_shuffle_ps(sq, sq, 0xe));
         s = SPLAT(_mm_add_ps(s, _mm_shuffle_ps(s, s, 1)), 0);
@@ -231,11 +266,11 @@ static __forceinline __m128 BlendQuat(__m128 a, __m128 b, __m128 t) {
     __m128 one = _mm_set1_ps(1.0f);
     __m128 s1 = SinV(_mm_mul_ps(_mm_sub_ps(one, t), th));
     __m128 s2 = SinV(th);
+    __m128 wa = _mm_mul_ps(_mm_div_ps(s1, s2), a);
     __m128 s3 = SinV(_mm_mul_ps(th, t));
     __m128 s4 = SinV(th);
-    __m128 wa = _mm_div_ps(s1, s2);
-    __m128 wb = _mm_div_ps(s3, s4);
-    return _mm_add_ps(_mm_mul_ps(wb, b), _mm_mul_ps(wa, a));
+    __m128 wb = _mm_mul_ps(_mm_div_ps(s3, s4), b);
+    return _mm_add_ps(wb, wa);
 }
 
 namespace SP {
@@ -758,55 +793,72 @@ void cMultiBlender::SetBlending(KeyframeAnimation* anim, bool value) {
 
 // @ 0x0075b830
 void __cdecl InterpolateKeyframes(float* out, char** keys, int timeOffset, float t, KeyInfo* info, KeyFlags* flags) {
-    unsigned int mask = flags->mask;
+    KeyMask mask = flags->mask;
     char* keyA = keys[0];
     char* keyB = keys[1];
     float tA = *(float*)(keyA + timeOffset);
     float tB = *(float*)(keyB + timeOffset);
     float frac = (t - tA) / (tB - tA);
-    __m128 f = _mm_set1_ps(frac);
 
-    if (info->compressed == 0) {
-        if ((unsigned char)mask) {
-            __m128 r = BlendQuat(_mm_load_ps((float*)keyA), _mm_load_ps((float*)keyB), f);
-            _mm_store_ps(out, r);
-            keyA += 16;
-            keyB += 16;
-            out += 4;
-        }
-        if ((unsigned char)(mask >> 8)) {
-            __m128 va = _mm_load_ps((float*)keyA);
-            __m128 vb = _mm_load_ps((float*)keyB);
-            __m128 r = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(vb, va), f), va);
-            __declspec(align(16)) float tmp[4];
-            _mm_store_ps(tmp, r);
-            out[0] = tmp[0];
-            out[1] = tmp[1];
-            out[2] = tmp[2];
-        }
-    } else {
-        if ((unsigned char)mask) {
-            __declspec(align(16)) float qa[4];
-            __declspec(align(16)) float qb[4];
-            info->decodeQuat(qa, keyA);
-            info->decodeQuat(qb, keyB);
-            __m128 r = BlendQuat(_mm_load_ps(qa), _mm_load_ps(qb), f);
+    if (info->compressed != 0) {
+        if (mask.rot) {
+            __m128 qa, qb;
+            info->decodeQuat((float*)&qa, keyA);
+            info->decodeQuat((float*)&qb, keyB);
+            __m128 r = BlendQuat(qa, qb, frac);
             _mm_store_ps(out, r);
             keyA += info->quatStride;
             keyB += info->quatStride;
             out += 4;
         }
-        if ((unsigned char)(mask >> 8)) {
-            float ax, ay, az, bx, by, bz;
-            info->decodeVec(&ax, keyA);
-            info->decodeVec(&ay, keyA + info->vecStride);
-            info->decodeVec(&az, keyA + info->vecStride + info->vecStride);
-            info->decodeVec(&bx, keyB);
-            info->decodeVec(&by, keyB + info->vecStride);
-            info->decodeVec(&bz, keyB + info->vecStride + info->vecStride);
-            out[0] = flags->scaleX * ((bx - ax) * frac + ax) + flags->offX;
-            out[1] = flags->scaleY * ((by - ay) * frac + ay) + flags->offY;
-            out[2] = flags->scaleZ * ((bz - az) * frac + az) + flags->offZ;
+        if (mask.trans) {
+            __m128 a, b;
+            float tmp;
+            info->decodeVec(&tmp, keyA);
+            keyA += info->vecStride;
+            a = WithLane(a, 0, tmp);
+            info->decodeVec(&tmp, keyA);
+            a = WithLane(a, 1, tmp);
+            info->decodeVec(&tmp, keyA + info->vecStride);
+            a = WithLane(a, 2, tmp);
+            info->decodeVec(&tmp, keyB);
+            keyB += info->vecStride;
+            b = WithLane(b, 0, tmp);
+            info->decodeVec(&tmp, keyB);
+            b = WithLane(b, 1, tmp);
+            info->decodeVec(&tmp, keyB + info->vecStride);
+            b = WithLane(b, 2, tmp);
+            __m128 r = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(b, a), _mm_set1_ps(frac)), a);
+            __m128* o = (__m128*)out;
+            __m128 rc;
+            float* so = &flags->offX;
+            rc = r;
+            *o = WithLane(*o, 0, so[1] * rc.m128_f32[0] + so[0]);
+            so += 2;
+            rc = r;
+            *o = WithLane(*o, 1, so[1] * rc.m128_f32[1] + so[0]);
+            so += 2;
+            rc = r;
+            *o = WithLane(*o, 2, so[1] * rc.m128_f32[2] + so[0]);
+            so += 2;
+        }
+    } else {
+        if (mask.rot) {
+            __m128 r = BlendQuat(_mm_load_ps((float*)keyA), _mm_load_ps((float*)keyB), frac);
+            _mm_store_ps(out, r);
+            keyA += 16;
+            keyB += 16;
+            out += 4;
+        }
+        if (mask.trans) {
+            __m128 va = _mm_load_ps((float*)keyA);
+            __m128 vb = _mm_load_ps((float*)keyB);
+            __m128 r = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(vb, va), _mm_set1_ps(frac)), va);
+            __m128 o = _mm_load_ps(out);
+            o = SetX(o, r);
+            o = SetY(o, r);
+            o = SetZ(o, r);
+            _mm_store_ps(out, o);
         }
     }
 }
