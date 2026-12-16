@@ -612,6 +612,7 @@ struct Vector3 {
   Vector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
   Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
   void Set(const Vector3& v) { x = v.x; y = v.y; z = v.z; }
+  Vector3& operator-=(const Vector3& v) { x -= v.x; y -= v.y; z -= v.z; return *this; }
   Vector3 operator-() const { return Vector3(-x, -y, -z); }
   Vector3 operator+(const Vector3& v) const { return Vector3(x + v.x, y + v.y, z + v.z); }
   Vector3 operator-(const Vector3& v) const { return Vector3(x - v.x, y - v.y, z - v.z); }
@@ -626,7 +627,7 @@ Vector3* __cdecl normalized_safe(Vector3* out, const Vector3* in);   // 0x00449c
 }
 namespace SP {
 struct cLocomotionRequest {
-  uint32_t mData[0x1c];
+  uint32_t mData[0x1d];
   cLocomotionRequest();                                        // 0x00ac9850
   ~cLocomotionRequest();                                       // 0x007a41a0
 };
@@ -747,9 +748,24 @@ struct cRayQuery {              // 0x16 bytes as built on the stack
 }
 namespace SP {
 struct cRayCaster {             // vtable slot 0x44: cast a ray, return fraction of the segment hit
-  bool Cast(Vector3* p0, Vector3* p1, void* ignore, float* t, cRayQuery* q) {
-    return ((bool(__thiscall*)(void*, Vector3*, Vector3*, void*, float*, cRayQuery*))VFUNC(this, 0x44))(this, p0, p1, ignore, t, q);
-  }
+  virtual void rcv00();
+  virtual void rcv04();
+  virtual void rcv08();
+  virtual void rcv0c();
+  virtual void rcv10();
+  virtual void rcv14();
+  virtual void rcv18();
+  virtual void rcv1c();
+  virtual void rcv20();
+  virtual void rcv24();
+  virtual void rcv28();
+  virtual void rcv2c();
+  virtual void rcv30();
+  virtual void rcv34();
+  virtual void rcv38();
+  virtual void rcv3c();
+  virtual void rcv40();
+  virtual bool Cast(Vector3* p0, Vector3* p1, void* ignore, float* t, cRayQuery* q);
 };
 }
 namespace SP {
@@ -831,7 +847,7 @@ public:
 
   char pad0[0xa0];
   cSPTimer_s00d3_1a70 mMouseDownTimer;    // +0xa0
-  char pada4[0xc0 - 0xa4];
+  char pada1[0xc0 - 0xa1];
   bool mbUpdateAvatarGoals;    // +0xc0
 };
 }
@@ -2958,6 +2974,11 @@ void FUN_00d31980(Ref* first, Ref* last, Prior val)
     FUN_00d31840(first, 0, (int)(last - first) - 1, 0, Value(val, tmp.p));
 }
 
+namespace SP {
+template <typename T> inline const T& MinRef_s00d3_1a70(const T& a, const T& b) { return (b < a) ? b : a; }
+template <typename T> inline const T& MaxRef_s00d3_1a70(const T& a, const T& b) { return (a < b) ? b : a; }
+static inline float VecLength_s00d3_1a70(Vector3 v) { return sqrtf(v.x * v.x + (v.y * v.y + v.z * v.z)); }
+}
 // @ 0x00d31a70
 namespace SP {
 bool cCreatureModeInputStrategy_s00d3_1a70::UpdateAvatarGoal(bool mouseMode, bool spawnEffect)
@@ -2967,44 +2988,16 @@ bool cCreatureModeInputStrategy_s00d3_1a70::UpdateAvatarGoal(bool mouseMode, boo
   GetCameraMoveVectors(&forward, &right);
 
   bool issued = false;
-  if (avatar->mbDead || !mbUpdateAvatarGoals)
-    return issued;
-
-  Vector3 goal = g_NoGoal;
+  if (!avatar->mbDead && mbUpdateAvatarGoals) {
   bool applyMoveTarget = true;
+  Vector3 goal = g_NoGoal;
   bool moveKeys = false;
 
-  if (!mouseMode) {
-    goal = avatar->mLoco.GetPosition();
-    cGameInputManager_s00d3_1a70* input = GameInputManager_s00d3_1a70();
-    if (IsStrafeLeftDown() || IsStrafeRightDown() ||
-        (input->IsKeyDown(2) && !input->IsKeyDown(1)))
-      moveKeys = true;
-    else
-      moveKeys = false;
-    if (IsStrafeLeftDown()) {
-      goal.x = goal.x - right.x * g_StepLength;
-      goal.y = goal.y - right.y * g_StepLength;
-      goal.z = goal.z - right.z * g_StepLength;
+  if (mouseMode) {
+    {
+      Vector3 tmp;
+      goal = *PosSource()->GetPickPosition(&tmp, 1);
     }
-    if (IsStrafeRightDown()) {
-      goal.x = right.x * g_StepLength + goal.x;
-      goal.y = right.y * g_StepLength + goal.y;
-      goal.z = right.z * g_StepLength + goal.z;
-    }
-    if (GameInputManager_s00d3_1a70()->IsKeyDown(2)) {
-      goal.x = goal.x - forward.x * g_StepLength;
-      goal.y = goal.y - forward.y * g_StepLength;
-      goal.z = goal.z - forward.z * g_StepLength;
-    }
-    if (GameInputManager_s00d3_1a70()->IsKeyDown(1) || g_bAutoRun) {
-      goal.x = forward.x * g_StepLength + goal.x;
-      goal.y = forward.y * g_StepLength + goal.y;
-      goal.z = forward.z * g_StepLength + goal.z;
-    }
-  } else {
-    Vector3 tmp;
-    goal = *PosSource()->GetPickPosition(&tmp, 1);
 
     cPickedThing* picked = PosSource()->GetPicked();
     if (picked) {
@@ -3016,23 +3009,21 @@ bool cCreatureModeInputStrategy_s00d3_1a70::UpdateAvatarGoal(bool mouseMode, boo
         if (caster && ignore) {
           float t = 0.0f;
           Vector3 origin, end;
-          ((SP::cViewer*)App()->GetRender()->GetViewer())->GetWorldLineFromCursor((cSPVector3*)&origin, (cSPVector3*)&end);
-          Vector3 delta(end.x - origin.x, end.y - origin.y, end.z - origin.z);
-          float len = sqrtf((delta.z * delta.z + delta.y * delta.y) + delta.x * delta.x);
-          if (len > g_MaxRayLength) {
-            float f = g_MaxRayLength / len;
-            end.x = delta.x * f + origin.x;
-            end.y = delta.y * f + origin.y;
-            end.z = delta.z * f + origin.z;
+          SP::cViewer* viewer = (SP::cViewer*)App()->GetRender()->GetViewer();
+          viewer->GetWorldLineFromCursor((cSPVector3*)&origin, (cSPVector3*)&end);
+          {
+            Vector3 delta = end - origin;
+            float len = VecLength_s00d3_1a70(delta);
+            if (len > g_MaxRayLength) {
+              { float f = g_MaxRayLength / len; end.Set(delta * f + origin); }
+            }
           }
           cRayQuery q;
-          q.a = q.b = q.c = q.d = q.e = 0;
+          q.a = 0; q.b = 0; q.c = 0; q.d = 0; q.e = 0;
           q.mode = 3;
           q.flag = 1;
           if (caster->Cast(&origin, &end, ignore, &t, &q)) {
-            goal.x = (end.x - origin.x) * t + origin.x;
-            goal.y = (end.y - origin.y) * t + origin.y;
-            goal.z = (end.z - origin.z) * t + origin.z;
+            goal.Set((end - origin) * t + origin);
             applyMoveTarget = false;
           }
         }
@@ -3041,30 +3032,42 @@ bool cCreatureModeInputStrategy_s00d3_1a70::UpdateAvatarGoal(bool mouseMode, boo
     const Vector3& apos = avatar->mLoco.GetPosition();
     float dx = goal.x - apos.x, dy = goal.y - apos.y, dz = goal.z - apos.z;
     float dist = sqrtf((dz * dz + dy * dy) + dx * dx);
-    float r = avatar->mLoco.GetRadius();
-    if (dist < r * g_HalfFactor)
+    if (dist < avatar->mLoco.GetRadius() * g_HalfFactor)
       return false;
+  } else {
+    goal = avatar->mLoco.GetPosition();
+    cGameInputManager_s00d3_1a70* input = GameInputManager_s00d3_1a70();
+    if (IsStrafeLeftDown() || IsStrafeRightDown() ||
+        (input->IsKeyDown(2) && !input->IsKeyDown(1)))
+      moveKeys = true;
+    else
+      moveKeys = false;
+    if (IsStrafeLeftDown()) {
+      goal -= right * g_StepLength;
+    }
+    if (IsStrafeRightDown()) {
+      goal += right * g_StepLength;
+    }
+    if (GameInputManager_s00d3_1a70()->IsKeyDown(2)) {
+      goal -= forward * g_StepLength;
+    }
+    if (GameInputManager_s00d3_1a70()->IsKeyDown(1) || g_bAutoRun) {
+      goal += forward * g_StepLength;
+    }
   }
 
   if (goal.x != g_NoGoal.x || goal.y != g_NoGoal.y || goal.z != g_NoGoal.z) {
     Vector3 pos = avatar->mLoco.GetPosition();
-    Vector3 delta(goal.x - pos.x, goal.y - pos.y, goal.z - pos.z);
+    Vector3 delta = goal - pos;
     Vector3 dir = delta;
     float len = sqrtf(delta.x * delta.x + (delta.y * delta.y + delta.z * delta.z));
     if (len > g_StopMaxDistance) {
       float f = g_StopMaxDistance / len;
-      goal.x = delta.x * f + pos.x;
-      goal.y = delta.y * f + pos.y;
-      goal.z = delta.z * f + pos.z;
-      pos = goal;
+      goal = delta * f + pos;
     } else {
       float speed = avatar->mLoco.GetRadius();
-      const float* m = &g_StopRadiusCap;
-      if (!(speed > g_StopRadiusCap))
-        m = &speed;
-      if (len < *m) {
-        cLocomotionRequest req;
-        avatar->mLoco.RequestMove(req);
+      if (len < MinRef_s00d3_1a70(speed, g_StopRadiusCap)) {
+        avatar->mLoco.RequestMove(cLocomotionRequest());
         if ((avatar->mpBehavior->mFlags & 0x10801) == 0) {
           avatar->PlayAnimation(0x100000, kFloatMax, 0, 0, 0, 0);
           SpawnAcknowledgementEffect(0x100000, 0, 0);
@@ -3078,9 +3081,7 @@ bool cCreatureModeInputStrategy_s00d3_1a70::UpdateAvatarGoal(bool mouseMode, boo
           m2 = &speed2;
         Vector3 n;
         Vector3* nd = normalized_safe(&n, &dir);
-        goal.x = nd->x * *m2 + pos.x;
-        goal.y = nd->y * *m2 + pos.y;
-        goal.z = nd->z * *m2 + pos.z;
+        goal.Set(*nd * *m2 + pos);
       }
     }
     if (applyMoveTarget)
@@ -3104,6 +3105,7 @@ bool cCreatureModeInputStrategy_s00d3_1a70::UpdateAvatarGoal(bool mouseMode, boo
   }
   if (mouseMode && issued && spawnEffect)
     ((cCreatureModeInputStrategy_s00d3_0fb0*)this)->SpawnMovementGoalEffect((Vec3_s00d3_0fb0 const*)&goal);
+  }
   return issued;
 }
 }  // namespace SP
