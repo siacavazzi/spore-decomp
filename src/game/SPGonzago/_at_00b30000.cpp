@@ -2288,6 +2288,34 @@ void B::Setup()
     w->Release();
 }
 
+struct Elem_b3c120 { char mData[8]; };
+struct Cmp_b3c120 { unsigned int mPad; };
+void FUN_00b3c020(Elem_b3c120* first, Elem_b3c120* last, int kRecursionCount, Cmp_b3c120 compare); // 0x00b3c020 eastl::quick_sort_impl
+void FUN_00b388a0(Elem_b3c120* first, Elem_b3c120* last, Cmp_b3c120 compare);   // 0x00b388a0 eastl::insertion_sort
+void FUN_00b389f0(Elem_b3c120* first, Elem_b3c120* last, Cmp_b3c120 compare);   // 0x00b389f0 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_b3c120(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x00b3c120
+void Sort_b3c120(Elem_b3c120* first, Elem_b3c120* last, Cmp_b3c120 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_00b3c020(first, last, 2 * Log2_b3c120(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_00b388a0(first, first + 28, compare);
+            FUN_00b389f0(first + 28, last, compare);
+        }
+        else
+            FUN_00b388a0(first, last, compare);
+    }
+}
+
 // @ 0x00b3cf00
 float C101::M_cf00()
 {
