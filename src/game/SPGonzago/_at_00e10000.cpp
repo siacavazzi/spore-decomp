@@ -289,6 +289,10 @@ void  SPUIHelpers_BeginModal(void* win, int a, int b);  // 0x008099a0 (cdecl)
 void  SP_cSPUISpace_KillSetiEffects(int hash, void* a);  // 0x00435ed0 (cdecl)
 void  EA_Messaging_RemoveHandler(void* s, void* a, void* b, void* c, void* d); // 0x00571db0
 extern "C" void  RBTreeInsert_009216a0(void* node, void* pos, void* header, int flag) throw(...); // 0x009216a0
+struct KeyList_e19350 {   // eastl::list<uint32_t> at cPanel+0x74
+    void* mpNext; void* mpPrev;
+    void push_back(const unsigned& v);   // 0x00c58360
+};
 void  FUN_00c58360(void* key);                          // 0x00c58360
 void* FUN_00e1f390();   // ctor of badges layout (0xe1f390)
 void* FUN_00e1b2d0();   // ctor (0xe1b2d0)
@@ -1146,16 +1150,33 @@ bool cPanel::FUN_00e192a0(int, void* msg)
     return bl != 0;
 }
 
+static inline void* KeyFind_e19350(void* tree, unsigned key)
+{
+    void* it;
+    ((void (__thiscall*)(void*, void**, unsigned*))FUN_00e5c780)(tree, &it, &key);
+    return it;
+}
+struct KIter_e19350 {   // eastl::ListIterator<uint32_t>
+    void* mpNode;
+    KIter_e19350(void* p) : mpNode(p) {}
+    KIter_e19350(const KIter_e19350& x) : mpNode(x.mpNode) {}
+    bool operator!=(const KIter_e19350& x) const { return mpNode != x.mpNode; }
+    bool operator==(const KIter_e19350& x) const { return x.mpNode == mpNode; }
+    unsigned& operator*() const { return *(unsigned*)((char*)mpNode + 8); }
+    KIter_e19350& operator++() { mpNode = *(void**)mpNode; return *this; }
+};
+// eastl::find
+static inline KIter_e19350 ListFind_e19350(KIter_e19350 first, KIter_e19350 last, const unsigned& v)
+{
+    while ((first != last) && !(*first == v))
+        ++first;
+    return first;
+}
+static inline void KeyPush_e19350(KeyList_e19350* lst, unsigned key) { lst->push_back(key); }
 // @ 0x00e19350
 void cPanel::FUN_00e19350(unsigned key, int arg)
 {
-    unsigned k = key;
-    unsigned local4;
-    local4 = 0;
-    void* it = 0;
-    unsigned* out = &local4;
-    mTree.FUN_00e5c780(out, &k);
-    it = (void*)local4;
+    void* const it = KeyFind_e19350(&mTree, key);
     char* end = (char*)this + 0x40;
     if (it == end) return;
 
@@ -1166,15 +1187,10 @@ void cPanel::FUN_00e19350(unsigned key, int arg)
     }
     void* ev = *(void**)((char*)it + 0x14);
     (*(void(__thiscall**)(void*, int))((char*)Vt(ev) + 0x28))(ev, arg);
-    {
-        void* n = *(void**)((char*)this + 0x74);
-        char* sent = (char*)this + 0x74;
-        while (n != sent && *(unsigned*)((char*)n + 8) != key)
-            n = *(void**)n;
-        if (n != sent) return;
+    KeyList_e19350* const lst = (KeyList_e19350*)((char*)this + 0x74);
+    if (ListFind_e19350(KIter_e19350(lst->mpNext), KIter_e19350(lst), key) == KIter_e19350(lst)) {
+        KeyPush_e19350(lst, key);
     }
-    unsigned kk = key;
-    FUN_00c58360(&kk);
 }
 
 // @ 0x00e193f0
