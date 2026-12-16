@@ -4684,20 +4684,21 @@ unsigned HashTerrainDesc(void* desc, void* out)
     const char* d = (const char*)desc;
     const float* f = (const float*)(d + 4);
     TerrainDescKey k;
+    const float third = SP::K_1div3;
     if ((d[0] >> 2) & 1) {
-        k.mPos[0] = (int)(f[0]);
-        k.mPos[1] = (int)(f[1]);
-        k.mPos[2] = (int)(f[2]);
+        k.mPos[0] = SseTruncToInt(f[0]);
+        k.mPos[1] = SseTruncToInt(f[1]);
+        k.mPos[2] = SseTruncToInt(f[2]);
     } else {
-        k.mPos[2] = k.mPos[1] = k.mPos[0] = 0;
+        k.mPos[0] = k.mPos[1] = k.mPos[2] = 0;
     }
     if (f[3] != 1.0f)
-        k.mScale = (int)(f[3] * SP::K_1div3);
+        k.mScale = SseTruncToInt(f[3] * third);
     else
         k.mScale = 0;
     if ((d[0] >> 1) & 1) {
         for (int i = 0; i < 9; ++i)
-            k.mCoeffs[i] = (int)(f[4 + i] * SP::K_1div3);
+            k.mCoeffs[i] = SseTruncToInt(f[4 + i] * third);
     } else {
         for (int i = 0; i < 9; ++i)
             k.mCoeffs[i] = 0;
