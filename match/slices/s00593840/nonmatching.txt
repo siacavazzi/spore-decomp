@@ -2,3 +2,4 @@
 00593ba0  69  register assignment of first/last swapped in adjacent_find/unique
 00593a40  177  frame: W4 12-15: `it = map.begin(); end = map.end();` hoisted before the loop, and in the loop the holder fetched before reading the key or value (`holder = s->GetStreamHolder(); key = it->first; Write(holder->GetStream(), &key)`), bring the diff from 177 B to 47 lines; left: retail keeps a 8-byte frame (just the key) and puts both the count and the bool value in the dead `map` parameter slot ([esp+0x20]), ending in a tail `jmp` to EndItem; ours spills the count to its own slot (frame 0xc), which also kills the tail call
 00593a40  177  register allocation and iterator scheduling differ
+00594b60  40  scheduling of the bucket/element-count stores at the end differs; equiv UNSUPPORTED (unresolved callees DoAllocateBuckets, operator new[]/delete[])
