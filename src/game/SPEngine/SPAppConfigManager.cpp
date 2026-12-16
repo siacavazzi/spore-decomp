@@ -1760,7 +1760,8 @@ void cOptionCheatCmd::Execute(cArguments* args)
             Output_00841000(mpParser, "%s: default: %d, current: %d\n", mainArgs[0],
                             m->GetOptionDefault(id), m->GetOption(id));
         } else {
-            ((IOptionSlots*)mManager)->SetOption(id, mpParser->GetInt((void*)mainArgs[1]));
+            int value = mpParser->GetInt((void*)mainArgs[1]);
+            ((IOptionSlots*)mManager)->SetOption(id, value);
         }
     }
     if (args->NumArguments() <= 1) {
