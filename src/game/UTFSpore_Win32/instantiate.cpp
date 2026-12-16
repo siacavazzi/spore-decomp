@@ -1242,6 +1242,47 @@ int* FixedC::InitFixed(void* p)
 // @ 0x00476000 ?DoInsertValue@?$AlignedPairVector@UE8@@$03@@QAEXPAUE8@@ABU2@@Z
 template void AlignedPairVector<E8, 4>::DoInsertValue(E8*, const E8&);
 
+// The 64-byte block vector (4-aligned): out-of-line copy constructor 0x0045dca0, trivial assignment
+// (rep movsd), both range copies through 0x0047a9a0.
+struct Q64Block {
+    unsigned int q[16];
+    Q64Block(const Q64Block& o) { Copy(o); }
+    void Copy(const Q64Block& src);                                                                // 0x0045dca0
+};
+extern "C" Q64Block* __cdecl FUN_0047a9a0(Q64Block* first, Q64Block* last, Q64Block* dest) throw(...);  // 0x0047a9a0
+template<class T, int A>
+struct AlignedBlockVector : AlignedPairVector<T, A> {
+    void DoInsertValue(T* position, const T& value);
+};
+template<class T, int A>
+void AlignedBlockVector<T, A>::DoInsertValue(T* position, const T& value)
+{
+    if (this->mpEnd != this->mpCapacity) {
+        const T* pValue = &value;
+        if (pValue >= position && pValue < this->mpEnd)
+            ++pValue;
+        ::new(static_cast<void*>(this->mpEnd)) T(*(this->mpEnd - 1));
+        PairCopyBackward(position, this->mpEnd - 1, this->mpEnd);
+        *position = *pValue;
+        ++this->mpEnd;
+    } else {
+        const uint nPrevSize = static_cast<uint>(this->mpEnd - this->mpBegin);
+        const uint nNewSize = this->GetNewCapacity(nPrevSize);
+        T* const pNewData = this->DoAllocate(nNewSize);
+        T* pNewEnd = FUN_0047a9a0(this->mpBegin, position, pNewData);
+        ::new(static_cast<void*>(pNewEnd)) T(value);
+        ++pNewEnd;
+        pNewEnd = FUN_0047a9a0(position, this->mpEnd, pNewEnd);
+        ScratchSlots_00476000<34>();
+        this->DoFree(this->mpBegin, static_cast<uint>(this->mpCapacity - this->mpBegin));
+        this->mpBegin = pNewData;
+        this->mpEnd = pNewEnd;
+        this->mpCapacity = pNewData + nNewSize;
+    }
+}
+// @ 0x00476ae0 ?DoInsertValue@?$AlignedBlockVector@UQ64Block@@$03@@QAEXPAUQ64Block@@ABU2@@Z
+template void AlignedBlockVector<Q64Block, 4>::DoInsertValue(Q64Block*, const Q64Block&);
+
 struct FloatPair_004763a0 {
     float x, y;
     FloatPair_004763a0(const FloatPair_004763a0& o) : x(o.x), y(o.y) {}
