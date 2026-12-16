@@ -529,20 +529,19 @@ char FUN_00dc5ce0(Obj* self, void* a1, void* a2, void* a3, void* a4, OutCE0* out
 // ================================================================================
 // 00dc5d40
 // ================================================================================
+static inline Vec3f Vec3Scale(const Vec3f& v, float k) { Vec3f r; r.x = v.x * k; r.y = v.y * k; r.z = v.z * k; return r; }
+static inline Vec3f Vec3Add(const Vec3f& a, const Vec3f& b) { Vec3f r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+
 // @ 0x00dc5d40
 char FUN_00dc5d40(Obj* self, void* a1, void* a2, void* a3, void* a4,
                   float* pAccum, void* a6, float delta)
 {
     Obj* a = self->mpBehaviorTree->mStimA.PlayIdleAnimation(0x10000, 0);
-    if (!a)
-        return 0;
-    if (self->C9f1c0()->mState == 1)
+    if (!a || self->C9f1c0()->mState == 1)
         return 0;
 
-    Obj* t = a->mpField2c
-           ? (Obj*)((VfnPI)a->mpField2c->mpVtbl->mSlots[kVt0C])(a->mpField2c,
-                                                               (void*)0x13f94d4)
-           : 0;
+    Obj* f2c = a->mpField2c;
+    Obj* t = f2c ? (Obj*)((VfnPI)f2c->mpVtbl->mSlots[kVt0C])(f2c, (void*)0x13f94d4) : 0;
     if (t->GetFileCount() == 2)
         return 0;
 
@@ -552,10 +551,11 @@ char FUN_00dc5d40(Obj* self, void* a1, void* a2, void* a3, void* a4,
     Sub*   s34 = &self->mSub34;
     Vec3f* q   = (Vec3f*)((VfnP)s34->mpVtbl->mSlots[kVt2C])(s34);
 
-    float dx = q->x - pp->x;
-    float dy = q->y - pp->y;
-    float dz = q->z - pp->z;
-    float dist = sqrtf((dz * dz + dy * dy) + dx * dx);
+    Vec3f d;
+    d.x = q->x - pp->x;
+    d.y = q->y - pp->y;
+    d.z = q->z - pp->z;
+    float dist = sqrtf(d.z * d.z + (d.y * d.y + d.x * d.x));
 
     float lim = FUN_00f264b0((void*)((VfnP)t->mpVtbl->mSlots[kVt0C])(t));
     if (lim == 0.0f)
@@ -570,29 +570,28 @@ char FUN_00dc5d40(Obj* self, void* a1, void* a2, void* a3, void* a4,
         *pAccum = 0.0f;
 
         float inv = DAT_01485720 / dist;
+        Vec3f mv;
         Vec3f dir;
-        dir.x = inv * dx;
-        dir.y = dy * inv;
-        dir.z = inv * dz;
+        dir.x = inv * d.x;
+        dir.y = d.y * inv;
+        dir.z = inv * d.z;
 
         float step  = ((VfnF)s34->mpVtbl->mSlots[kVtCC])(s34) * DAT_01486114;
-        Vec3f mv;
         mv.x = dir.x * step;
         mv.y = dir.y * step;
         mv.z = dir.z * step;
 
         Vec3f* p = (Vec3f*)((VfnP)s34->mpVtbl->mSlots[kVt2C])(s34);
-        Vec3f  dst;
-        dst.x = p->x + mv.x;
-        dst.y = p->y + mv.y;
-        dst.z = p->z + mv.z;
+        d.x = p->x + mv.x;
+        d.y = p->y + mv.y;
+        d.z = p->z + mv.z;
 
-        Vec3f* r = SP_PlanetModel()->DirectionToSurfacePosition(&mv, &dst);
-        dst = *r;
+        Vec3f* r = SP_PlanetModel()->DirectionToSurfacePosition(&mv, &d);
+        d = *r;
 
-        if (self->C9e940(&dst))
+        if (self->C9e940(&d))
         {
-            ((VfnF3I)s34->mpVtbl->mSlots[kVtE0])(s34, &dst, 1.0f,
+            ((VfnF3I)s34->mpVtbl->mSlots[kVtE0])(s34, &d, 1.0f,
                                                  DAT_01470f1c, 0);
             return 1;
         }
