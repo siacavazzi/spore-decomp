@@ -104,33 +104,40 @@ inline EntryVec* PaintState(cPaintVarCommand* self)
     return *(EntryVec**)((char*)*(void**)((char*)self + 0xc) + 0x50);
 }
 
+// Retail /Od frame has 2 + 6 dead dword slots around the float-vector size temp (inline helpers whose
+// locals compiled away); these empty inlines reserve the same slots (as in cPaintCompareNormalCommand).
+static inline void PadSlots2_53c6f0() { uint32_t unused[2]; }
+static inline void PadSlots6_53c6f0() { uint32_t unused[6]; }
+
 // @ 0x0053c6f0
 void cPaintCopyVar::Execute(EA::ArgScript::cArguments& args)
 {
-    const char** argv = args.MainArguments(2);
-    cSPVector3 a;
-    cSPVector3 b;
-    a = mParser->GetVector(argv[0]);
-    b = mParser->GetVector(argv[1]);
-    EntryVec* vec = PaintState(this);
-    if ((vec->mEntries.size() <= 0 || vec->mEntries[0].mByteC >= 0xfd) &&
-        (vec->mEntries.size() <= 1 || vec->mEntries[1].mByteC >= 0xfe)) {
-        if (vec->mEntries.size() < 2) {
-            Entry16 def = { kDefaultColor[0], kDefaultColor[1], kDefaultColor[2], 0xff, 0, 0 };
-            vec->mEntries.resize(2, def);
-        }
-        Entry16 e;
-        e.x = a.x;
-        e.y = a.y;
-        e.z = a.z;
-        e.mByteC = 0xfe;
-        e.mByteD = 3;
-        e.mWord = (uint16_t)vec->mFloats.size();
-        vec->mEntries[1] = e;
-        vec->mFloats.push_back(b[0]);
-        vec->mFloats.push_back(b[1]);
-        vec->mFloats.push_back(b[2]);
+    const char** a = args.MainArguments(2);
+    cSPVector3 q;
+    cSPVector3 p;
+    q = mParser->GetVector(a[0]);
+    p = mParser->GetVector(a[1]);
+    EntryVec* n = PaintState(this);
+    if ((n->mEntries.size() > 0 && n->mEntries[0].mByteC < 0xfd) ||
+        (n->mEntries.size() > 1 && n->mEntries[1].mByteC < 0xfe))
+        do { return; } while (0);
+    if (n->mEntries.size() < 2) {
+        Entry16 def = { kDefaultColor[0], kDefaultColor[1], kDefaultColor[2], 0xff, 0, 0 };
+        n->mEntries.resize(2, def);
     }
+    Entry16 s;
+    s.x = q.x;
+    s.y = q.y;
+    s.z = q.z;
+    s.mByteC = 0xfe;
+    s.mByteD = 3;
+    PadSlots2_53c6f0();
+    s.mWord = (uint16_t)n->mFloats.size();
+    n->mEntries[1] = s;
+    n->mFloats.push_back(p[0]);
+    n->mFloats.push_back(p[1]);
+    n->mFloats.push_back(p[2]);
+    PadSlots6_53c6f0();
 }
 
 // @ 0x0053c930
