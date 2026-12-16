@@ -307,7 +307,8 @@ void cSPSpaceGfx::FUN_01036590(void* arg)
         return;
 
     RenderMgr* r = FUN_00b3d470();
-    LookupObj* obj = (LookupObj*)r->mpAb0;
+    GfxObj** ppLookup = &r->mpAb0;               // retail keeps this address live (add eax,0xb0)
+    LookupObj* obj = (LookupObj*)*ppLookup;
     SlotObj* old = (SlotObj*)mpEffect90;
     if (old != 0) {
         mpEffect90 = 0;
