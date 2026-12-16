@@ -410,6 +410,14 @@ static inline void VfUninitFillN(float* first, unsigned n, const float& value)
         *first = temp;
 }
 
+static inline float* VfFillNRet(float* first, unsigned n, const float& value)
+{
+    const float temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+    return first;
+}
+
 // @ 0x00aba040
 void VF::insert_n(float* position, unsigned n, const float& value)
 {
@@ -437,8 +445,8 @@ void VF::insert_n(float* position, unsigned n, const float& value)
         const unsigned nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
         float* const pNewData = nNewSize ? (float*)ea_allocate(nNewSize * 4, "EASTL", 0, 0, 0x013ebb38, 0xd1) : 0;
         float* pNewEnd = VfUninitCopy(mBegin, position, pNewData);
-        VfUninitFillN(pNewEnd, n, value);
-        pNewEnd = VfUninitCopy(position, mEnd, pNewEnd + n);
+        pNewEnd = VfFillNRet(pNewEnd, n, value);
+        pNewEnd = VfUninitCopy(position, mEnd, pNewEnd);
         if (mBegin && (void*)mBegin != mInline)
             sp_free(mBegin);
         mBegin = pNewData;

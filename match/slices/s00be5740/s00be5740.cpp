@@ -22,6 +22,15 @@ typedef          long long s64;
 #include <math.h>
 
 struct Vec3 { float x, y, z; };
+// The +0x34 locator sub-object of a noun: vtable slot 0x2c returns its world position.
+struct cLocator34 {
+  virtual void l00(); virtual void l04(); virtual void l08(); virtual void l0c();
+  virtual void l10(); virtual void l14(); virtual void l18(); virtual void l1c();
+  virtual void l20(); virtual void l24(); virtual void l28();
+  virtual const Vec3& GetPosition();          // 0x2c
+};
+struct cLocatorNoun { u32 pad00[13]; cLocator34 mLocator; };   // locator at +0x34
+static inline float Vec3SqLen(const Vec3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 
 // ---------------------------------------------------------------------------
 // Global objects / constants read with a direct absolute reference.
@@ -60,6 +69,11 @@ struct cGameNounManager {
 void* __cdecl FUN_00f67d90_ctx();                              // cTerrainEditor::GetCurrentTerrainSphere
 void* __cdecl GetCameraCtl(void* a, void* b, u32 c);           // 0x00b3d280
 void* __cdecl PlanetModel(void* a, void* b, void* c);          // 0x00b3d350
+struct cAudioSys {
+  virtual void a00(); virtual void a04(); virtual void a08(); virtual void a0c();
+  virtual void a10(); virtual void a14(); virtual void a18(); virtual void a1c();
+  virtual void* GetContext();                  // 0x20
+};
 void* __cdecl AudioGetSystemAT();                              // 0x00a206f0
 void  __cdecl Start3dSoundByName(void* id, void* ctx,
                                  float x, float y, float z);   // 0x00571f80
