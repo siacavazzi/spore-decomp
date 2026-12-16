@@ -498,18 +498,18 @@ void hkRigidBody::setMotionType(hkMotion::MotionType newState, hkEntityActivatio
 // @ 0x01087590
 hkWorldOperation::Result hkRigidBody::setShape(const hkShape* shape)
 {
-	hkWorld* world = m_world;
-	if (world != 0)
+	if (m_world != 0 && m_world->m_lockCount != 0)
 	{
-		if (world->m_lockCount != 0)
-		{
-			hkWorldOperation::SetShape op;
-			op.m_type = hkWorldOperation::WORLD_OP_SET_SHAPE;
-			op.m_entity = this;
-			op.m_shape = shape;
-			world->queueOperation(op);
-			return hkWorldOperation::POSTPONED;
-		}
+		hkWorldOperation::SetShape op;
+		op.m_type = hkWorldOperation::WORLD_OP_SET_SHAPE;
+		op.m_entity = this;
+		op.m_shape = shape;
+		m_world->queueOperation(op);
+		return hkWorldOperation::POSTPONED;
+	}
+	if (m_world != 0)
+	{
+		hkWorld* world = m_world;
 		world->m_lockCount = world->m_lockCount + 1;
 		hkWorldOperationUtil::removeEntityBP(m_world, this);
 	}
@@ -532,7 +532,7 @@ hkWorldOperation::Result hkRigidBody::setShape(const hkShape* shape)
 		if (depthBits != 0x7f7fffeeu)
 			m_collidable.m_allowedPenetrationDepth = -1.0f;      // 0xbf800000: recompute below
 	}
-	if (m_collidable.m_allowedPenetrationDepth < 0.0f)
+	if (m_collidable.m_allowedPenetrationDepth <= 0.0f)
 		hkRigidBody_calcAllowedPenetrationDepth(&extents, &m_collidable);
 
 	if (m_world != 0)
