@@ -371,7 +371,6 @@ void __fastcall FUN_01133e30(Collection* c)
 			n = inner->pnext;
 			inner->pnext = 0;
 			n->data = 0;
-			n = c->mUsedHead;
 		}
 		if (n == c->mUsedHead)
 			c->mUsedHead = n->pnext;
