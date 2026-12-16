@@ -85,7 +85,7 @@ class cSPEditorLimbJoint { public:
     float mField40;                             // +0x40
 
     void F_4860b0(float a, float b);            // @ 0x4860b0
-    void F_485b90(cSPVector3* out);             // @ 0x485b90
+    cSPVector3* F_485b90(cSPVector3* out);      // @ 0x485b90 (returns out)
     float F_485eb0();                           // @ 0x485eb0
     bool UpdateLength(bool b);                  // @ 0x486910
 };
@@ -217,13 +217,11 @@ void cSPEditorLimbStructure::SetFeetTargets(bool b)
 void cSPEditorLimbStructure::SetHandsTargets(bool b)
 {
     for (int i = 0, n = mHands.size(); i < n; i++) {
-        cSPEditorLimbJoint* j = mHands[i];
-        float d = j->F_485eb0();
+        float d = mHands[i]->F_485eb0();
         if (d < 0.0f) {
             cSPVector3 v;
-            j->F_485b90(&v);
-            j->mTargetPosition = v;
-            if (b) j->mJointBlock->F_448e90(&j->mTargetPosition, 0);
+            mHands[i]->mTargetPosition = *mHands[i]->F_485b90(&v);
+            if (b) mHands[i]->mJointBlock->F_448e90(&mHands[i]->mTargetPosition, 0);
         }
     }
 }
