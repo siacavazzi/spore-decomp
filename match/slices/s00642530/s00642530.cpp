@@ -314,24 +314,24 @@ struct HubB {
 };
 bool HubB::OnMessage(uint32_t id, const uint32_t* m) {
     if (id != 0x4249453) return false;
+    uint32_t b = m[2];
     Key3 key;
-    key.b = m[2]; key.a = m[6]; key.c = m[4];
+    key.c = m[4]; key.b = b; key.a = m[6];
     KTree* t = &AT(KTree, 0xa10);
-    Iter it = t->find(key);
-    if (it.n != &t->anchor) {
-        Iter r;
-        t->erase(&r, (KNode*)it.n);
-        return false;
+    {
+        Iter it = t->find(key);
+        if (it.n != (RBNode*)&AT(char, 0xa14)) {
+            t->erase(&it, it);
+            return false;
+        }
     }
     PoolList* l = &AT(PoolList, 0x88);
-    LNode* sentinel = (LNode*)l;
-    for (LNode* p = l->next; p != sentinel; p = p->next) {
-        RCObj* o = p->val.mp;
-        if (o && p->key.a == m[6] && p->key.b == m[2] && p->key.c == m[4]) {
+    for (LIter it2(l->next); it2 != LIter((LNode*)l); ++it2) {
+        RCObj* o = it2->val.mp;
+        if (o && key.a == it2->key.a && it2->key.b == b && key.c == it2->key.c) {
             o->v19();
             o->v2();
-            LNode* r;
-            LIter pi; pi.n = p; l->erase(&r, pi);
+            LIter r = l->erase(it2);
         }
     }
     return false;
