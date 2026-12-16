@@ -42,3 +42,4 @@
 ../src/game/SPGonzago/_at_00d90000.cpp  ?PlayIdleAnimation@@YA_NPAVcSPCreatureBase@@II@Z  00d99570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00d90000.cpp  ?DistanceBetweenBodies@@YAMPBV?$Vector3Template@M$0A@@fpu@math@rw@@M0M_N@Z  00d99a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00d90000.cpp  ?FUN_00d9b320@@YAMPAUCreature@@HHHHPAXPAD@Z  00d9b320  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00d90000.cpp  ?StepIndex@@YA_NPAH0PA_NHH@Z  00d99630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
