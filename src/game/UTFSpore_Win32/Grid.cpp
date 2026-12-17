@@ -6243,6 +6243,8 @@ bool IWinGrid::SetSelection(int col, int row)
     return false;
 }
 
+// Defined at the end of the file (its block would renumber later functions' static locals).
+static inline int LastUsedKey(SparseMatrix_s0097_3dd0* m);
 // @ 0x00974510
 bool IWinGrid::GetCellUsedRange(Rect_s0097_3dd0* rect)
 {
@@ -6253,8 +6255,7 @@ bool IWinGrid::GetCellUsedRange(Rect_s0097_3dd0* rect)
         rect->left = minCol;
         rect->top = m->t.size == 0 ? (int)0x80000000 : FLD(int, m->t.anchor.left, 0x14);
         rect->right = m->GetMaxUsedColAndRow(&row);
-        rect->bottom = m->t.size == 0 ? (int)0x80000000
-            : FLD(int, RBTreeDecrement(&m->t.anchor), 0x14);
+        rect->bottom = m->t.size == 0 ? (int)0x80000000 : LastUsedKey(m);
         return true;
     }
     rect->left = 0;
@@ -6627,9 +6628,10 @@ bool EA::UTFWinControls::SparseMatrix_s0097_4c60::GetMinMaxUsedColForRow(int row
     ((EA::UTFWinControls::TreeHdr*)this)->Find(&pNode, &row);
     if (pNode != (EA::UTFWinControls::RBN*)((char*)this + 4)) {
         EA::UTFWinControls::CellRecord* pRec = *(EA::UTFWinControls::CellRecord**)((char*)pNode + 0x20);
+        char* pLast = (char*)::RBTreeDecrement(
+            (EA::UTFWinControls::CellRbtNode*)((char*)pNode + 0x1c));
         *pMin = pRec->mUnknown14;
-        *pMax = *(int*)((char*)::RBTreeDecrement(
-            (EA::UTFWinControls::CellRbtNode*)((char*)pNode + 0x1c)) + 0x14);
+        *pMax = *(int*)(pLast + 0x14);
         bFound = true;
     }
     return bFound;
@@ -8755,23 +8757,22 @@ bool WinGridIface_s0097_b110::GetCellRect(int col, int row, RectT<float>* out)
     out->left  = ((float(__thiscall*)(void*, int, int))GVT(this, 0xfc / 4))(this, 0, col);
     out->right = out->left + Base(this)->GetColumnWidthInternal(col);
 
-    float xoff;
+    RectT<float> off;   // only left/top are used (offset of the first visible cell)
     if (mnFirstVisibleCol != 0)
-        xoff = ((float(__thiscall*)(void*, int, int))GVT(this, 0xfc / 4))(this, 0, mnFirstVisibleCol);
+        off.left = ((float(__thiscall*)(void*, int, int))GVT(this, 0xfc / 4))(this, 0, mnFirstVisibleCol);
     else
-        xoff = 0.0f;
+        off.left = 0.0f;
 
     out->top    = ((float(__thiscall*)(void*, int, int))GVT(this, 0x100 / 4))(this, 0, row);
     out->bottom = out->top + Base(this)->GetRowHeightInternal(row);
 
-    float yoff;
     if (mnFirstVisibleRow != 0)
-        yoff = ((float(__thiscall*)(void*, int, int))GVT(this, 0x100 / 4))(this, 0, mnFirstVisibleRow);
+        off.top = ((float(__thiscall*)(void*, int, int))GVT(this, 0x100 / 4))(this, 0, mnFirstVisibleRow);
     else
-        yoff = 0.0f;
+        off.top = 0.0f;
 
-    float nx = -xoff;              // original negates with xorps + addss
-    float ny = -yoff;
+    float nx = -off.left;              // original negates with xorps + addss
+    float ny = -off.top;
 
     out->left   += nx;
     out->top    += ny;
@@ -9540,3 +9541,11 @@ bool WinGridIface::SetCellWindow(int colIn, int rowIn, void* w, bool b1, bool b2
 // @ 0x0097d080
 void WinGridRefreshThunk::Refresh()
 { ((WinGridBase*)((char*)this - 0x20c))->RefreshImpl(); }
+
+// The anchor address is bound to a const reference: retail computes it with lea into a
+// scratch register (lea eax,[esi+4]) instead of add on the dying matrix register.
+static inline int LastUsedKey(SparseMatrix_s0097_3dd0* m)
+{
+    RBNode* const& anchor = &m->t.anchor;
+    return FLD(int, RBTreeDecrement(anchor), 0x14);
+}
