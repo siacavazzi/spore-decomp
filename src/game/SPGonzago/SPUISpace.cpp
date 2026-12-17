@@ -836,7 +836,7 @@ struct cMission {
 };
 struct cMissionManager { void** GetMissionList(); };  // 0xfedd50
 struct cBannerSort { void* SortBanners(); };           // 0xb8de30
-struct cCivData { void** GetCities(void* a, void* b); };
+struct cCivData { void** GetCities(void* a, void* b); void** GetCities(); };
 struct cPlanet_s0106_a0a0 {
     void* GetName();  // 0x00c707e0 (cPlanet::GetName)
     void* FUN_00c71e30();
@@ -850,7 +850,7 @@ struct cEmpire {
 struct cEfxNode {
 virtual void e00();
 virtual void e04();
-virtual void e08();
+virtual void e08(int);
 virtual void e0c();
 virtual void e10();
 virtual void e14();
@@ -1895,6 +1895,7 @@ struct Obj;
 #define VTSLOT(obj, off) ((*(void***)(obj))[(off) / 4])
 typedef void  (__thiscall *Fn_v_p)(void*);
 typedef void  (__thiscall *Fn_v_pii)(void*, int, int);
+typedef void  (__thiscall *Fn_v_pib)(void*, unsigned int, bool);   // IWindow::SetFlag
 typedef void  (__thiscall *Fn_v_pp)(void*, void*);
 typedef void  (__thiscall *Fn_v_ppi)(void*, void*, int);
 typedef void  (__thiscall *Fn_v_pf)(void*, float);
@@ -1963,8 +1964,8 @@ struct cSPUISpaceTrading {
     float mField98;              // +0x098  cell pitch y
     u8    mByte9C;               // +0x09c  "use window index" flag
     u8    mPad9D[0xac - 0x9d];
-    float mFieldAC;              // +0x0ac  tooltip row height (empty)
-    float mFieldB0;              // +0x0b0  tooltip row height
+    u32   mFieldAC;              // +0x0ac  row shade colour (count 0); passed to IWindow::SetShadeColor
+    u32   mFieldB0;              // +0x0b0  row shade colour
     float mFieldB4;              // +0x0b4  cell width
     float mFieldB8;              // +0x0b8  cell height
     float mFieldBC;              // +0x0bc
@@ -4218,7 +4219,7 @@ inline cSPUISpace_s0106_f5b0* GetUISpace()                        // inlined eve
 }
 }
 namespace SP {
-bool GetPropertyAsKeyInstance(const void* pList, const Key_s0106_f5b0* pKey, uint32_t& keyInstance);   // 0x006a12a0
+bool GetPropertyAsKeyInstance(const void* pList, uint32_t id, uint32_t& keyInstance);   // 0x006a12a0
 }
 namespace SP {
 struct cSPPlayerInventory
@@ -4366,7 +4367,6 @@ class cSPUISpace_s0106_f5b0 : public BaseRes, public BaseCount, public BaseMsg {
 };
 }
 namespace SP {
-extern const Key_s0106_f5b0 g_propKeyToolSlot;
 }
 // ---- items of slice s0106f5b0 end
 
@@ -4390,10 +4390,15 @@ struct Key_s0107_1a00 {                                           // 12-byte res
 extern Key_s0107_1a00 gNullKey_s0107_1a00;                                   // 0x016e224c
 extern "C" const Key_s0107_1a00 kSlotImages[9];                       // 0x015b93b4 (3 triples of window images)
 struct Elem;
+struct ElemPtrRange {
+    Elem** mpBegin;
+    Elem** mpEnd;
+};
 struct ElemVector {
     uint32_t mUnused;
     Elem** mpBegin;                                    // +4
     Elem** mpEnd;                                      // +8
+    ElemPtrRange& Range() { return *(ElemPtrRange*)&mpBegin; }
 };
 struct Sim {                                            // Sim sub-object at Elem+0x508
     char pad[0x20c];
@@ -4541,6 +4546,8 @@ struct Posse {                                         // cSPUIPosse (at cSPUISp
     char pad0[0xa4];
     PosseEntry* mpBegin;                               // +0xa4
     PosseEntry* mpEnd;                                 // +0xa8
+    struct Range { PosseEntry* mpBegin; PosseEntry* mpEnd; int size() const { return (int)(mpEnd - mpBegin); } };
+    Range& Items() { return *(Range*)&mpBegin; }
     Elem* FindItem(Elem* noun);                        // 0x00e24c90 (ret 4)
 };
 struct UfoItem {                                       // item returned by cSPUIPosse::FindItem
@@ -4903,6 +4910,7 @@ struct CellVec {
     void F10799f0(UICell* first, UICell* last);   // 0x010799f0 (ret 8)
     void F1079ff0(uint n);                        // 0x01079ff0 (ret 4)
     void F1079a60(UICell* pos, uint n, const UICell* val);  // 0x01079a60 (ret 0xc)
+    uint size() const { return (uint)(end - begin); }
 };
 struct UISpace {
     char pad[0x24];
@@ -7767,12 +7775,15 @@ Blk28* Blk28::CopyCtor(const Blk28& src)
 }
 
 // @ 0x010684b0
-Blk28** FUN_010684b0(Blk28** out, Blk28* begin, Blk28* end, Blk28* dst)
+// begin/end are by-value iterator structs (they stay in their stack homes, as in retail)
+struct Blk28It { Blk28* p; };
+Blk28** FUN_010684b0(Blk28** out, Blk28It first, Blk28It last, Blk28* dst)
 {
     *out = dst;
-    while (begin != end) {
+    while (first.p != last.p) {
         Blk28* d = *out;
         if (d != 0) {
+            Blk28* begin = first.p;
             RefObj* r = begin->mpRef;
             d->mpRef = r;
             if (r != 0) r->AddRef();
@@ -7787,7 +7798,7 @@ Blk28** FUN_010684b0(Blk28** out, Blk28* begin, Blk28* end, Blk28* dst)
             d->m24 = begin->m24;
         }
         *out = *out + 1;
-        begin = begin + 1;
+        first.p = first.p + 1;
     }
     return out;
 }
@@ -8862,17 +8873,18 @@ void cSPUISpace_s0106_a0a0::FUN_0106ac90(void* civ)
     if (SP_GetUniverseContext() == 0) return;
     cEfxNode* node = 0;
     cEffectsMgr* mgr = (cEffectsMgr*)SP::EffectsManager();
-    if (node != 0) { node->e04(); node = 0; }
+    if (node != 0) { cEfxNode* t = node; node = 0; t->e04(); }
     u8 ok = mgr->m2c(0x3e2cc60, 0, &node);
     if (ok != 0) {
-        node->e08();
-        struct { u16 f0; u16 f2; u16 f4; float x, y, z; } args;
-        args.f0 = 0; args.f2 = 0; args.f4 = 0;
+        node->e08(0);
+        struct { u16 f0; u16 f2; float x, y, z, w; } args;
+        args.f0 = 0; args.f2 = 0;
         args.x = gEfxVec[0]; args.y = gEfxVec[1]; args.z = gEfxVec[2];
+        args.w = DAT_01485720;
         rw::math::fpu::Matrix33Template<float, 0> mat;
         mat.Assign(gEfxMatrixSrc);
         if (SP_GetUniverseContext() == 2) {
-            void** p = ((cCivData*)civ)->GetCities(0, 0);
+            void** p = ((cCivData*)civ)->GetCities();
             *(u32*)&args.x = (u32)p[0];
             *(u32*)&args.y = (u32)p[1];
             *(u32*)&args.z = (u32)p[2];
@@ -10149,9 +10161,10 @@ bool cSPUISpace_s0106_f5b0::DoFocusChange(IFocusTarget* pOld, const cFocusChange
 namespace SP {
 uint32_t SelectToolFromProperties(const void* pList)
 {
+    uint32_t result = 0;
     uint32_t keyInstance = 0;
     Key_s0106_f5b0 toolId;
-    if (GetPropertyAsKeyInstance(pList, &g_propKeyToolSlot, keyInstance))
+    if (GetPropertyAsKeyInstance(pList, 0x678b59a, keyInstance))
     {
         toolId.mHash = keyInstance;
         toolId.mPad04 = 0;
@@ -10161,11 +10174,10 @@ uint32_t SelectToolFromProperties(const void* pList)
         if (pTool != 0)
         {
             GetUISpace()->FUN_0106e680(pTool);
-            return GetUISpace()->FUN_0106edc0(pTool);
+            result = GetUISpace()->FUN_0106edc0(pTool);
         }
-        return 0;
     }
-    return 0;
+    return result;
 }
 }  // namespace SP
 
@@ -10930,11 +10942,13 @@ void SP::cSPUISpace_s0107_43a0::RefreshPosseItems()
 {
     if (mpPosse == 0)
         return;
-    ElemVector* v = GetNounManager()->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
-                                                        (void*)FUN_00ad48b0, (void*)FUN_00b1e500,
-                                                        0x18ebadc);
-    Elem** it = v->mpBegin;
-    Elem** end = v->mpEnd;
+    NounManager_s0107_1a00* nm = GetNounManager();
+    ElemVector* v = nm->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+                                          (void*)FUN_00ad48b0, (void*)FUN_00b1e500,
+                                          0x18ebadc);
+    ElemPtrRange& vec = v->Range();
+    Elem** it = vec.mpBegin;
+    Elem** end = vec.mpEnd;
     while (it != end) {
         Elem* noun = *it;
         if (noun->mType == 3) {
@@ -10946,7 +10960,7 @@ void SP::cSPUISpace_s0107_43a0::RefreshPosseItems()
     }
     TerrainEditor_s0107_1a00* te = GetNounManager()->GetCurrentTerrainSphere();
     int n = te->mField;
-    while ((int)(mpPosse->mpEnd - mpPosse->mpBegin) < n) {
+    while (mpPosse->Items().size() < n) {
         void* raw = FUN_009512d0(0x14c, 4, "UI/PosseItem", FUN_009512c0());
         void* item = raw != 0 ? ((PosseItemSpace*)raw)->Construct(0) : 0;
         VT1(void, mpPosse, 0xa4, item);
@@ -12002,6 +12016,19 @@ bool SP::cSPUISpaceTrading::FUN_01077b70(void* a1, u32* pOut)
     return bRet;
 }
 
+struct TooltipRow_s0107_7bf0 {                              // window row behind the tooltip (vtable slots)
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58();
+    virtual void SetShadeColor(unsigned int color);           // +0x5c
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78();
+    virtual void SetFlag(int flag, int value);                // +0x7c
+    virtual void SetCaption(const wchar_t* text);             // +0x80
+};
 // @ 0x01077bf0
 void SP::cSPUISpaceTrading::FUN_01077bf0(void* a1)
 {
@@ -12013,18 +12040,15 @@ void SP::cSPUISpaceTrading::FUN_01077bf0(void* a1)
     Obj* b = ((Fn_p_ppp)VTSLOT(a, 0xf0))(a, (void*)0x5f72e19, 0);
     if (b == 0)
         return;
-    if (((Fn_b_pp)VTSLOT((void*)a1, 0x3c))((void*)a1, &local) == false) {
+    if (((Fn_b_pp)VTSLOT((void*)a1, 0x3c))((void*)a1, &local)) {
+        wchar_t buf[0x20];
+        EA_Locale_SetNumberString(local, 0, (char*)buf, 0x20);
+        ((Fn_v_pp)VTSLOT(b, 0x80))(b, buf);
+        ((TooltipRow_s0107_7bf0*)b)->SetShadeColor(local != 0 ? mFieldAC : mFieldB0);
+        ((Fn_v_pii)VTSLOT(b, 0x7c))(b, 1, 1);
+    } else {
         ((Fn_v_pii)VTSLOT(b, 0x7c))(b, 1, 0);
-        return;
     }
-    char buf[0x20];
-    EA_Locale_SetNumberString(local, 0, buf, 0x20);
-    ((Fn_v_pp)VTSLOT(b, 0x80))(b, buf);
-    if (local == 0)
-        ((Fn_v_pf)VTSLOT(b, 0x5c))(b, mFieldB0);
-    else
-        ((Fn_v_pf)VTSLOT(b, 0x5c))(b, mFieldAC);
-    ((Fn_v_pii)VTSLOT(b, 0x7c))(b, 1, 1);
 }
 
 // @ 0x01077ce0
@@ -12079,51 +12103,53 @@ void SP::cSPUISpaceTrading::FUN_01077d30()
     }
 }
 
+struct Rect_s0107_7e20 { float x1, y1, x2, y2; };
 // @ 0x01077e20
 void SP::cSPUISpaceTrading::FUN_01077e20()
 {
-    float* v = (float*)((Fn_p_p)VTSLOT(mpField2C, 0x38))(mpField2C);
-    float a = v[0];
-    float b = v[1];
-    float c = v[2];
-    float d = v[3];
+    const Rect_s0107_7e20& r = *(const Rect_s0107_7e20*)((Fn_p_p)VTSLOT(mpField2C, 0x38))(mpField2C);
+    float a = r.x1;
+    float b = r.y1;
+    float c = r.x2;
+    float d = r.y2;
+    bool flag2;
     bool flag1 = true;
-    bool flag2 = true;
     if (mField80 == 0x120ad1fb) {
         if (!(mFieldE4 > (mFieldC0 - (d - b))))
             flag1 = false;
-        if (!(0.0f > mFieldE4))
-            flag2 = false;
+        flag2 = 0.0f > mFieldE4;
     } else {
         if (!(mFieldE0 > (mFieldBC - (c - a))))
             flag1 = false;
-        if (!(0.0f > mFieldE0))
-            flag2 = false;
+        flag2 = 0.0f > mFieldE0;
     }
     Obj* w1 = ((Fn_p_ppp)VTSLOT(mpField24, 0xf0))(mpField24, (void*)0x5f72d7c, (void*)1);
     if (w1 != 0)
-        ((Fn_v_pii)VTSLOT(w1, 0x7c))(w1, 1, flag1);
+        ((Fn_v_pib)VTSLOT(w1, 0x7c))(w1, 1, flag1);
     Obj* w2 = ((Fn_p_ppp)VTSLOT(mpField24, 0xf0))(mpField24, (void*)0x5f72d8a, (void*)1);
     if (w2 != 0)
-        ((Fn_v_pii)VTSLOT(w2, 0x7c))(w2, 1, flag2);
+        ((Fn_v_pib)VTSLOT(w2, 0x7c))(w2, 1, flag2);
 }
 
 // @ 0x01077f10
-cScrollElem** __cdecl FUN_01077f10(cScrollElem** pOut, cScrollElem* first, cScrollElem* last, cScrollElem* value)
+// first/last are by-value iterator structs (they stay in their stack homes, as in retail)
+struct ScrollIt { cScrollElem* p; };
+cScrollElem** __cdecl FUN_01077f10(cScrollElem** pOut, ScrollIt first, ScrollIt last, cScrollElem* value)
 {
     *pOut = value;
-    while (first != last) {
+    while (first.p != last.p) {
         cScrollElem* d = *pOut;
         if (d != 0) {
-            void* p = first->mpObj;
+            cScrollElem* f = first.p;
+            void* p = f->mpObj;
             d->mpObj = p;
             if (p != 0)
                 ((Fn_v_p)VTSLOT(p, 4))(p);
-            d->mField4 = first->mField4;
-            d->mByte8 = first->mByte8;
+            d->mField4 = f->mField4;
+            d->mByte8 = f->mByte8;
         }
         ++(*pOut);
-        ++first;
+        ++first.p;
     }
     return pOut;
 }
@@ -12559,19 +12585,17 @@ void UISpace::F1079f90()
 // @ 0x01079ff0
 void CellVec::F1079ff0(uint n)
 {
-    UICell* first = begin;
-    UICell* last  = end;
-    if ((uint)((last - first) / 0xc) < n)
+    if (n > (uint)(end - begin))
     {
         UICell val;
         val.mNode = 0;
         val.mPos  = 0.0f;
         val.mFlag = 1;
-        F1079a60(last, n - (uint)((last - first) / 0xc), &val);
+        F1079a60(end, n - (uint)(end - begin), &val);
     }
     else
     {
-        F10799f0(first + n, last);
+        F10799f0(begin + n, end);
     }
 }
 
@@ -12675,7 +12699,7 @@ void UISpace::F107a070(ISpaceWin* win)
 // @ 0x0107a300
 void UISpace::F107a300()
 {
-    uint cells  = (uint)(mCells.end - mCells.begin);
+    uint cells  = mCells.size();
     uint perRow = (uint)(mRows8c * mCols88);
 
     uint u = maxref(cells, 1u) - 1;
