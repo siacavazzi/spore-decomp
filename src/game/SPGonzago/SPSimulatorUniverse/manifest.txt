@@ -38,3 +38,4 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?MakeHeap_1010c70@@YAXPAURef_1010c70@@0UCmp_1010c70@@@Z  01010c70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?SortHeap_1010ce0@@YAXPAURef_1010ce0@@0UCmp_1010ce0@@@Z  01010ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?MakeHeap_1010d50@@YAXPAURef_1010d50@@0UCmp_1010d50@@@Z  01010d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?SortHeap_1010dc0@@YAXPAURef_1010dc0@@0UCmp_1010dc0@@@Z  01010dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
