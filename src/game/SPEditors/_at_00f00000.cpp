@@ -2650,6 +2650,34 @@ struct ScenarioSimulatorLimitView {
     uint32_t pad0[0x78 / 4];
     ScenarioLimitView* mpLimits_78;
 };
+struct Elem_f09cf0 { char mData[4]; };
+struct Cmp_f09cf0 { unsigned int mPad; };
+void FUN_00f09770(Elem_f09cf0* first, Elem_f09cf0* last, int kRecursionCount, Cmp_f09cf0 compare); // 0x00f09770 eastl::quick_sort_impl
+void FUN_00f079e0(Elem_f09cf0* first, Elem_f09cf0* last, Cmp_f09cf0 compare);   // 0x00f079e0 eastl::insertion_sort
+void FUN_00f07a60(Elem_f09cf0* first, Elem_f09cf0* last, Cmp_f09cf0 compare);   // 0x00f07a60 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_f09cf0(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x00f09cf0
+void Sort_f09cf0(Elem_f09cf0* first, Elem_f09cf0* last, Cmp_f09cf0 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_00f09770(first, last, 2 * Log2_f09cf0(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_00f079e0(first, first + 28, compare);
+            FUN_00f07a60(first + 28, last, compare);
+        }
+        else
+            FUN_00f079e0(first, last, compare);
+    }
+}
+
 // @ 0x00f0a640
 bool __cdecl IsScenarioValueWithinLimit(ScenarioObjectView* object)
 {
