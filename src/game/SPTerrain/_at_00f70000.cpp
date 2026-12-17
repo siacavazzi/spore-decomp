@@ -181,10 +181,14 @@ struct cSPTransformOps {
     float mHeight;                      // +0x38
     cSPTransformOps* Assign(const void* src);
 };
+struct cTerrainHeightVec {             // eastl::vector<float> view
+    const float* mpBegin; const float* mpEnd;
+    bool empty() const { return mpBegin == mpEnd; }
+    const float& front() const { return *mpBegin; }
+};
 struct cTerrainHeightSource {
     char pad00[0x40];
-    const float* mBegin;                // +0x40
-    const float* mEnd;                  // +0x44
+    cTerrainHeightVec mHeights;         // +0x40
 };
 // ---- items of slice s00f717b0 end
 
@@ -2979,9 +2983,8 @@ void __stdcall SetTransformHeight(cTerrainHeightSource* src, const void* unused,
 {
     xf->Assign(blob);
     xf->mHeight = 0;
-    const float* p = src->mBegin;
-    if (p != src->mEnd)
-        xf->mHeight = *p;
+    if (!src->mHeights.empty())
+        xf->mHeight = src->mHeights.front();
 }
 
 // @ 0x00f74fe0
