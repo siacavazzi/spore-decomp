@@ -1161,6 +1161,34 @@ bool cTargetList::HasKey(void* obj)
     return it != last;
 }
 
+struct Elem_c7dac0 { char mData[4]; };
+struct Cmp_c7dac0 { float x, y, z; Cmp_c7dac0(const Cmp_c7dac0& v) : x(v.x), y(v.y), z(v.z) {} };
+void FUN_00c7d940(Elem_c7dac0* first, Elem_c7dac0* last, int kRecursionCount, Cmp_c7dac0 compare); // 0x00c7d940 eastl::quick_sort_impl
+void FUN_00c7d120(Elem_c7dac0* first, Elem_c7dac0* last, Cmp_c7dac0 compare);   // 0x00c7d120 eastl::insertion_sort
+void FUN_00afa290(Elem_c7dac0* first, Elem_c7dac0* last, Cmp_c7dac0 compare);   // 0x00afa290 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_c7dac0(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x00c7dac0
+void Sort_c7dac0(Elem_c7dac0* first, Elem_c7dac0* last, Cmp_c7dac0 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_00c7d940(first, last, 2 * Log2_c7dac0(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_00c7d120(first, first + 28, compare);
+            FUN_00afa290(first + 28, last, compare);
+        }
+        else
+            FUN_00c7d120(first, last, compare);
+    }
+}
+
 // @ 0x00c7dba0
 void cTargetList::ClearAll()
 {
