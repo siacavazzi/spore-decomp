@@ -276,7 +276,6 @@ struct cPlanetModel
 cPlanetModel* __cdecl SP_PlanetModel();              // 0x00b3d350
 void*         __cdecl SP_NounManager();              // 0x00b3d300
 void*         __cdecl SP_TerraformingManager();      // 0x00b3d430
-void*         __cdecl SP_StarManager(unsigned id);   // 0x00b3d2a0
 void*         __cdecl SP_PropertyManager();          // 0x0067de30
 void*         __cdecl SP_LivingUniverse_GetPlayerEmpire();   // 0x01021300
 struct GameData
@@ -756,6 +755,9 @@ struct W {
 };
 struct RelCell { char pad00[0x4a8]; int f4a8; int f4ac; char pad4b0[0x18]; uint8_t f4c8; char pad4c9[3]; void* f4cc; void* f4d0; };
 struct HashNode_s00ba_2590 { int key[8]; HashNode_s00ba_2590* next; };
+struct RelObj_ba31d0 { virtual void v00(); virtual void Release(); };
+struct RelNode_ba31d0 { RelObj_ba31d0* mpValue; int mKey; RelNode_ba31d0* mpNext; };
+struct RelIter_ba31d0 { RelNode_ba31d0* mpNode; RelNode_ba31d0** mpBucket; };
 struct HashPolicy {
   float f0; float f4; unsigned cap;
   void __thiscall CheckSize(void* out, unsigned mask, unsigned count, int grow);  // 0x00921440
@@ -764,6 +766,7 @@ struct HashSet {
   int pad0; HashNode_s00ba_2590** buckets; unsigned mask; int count;
   float f10; float f14; unsigned cap;
   void __thiscall Rehash(unsigned newmask);   // 0x00ba29d0
+  RelIter_ba31d0 DoErase(RelIter_ba31d0 i);   // 0x00ba31d0 (eastl erase(iterator))
 };
 struct InsertRes { unsigned char flag; char pad[3]; unsigned size; };
 // ---- items of slice s00ba2590 end
@@ -952,11 +955,17 @@ struct GoalVec {
 struct Telemetry {
     void Reset(int);                      // 0x007ebb60
 };
-struct ResMgr { int* Get(); };
-struct IntVector { void resize(uint); };
-struct TimeMgr { unsigned __int64 Get(); };
-struct CommRef { void* GetCommContext(); };
-struct Obj94 { void* Get(); };
+struct ResMgr { int* FUN_007ec160(int prov, int a); };          // 0x007ec160 add a telemetry entry (thiscall)
+struct IntVector { void FUN_007eb820(uint n); };                 // 0x007eb820 resize (thiscall)
+struct TimeMgr { unsigned __int64 FUN_00b316c0(); };             // 0x00b316c0 (thiscall)
+struct CommRef { void* FUN_00ce6950(); };                        // 0x00ce6950 GetCommContext (thiscall)
+struct Obj94 { void* FUN_00c71e30(); };                          // 0x00c71e30 (thiscall)
+struct TelemRec_s00ba_5270 {
+    int   mClock, mKey1, mKey0, mKey2, mModeType;
+    void* mComm;
+    int   mKind, mColorID, mValue, mPlanetID, mFlags;
+};
+static inline TelemRec_s00ba_5270* TelemRecOf(int* vec) { return *(TelemRec_s00ba_5270**)((char*)vec + 0xc); }
 struct VecElem {
     void CopyFrom(void* src);             // 0x00ba3ca0
 };
@@ -968,7 +977,7 @@ int __cdecl FUN_00ba3f90(int, int*, int);                // 0x00ba3f90
 namespace SP { namespace Achievements { void* __cdecl GetController(uint, int); } }                   // 0x00675250
 void* __cdecl FUN_00d37cb0();                            // 0x00d37cb0
 void* __cdecl FUN_00cd3440();                            // 0x00cd3440
-void* __cdecl FUN_0067de90(...);                         // 0x0067de90
+void* __cdecl FUN_0067de90();                            // 0x0067de90 (returns [0x15fd910], no arguments)
 void* __cdecl FUN_00ba2f90();                            // 0x00ba2f90
 void __cdecl FUN_00ba2f20(void* self);                   // 0x00ba2f20
 int __cdecl FUN_00c72540(void*, void*, void*, char);     // 0x00c72540
@@ -1197,8 +1206,8 @@ extern "C" void* __fastcall FUN_00ba8010(void* self, int, void* out, int x);    
 extern "C" void  __fastcall FUN_00b8dde0(void* self, int, void* x, int y); // 0xb8dde0
 extern "C" void* __cdecl FUN_00f48a80();                               // 0xf48a80
 extern "C" void* __fastcall FUN_00b8d8e0(void* self, int, void* out);  // 0xb8d8e0
-extern "C" void* __cdecl FUN_00b3d3d0(void* o, int x);                 // 0xb3d3d0
-extern "C" void  __fastcall FUN_0103ca40(void* self, int);             // 0x103ca40
+struct cBodyRegistry_s00ba_8830 { void FUN_0103ca40(void* body, int a); };   // 0x103ca40 (thiscall)
+cBodyRegistry_s00ba_8830* FUN_00b3d3d0();                               // 0xb3d3d0 (returns [0x167eb20], no arguments)
 extern "C" bool  __fastcall FUN_00bb9af0(void* self, int, int x);      // 0xbb9af0
 extern "C" void  __fastcall FUN_00bb9b00(void* self, int, int a, int b); // 0xbb9b00
 extern "C" void  __cdecl FUN_00b2af00(int* a, int* b);                 // 0xb2af00
@@ -1579,7 +1588,7 @@ void FUN_00ba0080(SimCtx* ctx)
     arith.ArithReset();
 
     unsigned empireID = ctx->mEmpire.GetEmpireID();
-    cEmpire* empire = ((cStarManager*)SP_StarManager(empireID))->GetEmpireByID(empireID);
+    cEmpire* empire = ((cStarManager*)SP_StarManager())->GetEmpireByID(empireID);
     if (empire == 0)
     {
         arith.Destroy();
@@ -2269,19 +2278,31 @@ void* __thiscall W::Run_00ba30c0(void* out, uint32_t* key, int)
 }
 
 // @ 0x00ba31d0
-void* __thiscall W::Run_00ba31d0(void* out, void* nodev, void** head)
+RelIter_ba31d0 HashSet::DoErase(RelIter_ba31d0 i)
 {
-  HashSet* self = (HashSet*)this;
-  HashNode_s00ba_2590* node = (HashNode_s00ba_2590*)nodev;
-  HashNode_s00ba_2590* prev = (HashNode_s00ba_2590*)*head;
-  *(void**)((char*)out + 4) = head;
-  *(void**)out = node->next;
-  if (prev == node) *head = node->next;
-  else { HashNode_s00ba_2590* p = prev->next; while (p != node) { prev = p; p = p->next; } prev->next = p->next; }
-  if (*(void**)node) Release(*(void**)node);
-  operator_delete__(node);
-  --self->count;
-  return out;
+    RelIter_ba31d0 iNext;
+    iNext.mpBucket = i.mpBucket;
+    iNext.mpNode = i.mpNode->mpNext;
+    while (iNext.mpNode == 0)
+        iNext.mpNode = *++iNext.mpBucket;
+
+    RelNode_ba31d0* pNode = i.mpNode;
+    RelNode_ba31d0* pNodeCurrent = *i.mpBucket;
+    if (pNodeCurrent == pNode) {
+        *i.mpBucket = pNodeCurrent->mpNext;
+    } else {
+        RelNode_ba31d0* pNodeNext = pNodeCurrent->mpNext;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->mpNext;
+        }
+        pNodeCurrent->mpNext = pNodeNext->mpNext;
+    }
+    if (RelObj_ba31d0* const p = pNode->mpValue)
+        p->Release();
+    operator_delete__(pNode);
+    --count;
+    return iNext;
 }
 
 // @ 0x00ba3310
@@ -3038,26 +3059,27 @@ int* __cdecl FUN_00ba5270(int obj, uint arg)
 {
     if (obj == 0)
         return 0;
-    void* res = FUN_0067de90(FUN_00ba5220(), 0);
-    int* vec = (int*)((ResMgr*)res)->Get();
-    if (vec == 0)
-        return 0;
-    ((IntVector*)vec)->resize(0xc);
-    void* gt = SP::GameTimeManager();
-    unsigned __int64 t = ((TimeMgr*)gt)->Get();
-    int* p = (int*)vec[3];
-    p[0] = (int)(t / 1000);
-    p[1] = 0;
-    p[2] = 0;
-    p[3] = 0;
-    p[4] = arg;
-    p[5] = (int)((CommRef*)(obj + 0x13c))->GetCommContext();
-    p[6] = 5;
-    void* x = ((Obj94*)(void*)obj)->Get();
-    p[7] = x ? *(int*)((char*)x + 0x10) : 0xff576f79;
-    p[8] = 0;
-    p[9] = ((int(__thiscall*)(void*))((void**)*(void**)(obj + 0xd4))[0x13])((void*)(obj + 0xd4));
-    p[10] = 0xf4c9dc5a;
+    int prov = FUN_00ba5220();
+    int* vec = ((ResMgr*)FUN_0067de90())->FUN_007ec160(prov, 0);
+    if (vec != 0) {
+        ((IntVector*)vec)->FUN_007eb820(0xc);
+        int clock = (int)(((TimeMgr*)SP::GameTimeManager())->FUN_00b316c0() / 1000);
+        TelemRecOf(vec)->mClock = clock;
+        TelemRecOf(vec)->mKey1 = 0;
+        TelemRecOf(vec)->mKey0 = 0;
+        TelemRecOf(vec)->mKey2 = 0;
+        TelemRecOf(vec)->mModeType = arg;
+        void* comm = (*(CommRef**)(obj + 0x13c))->FUN_00ce6950();
+        TelemRecOf(vec)->mComm = comm;
+        TelemRecOf(vec)->mKind = 5;
+        void* x = ((Obj94*)(void*)obj)->FUN_00c71e30();
+        int color = x ? *(int*)((char*)x + 0x10) : (int)0xff576f79;
+        TelemRecOf(vec)->mColorID = color;
+        TelemRecOf(vec)->mValue = 0;
+        int planetID = ((int(__thiscall*)(void*))((void**)*(void**)(obj + 0xd4))[0x13])((void*)(obj + 0xd4));
+        TelemRecOf(vec)->mPlanetID = planetID;
+        TelemRecOf(vec)->mFlags = (int)0xf4c9dc5a;
+    }
     return vec;
 }
 
@@ -3196,24 +3218,22 @@ void CursorProvider::UpdateEntry(uint key, int a, int b, int c, int d, int e, in
     }
 }
 
+// a 12-byte heap element compared through a function pointer taking element pointers
+struct Elem_ba6800 { int a, b, c; };
+typedef char (__cdecl *Cmp_ba6800)(const Elem_ba6800*, const Elem_ba6800*);
 // @ 0x00ba6800
-void FUN_00ba6800(void* base, int lo, int hi, int a4, int a5, int a6, char (__cdecl *cmp)(void*, void*))
+void FUN_00ba6800(Elem_ba6800* first, int topPosition, int position, Elem_ba6800 value, Cmp_ba6800 compare)
 {
-  while (lo < hi) {
-    int parent = (hi - 1) >> 1;
-    char* p = (char*)base + parent * 0xc;
-    if (!cmp(p, &a4)) break;
-    char* cur = (char*)base + hi * 0xc;
-    *(int*)(cur + 0) = *(int*)(p + 0);
-    *(int*)(cur + 4) = *(int*)(p + 4);
-    *(int*)(cur + 8) = *(int*)(p + 8);
-    hi = parent;
-  }
-  char* dst = (char*)base + hi * 0xc;
-  *(int*)(dst + 0) = a4;
-  *(int*)(dst + 4) = a5;
-  *(int*)(dst + 8) = a6;
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(first + parentPosition, &value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
 }
+
 
 // @ 0x00ba6880
 StarSearchCriteria::StarSearchCriteria()
@@ -3537,46 +3557,42 @@ void FUN_00ba7590(SP::cIObjectDatabaseOStream* writer, char* node)
   writer->IsGood();
 }
 
+void RefPushHeap(RefObj** param_1, RefObj** param_2); // 0x00ba7720, the old view for the callers
+// an intrusive pointer to a RefObj, ordered by the key at +0x28
+struct Ref_ba7720 {
+    RefObj* mpObject;
+    Ref_ba7720(const Ref_ba7720& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_ba7720() { if (mpObject) mpObject->Release(); }
+    Ref_ba7720& operator=(const Ref_ba7720& x) { return operator=(x.mpObject); }
+    Ref_ba7720& operator=(RefObj* pObject) {
+        if (pObject != mpObject) {
+            RefObj* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    RefObj* operator->() const { return mpObject; }
+};
+struct KeyLess_ba7720 {
+    bool operator()(const Ref_ba7720& a, const Ref_ba7720& b) const { return a->m28 < b->m28; }
+};
 // @ 0x00ba7720
-void RefPushHeap(RefObj** param_1, RefObj** param_2)
+void FUN_00ba7720(Ref_ba7720* first, Ref_ba7720* last)
 {
-    for (RefObj** piVar5 = param_1; piVar5 != param_2; piVar5 = piVar5 + 1) {
-        RefObj* piVar1 = *piVar5;
-        if (piVar1 != 0) {
-            piVar1->AddRef();
-        }
-        RefObj** piVar4 = piVar5;
-        param_1 = piVar5;
-        RefObj** piVar2 = piVar5 - 1;
-        if (piVar1->m28 < (*(piVar5 - 1))->m28) {
-            do {
-                param_1 = piVar2;
-                RefObj* newObj = *param_1;
-                RefObj* oldObj = *piVar4;
-                if (newObj != oldObj) {
-                    if (newObj != 0) {
-                        newObj->AddRef();
-                    }
-                    *piVar4 = newObj;
-                    if (oldObj != 0) {
-                        oldObj->Release();
-                    }
-                }
-                piVar4 = param_1;
-                piVar2 = param_1 - 1;
-            } while (piVar1->m28 < (*(param_1 - 1))->m28);
-        }
-        RefObj* piVar4b = *param_1;
-        if (piVar1 != piVar4b) {
-            piVar1->AddRef();
-            *param_1 = piVar1;
-            if (piVar4b != 0) {
-                piVar4b->Release();
-            }
-        }
-        piVar1->Release();
+    // eastl::insertion_sort_simple (unguarded)
+    KeyLess_ba7720 compare;
+    for (Ref_ba7720* current = first; current != last; ++current) {
+        Ref_ba7720* end = current;
+        Ref_ba7720* prev = current;
+        const Ref_ba7720 temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
     }
 }
+
 
 // @ 0x00ba77e0
 void InsertionSortC(ElemC* first, ElemC* last, bool (*compare)(const ElemC*, const ElemC*))
@@ -4028,8 +4044,7 @@ void cStarManager_s00ba_8830::GenerateStarField(void* starPtr)
         body->mfB0 = orbit[3];   // +0xb0
         body->mfB4 = orbit[2];   // +0xb4
 
-        void* r = FUN_00b3d3d0(body, 1);
-        FUN_0103ca40(r, 0);
+        FUN_00b3d3d0()->FUN_0103ca40(body, 1);
 
         star->mnBodyIndex++;
         StarBody_Release(obj);
@@ -4277,22 +4292,33 @@ int* FUN_00ba95f0(int* begin, int* end, int* value)
     return begin;
 }
 
+int* FUN_00ba96e0(RefObj** first, RefObj** last, RefObj* value); // 0x00ba96e0, the old view for the callers
+// an intrusive pointer to a RefObj ordered by the key at +0x28
+struct Ref_ba96e0 {
+    RefObj* mpObject;
+    ~Ref_ba96e0() { mpObject->Release(); }
+    operator RefObj*() const { return mpObject; }
+};
+struct KeyLess_ba96e0 {
+    void* mpArg;
+    bool operator()(const RefObj* a, const RefObj* b) const { return a->m28 < b->m28; }
+};
 // @ 0x00ba96e0
-int* FUN_00ba96e0(RefObj** first, RefObj** last, RefObj* value)
+Ref_ba96e0* FUN_00ba96e0(Ref_ba96e0* first, Ref_ba96e0* last, Ref_ba96e0 pivotValue, KeyLess_ba96e0 compare)
 {
-    for (;;) {
-        int pivot = value->m28;
-        while (RecKey((int*)*first) < pivot) first += 1;
-        do {
-            last -= 1;
-        } while (pivot < RecKey((int*)*last));
-        if (first >= last) break;
+    // eastl::get_partition
+    for (; ; ++first) {
+        while (compare(*first, pivotValue))
+            ++first;
+        --last;
+        while (compare(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
         FUN_00b2af00((int*)first, (int*)last);
-        first += 1;
     }
-    StarBody_Release(value);
-    return (int*)first;
 }
+
 
 // @ 0x00ba9740
 void FUN_00ba9740(int* a, int* b, int* c, void* d)
