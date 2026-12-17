@@ -5578,6 +5578,34 @@ void SortVec3Array(Vec3* pBegin, Vec3* pEnd, bool (__cdecl* less)(const Vec3*, c
     }
 }
 
+struct Elem_b779c0 { char mData[4]; };
+struct Cmp_b779c0 { float x, y, z; Cmp_b779c0(const Cmp_b779c0& v) : x(v.x), y(v.y), z(v.z) {} };
+void FUN_00b76a60(Elem_b779c0* first, Elem_b779c0* last, int kRecursionCount, Cmp_b779c0 compare); // 0x00b76a60 eastl::quick_sort_impl
+void FUN_00b73350(Elem_b779c0* first, Elem_b779c0* last, Cmp_b779c0 compare);   // 0x00b73350 eastl::insertion_sort
+void FUN_00b73420(Elem_b779c0* first, Elem_b779c0* last, Cmp_b779c0 compare);   // 0x00b73420 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_b779c0(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x00b779c0
+void Sort_b779c0(Elem_b779c0* first, Elem_b779c0* last, Cmp_b779c0 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_00b76a60(first, last, 2 * Log2_b779c0(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_00b73350(first, first + 28, compare);
+            FUN_00b73420(first + 28, last, compare);
+        }
+        else
+            FUN_00b73350(first, last, compare);
+    }
+}
+
 // @ 0x00b77aa0
 void Spawner::ClearModels()
 {
