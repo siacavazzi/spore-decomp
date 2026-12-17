@@ -5615,6 +5615,34 @@ void cCreatureModeStrategy_s00d3_b920::dtor()
     mpVtblMode = (void*)g_13eb938;
 }
 
+struct Elem_d3bc40 { char mData[8]; };
+struct Cmp_d3bc40 { unsigned int mPad; };
+void FUN_00d3b7c0(Elem_d3bc40* first, Elem_d3bc40* last, int kRecursionCount, Cmp_d3bc40 compare); // 0x00d3b7c0 eastl::quick_sort_impl
+void FUN_00d38bb0(Elem_d3bc40* first, Elem_d3bc40* last, Cmp_d3bc40 compare);   // 0x00d38bb0 eastl::insertion_sort
+void FUN_00d38c00(Elem_d3bc40* first, Elem_d3bc40* last, Cmp_d3bc40 compare);   // 0x00d38c00 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_d3bc40(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x00d3bc40
+void Sort_d3bc40(Elem_d3bc40* first, Elem_d3bc40* last, Cmp_d3bc40 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_00d3b7c0(first, last, 2 * Log2_d3bc40(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_00d38bb0(first, first + 28, compare);
+            FUN_00d38c00(first + 28, last, compare);
+        }
+        else
+            FUN_00d38bb0(first, last, compare);
+    }
+}
+
 // @ 0x00d3bdb0
 void FUN_00d3bdb0(char enable)
 {
