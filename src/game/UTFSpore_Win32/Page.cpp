@@ -387,6 +387,10 @@ public:
         TextStyleHashNode* pNode, const EA::Text::TextStyle* pStyle,
         unsigned int hash);                                                      // 0x008ec130
     void Find(TextStyleHashIter* pOut, const EA::Text::TextStyle* pStyle);       // 0x008ec200
+    struct IterV;                                                                // eastl hashtable iterator by value
+    IterV find(const EA::Text::TextStyle* pStyle);                               // 0x008ec200 (by-value view)
+    TextStyleHashNode* DoFindNode(TextStyleHashNode* pNode, const EA::Text::TextStyle* pStyle,
+                                  unsigned int hash) const;                      // 0x008ec130 (thiscall view)
     struct UniqueTag {};                   // eastl true_type: unique-key insert, passed by value (4 bytes)
     void DoInsertValue(TextStyleHashInsertResult* pOut,
                        const EA::Text::TextStyle* pStyle, UniqueTag tag);        // 0x008ec280
@@ -515,11 +519,6 @@ EA::XHTML::Layout::TextStyleHashNode* TextStyle_CopyCtor(void* pDst,
                                                          const EA::Text::TextStyle* pSrc);         // 0x008945a0
 void Hashtable_GetRehashHint(EA::XHTML::Layout::RehashHint* pOut,
                              unsigned int nBucketCount, unsigned int nSize, int a);
-
-static inline int Hashtable_GetNextBucketCount(unsigned int nSize)
-{
-    return static_cast<int>(nSize);
-}
 
 struct SizeNode {
     virtual void vf0();
@@ -718,34 +717,43 @@ extern "C" int IntRange_Equals(IntRange* a, IntRange* b) throw(...)
     return 1;
 }
 
+// The hash functor is an empty member of the hashtable at +2: hash_code_t operator()(const TextStyle*) const.
+struct PoolLink_8ebb30 { PoolLink_8ebb30* mpNext; };
+struct Pool_8ebb30 {
+    PoolLink_8ebb30* mpHead;
+    __forceinline void deallocate(void* p)
+    {
+        ((PoolLink_8ebb30*)p)->mpNext = mpHead;
+        mpHead = (PoolLink_8ebb30*)p;
+    }
+};
+struct TextStyleHashFn_8ebb30 {
+    unsigned int operator()(const EA::Text::TextStyle* pStyle) const;  // 0x00894440
+};
 // @ 0x008ebb30
 void EA::XHTML::Layout::TextStyleHashtable::DoRehash(unsigned int nNewBucketCount)
 {
-    TextStyleHashNode** pBucketsNew =
-        reinterpret_cast<TextStyleHashNode**>(Hashtable_GetNextBucketCount(nNewBucketCount));
+    TextStyleHashNode** const pBucketsNew = DoAllocateBuckets(nNewBucketCount);
     for (unsigned int i = 0; i < mnBucketCount; i++) {
-        TextStyleHashNode* pNode = mpBuckets[i];
-        while (pNode) {
-            unsigned int h = ComputeStyleHash(&pNode->mStyle);
+        TextStyleHashNode* pNode;
+        while ((pNode = mpBuckets[i]) != 0) {
+            const unsigned int nNewBucketIndex =
+                (*reinterpret_cast<const TextStyleHashFn_8ebb30*>(reinterpret_cast<const char*>(this) + 2))(&pNode->mStyle) %
+                nNewBucketCount;
             mpBuckets[i] = pNode->mpNext;
-            pNode->mpNext = pBucketsNew[h % nNewBucketCount];
-            pBucketsNew[h % nNewBucketCount] = pNode;
-            pNode = mpBuckets[i];
+            pNode->mpNext = pBucketsNew[nNewBucketIndex];
+            pBucketsNew[nNewBucketIndex] = pNode;
         }
     }
-    TextStyleHashNode** pOld = mpBuckets;
+    TextStyleHashNode** const pOld = mpBuckets;
     if (mnBucketCount > 1 && pOld != mpInlineBuckets) {
-        if (mpPoolBegin <= pOld && pOld < mpPoolEnd) {
-            *reinterpret_cast<void**>(pOld) = mpFreeList;
-            mpFreeList = pOld;
-            mpBuckets = pBucketsNew;
-            mnBucketCount = nNewBucketCount;
-            return;
-        }
-        operator delete[](pOld);
+        if (pOld >= mpPoolBegin && pOld < mpPoolEnd) {
+            reinterpret_cast<Pool_8ebb30*>(&mpFreeList)->deallocate(pOld);
+        } else
+            operator delete[](pOld);
     }
-    mpBuckets = pBucketsNew;
     mnBucketCount = nNewBucketCount;
+    mpBuckets = pBucketsNew;
 }
 
 // @ 0x008ebc50
@@ -967,7 +975,29 @@ void* EA::XHTML::Layout::TableRow::ScalarDeletingDestructor(unsigned char flags)
     return this;
 }
 
+struct EA::XHTML::Layout::TextStyleHashtable::IterV {
+    TextStyleHashNode* mpNode;
+    TextStyleHashNode** mpBucket;
+    IterV(TextStyleHashNode* n, TextStyleHashNode** b) : mpNode(n), mpBucket(b) {}
+    explicit IterV(TextStyleHashNode** b) : mpNode(*b), mpBucket(b) {}
+    IterV(const IterV& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+};
+// eastl::hash<TextStyle> functor (thiscall on the empty member at +2)
+struct StyleHashFn_8ec200 {
+    unsigned int operator()(const EA::Text::TextStyle* pStyle) const;  // 0x00894440
+};
+
 // @ 0x008ec200
+EA::XHTML::Layout::TextStyleHashtable::IterV
+EA::XHTML::Layout::TextStyleHashtable::find(const EA::Text::TextStyle* pStyle)
+{
+    const unsigned int h = (*(const StyleHashFn_8ec200*)((char*)this + 2))(pStyle);
+    const unsigned int n = h % mnBucketCount;
+    TextStyleHashNode* const pNode = DoFindNode(mpBuckets[n], pStyle, h);
+    return pNode ? IterV(pNode, mpBuckets + n) : IterV(mpBuckets + mnBucketCount);
+}
+
+// Out-pointer form used by Page::GetTextStyle (the same function as find above).
 void EA::XHTML::Layout::TextStyleHashtable::Find(TextStyleHashIter* pOut,
                                                  const EA::Text::TextStyle* pStyle)
 {
