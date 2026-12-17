@@ -90,6 +90,8 @@ struct HIter {
     void*  mpNode;
     void** mpBucket;
     HIter() {}
+    HIter(void* n, void** b) : mpNode(n), mpBucket(b) {}
+    explicit HIter(void** b) : mpNode(*b), mpBucket(b) {}
     HIter(const HIter& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
 };
 
@@ -354,19 +356,12 @@ HashNode* HashA::DoFindNode(HashNode* pHead, const wchar_t* const& key, unsigned
 // @ 0x009020b0
 HIter HashA::Find(const wchar_t* const& key)
 {
-    unsigned int h = (key != 0) ? EA::Hash::FNV1_String16(key, 0x811c9dc5u, 0) : 0;
+    const wchar_t* const p = key;
+    unsigned int h = (p != 0) ? EA::Hash::FNV1_String16(p, 0x811c9dc5u, 0) : 0;
     unsigned int cnt = mnBucketCount;
     void** pBucket = mpBucket + (h % cnt);
     HashNode* n = DoFindNode((HashNode*)*pBucket, key, h);
-    HIter it;
-    if (n != 0) {
-        it.mpNode = n;
-        it.mpBucket = pBucket;
-    } else {
-        it.mpNode = mpBucket[cnt];
-        it.mpBucket = mpBucket + cnt;
-    }
-    return it;
+    return n ? HIter(n, pBucket) : HIter(mpBucket + cnt);
 }
 
 // @ 0x00902140
@@ -491,14 +486,18 @@ unsigned TokenIOContext::AddString(const wchar_t* str, unsigned id)
     const wchar_t* dup = DuplicateTokenString(str, this);
     HashA* a = mStringsA;
     a->Find(dup);
-    StrIdPair p1;
-    p1.first = dup;
-    p1.second = (int)id;
-    a->DoInsertValue(p1, InsertTag());
-    IdStrPair p2;
-    p2.first = (int)id;
-    p2.second = dup;
-    mStringsB->DoInsertValue(p2, InsertTag());
+    {
+        StrIdPair p1;
+        p1.first = dup;
+        p1.second = (int)id;
+        a->DoInsertValue(p1, InsertTag());
+    }
+    {
+        IdStrPair p2;
+        p2.first = (int)id;
+        p2.second = dup;
+        mStringsB->DoInsertValue(p2, InsertTag());
+    }
     return id;
 }
 
@@ -796,20 +795,24 @@ bool EA::XML::ReadTokenList(EA::IO::IStream* pStream, TokenNode** ppOut, unsigne
 // @ 0x00902fc0
 bool EA::XML::WriteTokenList(EA::IO::IStream* pStream, TokenNode* p, unsigned flags, TokenIOContext* ctx)
 {
+    TokenNode* node = p;
     unsigned zero = 0;
-    unsigned marker = (flags & 2) ? 0x5450 : 0x5444;
+    unsigned& marker = *(unsigned*)&p;
+    marker = 0x5444;
+    if (flags & 2)
+        marker = 0x5450;
     io_WriteUint16(pStream, &zero, 1, 0);
     io_WriteUint16(pStream, &marker, 1, 0);
     io_WriteUint16(pStream, &g_tokenListVersion, 1, 0);
 
     if ((unsigned short)marker == 0x5444) {
-        while (p) {
-            if (!((flags & 4) && p->mToken == 4 && IsWhiteSpace(p->msName) && IsWhiteSpace(p->msValue)))
-                WriteToken(pStream, p, ctx);
-            p = p->mpNext;
+        while (node) {
+            if (!((flags & 4) && node->mToken == 4 && IsWhiteSpace(node->msName) && IsWhiteSpace(node->msValue)))
+                WriteToken(pStream, node, ctx);
+            node = node->mpNext;
         }
     } else if ((unsigned short)marker == 0x5450) {
-        unsigned long long v = (unsigned long long)(size_t)p;
+        unsigned long long v = (unsigned long long)(size_t)node;
         EA::IO::WriteUint64(pStream, &v, 1, 0);
     }
     return pStream->GetState() == 0;
