@@ -6,3 +6,4 @@
 005e71d0 - schedule: complete; same shape; register allocation and frame slots differ
 005e71d0 - schedule: complete; same shape; register allocation and frame slots differ. W7: 457 -> 437 vs 435 with: `level += GetLevel(true) * holder->mScale;` / `level += GetLevel(true);` in the two branches (x87 fadd into the level slot, no v temp), `SetLevelText(mBaseStat.mCurrentValue)` inside the mOverrideAggregate branch with `else SetLevelText(level)`, and `int i = 0;` declared before count; left: SIB order [eax+edi] where retail has [edi+eax] for every mpBegin[i].mpObject read except the reset (ids, see codegen 6.2), plus one dead `add eax,edi` before LayoutShutdown; tried operator[] reads, dropping/moving the icon local, if-block instead of continue
 005e76b0 - regalloc: complete; same shape, 95% alike; only jump offsets differ
+005e5e80 24 SetLayoutID: original loads the id through esi (push/pop esi), mine uses eax; 2 bytes shorter so the rest shifts
