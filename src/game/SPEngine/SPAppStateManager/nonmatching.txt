@@ -13,3 +13,4 @@
 007e4760  -  frame: type/group/instance message command Execute; same calls, retail keeps an EH frame
 007e4f40  -  frame: SP::cAppStateCheat::Execute; same branches and calls; retail passes the list entry's string by value to Output (16-byte copy) and has an EH frame
 007e5890  -  frame: vector<cActions>::DoInsert(pos,value), ret 8; same calls as retail; EH frame and registers differ
+007e45e0  -  frame: command Execute queueing message 0xe11333 with AddMessageView inlined; retail duplicates the AddRef/Release per branch and keeps an EH frame
