@@ -1464,7 +1464,7 @@ public:
     virtual void  v10();
     virtual void  v14();
     virtual void  v18();
-    virtual void  v1c();                            // +0x1c element marker
+    virtual bool  v1c();                            // +0x1c element marker
     virtual void* v20();                            // +0x20 returns the active IO provider
 };
 class IIOProvider {
@@ -2911,22 +2911,28 @@ CElemTimer* __cdecl FUN_00c771e0(const CElemTimer* pSrcBegin, const CElemTimer* 
     return pDst;
 }
 
+// the element and timer copy-assignments (the timer keeps its own vtable and ref count)
+static inline void TimerAssign(cGonzagoTimerC* d, const cGonzagoTimerC* s)
+{
+    d->mElapsed = s->mElapsed;
+    d->mBase = s->mBase;
+    d->mbRunning = s->mbRunning;
+    d->mpFn = s->mpFn;
+}
+static inline void ElemAssign(CElemTimer* d, const CElemTimer* s)
+{
+    d->mId = s->mId;
+    TimerAssign(&d->mTimer, &s->mTimer);
+}
 // @ 0x00c77250
 CElemTimer* __cdecl FUN_00c77250(const CElemTimer* pFirst, const CElemTimer* pLast, CElemTimer* pResult)
 {
-    if (pFirst == pLast)
-        return pResult;
-    do {
-        --pLast;
-        --pResult;
-        pResult->mId = pLast->mId;
-        pResult->mTimer.mElapsed = pLast->mTimer.mElapsed;
-        pResult->mTimer.mBase = pLast->mTimer.mBase;
-        pResult->mTimer.mbRunning = pLast->mTimer.mbRunning;
-        pResult->mTimer.mpFn = pLast->mTimer.mpFn;
-    } while (pLast != pFirst);
+    // eastl::copy_backward
+    while (pLast != pFirst)
+        ElemAssign(--pResult, --pLast);
     return pResult;
 }
+
 
 // @ 0x00c772c0
 bool __thiscall cHashTableD::Contains(U32 nKey)
@@ -2992,13 +2998,13 @@ void SP::cPlayer_s00c7_7380::RemoveEmbassyFromPlanet(void* pStarRecordRef)
     cPlayerTree* pTree = &mEmbassyTree;
     cTreeNode* pNode;
     pTree->Find(&pNode, &nKey);
-    cTreeNode* pEnd = (cTreeNode*)&pTree->mpEnd;
-    if (pEnd == pNode)
+    if (pNode == (cTreeNode*)&mEmbassyTree.mpEnd)
         return;
+    cTreeNode* n = pNode;
     --pTree->mnCount;
-    RBTreeIncrement(pNode);
-    RBTreeErase(pNode, &pTree->mpEnd);
-    operator_delete(pNode);
+    RBTreeIncrement(n);
+    RBTreeErase(n, &pTree->mpEnd);
+    operator_delete(n);
 }
 
 // @ 0x00c774b0
@@ -3365,6 +3371,20 @@ bool SP::cPlayerCommand::ProcessCommand(uint32_t nCommand, int32_t* pArg)
     return false;
 }
 
+// eastl::hash_map<uint32_t, uint32_t>::DoInsertValue(value_type, true_type): pair result via hidden pointer
+struct U32TrueTag {};
+struct U32Pair {
+    uint32_t first, second;
+    U32Pair(uint32_t a, uint32_t b) : first(a), second(b) {}
+};
+struct U32MapView {
+    cInsertResult DoInsertValue(const U32Pair& value, U32TrueTag);   // 0x00c15fd0
+};
+static inline void ReadU32(ISerializerStream_s00c7_7380* pStream, uint32_t* dst)
+{
+    void* io = GetIOStream(pStream);
+    ReadInt32(io, dst, 1, 0);
+}
 // @ 0x00c78020
 bool __cdecl Read_00c78020(ISerializerStream_s00c7_7380* pStream, cHashtableHeader* pData)
 {
@@ -3372,21 +3392,20 @@ bool __cdecl Read_00c78020(ISerializerStream_s00c7_7380* pStream, cHashtableHead
     pData->mnElementCount = 0;
 
     uint32_t nCount = 0;
-    ReadInt32(GetIOStream(pStream), &nCount, 1, 0);
+    ReadU32(pStream, &nCount);
     for (uint32_t i = 0; i < nCount; ++i) {
-        uint32_t nKey = 0;
-        ReadInt32(GetIOStream(pStream), &nKey, 1, 0);
+        uint32_t nKey;
+        ReadU32(pStream, &nKey);
         pStream->v1c();
-        uint32_t nValue = 0;
-        ReadInt32(GetIOStream(pStream), &nValue, 1, 0);
+        uint32_t nValue;
+        ReadU32(pStream, &nValue);
         pStream->v1c();
-        cInsertResult res;
-        pData->InsertFlag((void**)&res, &nKey, nValue);
+        const U32Pair kv(nKey, nValue);
+        const cInsertResult res = ((U32MapView*)pData)->DoInsertValue(kv, U32TrueTag());
         if (!res.mbInserted)
             *(uint32_t*)((uint8_t*)res.mpNode + 4) = nValue;
     }
-    pStream->v1c();
-    return false;
+    return pStream->v1c();
 }
 
 // @ 0x00c78130
@@ -4228,36 +4247,73 @@ void FUN_00c7b790()
 }
 }  // namespace SP
 
+namespace SP {
+// The war-timer record pushed by FUN_00c7ba90: {enemy empire key, cSPTimer copied from a fresh cGonzagoTimer}.
+// cSPTimer's copy constructor runs the ref-counted base's (base vtable, count 0) and then copies the clock state;
+// both timers are destroyed through 0x00B638B0.
+struct TimerState {
+    void*    mpVftbl;                                     // 0x00
+    uint32_t mRefCount;                                   // 0x04
+    uint32_t mElapsedLo, mElapsedHi, mBaseLo, mBaseHi;   // 0x08
+    bool     mbRunning;                                   // 0x18
+    void*    mpFn;                                        // 0x1c
+};
+struct TimerBase {
+    void*    mpVftbl;    // 0x00
+    uint32_t mRefCount;  // 0x04
+    TimerBase() { mpVftbl = &g_vtblTimerBase; mRefCount = 0; }
+};
+struct Timer : TimerBase {
+    uint32_t mElapsedLo, mElapsedHi, mBaseLo, mBaseHi;   // 0x08
+    bool     mbRunning;                                   // 0x18
+    void*    mpFn;                                        // 0x1c
+    Timer(const TimerState& o)
+    {
+        mElapsedLo = o.mElapsedLo; mElapsedHi = o.mElapsedHi;
+        mBaseLo = o.mBaseLo; mBaseHi = o.mBaseHi;
+        mbRunning = o.mbRunning; mpFn = o.mpFn;
+        mpVftbl = &g_vtblTimer;
+    }
+    ~Timer();          // 0x00B638B0
+    void Start();             // 0x00BC30F0
+};
+struct WarTimerRec {
+    uint32_t     mEnemyEmpire;   // 0x00
+    uint32_t     mPad04;
+    Timer mTimer;         // 0x08
+    WarTimerRec(uint32_t key, const TimerState& t) : mEnemyEmpire(key), mTimer(t) {}
+    WarTimerRec(const WarTimerRec& o);   // 0x00C76F10
+};
+struct WarTimerVec {
+    WarTimerRec* mpBegin; WarTimerRec* mpEnd; WarTimerRec* mpCapacity;
+    void DoInsertValue(WarTimerRec* pos, const WarTimerRec& v);   // 0x00C7AA40
+    void push_back(const WarTimerRec& v)
+    {
+        if (mpEnd < mpCapacity) {
+            WarTimerRec* p = mpEnd++;
+            if (p) ::new (p) WarTimerRec(v);
+        } else {
+            DoInsertValue(mpEnd, v);
+        }
+    }
+};
+struct GonzagoTimer {
+    TimerState mTimer;     // the whole 0x20-byte object
+    GonzagoTimer();        // 0x00B63890
+    ~GonzagoTimer();       // 0x00B638B0
+};
+struct PlayerStars { void RemoveCaptureStar(int starRecord); };   // 0x00C7AD40
+}
+
 // @ 0x00c7ba90
 namespace SP {
 void cPlayer_s00c7_b120::FUN_00c7ba90(int starRecord)
 {
-    FUN_00c7ad40(this, starRecord);
-    int enemyEmpire = *(int*)(starRecord + 0x70);
-
-    cGonzagoTimer_s00c7_b120 gonzago;
-    cSPTimer_s00c7_b120 local;
-    local.mpVftblBase = 0;
-    local.mRefCount = 0;
-    local.mElapsedLo = gonzago.mTimer.mElapsedLo;
-    local.mElapsedHi = gonzago.mTimer.mElapsedHi;
-    local.mBaseLo = gonzago.mTimer.mBaseLo;
-    local.mBaseHi = gonzago.mTimer.mBaseHi;
-    local.mbRunning = gonzago.mTimer.mbRunning;
-    local.mpFn = gonzago.mTimer.mpFn;
-    uint32_t key = (uint32_t)enemyEmpire;
-    (void)key;
-    local.Start();
-
-    uint32_t end = mTimerEnd;
-    if (end < mTimerCapEnd) {
-        mTimerEnd = end + 0x28;
-        if (end != 0) {
-            FUN_00c76f10(&key);
-        }
-    } else {
-        FUN_00c7aa40((void*)end, &key);
-    }
+    ((PlayerStars*)this)->RemoveCaptureStar(starRecord);
+    uint32_t key = *(uint32_t*)(starRecord + 0x70);
+    WarTimerRec rec(key, GonzagoTimer().mTimer);
+    rec.mTimer.Start();
+    ((WarTimerVec*)((char*)this + 0x1214))->push_back(rec);
 }
 
 }  // namespace SP
