@@ -3856,6 +3856,34 @@ void BigVec::resize(uint32_t n)
     }
 }
 
+struct Elem_da1e00 { char mData[32]; };
+typedef bool (*Cmp_da1e00)(const Elem_da1e00&, const Elem_da1e00&);
+void FUN_00da1140(Elem_da1e00* first, Elem_da1e00* last, int kRecursionCount, Cmp_da1e00 compare); // 0x00da1140 eastl::quick_sort_impl
+void FUN_00d9ec20(Elem_da1e00* first, Elem_da1e00* last, Cmp_da1e00 compare);   // 0x00d9ec20 eastl::insertion_sort
+void FUN_00d9ed10(Elem_da1e00* first, Elem_da1e00* last, Cmp_da1e00 compare);   // 0x00d9ed10 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_da1e00(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x00da1e00
+void Sort_da1e00(Elem_da1e00* first, Elem_da1e00* last, Cmp_da1e00 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_00da1140(first, last, 2 * Log2_da1e00(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_00d9ec20(first, first + 28, compare);
+            FUN_00d9ed10(first + 28, last, compare);
+        }
+        else
+            FUN_00d9ec20(first, last, compare);
+    }
+}
+
 // @ 0x00da1e70
 void IntV::assign(const int* first, const int* last, int)
 {
