@@ -479,13 +479,24 @@ struct TblS {
     char pad0[0xc];
     int count;                                                  // 0xc
     char pad1[0x1c - 0x10];
-    NodeS* freeList;                                            // 0x1c
-    char pad2[0x24 - 0x20];
-    NodeS* poolBegin;                                           // 0x24
-    NodeS* poolEnd;                                             // 0x28
-    char pad3[0x30 - 0x2c];
-    NodeS* inlineNode;                                          // 0x30
-    IterS* erase(IterS* out, NodeS* node, NodeS** bucket);      // 0xb51640
+    struct Pool {
+        NodeS* freeList;                                        // 0x1c
+        char pad2[0x24 - 0x20];
+        NodeS* poolBegin;                                       // 0x24
+        NodeS* poolEnd;                                         // 0x28
+        char pad3[0x30 - 0x2c];
+        NodeS* inlineNode;                                      // 0x30
+        __forceinline void deallocate(NodeS* node) {
+            if (node != inlineNode) {
+                if (node >= poolBegin && node < poolEnd) {
+                    *(NodeS**)node = freeList;
+                    freeList = node;
+                } else
+                    ::operator delete(node);
+            }
+        }
+    } mAllocator;
+    IterS erase(IterS i);                                       // 0xb51640
 };
 struct RangeOut { NodeA* first; NodeA** firstBucket; NodeA* last; NodeA** lastBucket; };
 struct RehashResult { bool need; u32 newCount; };
@@ -629,13 +640,16 @@ struct FixedHashTable {
 };
 // Node of the table keyed by an ordered pair of ids (cPairMap): two key words, a countdown, the chain link.
 struct PairTimerNode { int mKey0; int mKey1; float mTimer; PairTimerNode* mpNext; };
-struct PairTimerIter { PairTimerNode* mpNode; PairTimerNode** mpBucket; };
+struct PairTimerIter {
+    PairTimerNode* mpNode; PairTimerNode** mpBucket;
+    __forceinline void increment() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; }
+};
 struct PairTimerInsert { PairTimerNode* mpNode; PairTimerNode** mpBucket; bool mbInserted; };
 struct PairTimerTable : FixedHashTable<PairTimerNode> {
     int   M_b51b00(unsigned a0, int a1, int a2, int a3, int a4, int a5, int* a6);
     void** M_b51bb0(void** out, int* key);
     int   M_b51c20(int* key);
-    PairTimerIter* M_b51cc0(PairTimerIter* out, PairTimerNode* node, PairTimerNode** slot);
+    PairTimerIter M_b51cc0(PairTimerIter i);
     PairTimerInsert* M_b52120(PairTimerInsert* out, int* key, int* extra);   // returns `out` in eax (both paths)
     u32_s00b5_1b00   FUN_00c763d0(u32_s00b5_1b00);   // 0x00c763d0
     PairTimerNode*   FUN_00b576d0(void*);   // 0x00b576d0
@@ -2329,39 +2343,28 @@ void PlanetWatcher::Update()
 }
 
 // @ 0x00b51640
-IterS* TblS::erase(IterS* out, NodeS* node, NodeS** bucket)
+IterS TblS::erase(IterS i)
 {
-    NodeS* nx = node->next;
-    out->bucket = bucket;
-    out->node = nx;
-    while (!nx) {
-        out->bucket += 1;
-        nx = *out->bucket;
-        out->node = nx;
-    }
-    NodeS* cur = *bucket;
+    IterS iNext;
+    iNext.bucket = i.bucket;
+    iNext.node = i.node->next;
+    while (!iNext.node)
+        iNext.node = *++iNext.bucket;
+    NodeS* node = i.node;
+    NodeS* cur = *i.bucket;
     if (cur == node) {
-        *bucket = cur->next;
+        *i.bucket = cur->next;
     } else {
-        NodeS* prev = cur;
-        cur = cur->next;
-        while (cur != node) {
-            prev = cur;
-            cur = cur->next;
+        NodeS* nx2 = cur->next;
+        while (nx2 != node) {
+            cur = nx2;
+            nx2 = cur->next;
         }
-        prev->next = cur->next;
+        cur->next = nx2->next;
     }
-    if (node != inlineNode) {
-        if (node >= poolBegin && node < poolEnd) {
-            *(NodeS**)node = freeList;
-            freeList = node;
-            --count;
-            return out;
-        }
-        ::operator delete(node);
-    }
+    mAllocator.deallocate(node);
     --count;
-    return out;
+    return iNext;
 }
 
 // @ 0x00b51780
@@ -2559,42 +2562,44 @@ int PairTimerTable::M_b51c20(int* key)
     return cnt0 - mnElementCount;
 }
 
+struct PoolLink_b51cc0 { PoolLink_b51cc0* mpNext; };
+struct Pool_b51cc0 {
+    PoolLink_b51cc0* mpHead;
+    __forceinline void deallocate(void* p)
+    {
+        ((PoolLink_b51cc0*)p)->mpNext = mpHead;
+        mpHead = (PoolLink_b51cc0*)p;
+    }
+};
 // @ 0x00b51cc0
-PairTimerIter* PairTimerTable::M_b51cc0(PairTimerIter* out, PairTimerNode* node, PairTimerNode** slot)
+PairTimerIter PairTimerTable::M_b51cc0(PairTimerIter i)
 {
-    PairTimerNode* sentinel = (PairTimerNode*)mpBucketBuffer;
+    PairTimerIter iNext;
+    iNext.mpBucket = i.mpBucket;
+    iNext.mpNode = i.mpNode->mpNext;
+    while (iNext.mpNode == 0)
+        iNext.mpNode = *++iNext.mpBucket;
 
-    PairTimerNode* nxt = node->mpNext;
-    out->mpBucket = slot;
-    out->mpNode = nxt;
-    while (nxt == 0) {
-        slot++;
-        nxt = *slot;
-        out->mpNode = nxt;
-    }
-
-    if (*slot == node) {
-        *slot = node->mpNext;
+    PairTimerNode* pNode = i.mpNode;
+    PairTimerNode* pNodeCurrent = *i.mpBucket;
+    if (pNodeCurrent == pNode) {
+        *i.mpBucket = pNodeCurrent->mpNext;
     } else {
-        PairTimerNode* prev = *slot;
-        PairTimerNode* cur = prev->mpNext;
-        while (cur != node) {
-            prev = cur;
-            cur = cur->mpNext;
+        PairTimerNode* pNodeNext = pNodeCurrent->mpNext;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->mpNext;
         }
-        prev->mpNext = cur->mpNext;
+        pNodeCurrent->mpNext = pNodeNext->mpNext;
     }
-
-    if (node != sentinel) {
-        if (node < mPool.mpBegin || node >= mPool.mpEnd) {
-            operator delete[](node);
-        } else {
-            *(void**)node = mPool.mpHead;
-            mPool.mpHead = node;
-        }
+    if (pNode != (PairTimerNode*)mpBucketBuffer) {
+        if (pNode >= mPool.mpBegin && pNode < mPool.mpEnd) {
+            reinterpret_cast<Pool_b51cc0*>(&mPool.mpHead)->deallocate(pNode);
+        } else
+            operator delete[](pNode);
     }
-    mnElementCount--;
-    return out;
+    --mnElementCount;
+    return iNext;
 }
 
 // @ 0x00b51d50
@@ -2623,8 +2628,10 @@ void Big::M_b51d50(float dt)
                 node = *pi;
             }
         } else {
-            PairTimerIter r;
-            mTimers.M_b51cc0(&r, node, pi);
+            PairTimerIter it;
+            it.mpNode = node;
+            it.mpBucket = pi;
+            PairTimerIter r = mTimers.M_b51cc0(it);
             node = r.mpNode;
             pi = r.mpBucket;
         }
@@ -2765,26 +2772,71 @@ void Big::M_b51ee0()
     }
 }
 
+// The +0x1569cb8 table as eastl::hash_map<Key3, T*> (16-byte values, next at +0x10), with find (0x00833840,
+// matched via match/synth/hashtable_find_key3_xor) and erase (0x00b4f930) bodies visible, noinline: cl then
+// knows both touch only *out and the table, and keeps the found node in esi across M_b51ee0.
+struct K3Key { int a, b, c; };
+struct K3Node { K3Key k; void* v; K3Node* mpNext; };
+struct K3It {
+    K3Node* mpNode; K3Node** mpBucket;
+    K3It() {}
+    K3It(const K3It& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+};
+struct K3Table {
+    int mFunctors; K3Node** mpBuckets; unsigned mnBuckets; unsigned mnCount;
+    void find(K3It* out, const K3Key& k);
+    K3It* erase(K3It* out, K3It it);
+};
+__declspec(noinline) void K3Table::find(K3It* out, const K3Key& k)
+{
+    const unsigned cnt = mnBuckets;
+    const unsigned n = (unsigned)(k.a ^ k.c) % cnt;
+    K3Node** const pb = mpBuckets;
+    K3Node* p = pb[n];
+    for (; p; p = p->mpNext)
+        if (k.a == p->k.a && k.b == p->k.b && k.c == p->k.c)
+            break;
+    if (p) { out->mpNode = p; out->mpBucket = pb + n; }
+    else   { out->mpNode = pb[cnt]; out->mpBucket = pb + cnt; }
+}
+__declspec(noinline) K3It* K3Table::erase(K3It* out, K3It it)
+{
+    K3Node* n = it.mpNode->mpNext;
+    out->mpBucket = it.mpBucket;
+    out->mpNode = n;
+    if (!n) {
+        do {
+            ++out->mpBucket;
+            n = *out->mpBucket;
+            out->mpNode = n;
+        } while (!n);
+    }
+    K3Node* prev = *it.mpBucket;
+    if (prev == it.mpNode) {
+        *it.mpBucket = prev->mpNext;
+    } else {
+        K3Node* cur = prev->mpNext;
+        while (cur != it.mpNode) { prev = cur; cur = cur->mpNext; }
+        prev->mpNext = cur->mpNext;
+    }
+    operator delete[](it.mpNode);
+    --mnCount;
+    return out;
+}
+
 // @ 0x00b52020
 void Big::M_b52020(int* p)
 {
-    int it[2];
-    int key[3];
-    key[0] = p[0];
-    *(volatile int*)&key[1] = p[1];
-    key[2] = p[2];
-    *(volatile int*)&key[1] = 0;
+    K3Key key;
+    key = *(K3Key*)p;
+    key.b = 0;
 
-    ((Ext*)&g_ht12)->FUN_00833840(it, key);
-
-    int node = it[0];
-    int end = g_arr12[g_cnt12];
-    if (node != end) {
-        ((Big*)(*(int**)(node + 0xc)))->M_b51ee0();
-        Pair8 v;
-        v.a = it[0];
-        v.b = it[1];
-        ((Ext*)&g_ht12)->FUN_00b4f930(it, v);
+    K3Table* t = (K3Table*)&g_ht12;
+    K3It it;
+    t->find(&it, key);
+    if (it.mpNode != t->mpBuckets[t->mnBuckets]) {
+        ((Big*)it.mpNode->v)->M_b51ee0();
+        t->erase(&it, it);
     }
 }
 
@@ -3347,21 +3399,21 @@ extern "C" int FUN_00b53940(void* p)
 // @ 0x00b539e0
 extern "C" void FUN_00b539e0(void* p)
 {
-    uint k = (uint)p;
-    EIt it = HT_1682a48.find(k);
-    if (it.node != HT_1682a48.buckets[HT_1682a48.bucketCount])
-        FUN_00b4e1d0((char*)p, (char*)(*(int*)((char*)it.node + 4)));
-    if (p == 0)
-        { FUN_00b523e0(p, 0); return; }
-    int e = ((CObj*)p)->m46(0x116dd1b);
-    if (e == 0)
-        { FUN_00b523e0(p, 0); return; }
-    EIt it2 = HT_167ed58.find(k);
-    if (it2.node == HT_167ed58.buckets[HT_167ed58.bucketCount])
-        return;
-    if (*(int*)((char*)it2.node + 4) == 0)
-        return;
-    FUN_00b537f0((CObj*)e, *(int*)((char*)it2.node + 4), 1, 1);
+    {
+        EIt it = HT_1682a48.find((uint)p);
+        if (it.node != HT_1682a48.buckets[HT_1682a48.bucketCount])
+            FUN_00b4e1d0((char*)p, (char*)(*(int*)((char*)it.node + 4)));
+    }
+    if (p != 0) {
+        int e = ((CObj*)p)->m46(0x116dd1b);
+        if (e != 0) {
+            EIt it2 = HT_167ed58.find((uint)p);
+            if (it2.node != HT_167ed58.buckets[HT_167ed58.bucketCount] && *(int*)((char*)it2.node + 4) != 0)
+                FUN_00b537f0((CObj*)e, *(int*)((char*)it2.node + 4), 1, 1);
+            return;
+        }
+    }
+    FUN_00b523e0(p, 0);
 }
 
 // @ 0x00b53aa0
@@ -3395,27 +3447,33 @@ extern "C" void FUN_00b53aa0(int* p, void* out)
                   id, p[2], p[0], (double)*(float*)&p[4], s3, s4, (int)p);
 }
 
+// for (it = map.begin(); it != map.end(); ++it) { string16 s; FUN_00b53aa0(&it->value, s); } over the global
+// global eastl hash_map (bucket array 0x01569c9c, bucket count 0x01569ca0); node next at +0x90.
+struct Str16_b53b20 {
+    char* mpBegin; char* mpEnd; char* mpCapacity; int mAllocator;
+    Str16_b53b20() { mpBegin = (char*)&gEmptyString16; mpEnd = (char*)&gEmptyString16; mpCapacity = (char*)&gEmptyString16 + 1; }
+    ~Str16_b53b20() { if (1 < mpCapacity - mpBegin && mpBegin != 0) operator_delete(mpBegin); }
+};
+struct HNode_b53b20 { char pad[0x10]; int mValue[0x20]; HNode_b53b20* mpNext; };
+struct HIt_b53b20 {
+    HNode_b53b20* mpNode;
+    HNode_b53b20** mpBucket;
+    void increment_bucket() { ++mpBucket; while (*mpBucket == 0) ++mpBucket; mpNode = *mpBucket; }
+    void increment() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; }
+};
 // @ 0x00b53b20
 extern "C" void FUN_00b53b20(void)
 {
-    int* base = g_1569c9c;
-    int* it = base;
-    int v = *it;
-    if (v == 0) {
-        do { it++; } while (*it == 0);
-        v = *it;
-    }
-    int end = base[g_1569ca0];
-    while (v != end) {
-        char* buf[3];
-        buf[0] = (char*)&gEmptyString16;
-        buf[1] = (char*)&gEmptyString16;
-        buf[2] = (char*)0x01667bad;
-        FUN_00b53aa0((int*)(v + 0x10), buf);
-        if (1 < buf[2] - buf[0] && buf[0] != 0)
-            operator_delete(buf[0]);
-        v = *(int*)(v + 0x90);
-        while (v == 0) { it++; v = *it; }
+    HNode_b53b20** const buckets = (HNode_b53b20**)g_1569c9c;
+    HIt_b53b20 it;
+    it.mpNode = *buckets;
+    it.mpBucket = (HNode_b53b20**)g_1569c9c;
+    if (it.mpNode == 0)
+        it.increment_bucket();
+    HNode_b53b20* const end = buckets[g_1569ca0];
+    for (; it.mpNode != end; it.increment()) {
+        Str16_b53b20 s;
+        FUN_00b53aa0(it.mpNode->mValue, &s);
     }
 }
 
