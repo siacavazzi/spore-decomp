@@ -2780,6 +2780,46 @@ void cSPSimulatorPlayerUFO_AutoAddSpiceToCargo(void* self, int param_2)
     (void)param_2;
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_10003f0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_10003f0 {
+    Obj_10003f0* mpObject;
+    Ref_10003f0(const Ref_10003f0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_10003f0() { if (mpObject) mpObject->Release(); }
+    Ref_10003f0& operator=(const Ref_10003f0& x) { return operator=(x.mpObject); }
+    Ref_10003f0& operator=(Obj_10003f0* pObject) {
+        if (pObject != mpObject) {
+            Obj_10003f0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_10003f0*() const { return mpObject; }
+};
+struct Cmp_10003f0 { float x, y, z; Cmp_10003f0(const Cmp_10003f0& v) : x(v.x), y(v.y), z(v.z) {} };  // holds a Vector3 (memberwise copy)
+const Ref_10003f0& Median_10003f0(const Ref_10003f0& a, const Ref_10003f0& b, const Ref_10003f0& c, Cmp_10003f0 compare);     // 0x00ffc0e0 eastl::median
+Ref_10003f0* GetPartition_10003f0(Ref_10003f0* first, Ref_10003f0* last, Ref_10003f0 pivotValue, Cmp_10003f0 compare);       // 0x00fffc00 eastl::get_partition
+void PartialSort_10003f0(Ref_10003f0* first, Ref_10003f0* middle, Ref_10003f0* last, Cmp_10003f0 compare);              // 0x00fffc90 eastl::partial_sort
+// @ 0x010003f0
+void QuickSortImpl_10003f0(Ref_10003f0* first, Ref_10003f0* last, int kRecursionCount, Cmp_10003f0 compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Ref_10003f0* const position(GetPartition_10003f0(first, last,
+            Median_10003f0(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        QuickSortImpl_10003f0(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_10003f0(first, last, last, compare);
+}
+
 // @ 0x01000520
 void cSPSimulatorPlayerUFO_OnPlanetMoveDone(void* self)
 {

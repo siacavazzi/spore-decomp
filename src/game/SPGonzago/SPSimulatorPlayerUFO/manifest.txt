@@ -17,3 +17,4 @@
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?FlyToPlanet@cSPSimulatorPlayerUFO_s00ff_d220@@QAEXPAVcPlanet@SP@@@Z  00ffdc20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?PromoteHeap_ffd2e0@@YAXPAURef_ffd2e0@@HHU1@UCmp_ffd2e0@@@Z  00ffd2e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?GetPartition_fffc00@@YAPAURef_fffc00@@PAU1@0U1@UCmp_fffc00@@@Z  00fffc00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?QuickSortImpl_10003f0@@YAXPAURef_10003f0@@0HUCmp_10003f0@@@Z  010003f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
