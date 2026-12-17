@@ -4,4 +4,3 @@
 010109f0  305  eastl::insertion_sort_simple: stub only; 1 vs 305 B - element timer construct/destruct loop with comparator callback not reconstructed
 01011030  237  reward-timer tick: stub only; 1 vs 237 B - timer update / reward-tier path not reconstructed
 01011120  346  SP::ArtifactEvent::TryCreateMission: stub only; 1 vs 346 B - artifact mission creation path not reconstructed
-01011350  468  city-distance partition: stub only; 1 vs 468 B - n^2 city-distance float loop / partition not reconstructed
