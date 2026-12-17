@@ -1862,6 +1862,34 @@ void __fastcall FUN_00cf2330(void* ecx_this, void* edx)
 }
 }  // namespace SP
 
+struct Elem_cf2440 { char mData[4]; };
+struct Cmp_cf2440 { float x, y, z; Cmp_cf2440(const Cmp_cf2440& v) : x(v.x), y(v.y), z(v.z) {} };
+void FUN_00cf2200(Elem_cf2440* first, Elem_cf2440* last, int kRecursionCount, Cmp_cf2440 compare); // 0x00cf2200 eastl::quick_sort_impl
+void FUN_00cf10d0(Elem_cf2440* first, Elem_cf2440* last, Cmp_cf2440 compare);   // 0x00cf10d0 eastl::insertion_sort
+void FUN_00cf11b0(Elem_cf2440* first, Elem_cf2440* last, Cmp_cf2440 compare);   // 0x00cf11b0 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_cf2440(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x00cf2440
+void Sort_cf2440(Elem_cf2440* first, Elem_cf2440* last, Cmp_cf2440 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_00cf2200(first, last, 2 * Log2_cf2440(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_00cf10d0(first, first + 28, compare);
+            FUN_00cf11b0(first + 28, last, compare);
+        }
+        else
+            FUN_00cf10d0(first, last, compare);
+    }
+}
+
 // @ 0x00cf2520
 namespace SP {
 bool cCityInputStrategy_s00cf_1ca0::EndSelection(const Vec3_s00cf_1ca0* dir, const void* picked)
