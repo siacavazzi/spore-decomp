@@ -1931,6 +1931,48 @@ void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FUN_00ffd280()
     }
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_ffd2e0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_ffd2e0 {
+    Obj_ffd2e0* mpObject;
+    Ref_ffd2e0(const Ref_ffd2e0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_ffd2e0() { if (mpObject) mpObject->Release(); }
+    Ref_ffd2e0& operator=(const Ref_ffd2e0& x) { return operator=(x.mpObject); }
+    Ref_ffd2e0& operator=(Obj_ffd2e0* pObject) {
+        if (pObject != mpObject) {
+            Obj_ffd2e0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_ffd2e0*() const { return mpObject; }
+};
+struct V3_ffd2e0 {
+    float x, y, z;
+    V3_ffd2e0(const V3_ffd2e0& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_ffd2e0 {
+    V3_ffd2e0 mP;
+    bool operator()(Obj_ffd2e0* a, Obj_ffd2e0* b) const;   // 0x00ac0810
+};
+// @ 0x00ffd2e0
+void PromoteHeap_ffd2e0(Ref_ffd2e0* first, int topPosition, int position, Ref_ffd2e0 value, Cmp_ffd2e0 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1; (position > topPosition) && compare(*(first + parentPosition), value); parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
+}
+
 // @ 0x00ffd390
 void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::InitForPlanet()
 {
