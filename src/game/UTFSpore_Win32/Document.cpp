@@ -1196,7 +1196,7 @@ void* Node::Init(void* doc, int type)
     Node* self = this;
     *(void* volatile*)&self->link1 = 0;
     *(void* volatile*)&self->link0 = 0;
-    self->mnType = (uint32_t)type;
+    *(uint32_t volatile*)&self->mnType = (uint32_t)type;
     self->vftable = (void*)g_vtbl_node;
     self->mpDocument = doc;
     self->mpParent = 0;
