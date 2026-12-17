@@ -4247,6 +4247,65 @@ bool cCityData_s00ff_c0c0::GetTurretLocations() { return field; }
 // @ 0x00ffc0d0
 void __fastcall FUN_00ffc0d0(char* p) { p[40] = 0; }
 
+struct V3_ffc0e0 {
+    float x, y, z;
+    V3_ffc0e0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_ffc0e0(const V3_ffc0e0& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_ffc0e0 operator-(const V3_ffc0e0& v) const { return V3_ffc0e0(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_ffc0e0 {
+    virtual void AddRef();
+    virtual void Release();
+    const V3_ffc0e0& GetPosition() const;   // 0x00000000
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_ffc0e0 {
+    Obj_ffc0e0* mpObject;
+    Ref_ffc0e0(const Ref_ffc0e0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_ffc0e0() { if (mpObject) mpObject->Release(); }
+    Ref_ffc0e0& operator=(const Ref_ffc0e0& x) { return operator=(x.mpObject); }
+    Ref_ffc0e0& operator=(Obj_ffc0e0* pObject) {
+        if (pObject != mpObject) {
+            Obj_ffc0e0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_ffc0e0*() const { return mpObject; }
+};
+// orders objects by their squared distance from a point
+struct Cmp_ffc0e0 {
+    V3_ffc0e0 mP;
+    bool operator()(Obj_ffc0e0* a, Obj_ffc0e0* b) const
+    {
+        const V3_ffc0e0 da(a->GetPosition() - mP);
+        const V3_ffc0e0 db(b->GetPosition() - mP);
+        return da.SquaredLength() < db.SquaredLength();
+    }
+};
+// @ 0x00ffc0e0
+const Ref_ffc0e0& Median_ffc0e0(const Ref_ffc0e0& a, const Ref_ffc0e0& b, const Ref_ffc0e0& c, Cmp_ffc0e0 compare)
+{
+    // eastl::median
+    if (compare(a, b)) {
+        if (compare(b, c))
+            return b;
+        else if (compare(a, c))
+            return c;
+        else
+            return a;
+    }
+    else if (compare(a, c))
+        return a;
+    else if (compare(b, c))
+        return c;
+    return b;
+}
+
 // @ 0x00ffc2d0
 #pragma pack(push, 1)
 struct tHost_s00ff_c2d0 { char pad[0xd8]; int field; int FUN_00ffc2d0(); };
