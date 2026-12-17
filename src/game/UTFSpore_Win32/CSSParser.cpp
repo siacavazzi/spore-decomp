@@ -5,6 +5,7 @@
 #include <intrin.h>
 #include <math.h>
 #include <stddef.h>
+#include <stdlib.h>
 #include "eastl/allocator.h"
 #include "eastl/string.h"
 #include "eastl/hash_map.h"
@@ -662,7 +663,6 @@ class CSSParser {
     Units mDefaultUnits;                // +0x60
 };
 
-int PeekToken(CSSParser* self, int unused);                                   // 0x008f3c40
 
 // @ 0x008f24a0
 AttrDashNode* AttrDashNode::InitDash(const wchar_t* name, const wchar_t* value)
@@ -1585,17 +1585,95 @@ void CSSTokenReader::MatchDigitsPush(int)
 }
 
 // @ 0x008f3a80
+// Decode a CSS backslash escape: up to four hex digits become one character, or one printable
+// character is taken as is. Sets mResult to the parse error code when the escape is malformed.
 char CSSTokenReader::MatchEscape()
 {
+    mResult = 0;
+    wchar_t* p = mpScanPos;
+    wchar_t* e = mpScanEnd;
+    if (e <= p || *p != L'\\')
+        return 0;
+    mpScanPos = p + 1;
+    wstring* text = (wstring*)&mMatchText;
+    int start = (int)(mMatchText.mpEnd - mMatchText.mpBegin);
+    if (mpScanPos < mpScanEnd) {
+        wchar_t c = *mpScanPos;
+        unsigned u = c;
+        if ((unsigned)(u - 0x61) <= 5 || (unsigned)(u - 0x41) <= 5 || (unsigned)(u - 0x30) <= 9) {
+            text->push_back(c);
+            mpScanPos = mpScanPos + 1;
+            int n = 1;
+            do {
+                if (mpScanPos >= mpScanEnd) break;
+                wchar_t d = *mpScanPos;
+                unsigned v = d;
+                if (!((unsigned)(v - 0x61) <= 5 || (unsigned)(v - 0x41) <= 5 || (unsigned)(v - 0x30) <= 9))
+                    break;
+                text->push_back(d);
+                mpScanPos = mpScanPos + 1;
+                n++;
+            } while (n < 4);
+            text->push_back(0);
+            unsigned long code = wcstoul(mMatchText.mpBegin + start, 0, 16);
+            wchar_t* dst = mMatchText.mpBegin + start;
+            wchar_t* src = mMatchText.mpEnd;
+            if (dst != src) {
+                wchar_t* d2 = dst;
+                wchar_t* s2p = src;
+                while (s2p <= mMatchText.mpEnd) *d2++ = *s2p++;
+                mMatchText.mpEnd -= (src - dst);
+            }
+            text->push_back((wchar_t)code);
+            return 1;
+        }
+    }
+    if (mpScanPos < mpScanEnd) {
+        wchar_t c = *mpScanPos;
+        unsigned u = c;
+        if ((unsigned)(u - 0xa1) <= 0x5e || (unsigned)(u - 0x20) <= 0x5e) {
+            text->push_back(c);
+            mpScanPos = mpScanPos + 1;
+            return 1;
+        }
+    }
+    mResult = 0x23b0002;
     return 0;
 }
 
 // @ 0x008f3c40
-int PeekToken(CSSParser* self, int unused)
+// An identifier: a letter, '_' or a character from 0xa1 up (or an escape), then any of those, digits
+// and '-'. The three empty statics are the character-class predicates the template version took.
+char CSSTokenReader::MatchIdent()
 {
-    (void)unused;
-    volatile int& token = self->mToken;
-    return token;
+    NameScanStatics();
+    mMatchText.Empty();
+    bool bStarted = false;
+    if (mpScanPos < mpScanEnd) {
+        const wchar_t ch = *mpScanPos;
+        const int c = ch;
+        if ((unsigned)(c - 'a') <= 25 || (unsigned)(c - 'A') <= 25 || c == '_' || (unsigned)(c - 0xa1) <= 0x5e) {
+            ((wstring*)&mMatchText)->push_back(ch);
+            mpScanPos = mpScanPos + 1;
+            bStarted = true;
+        }
+    }
+    if (!bStarted && !MatchEscape())
+        return 0;
+    for (;;) {
+        if (mpScanPos < mpScanEnd) {
+            const wchar_t ch = *mpScanPos;
+            const int c = ch;
+            if ((unsigned)(c - 'a') <= 25 || (unsigned)(c - 'A') <= 25 || c == '_' || (unsigned)(c - '0') <= 9
+                || (unsigned)(c - 0xa1) <= 0x5e || c == '-') {
+                ((wstring*)&mMatchText)->push_back(ch);
+                mpScanPos = mpScanPos + 1;
+                continue;
+            }
+        }
+        if (!MatchEscape())
+            return 1;
+    }
 }
 
 // @ 0x008f3d20
@@ -1605,16 +1683,14 @@ char CSSTokenReader::MatchString(T c)
     mMatchText.Empty();
     wchar_t term = static_cast<wchar_t>(c);
     for (;;) {
-        wchar_t* p = mpScanPos;
-        if (p < mpScanEnd && *p == term) {
-            mpScanPos = p + 1;
+        if (mpScanPos < mpScanEnd && term == *mpScanPos) {
+            ++mpScanPos;
             return 1;
         }
         if (MatchEscape()) continue;
-        p = mpScanPos;
-        if (p >= mpScanEnd) return 0;
-        ((wstring*)&mMatchText)->push_back(*p);
-        mpScanPos = p + 1;
+        if (mpScanPos >= mpScanEnd) return 0;
+        ((wstring*)&mMatchText)->push_back(*mpScanPos);
+        ++mpScanPos;
     }
 }
 
