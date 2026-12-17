@@ -530,9 +530,14 @@ struct cDecalBoxParams {                   // filter / gradient descriptor
     float  mGradientFallOffN1;             // +0x58
     float  mGradientFallOffN2;             // +0x5c
 };
+// GetHeightAt's by-value point: built member-wise as floats (movss), not dword-copied
+struct HeightPt {
+    float x, y, z;
+    HeightPt(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+};
 struct cTerrainEditor_s00f4_aaf0 {
     float GetWaterLevel();                                // 0x00f678d0
-    float GetHeightAt(Vector3 p);                         // 0x00f67aa0
+    float GetHeightAt(HeightPt p);                 // 0x00f67aa0
     void  BuildDecalBox(int a2, int a3, int a4, void** outRef,
                         const cDecalFront* front, const cDecalBoxParams* params,
                         int zero, float offset, float rotVary, int zero2, int one);
@@ -2700,11 +2705,15 @@ void cTerrainEditor_s00f6_9a30::Construct()
     mBatch3 = 0;
 }
 
+extern char cTerrainEditor_vtbl;          // 0x0148f704
+extern char cTerrainEditor_handlerVtbl;   // 0x0148f6f4
+extern char cTerrainEditorBase_vtbl;      // 0x013eb394
+extern char cTerrainEditorBase_handlerVtbl; // 0x013eb938
 // @ 0x00f6a5d0
 void cTerrainEditor_s00f6_9a30::Destroy()
 {
-    mpVtbl = (void*)0x0148f704;
-    mpVtblHandler = (void*)0x0148f6f4;
+    mpVtbl = &cTerrainEditor_vtbl;
+    mpVtblHandler = &cTerrainEditor_handlerVtbl;
     _ReadWriteBarrier();
     if (mpSphere) {
         void** vt = *(void***)mpSphere;
@@ -2713,12 +2722,7 @@ void cTerrainEditor_s00f6_9a30::Destroy()
     ((cTerrainEditor_s00f6_9a30*)mPairB)->PairClear();
     ((cTerrainEditor_s00f6_9a30*)mTileVec)->PairClear();
     if (mTempExtractTexture) {
-        volatile long* c = (volatile long*)&mTempExtractTexture->mRefCount;
-        _InterlockedExchangeAdd(c, -1);
-        if (_InterlockedExchangeAdd(c, 0) < 1)
-            _InterlockedExchangeAdd(c, 1);
-        else
-            _InterlockedExchangeAdd(c, 0);
+        RefRelease(&mTempExtractTexture->mRefCount);
     }
     if (mUploadHeightMapTexture && *(int*)((char*)mUploadHeightMapTexture - 4) != 0)
         operator delete[](mUploadHeightMapTexture);
@@ -2735,8 +2739,8 @@ void cTerrainEditor_s00f6_9a30::Destroy()
         mpServer = 0;
         RemoveHandler(h, (u32)d, (u32)e, f, g);
     }
-    mpVtbl = (void*)0x013eb394;
-    mpVtblHandler = (void*)0x013eb938;
+    *(void* volatile*)&mpVtbl = &cTerrainEditorBase_vtbl;
+    *(void* volatile*)&mpVtblHandler = &cTerrainEditorBase_handlerVtbl;
 }
 
 // @ 0x00f6a710
