@@ -488,9 +488,25 @@ PFHoleTable* PFHoleTable::FUN_006bf5a0()
     return this;
 }
 
+void FUN_006bf5d0(void*, void*, void*, void*); // 0x006bf5d0, the old view for the callers
+typedef unsigned int Ref_6bf5d0;  // a 4-byte element
+struct Cmp_6bf5d0 { };  // an empty comparator (pushed as a 4-byte slot)
+const Ref_6bf5d0& Median_6bf5d0(const Ref_6bf5d0& a, const Ref_6bf5d0& b, const Ref_6bf5d0& c, Cmp_6bf5d0 compare);     // 0x006be730 eastl::median
+Ref_6bf5d0* GetPartition_6bf5d0(Ref_6bf5d0* first, Ref_6bf5d0* last, Ref_6bf5d0 pivotValue, Cmp_6bf5d0 compare);       // 0x006bf1e0 eastl::get_partition
+void PartialSort_6bf5d0(Ref_6bf5d0* first, Ref_6bf5d0* middle, Ref_6bf5d0* last, Cmp_6bf5d0 compare);              // 0x006bf240 eastl::partial_sort
 // @ 0x006bf5d0
-void FUN_006bf5d0(void*, void*, void*, void*)
-{}
+void QuickSortImpl_6bf5d0(Ref_6bf5d0* first, Ref_6bf5d0* last, int kRecursionCount, Cmp_6bf5d0 compare)
+{
+    // eastl::quick_sort_impl
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Ref_6bf5d0* const position(GetPartition_6bf5d0(first, last,
+            Median_6bf5d0(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        QuickSortImpl_6bf5d0(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_6bf5d0(first, last, last, compare);
+}
 
 // @ 0x006bf660
 bool EA::ResourceMan::PFIndexModifiable::ReadFromMemory(void const * data, unsigned int size, unsigned int count, bool flag)
