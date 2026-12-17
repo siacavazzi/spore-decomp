@@ -2,3 +2,4 @@
 00abca30 281 EnumGroupOverrides: override-id enumeration reconstructed functionally; register/spill layout and inner loop differ from retail; equiv FAIL
 00abcc50 303 schedule: behaves like retail (bit copy of pos, matrix add order); register and schedule differ
 00abcf00 433 schedule: behaves like retail (5-argument abce20/abce60 calls, capacity test); branch layout and register choice differ
+00abc1a0 137 regalloc: behaves like retail (InsertN/Erase are thiscall members, frees the temp vector begin); retail keeps mpBegin in ebx and callee pops args, register choice differs
