@@ -1,1 +1,1 @@
-00897f90 80 regalloc: W2c moved the clamp's flag into the else (retail loads firstOnly only there; 123 -> 80); retail still re-reads mp54 and mp68 from this after using them in the size subtractions (sub edx,[ecx+0x54]) and keeps idx in edi, cl caches mp54 in edi with an early push; ternary idx made no difference
+

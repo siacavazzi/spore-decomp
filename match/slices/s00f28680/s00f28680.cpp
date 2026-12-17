@@ -373,7 +373,7 @@ struct E38 { int w[14]; };
 struct Vec38 {
   E38* b; E38* e; E38* c;
   E38* erase(E38* first, E38* last);
-  void insert(E38* position, uint n, const E38& value);
+  void insert(char* pos, uint count, char* value);
   void insertOne(char* pos, char* value);
 };
 
@@ -386,48 +386,57 @@ E38* Vec38::erase(E38* first, E38* last) {
   return first;
 }
 
-struct E38Tag {};
-struct E38It { E38* p; E38It() {} };
-E38It E38UninitCopyT(E38* first, E38* last, E38* dest, E38* hint);   // 0x00dfa3c0
-E38* E38UninitCopy(E38* first, E38* last, E38* dest);              // 0x00f25ea0
-void E38UninitFillN(E38* first, uint n, const E38& value);         // 0x00f28040
-E38* E38CopyBackward(E38* first, E38* last, E38* resultEnd);       // 0x00f28350
-void E38Fill(E38* first, E38* last, const E38& value);             // 0x00f27400
+struct E38It { E38* mpCurrent; E38It() : mpCurrent(0) {} };
+struct E38NotTrivial {};
+E38It E38UninitCopyImpl(const E38* first, const E38* last, E38* dest, E38NotTrivial);  // 0x00dfa3c0
+static __forceinline E38* E38UninitCopy(E38* first, E38* last, E38* dest)
+{
+    E38NotTrivial tag;
+    const E38It i(E38UninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline E38* E38UninitCopyPtr(E38* first, E38* last, E38* dest) { return (E38*)FUN_00f25ea0(first, last, dest); }
+template <class V, class T>
+static __forceinline void E38DoInsertValues(V* self, T* position, uint n, const T* pvalue)
+{
+    if (n <= (uint)(self->c - self->e)) {
+        if (n > 0) {
+            const T temp = *pvalue;
+            const uint nExtra = (uint)(self->e - position);
+            T* const pEnd = self->e;
+            if (n < nExtra) {
+                E38UninitCopy(pEnd - n, pEnd, pEnd);
+                self->e += n;
+                FUN_00f28350(position, pEnd - n, pEnd);
+                FUN_00f27400(position, position + n, (void*)&temp);
+            } else {
+                FUN_00f28040(pEnd, n - nExtra, &temp);
+                self->e += n - nExtra;
+                E38UninitCopy(position, pEnd, self->e);
+                self->e += nExtra;
+                FUN_00f27400(position, pEnd, (void*)&temp);
+            }
+        }
+    } else {
+        const uint nPrevSize = (uint)(self->e - self->b);
+        const uint nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const uint nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)FUN_00f473a0(nNewSize * sizeof(T), "Simulator", 0, 0,
+            (const char*)g_13ebb38, 0xd1) : 0;
+        T* pNewEnd = E38UninitCopyPtr(self->b, position, pNewData);
+        FUN_00f28040(pNewEnd, n, pvalue);
+        pNewEnd = E38UninitCopyPtr(position, self->e, pNewEnd + n);
+        if (self->b && *(int*)((char*)self->b - 4) != 0)
+            FUN_00f47380(self->b);
+        self->b = pNewData;
+        self->e = pNewEnd;
+        self->c = pNewData + nNewSize;
+    }
+}
 
 // @ 0x00f28e40
-void Vec38::insert(E38* position, uint n, const E38& value) {
-  if (n <= (uint)(c - e)) {
-    if (n > 0) {
-      const E38 temp = value;
-      const uint nExtra = (uint)(e - position);
-      E38* const pEnd = e;
-      if (n < nExtra) {
-        E38UninitCopyT(pEnd - n, pEnd, pEnd, position);
-        e += n;
-        E38CopyBackward(position, pEnd - n, pEnd);
-        E38Fill(position, position + n, temp);
-      } else {
-        E38UninitFillN(pEnd, n - nExtra, temp);
-        e += n - nExtra;
-        E38UninitCopyT(position, pEnd, e, position);
-        e += nExtra;
-        E38Fill(position, pEnd, temp);
-      }
-    }
-  } else {
-    const uint nPrevSize = (uint)(e - b);
-    const uint nGrowSize = nPrevSize ? nPrevSize * 2 : 1;
-    const uint nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
-    E38* const pNewData = nNewSize ? (E38*)FUN_00f473a0(nNewSize * 0x38, "Simulator", 0, 0,
-                                                       (const char*)g_13ebb38, 0xd1) : 0;
-    E38* pNewEnd = E38UninitCopy(b, position, pNewData);
-    E38UninitFillN(pNewEnd, n, value);
-    pNewEnd = E38UninitCopy(position, e, pNewEnd + n);
-    if (b != 0 && *(int*)((char*)b - 4) != 0) FUN_00f47380(b);
-    b = pNewData;
-    e = pNewEnd;
-    c = pNewData + nNewSize;
-  }
+void Vec38::insert(char* pos, uint count, char* value) {
+  E38DoInsertValues(this, (E38*)pos, count, (const E38*)value);
 }
 
 // @ 0x00f29030

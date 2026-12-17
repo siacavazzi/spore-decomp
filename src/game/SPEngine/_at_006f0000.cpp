@@ -271,8 +271,7 @@ static inline void BlobCall(cState* self, int a, float b, float c, float d, floa
 }
 using EA::Text::AnalysisInfo;
 AnalysisInfo* CopyAnalysisRange(AnalysisInfo* first, AnalysisInfo* last, AnalysisInfo* dest);  // 0x00b84c80
-VectorCopy::CopyCursor<AnalysisInfo>* ConstructAnalysisRange(VectorCopy::CopyCursor<AnalysisInfo>* out,
-    AnalysisInfo* first, AnalysisInfo* last, AnalysisInfo* dest, VectorCopy::Tag);  // 0x00951740
+VectorCopy::CopyIterator<AnalysisInfo> ConstructAnalysisRange(VectorCopy::CopyIterator<AnalysisInfo> first, VectorCopy::CopyIterator<AnalysisInfo> last, VectorCopy::CopyIterator<AnalysisInfo> dest, VectorCopy::Tag);  // 0x00951740
 struct Vec0C {
     AnalysisInfo* mpBegin;
     AnalysisInfo* mpEnd;
@@ -1025,28 +1024,28 @@ void cRenderInstanceSet::UpdateEffects(int dt)
     }
 }
 
+struct GraphicsHashNode { unsigned short mKey; unsigned short mPad2; unsigned int mPad4; GraphicsHashNode* mpNext; };
 // @ 0x006f4330
 void cGraphicsHash::Resize(unsigned int newSize)
 {
     unsigned int bytes = newSize * 4;
-    void* p = EASTL_allocator_allocate(bytes + 4, "Graphics", 0, 0,
+    GraphicsHashNode** pNew = (GraphicsHashNode**)EASTL_allocator_allocate(bytes + 4, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0xd1);
-    memset_thunk(p, 0, bytes);
-    ((void**)p)[newSize] = (void*)-1;
-    void** const pNewBucketArray = (void**)p;
+    memset_thunk(pNew, 0, bytes);
+    *(int*)((char*)pNew + newSize * 4) = -1;
     for (unsigned int i = 0; i < mCount; i++) {
-        void* node;
-        while ((node = mBuckets[i]) != 0) {
-            const unsigned int idx = (unsigned int)*(unsigned short*)node % newSize;
-            mBuckets[i] = *(void**)((char*)node + 8);
-            *(void**)((char*)node + 8) = pNewBucketArray[idx];
-            pNewBucketArray[idx] = node;
+        GraphicsHashNode* pNode;
+        while ((pNode = ((GraphicsHashNode**)mBuckets)[i]) != 0) {
+            const unsigned int idx = pNode->mKey % newSize;
+            ((GraphicsHashNode**)mBuckets)[i] = pNode->mpNext;
+            pNode->mpNext = pNew[idx];
+            pNew[idx] = pNode;
         }
     }
     if (mCount > 1) EASTL_allocator_deallocate(mBuckets);
     mCount = newSize;
-    mBuckets = pNewBucketArray;
+    mBuckets = (void**)pNew;
 }
 
 // @ 0x006f4450

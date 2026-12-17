@@ -11,6 +11,7 @@ extern "C" char g_1667bae[];    // 0x01667bae  empty wstring terminator
 extern "C" char g_1667bac[];    // 0x01667bac  empty wstring
 extern float g_013eb1bc;        // 0x013eb1bc  0.0f
 
+#include "assign_vector_range.h"
 #include "game/types.h"
 #include "SP/cITerrainSphere.h"
 #include "SP/cPlanetModel.h"
@@ -388,12 +389,15 @@ struct Vertex3DVec {
     void InsertFillN(Vertex3D *pos, u32 n, const Vertex3D *pVal); // 0x00b85710
 };
 struct Vertex2D { float x, y, z, w; u32 m10; u32 m14; };  // 0x18
+Vertex2D* CopyVertices(Vertex2D* first, Vertex2D* last, Vertex2D* dst);  // 0x00720250
+typedef VectorCopy::CopyIterator<Vertex2D> Vertex2DIter;
+Vertex2DIter ConstructVertices(Vertex2DIter first, Vertex2DIter last, Vertex2DIter dst, VectorCopy::Tag);  // 0x00b7f5c0
 struct Vertex2DVec {
     Vertex2D *mpBegin;   // +0x00
     Vertex2D *mpEnd;     // +0x04
-    Vertex2D *mpCap;     // +0x08
-    Vertex2D *Assign(const Vertex2DVec *pSrc);          // 0x00b855e0
-    Vertex2D *ReallocAssign(u32 n, const Vertex2D *pSrc, const Vertex2D *pSrcEnd); // 0x00b83be0
+    Vertex2D *mpCapacity; // +0x08
+    Vertex2DVec& Assign(const Vertex2DVec& src);        // 0x00b855e0
+    Vertex2D *ReallocAssign(u32 n, Vertex2D *pSrc, Vertex2D *pSrcEnd); // 0x00b83be0
     void      FUN_00b84e90(Vertex2D *pos, u32 n, const Vertex2D *pValue);        // 0x00b84e90 insert n copies
     void      Resize(u32 n);                                                     // 0x00b85f30
 };
@@ -3405,25 +3409,9 @@ inline Vertex2D* V2DUCP(const Vertex2D* first, const Vertex2D* last, Vertex2D* r
 }
 
 // @ 0x00b855e0
-Vertex2D *Vertex2DVec::Assign(const Vertex2DVec *pSrc)
+Vertex2DVec& Vertex2DVec::Assign(const Vertex2DVec& src)
 {
-    if (pSrc != this) {
-        const u32 n = (u32)(pSrc->mpEnd - pSrc->mpBegin);
-        if (n > (u32)(mpCap - mpBegin)) {
-            Vertex2D* const pNewData = ReallocAssign(n, pSrc->mpBegin, pSrc->mpEnd);
-            if (BlockIsOurs(mpBegin))
-                operator_delete_array(mpBegin);
-            mpBegin = pNewData;
-            mpCap = mpBegin + n;
-        } else if (n > (u32)(mpEnd - mpBegin)) {
-            FUN_720250_CopyVertex3D(pSrc->mpBegin, pSrc->mpBegin + (mpEnd - mpBegin), mpBegin);
-            V2DUCP(pSrc->mpBegin + (mpEnd - mpBegin), pSrc->mpEnd, mpEnd);
-        } else {
-            FUN_720250_CopyVertex3D(pSrc->mpBegin, pSrc->mpEnd, mpBegin);
-        }
-        mpEnd = mpBegin + n;
-    }
-    return (Vertex2D *)this;
+    return VectorCopy::assign(*this, src, &Vertex2DVec::ReallocAssign, CopyVertices, ConstructVertices, operator_delete_array);
 }
 
 // @ 0x00b85710

@@ -145,15 +145,16 @@ public:
     RefPtr mRefB;                // +0x94
 };
 
+static const bool kFalse = false;
 // @ 0x0053d2b0
 cSPSkinPaintParticle::cSPSkinPaintParticle(float rate)
     : mRate(rate), mInvRate(1.0f / rate), mVec1(AllocTag()), mVec2(AllocTag())
 {
-    uint8_t unusedA[4] = { 3, 2, 1, 4 };
-    uint8_t unusedB[4] = { 3, 2, 1, 0 };
-    uint8_t unusedC[4] = { 1, 2, 3, 0 };
+    uint8_t permA[4] = { 3, 2, 1, 4 };
+    uint8_t orderB[4] = { 3, 2, 1, 0 };
+    uint8_t tableC[4] = { 1, 2, 3, 0 };
 
-    FaceTable faces = { {
+    FaceTable localFaces = { {
         Face(0, Corner(0, 0, 0, 0), Corner(0, 1, 0, 0), Corner(1, 1, 0, 0), Corner(1, 0, 0, 0), Corner(0, 0, 0xff, 0)),
         Face(1, Corner(0, 0, 1, 0), Corner(0, 1, 1, 0), Corner(1, 1, 1, 0), Corner(1, 0, 1, 0), Corner(0, 0, 1, 0)),
         Face(2, Corner(0, 0, 0, 0), Corner(1, 0, 0, 0), Corner(1, 0, 1, 0), Corner(0, 0, 1, 0), Corner(0, 0xff, 0, 0)),
@@ -161,24 +162,24 @@ cSPSkinPaintParticle::cSPSkinPaintParticle(float rate)
         Face(4, Corner(0, 0, 0, 0), Corner(0, 0, 1, 0), Corner(0, 1, 1, 0), Corner(0, 1, 0, 0), Corner(0xff, 0, 0, 0)),
         Face(5, Corner(1, 0, 0, 0), Corner(1, 0, 1, 0), Corner(1, 1, 1, 0), Corner(1, 1, 0, 0), Corner(1, 0, 0, 0)),
     } };
-    g_faces = faces;
+    g_faces = localFaces;
 
-    CornerTable corners = { {
+    CornerTable tmpCorners = { {
         Corner(0, 0, 0, 0), Corner(0, 0, 1, 0), Corner(0, 1, 0, 0), Corner(0, 1, 1, 0),
         Corner(1, 0, 0, 0), Corner(1, 0, 1, 0), Corner(1, 1, 0, 0), Corner(1, 1, 1, 0),
     } };
-    g_cornerTable = corners;
+    g_cornerTable = tmpCorners;
 
     uint32_t i;
     for (i = 0; i < 0x40; i++)
         g_edgeLut[i] = 0xff;
 
     for (i = 0; i < 0xc; i++) {
-        uint8_t a = g_edgeCorners[i * 2];
+        uint8_t ca = g_edgeCorners[i * 2];
         uint8_t b = g_edgeCorners[i * 2 + 1];
-        uint8_t id = (a < b) ? (i << 1) : ((i << 1) | 1);
-        g_edgeLut[a * 8 + b] = id;
-        g_edgeLut[b * 8 + a] = id ^ 1;
+        uint8_t id = (ca < b) ? (i << 1) : ((i << 1) | 1);
+        g_edgeLut[ca * 8 + b] = id;
+        g_edgeLut[b * 8 + ca] = id ^ 1;
     }
 
     for (i = 0; i < 0xc; i++) {
@@ -191,22 +192,22 @@ cSPSkinPaintParticle::cSPSkinPaintParticle(float rate)
 
     for (i = 0; i < 6; i++) {
         Face* face = g_faces.f + i;
-        int step = (i & 1) ? 1 : -1;
+        int dir = (i & 1) ? 1 : -1;
         for (int j = 0; j < 4; j++) {
-            int c0 = Wrap(step * 0 + j, 4, 0);
-            int c1 = Wrap(j + step, 4, 0);
-            int c2 = Wrap(j + step * 2, 4, 0);
-            int c3 = Wrap(step * 3 + j, 4, 0);
-            uint8_t e01 = g_edgeLut[Mask3(face->c[c0]) * 8 + Mask3(face->c[c1])];
-            uint8_t e21 = g_edgeLut[Mask3(face->c[c2]) * 8 + Mask3(face->c[c1])];
-            uint8_t e32 = g_edgeLut[Mask3(face->c[c3]) * 8 + Mask3(face->c[c2])];
-            uint8_t e03 = g_edgeLut[Mask3(face->c[c0]) * 8 + Mask3(face->c[c3])];
-            g_entryA[e01].edge = e21;
-            g_entryA[e01].mask = (uint16_t)(1 << (e21 >> 1));
-            g_entryB[e01].edge = e32;
-            g_entryB[e01].mask = (uint16_t)(1 << (e32 >> 1));
-            g_entryC[e01].edge = e03;
-            g_entryC[e01].mask = (uint16_t)(1 << (e03 >> 1));
+            int i0 = Wrap(dir * 0 + j, 4, 0);
+            int i1 = Wrap(j + dir, 4, 0);
+            int i2 = Wrap(j + dir * 2, 4, 0);
+            int p3 = Wrap(dir * 3 + j, 4, 0);
+            uint8_t e01 = g_edgeLut[Mask3(face->c[i0]) * 8 + Mask3(face->c[i1])];
+            uint8_t e1 = g_edgeLut[Mask3(face->c[i2]) * 8 + Mask3(face->c[i1])];
+            uint8_t e2 = g_edgeLut[Mask3(face->c[p3]) * 8 + Mask3(face->c[i2])];
+            uint8_t eD = g_edgeLut[Mask3(face->c[i0]) * 8 + Mask3(face->c[p3])];
+            g_entryA[e01].edge = e1;
+            g_entryA[e01].mask = (uint16_t)(1 << (e1 >> 1));
+            g_entryB[e01].edge = e2;
+            g_entryB[e01].mask = (uint16_t)(1 << (e2 >> 1));
+            g_entryC[e01].edge = eD;
+            g_entryC[e01].mask = (uint16_t)(1 << (eD >> 1));
         }
     }
 
@@ -214,11 +215,17 @@ cSPSkinPaintParticle::cSPSkinPaintParticle(float rate)
         uint16_t acc = 0;
         uint16_t bit = 1;
         for (uint32_t j = 0; j < 0xc; j++, bit <<= 1) {
-            uint8_t b5 = g_cornerBit[j * 2] & k;
-            uint8_t b3 = g_cornerBit[j * 2 + 1] & k;
-            if ((b5 != 0 && b3 == 0) || (b5 == 0 && b3 != 0))
+            uint8_t hasA = g_cornerBit[j * 2] & k;
+            uint8_t hasB = g_cornerBit[j * 2 + 1] & k;
+            if ((hasA != 0 && hasB == 0) || (hasA == 0 && hasB != 0))
                 acc |= bit;
         }
         g_edgeMaskTable[k] = acc;
     }
+    (void)0;
+    (void)0;
+    (void)0;
+    if (kFalse) {}
+    if (kFalse) {}
+    if (kFalse) {}
 }

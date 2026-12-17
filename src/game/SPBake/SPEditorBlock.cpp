@@ -128,6 +128,11 @@ struct BitSet60 {
         if (i < 60) return (data[i >> 5] & (1u << (i % 32))) != 0;
         return false;
     }
+    uint32_t GetWord(uint32_t i) const { return data[i >> 5]; }
+    bool testw(uint32_t i) const {
+        if (i < 60) return (GetWord(i) & (1u << (i % 32))) != 0;
+        return false;
+    }
     void Set(int i, bool v);             // 00435A10
 };
 }
@@ -151,6 +156,7 @@ class cContentValidationSummarizer { public:
     LinkRec*        linkRec;             // +0x378
     char            pad37c[0x3E0 - 0x37C];
     cContentValidationSummarizer* link3e0;// +0x3E0
+    cContentValidationSummarizer* GetLink3e0() { return link3e0; }
     cContentValidationSummarizer* link3e4;// +0x3E4
     char            pad3e8[0x774 - 0x3E8];
     TripleVec       vec774;              // +0x774 (each vector spans 0x78 bytes)
@@ -2660,6 +2666,7 @@ struct cSPEditorBlock_s0044_8380 {
     cSPVector3 mPosition;                       // +0x48
     char pad54[0x33c - 0x54];
     void* mField33c;                            // +0x33c
+    void* GetField33c() { return mField33c; }
     BlockList_s0044_8380 mChildBlockList;                  // +0x340
     char pad350[0x3e0 - 0x350];
     AutoRefCount_s0044_8380<cSPEditorBlock_s0044_8380> mSymmetricBlock;   // +0x3e0

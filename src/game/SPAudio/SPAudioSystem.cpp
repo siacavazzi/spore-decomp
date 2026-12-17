@@ -1,5 +1,6 @@
 // src/game/SPAudio/SPAudioSystem.cpp -- Audio system implementation (SPAudio/SPAudioSystem.obj)
 
+#include "fixed_hash_map.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Audio/System.h"
@@ -22,9 +23,6 @@
 using SP::Audio::cListener;
 struct Key12;
 namespace EA { namespace UTFWin { class IWindow; } }
-struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
-    void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
-};
 struct Sys_s00a2_90b0 {  // defined in SPAudio/AudioSystem.cpp
     bool ReadTuningValues(Key12 const*);  // 0x00a29be0
 };
@@ -103,7 +101,6 @@ namespace rw { namespace audio { namespace core {
 struct System_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
     rw::audio::core::DecoderRegistry_s0112_ce20* GetDecoderRegistry();  // 0x0112dc80
 }; } } }
-int FUN_00921340(unsigned int);  // 0x00921340
 int FUN_00a34e90();  // 0x00a34e90
 unsigned int Sockets_LookupName(char const*, unsigned int);  // 0x0094c1b0
 void SetGlobalProperty(int, float);  // 0x005ca880
@@ -338,7 +335,7 @@ struct PrimeRehashPolicy {
     float    mfMaxLoadFactor;
     float    mfGrowthFactor;
     uint32_t mnNextResize;
-    uint32_t GetBucketCount(uint32_t n) const; // 0x009213c0
+    uint32_t GetBucketCount(uint32_t n); // 0x009213c0
 };
 
 // eastl::hash_map with a 4-byte allocator: 0x20 bytes (cAudioSystem ends with one at +0x15bf38, size 0x15bf58)
@@ -353,7 +350,6 @@ struct AudioHashTable {
     void hashFind(AudioHashIterator* out, const void* pKey);             // 0x00b41b30
     void find(AudioHashIterator* out, const void* pKey);                 // 0x00645ed0
     void insert(AudioHashIterator* out, const void* value, uint32_t extra); // 0x00a43bd0
-    void insertValue(AudioHashIterator* out, const struct SoundPair_a44e80& value, struct TrueTag_a44e80 tag); // 0x00a43bd0
     void insertSymbol(AudioHashIterator* out, const void* value, bool flag); // 0x00a26ce0
     AudioHashIterator erase(AudioHashIterator it);                       // 0x00a443c0
     AudioHashIterator* eraseTo(AudioHashIterator* out, AudioHashIterator it); // 0x00a443c0
@@ -398,62 +394,22 @@ struct FixedPoolBase {
     void*    mpOwner;
 };
 
-// eastl::fixed_hashtable_allocator: the node pool over the fixed node buffer, plus the fixed bucket buffer (owner)
-struct FixedHashAllocator : FixedPoolBase {
-    FixedHashAllocator(void* pNodeBuffer, void* pBucketBuffer)
-    {
-        mpHead = 0;
-        ((::FixedPool*)this)->init((unsigned char*)pNodeBuffer, 0x140, 0x10, 4, 0);
-        mpBlock    = pNodeBuffer;
-        mpBlockEnd = (char*)pNodeBuffer + 0x140;
-        mNodeSize  = 0x10;
-        mpOwner    = pBucketBuffer;
-    }
-};
-// eastl hashtable functor stand-ins (empty; passed by reference, so cl homes them in a dead argument slot)
-struct HashtableHash_a44fc0 { HashtableHash_a44fc0() {} };
-struct HashtableEqual_a44fc0 { HashtableEqual_a44fc0() {} };
-struct ModRangeHashing_a44fc0 { ModRangeHashing_a44fc0() {} };
-struct DefaultRangedHash_a44fc0 { DefaultRangedHash_a44fc0() {} };
-struct ExtractKey_a44fc0 { ExtractKey_a44fc0() {} };
-
-// eastl::hashtable base of the fixed hash map (0x34 bytes)
-struct FixedHashtableBase {
+struct FixedHashtable {
     uint32_t mFunctors;
     void*    mpBucketArray;
     int      mBucketCount;
     int      mElementCount;
-    PrimeRehashPolicy mRehashPolicy;   // +0x10
-    FixedPoolBase mAllocator;          // +0x1c
-
-    FixedHashtableBase(int nBucketCount, const HashtableHash_a44fc0& h1, const ModRangeHashing_a44fc0& h2,
-                       const DefaultRangedHash_a44fc0& h, const HashtableEqual_a44fc0& eq, const ExtractKey_a44fc0& ek,
-                       const FixedPoolBase& allocator);   // 0x00a43690
-    ~FixedHashtableBase();
-    void erase(int n);       // 0x00a42e90 (DoRehash)
-    void rehash_policy(const PrimeRehashPolicy& policy)
-    {
-        mRehashPolicy = policy;
-        const uint32_t nBuckets = policy.GetBucketCount((uint32_t)mElementCount);
-        if (nBuckets > (uint32_t)mBucketCount)
-            erase((int)nBuckets);
-    }
-};
-
-// eastl::hash_map layer: forwards the user functors and fills in the fixed ones
-struct FixedHashMapBase : FixedHashtableBase {
-    FixedHashMapBase(int nBucketCount, const HashtableHash_a44fc0& hashFunction, const HashtableEqual_a44fc0& predicate,
-                     const FixedPoolBase& allocator)
-        : FixedHashtableBase(nBucketCount, hashFunction, ModRangeHashing_a44fc0(), DefaultRangedHash_a44fc0(), predicate,
-                             ExtractKey_a44fc0(), allocator) {}
-};
-
-struct FixedHashtable : FixedHashMapBase {
-    uint8_t  mBucketBuffer[0x58];      // +0x34
-    uint8_t  mPool[0x140];             // +0x8c (node buffer)
+    int      mMaxLoadFactorBits;
+    int      mGrowthFactorBits;
+    int      mNextResize;
+    uint8_t  mReserved1c[0x18];
+    int      mPoolOwner;
+    uint8_t  mReserved38[0x54];
+    uint8_t  mPool[0x140];
     char*    mpEnd;
 
-    FixedHashtable(const HashtableHash_a44fc0& hashFunction, const HashtableEqual_a44fc0& predicate); // 0x00a44fc0
+    void* ctor(int a, int b); // 0x00a44fc0
+    void  erase(int n);       // 0x00a42e90
 };
 
 struct FixedStringBase {
@@ -1983,60 +1939,24 @@ bool HandlerRC::HandleMessage(uint32_t msgId, int* pData)
     return SystemHandleMessage(msgId, pData);
 }
 
-// The curve map's mapped value (0x24 bytes, 4-packed) and its value_type, as RegisterCurve builds them: a
-// default value, then a pair copied from it; the value's destructor releases the held object.
-#pragma pack(push, 4)
-struct SoundMapped_a44e80 {
-    uint32_t        mReserved00;
-    uint32_t        mField04;
-    uint32_t        mReserved08;
-    double          mField0c;
-    float           mRate;
-    float           mField18;
-    float           mField1c;
-    RefCountedBase* mpObject;
-    SoundMapped_a44e80()
-        : mField04(0), mField0c(0.0), mRate(g_fSoundMapRate), mField18(0.0f), mField1c(0.0f), mpObject(0) {}
-    SoundMapped_a44e80(const SoundMapped_a44e80& o)
-        : mField04(o.mField04), mField0c(o.mField0c), mRate(o.mRate), mField18(o.mField18), mField1c(o.mField1c),
-          mpObject(o.mpObject)
-    {
-        if (mpObject)
-            mpObject->AddRef();
-    }
-    ~SoundMapped_a44e80()
-    {
-        if (mpObject)
-            mpObject->Release();
-    }
-};
-struct SoundPair_a44e80 {
-    uint32_t           first;
-    SoundMapped_a44e80 second;
-    SoundPair_a44e80(uint32_t k, const SoundMapped_a44e80& v) : first(k), second(v) {}
-};
-#pragma pack(pop)
-struct TrueTag_a44e80 {};
-// the table's end() iterator: the node the end bucket holds, and the end bucket
-static inline AudioHashIterator EndIterator_a44e80(AudioHashTable& t)
-{
-    AudioHashIterator e;
-    void** b = (void**)t.mpBucketArray + t.mnBucketCount;
-    e.mpNode = *b;
-    e.mpBucket = b;
-    return e;
-}
-
 // @ 0x00a44e80
 void cAudioSystem::RegisterCurve(uint32_t key)
 {
     AudioHashTable& t = mCurves;
     AudioHashIterator it;
     t.hashFind(&it, &key);
-    if (it.mpNode == EndIterator_a44e80(t).mpNode) {
-        SoundMapped_a44e80 v;
-        TrueTag_a44e80 tag = TrueTag_a44e80();
-        t.insertValue(&it, SoundPair_a44e80(key, v), tag);
+    if (it.mpNode == t.mpBucketArray[t.mnBucketCount]) {
+        SoundMapValue v;
+        v.mKey     = key;
+        v.mField08 = 0;
+        v.mField10 = 0.0;
+        v.mField18 = g_fSoundMapRate;
+        v.mField1c = 0.0f;
+        v.mField20 = 0.0f;
+        v.mpObject = 0;
+        t.insert(&it, &v, key & 0xffffff00);
+        if (v.mpObject)
+            v.mpObject->Release();
     }
 }
 
@@ -2051,16 +1971,8 @@ void cAudioSystem::UnregisterCurve(int key)
     }
 }
 
-// @ 0x00a44fc0
-FixedHashtable::FixedHashtable(const HashtableHash_a44fc0& hashFunction, const HashtableEqual_a44fc0& predicate)
-    : FixedHashMapBase(FUN_00921340(0x15), hashFunction, predicate, FixedHashAllocator(mPool, mBucketBuffer))
-{
-    PrimeRehashPolicy policy;
-    policy.mfMaxLoadFactor = 10000.0f;
-    policy.mfGrowthFactor  = 2.0f;
-    policy.mnNextResize    = 0;
-    rehash_policy(policy);
-}
+// @ 0x00a44fc0 ??0?$FixedHashMap@$0BE@$0BA@$0BF@U?$HashTable@$0BE@$0BA@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template FixedHash::FixedHashMap<20, 16>::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
 
 // @ 0x00a450c0
 FixedString::FixedString(const char* p, int len) : FixedStringBase(mBuf)
@@ -2359,7 +2271,8 @@ cAudioSystem::cAudioSystem()
     mSystem.mpPreferences = 0;
     mSystem.mpGroupHandle = 0;
     {
-        ((FixedHashtable*)mSystem.mModelSoundIds)->FixedHashtable::FixedHashtable(HashtableHash_a44fc0(), HashtableEqual_a44fc0());
+        char tmpA, tmpB;
+        ((FixedHashtable*)mSystem.mModelSoundIds)->ctor((int)&tmpA, (int)&tmpB);
     }
     mSystem.mn30c = 0;
     mSystem.mAppDir.mpBegin = (wchar_t*)gEmptyString16;

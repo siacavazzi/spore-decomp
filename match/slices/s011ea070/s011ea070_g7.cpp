@@ -504,12 +504,12 @@ bool StringMap::Find(const char* str, uint16_t* out) {
 uint16_t StringMap::FindOrInsert(const char* str) {
   uint16_t slot;
   if (!Find(str, &slot)) {
-    MapHeader* d = mData;
-    slot = d->mNext;
-    while (d->mOffsets[slot] != 0xffffffff)
-      ++slot;
-    Insert(str, slot);
-    mData->mNext = (uint16_t)(slot + 1);
+    uint16_t index = mData->mNext;
+    while (mData->mOffsets[index] != 0xffffffff)
+      ++index;
+    Insert(str, index);
+    mData->mNext = (uint16_t)(index + 1);
+    return index;
   }
   return slot;
 }

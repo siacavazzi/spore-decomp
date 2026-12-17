@@ -319,11 +319,10 @@ HK_OFFSET_CHECK(chk_mesh_radius, sizeof(hkShape) == 0x0c || sizeof(void*) != 4);
 // @ 0x010c8560
 uint32_t hkMeshShape::getFirstKey() const
 {
-    char buffer[512];
+    __declspec(align(16)) char buffer[512];
     const hkTriangleShape* tri = (const hkTriangleShape*)getChildShape(0, *(char(*)[512])buffer);
-    hkBool ok = hkTriangleUtil_isNonDegenerate(tri->m_vertices[0], tri->m_vertices[1], tri->m_vertices[2],
-                                               hkMeshShape_triangleDegeneracyTolerance);
-    if (ok.m_bool == 1)
+    if (hkTriangleUtil_isNonDegenerate(tri->m_vertices[0], tri->m_vertices[1], tri->m_vertices[2],
+                                       hkMeshShape_triangleDegeneracyTolerance).m_bool == 1)
         return 0;
     return getNextKey(0);
 }
@@ -331,16 +330,16 @@ uint32_t hkMeshShape::getFirstKey() const
 // @ 0x010c85c0
 const hkMeshMaterial* hkMeshShape::getMeshMaterial(uint32_t key) const
 {
-    uint32_t bits = (uint32_t)m_numBitsForSubpartIndex;
-    uint32_t local = (0xffffffffu >> bits) & key;
-    const hkMeshShapeSubpart& sp = m_subparts.m_data[key >> (0x20 - bits)];
-    if (sp.m_materialIndexBase != 0)
+    int triangleIndex = key & (~0U >> m_numBitsForSubpartIndex);
+    const hkMeshShapeSubpart& part = m_subparts.m_data[key >> (32 - m_numBitsForSubpartIndex)];
+    if (part.m_materialIndexBase)
     {
-        const uint8_t* idxAddr = (const uint8_t*)sp.m_materialIndexBase + (uint32_t)sp.m_materialIndexStriding * local;
-        uint32_t idx;
-        if (sp.m_materialIndexStridingType == 1) idx = *(const uint8_t*)idxAddr;
-        else                                      idx = *(const uint16_t*)idxAddr;
-        return (const hkMeshMaterial*)((const uint8_t*)sp.m_materialBase + (int32_t)(sp.m_materialStriding * idx));
+        uint32_t materialId;
+        if (part.m_materialIndexStridingType == 1)
+            materialId = ((const uint8_t*)part.m_materialIndexBase)[triangleIndex * part.m_materialIndexStriding];
+        else
+            materialId = *(const uint16_t*)((const char*)part.m_materialIndexBase + triangleIndex * part.m_materialIndexStriding);
+        return (const hkMeshMaterial*)((const char*)part.m_materialBase + materialId * part.m_materialStriding);
     }
     return 0;
 }

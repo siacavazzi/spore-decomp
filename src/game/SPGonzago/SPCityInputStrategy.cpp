@@ -205,8 +205,11 @@ struct CityElemPrimary {
 struct CityElemKey { int mKey; };                     // base at +0x34
 struct CityElem : CityElemPrimary, CityElemKey {};
 __forceinline CityElemKey* ElemKey(void* e) { return static_cast<CityElemKey*>((CityElem*)e); }  // null stays null
-struct CityElemCompare {
-    float x, y, z;                                                  // the reference position the order is measured from
+struct ReferencePosition {
+    float x, y, z;
+    ReferencePosition(const ReferencePosition& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct CityElemCompare : ReferencePosition {
     bool FUN_00ac0730(CityElemKey* a, CityElemKey* b) const;       // 0x00ac0730
     __forceinline bool operator()(CityElemKey* a, CityElemKey* b) const { return FUN_00ac0730(a, b); }
 };
@@ -327,8 +330,6 @@ extern "C" void* __cdecl FUN_00af1450(void* o);                   // TimerOwner:
 extern "C" void  __cdecl FUN_00b2af00(void* a, void* b);          // 0x00b2af00 swap
 extern "C" void  __fastcall FUN_00b1dfc0(void* o, void* edx);      // 0x00b1dfc0
 extern "C" void  __cdecl FUN_00cf1380(void* base, int dummy, int pos);     // 0x00cf1380 heap-replace
-extern "C" void  __cdecl FUN_00cf1e70(int* a, int* b, float f, float g, float h);  // 0x00cf1e70
-extern "C" void  __cdecl FUN_00cf1ee0(int* a, int* b, float f, float g, float h);  // 0x00cf1ee0
 extern "C" void* __cdecl FUN_00cf7500(void* o);                   // 0x00cf7500
 extern "C" void* __cdecl FUN_00579a90(const wchar_t* s);          // 0x00579a90 RangeInitialize
 extern "C" void* __cdecl FUN_0067cab0();                          // 0x0067cab0 GetCursorTable
@@ -373,7 +374,6 @@ namespace SP {
 void WStr::RangeInit(const wchar_t* s) { FUN_00579a90(s); }
 }
 namespace SP {
-void __cdecl FUN_00cf1ca0(int* first, int top, int last, int pos, AutoRefCount* pivot, CityElemCompare compare);
 }
 namespace SP {
 class cCityInputStrategy_s00cf_1ca0
@@ -1248,7 +1248,27 @@ void** __cdecl FUN_00cf1280(void** pFirst, void** pSecond, void** pThird,
     return pSecond;
 }
 
-void __cdecl FUN_00cf1380(void** pHeap, i32 top, i32 position, void* pValue, CityElemCompare compare); // the old view, for the caller below
+namespace SP {
+struct HeapElemRef {
+    AutoRefCount* mpObject;
+    HeapElemRef(AutoRefCount* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    HeapElemRef(const HeapElemRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~HeapElemRef() { if (mpObject) mpObject->Release(); }
+    HeapElemRef& operator=(const HeapElemRef& x) { return operator=(x.mpObject); }
+    HeapElemRef& operator=(AutoRefCount* pObject) {
+        if (pObject != mpObject) {
+            AutoRefCount* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator AutoRefCount*() const { return mpObject; }
+};
+}
+void __cdecl FUN_00cf1380(void** pHeap, i32 top, i32 position, SP::HeapElemRef value,
+                          CityElemCompare compare); // the old view, for the caller below
 // heap elements are intrusive pointers (AddRef/Release at vtable +0x0/+0x4); the comparator is the
 // distance functor around a Vector3 whose copy ctor is memberwise
 struct HeapObj_00cf1380 { virtual int AddRef(); virtual int Release(); };
@@ -1286,7 +1306,6 @@ void __cdecl FUN_00cf1380(HeapRef_00cf1380* first, int topPosition, int position
     }
     *(first + position) = value;
 }
-
 
 
 
@@ -1655,52 +1674,24 @@ void cCityInputStrategy::FUN_00cf1be0(i32 toolMode)
     MOPS(FUN_00cf74c0())->FUN_00cf7500()->SetReticlesVisible(0);
 }
 
-// heap elements are intrusive pointers (AddRef/Release in vtable slots 0/1); the comparator is the
-// distance functor around a Vector3 whose copy ctor is memberwise
-struct HeapObj_cf1ca0 { virtual int AddRef(); virtual int Release(); };
-struct HeapRef_cf1ca0 {
-    HeapObj_cf1ca0* mpObject;
-    HeapRef_cf1ca0(const HeapRef_cf1ca0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~HeapRef_cf1ca0() { if (mpObject) mpObject->Release(); }
-    HeapRef_cf1ca0& operator=(const HeapRef_cf1ca0& x) { return operator=(x.mpObject); }
-    HeapRef_cf1ca0& operator=(HeapObj_cf1ca0* pObject) {
-        if (pObject != mpObject) {
-            HeapObj_cf1ca0* const pTemp = mpObject;
-            if (pObject) pObject->AddRef();
-            mpObject = pObject;
-            if (pTemp) pTemp->Release();
-        }
-        return *this;
-    }
-};
-struct HeapPos_cf1ca0 { float x, y, z; HeapPos_cf1ca0(const HeapPos_cf1ca0& v) : x(v.x), y(v.y), z(v.z) {} };
-struct HeapCmp_cf1ca0 {
-    HeapPos_cf1ca0 mPos;
-    bool operator()(const HeapRef_cf1ca0& a, const HeapRef_cf1ca0& b) const {
-        return ((const CityElemCompare*)this)->FUN_00ac0730(a.mpObject ? (CityElemKey*)((char*)a.mpObject + 0x34) : 0,
-                                                            b.mpObject ? (CityElemKey*)((char*)b.mpObject + 0x34) : 0);
-    }
-};
-void __cdecl PromoteHeap_cf1ca0(HeapRef_cf1ca0* first, int topPosition, int position, HeapRef_cf1ca0 value, HeapCmp_cf1ca0 compare); // 0x00cf1380
 // @ 0x00cf1ca0
 namespace SP {
-void __cdecl FUN_00cf1ca0(HeapRef_cf1ca0* first, int topPosition, int heapSize, int position, HeapRef_cf1ca0 value, HeapCmp_cf1ca0 compare)
+void __cdecl FUN_00cf1ca0(HeapElemRef* first, int topPosition, int heapSize, int position, HeapElemRef value, CityElemCompare compare)
 {
     // eastl::adjust_heap
     int childPosition = (2 * position) + 2;
     for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
-        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+        if (compare(ElemKey(first[childPosition]), ElemKey(first[childPosition - 1])))
             --childPosition;
-        *(first + position) = *(first + childPosition);
+        first[position] = first[childPosition];
         position = childPosition;
     }
     if (childPosition == heapSize) {
-        *(first + position) = *(first + (childPosition - 1));
+        first[position] = first[childPosition - 1];
         position = childPosition - 1;
     }
-    PromoteHeap_cf1ca0(first, topPosition, position, value, compare);
+    FUN_00cf1380((void**)first, topPosition, position, value, compare);
 }
-
 }  // namespace SP
 
 // @ 0x00cf1f50
@@ -1755,33 +1746,22 @@ CityElemRef* FUN_00cf2010(CityElemRef* first, CityElemRef* last, CityElemRef piv
 }
 }  // namespace SP
 
+void MakeCityElemHeap(int* first, int* last, CityElemCompare compare);  // 0x00cf1e70 eastl::make_heap
+void SortCityElemHeap(int* first, int* last, CityElemCompare compare);  // 0x00cf1ee0 eastl::sort_heap
 // @ 0x00cf20b0
 namespace SP {
-void __cdecl FUN_00cf20b0(int* first, int* last, int* value, CityElemCompare compare)
+void __cdecl FUN_00cf20b0(HeapElemRef* first, HeapElemRef* middle, HeapElemRef* last, CityElemCompare compare)
 {
-    FUN_00cf1e70(first, last, compare.x, compare.y, compare.z);
-    int* p = last;
-    while (p < value) {
-        if (!compare(ElemKey((void*)*p), ElemKey((void*)*first))) {
-            p++;
-            continue;
+    // eastl::partial_sort
+    MakeCityElemHeap((int*)first, (int*)middle, compare);
+    for (HeapElemRef* i = middle; i < last; ++i) {
+        if (compare(ElemKey(*i), ElemKey(*first))) {
+            const HeapElemRef temp(*i);
+            *i = *first;
+            FUN_00cf1ca0(first, 0, (int)(middle - first), 0, temp, compare);
         }
-        AutoRefCount* save = (AutoRefCount*)*p;
-        if (save) save->AddRef();
-        AutoRefCount* cur = (AutoRefCount*)*first;
-        AutoRefCount* oth = (AutoRefCount*)*p;
-        if (cur != oth) {
-            if (cur) cur->AddRef();
-            *p = (int)cur;
-            if (oth) oth->Release();
-        }
-        if (save)
-            save->AddRef();
-        FUN_00cf1ca0(first, 0, (int)(last - first), 0, save, compare);
-        if (save) save->Release();
-        p++;
     }
-    FUN_00cf1ee0(first, last, compare.x, compare.y, compare.z);
+    SortCityElemHeap((int*)first, (int*)middle, compare);
 }
 }  // namespace SP
 

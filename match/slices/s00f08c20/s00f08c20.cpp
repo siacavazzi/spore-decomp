@@ -508,19 +508,18 @@ InsertRet HashTbl::insert(const void* value, uint unused)
 }
 
 // ---------------------------------------------------------------------------
-// Partition the task list around the pivot record `pivot` (better rank first); the caller passes the record pointer by value.
+// Partition the task list around the pivot record `pv` (better rank first); the caller passes the pivot by value.
 // ---------------------------------------------------------------------------
 // @ 0x00f093a0
-int* PartitionTasks(int* first, int* last, int* pivot, void* ctx)
+int* PartitionTasks(int* first, int* last, int pv, void* ctx)
 {
     for (;;) {
-        int v;
-        while (TaskRank(*(int*)((v = *first) + 0x24)) <= TaskRank(pivot[9]))
+        int v = *first;
+        while (TaskRank(*(int*)(*first + 0x24)) <= TaskRank(*(int*)(pv + 0x24)))
             first++;
-        int w;
         do {
-            w = *--last;
-        } while (TaskRank(pivot[9]) <= TaskRank(*(int*)(w + 0x24)));
+            last--;
+        } while (TaskRank(*(int*)(pv + 0x24)) <= TaskRank(*(int*)(*last + 0x24)));
         if (first >= last)
             return first;
         *first = *last;
@@ -684,7 +683,7 @@ void SortTasks(int* first, int* last, int depth, TaskCompare cmp)
         int* mid = (int*)FUN_00f07ae0(first,
                                       first + (((int)((char*)last - (char*)first) >> 2) / 2),
                                       last - 1, cmp.mpCtx);
-        int* cut = PartitionTasks(first, last, (int*)*mid, cmp.mpCtx);
+        int* cut = PartitionTasks(first, last, *mid, cmp.mpCtx);
         depth--;
         SortTasks(cut, last, depth, cmp);
         last = cut;

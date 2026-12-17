@@ -1,5 +1,5 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast; diffs are chk.py best-symbol estimates)
 00e63ac0  49  compact cell array (release dead parts): complete; loop/index register allocation differs
-00e643e0  70  notify cell-owner HUD: complete; arg/eval schedule and null-check layout differ
 00e647d0  33  cCellGfx zero-init + list: complete; memset fold and member order differ
+00e643e0  70  notify cell-owner HUD: complete; arg/eval schedule and null-check layout differ
 00e64090 6 other: same calls and stores; the inline string-rep release (lock xadd decrement, read, restore) uses three pointer copies in retail (edi, ebx, eax) and c2 merges the final add here (509 bytes vs 515) | W11 2026-12-15: c2 also cross-jumps the +1/+0 arms into one `lock xadd [eax],edi` where retail keeps both. Separate Dec/Get/Inc helpers, an AtomicCount struct with members, no pCount local, pointer copies p1/p2, a ternary, inverted test, and `continue` after the +1 arm all give the same 509 bytes

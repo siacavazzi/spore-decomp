@@ -1,4 +1,4 @@
 00c48d40
-00c48e90  -  schedule: 16 diff lines left (was 30), size 587 of 591; fixed the dead base vptr store at +0x34 (volatile store standing for the compiler-made vptr write) and the erase tail (`mpEnd -= (last - first)` re-reads mpEnd); left: cl 15 hoists the -1 (or edi), the 0x1667bac/0x1667bae string constants, lea ecx,[esi+0x11c] and push 5 above the field stores where retail keeps them at first use, likely because retail runs a real ctor chain (base/member ctors, vptrs); /vc71 cannot compile the TU; extern-symbol string constants and volatile on the later vptrs change nothing; prove.py UNKNOWN
-00c490e0
+00c48e90
 00c495c0
+00c490e0

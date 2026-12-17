@@ -590,12 +590,15 @@ void TraceHashtable::DoRehash(unsigned nNewBucketCount)
             pNewBucketArray[nNewBucketIndex] = pNode;
         }
     }
-    HNode** const pOld = (HNode**)mpBucketArray;
-    if (mnBucketCount > 1 && pOld != mpInlineBuckets) {
-        if ((char*)pOld >= mpPoolBegin && (char*)pOld < mpPoolEnd)
-            reinterpret_cast<Pool_925370*>(&mpFreeList)->deallocate(pOld);
-        else
-            operator delete[](pOld);
+    HNode** pOldBucketArray = mpBucketArray;
+    if (mnBucketCount > 1 && pOldBucketArray != mpInlineBuckets) {
+        if ((char*)pOldBucketArray >= mpPoolBegin && (char*)pOldBucketArray < mpPoolEnd) {
+            *(HNode**)pOldBucketArray = mpFreeList;
+            mpFreeList = (HNode*)pOldBucketArray;
+            _ReadWriteBarrier();
+        } else {
+            operator delete[](pOldBucketArray);
+        }
     }
     mnBucketCount = nNewBucketCount;
     mpBucketArray = pNewBucketArray;

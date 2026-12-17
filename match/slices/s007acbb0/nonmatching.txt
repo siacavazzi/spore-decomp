@@ -2,10 +2,8 @@
 # but not byte-exact. Format: <va> <diff-count> COMPLETE <reason incl. equiv verdict>
 #
 # Pre-existing complete helpers (migrated from the earlier pass):
-007acef0  132  (W7d 12-16) regalloc: sibling 0x007ace40 shape (s2 first, destStride -= width*4 in place, the four loads p1/p0/q1/q0 into locals, (b | a) final) makes the body and size identical (171); left: cl assigns the dead param slots differently (retail d->dest slot, step->srcStride slot, n->src slot; ours d->src, step->dest, n->srcStride); dest-as-d and srcStride-as-step spellings compile the same
-007acfe0  240  COMPLETE DXT surface downsampling dispatcher; parameter/register assignment and the cold `return false` block order differ.
+007acef0  132  COMPLETE 2x2 RGBA SWAR box filter; same register-assignment divergence as FUN_007ace40.
 007ad810  315  COMPLETE trymapblock; original uses an LTCG register ABI (c0 in eax, c1 in ecx; trymappixel takes the pixel in eax), written with all-stack cdecl args [equiv: UNSUPPORTED original reads eax at entry].
-#
 # Batch rows (dec2 slice 18), all implemented to completeness this pass:
 007ad0c0  502  COMPLETE DXT3 alpha-block expansion to RGBA4444; index-form vs retail pointer-form addressing gives an equivalent but differently-scheduled loop body. [equiv: WEAK 398 valid inputs, 15.5% coverage].
 007ad2e0  235  COMPLETE mappixel; original passes the candidate-colour array in eax+ecx and the out-index on the stack (LTCG custom register ABI). Behaviour reproduced with a plain cdecl signature; the ABI itself cannot be expressed in C++. [equiv: UNSUPPORTED — original reads eax at entry].
@@ -13,3 +11,4 @@
 007ad610  271  COMPLETE trymappixel; original passes the pixel in eax (LTCG custom register ABI); behaviour reproduced with a stack signature. [equiv: UNSUPPORTED — original reads eax at entry].
 007ad760  167  COMPLETE rbmappixel; original passes the pixel in edx and the colour table in esi (LTCG custom register ABI); behaviour reproduced with a stack signature. [equiv: UNSUPPORTED — original reads edx at entry].
 007ad950  226  COMPLETE trymapblockfast (MMX); c0/c1 arrive in eax/ecx and four candidates on the stack (LTCG custom register ABI). MMX 565 unpack, pshufw broadcast, pmulhw ±1/3, pmaddwd distances and threshold bail-out all reproduced. [equiv: FAIL 5/5 valid, eax divergence — harness cannot supply the register ABI].
+007acfe0  240  COMPLETE DXT surface downsampling dispatcher; parameter/register assignment and the cold `return false` block order differ.

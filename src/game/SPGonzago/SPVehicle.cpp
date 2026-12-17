@@ -3,6 +3,7 @@ extern "C" void FUN_00c7e9f0();
 extern "C" void FUN_00cd44e0();
 
 #include <string.h>
+#include "write_container.h"
 #include <float.h>
 #pragma intrinsic(strlen)
 // src/game/SPGonzago/SPVehicle.cpp -- migrated from slice(s) s01355f90, s01354df0, s01351ae0, s00cb2f70, s00cb1110, s00cb02f0, s00caded0, s00cacf40, s00ca9820, s00ca8710, s00ca75e0, s00ca6630, s00ca5b10, s00ca4f90, s00ca46c0, s00ca3f20, s00ca3030, s00ca2210, s00ca1310, s00c9ffd0, s00c9de50, s00c9ef20 by tools/migrate/rewrite.py
@@ -1786,9 +1787,7 @@ struct Self72a0 {
 
 // ---- items of slice s00ca75e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_0093c5a0(void* out, int value, int unused);                               // 0x0093c5a0 EA::ConvertToString16
-extern "C" char  __cdecl FUN_00ac8050(void* archive, int key, void* elem);                             // 0x00ac8050 read list element
-struct RcObj;
-extern "C" RcObj* __cdecl FUN_00b3d290();   /* 0x00b3d290 (no arguments: mov eax,[g]; ret) */                                             // 0x00b3d290
+extern "C" void* __cdecl FUN_00b3d290(void* str, void* v);                                             // 0x00b3d290
 extern "C" void* __cdecl FUN_01021300();                                                               // 0x01021300 SP::cSPLivingUniverse::GetPlayerEmpire
 float g_01473c70 = 10.0f;   // 0x01473c70
 float g_013ef568 = 0.33f;   // 0x013ef568
@@ -1896,8 +1895,7 @@ struct cCity_s00ca_75e0 {
     void*       GetContinent();  // 0x00bd8210 GetContinent
 };
 struct OrderMgr { void FUN_00bcae90(); };  // 0x00bcb2a0 ctor / 0x00bcae90 dtor
-static inline bool IsUbc8One(uint32_t v) { return v == 1; }
-struct RcObj    { void FUN_00ac65d0(const void* id, const void* pos, const void* target, float f1, float f2, void* a, void* b, int flag, uint32_t d); };   // 0x00ac65d0 ret 0x24
+struct RcObj    { void FUN_00ac65d0(); };                        // 0x00ac65d0
 namespace Simulator {
 struct IReleaseAt4 { virtual void v00(); virtual void Release(); };
 struct IReleaseAt8 { virtual void v00(); virtual void v04(); virtual void Release(); };
@@ -2080,7 +2078,7 @@ public:
     void FUN_00ca80e0(uint32_t v);
     void ContinueAngryCrowdAttack(bool force);  // 0x00ca8120 (cVehicle::ContinueAngryCrowdAttack)
     void EndAngryCrowdAttack();  // 0x00ca8180 (cVehicle::EndAngryCrowdAttack)
-    void FUN_00ca81d0(cSPVector3_s00ca_75e0* a, float b, float c, bool d);
+    void FUN_00ca81d0(cSPVector3_s00ca_75e0* a, float b, float c, int d);
     bool FUN_00ca8340(cCity_s00ca_75e0* city);
 };  // namespace Simulator
 }
@@ -2287,23 +2285,7 @@ struct cVehicle_s00ca_8710 {
     void Move(int a, float b, float c, int flag);        // 0x00ca81d0
     void EndAngryCrowdAttack();                          // 0x00ca8180
 };
-const wchar_t* ConvertToString16(wchar_t* buffer, const char* text, int length);  // 0x0093c5a0
-struct WideString {
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    WideString(const wchar_t* text);
-    ~WideString();
-    bool empty() const { return mpBegin == mpEnd; }
-    const wchar_t* c_str() const { return mpBegin; }
-};
 struct DebugItem { uint8_t mData[0x10]; };
-struct DebugRange { DebugItem* mpBegin; DebugItem* mpEnd; };
-struct DebugListOwner {
-    virtual void BeginList(const wchar_t* name);   // slot 0
-    virtual void EndList(const wchar_t* name);     // slot 1
-};
-bool CheckDebugListItem(DebugListOwner* owner, int index, DebugItem* item);  // 0x00ac8050
 struct RefCounted {
     PV8 PV8 PV8
     virtual void AddRef();    // +0x60
@@ -3810,43 +3792,41 @@ void CStub::FUN_00c9f750(char on)
     *((char*)this + 0x6c) = on;
 }
 
-// the vehicle's stimuli list, re-read through +0xaf0 at every use
-static inline Stimuli* StimuliOf_c9f7c0(void* self) { return (Stimuli*)((char*)*(void**)((char*)self + 0xaf0) + 8); }
-
-static inline void SetC_c9f7c0(Stimulus* r, int v) { if (r != 0) *(int*)((char*)r + 0xc) = v; }
-
-struct Slot_c9f7c0 { char pad[0x10]; int kind; int Kind() const { return kind; } };
-
 // @ 0x00c9f7c0
 void CStub::FUN_00c9f7c0()
 {
-    Slot_c9f7c0* p = *(Slot_c9f7c0**)((char*)this + 0xb68);
-    if (p == *(Slot_c9f7c0**)((char*)this + 0xb6c))
+    int p = *(int*)((char*)this + 0xb68);
+    if (p == *(int*)((char*)this + 0xb6c))
         return;
-    int kind = p->Kind();
-    StimuliOf_c9f7c0(this)->Add(1, 0, kStimulusMaxDuration, 0);
+    int kind = *(int*)(p + 0x10);
+    Stimuli* eff = (Stimuli*)((char*)*(void**)((char*)this + 0xaf0) + 8);
+    eff->Add(1, 0, kStimulusMaxDuration, 0);
     switch (kind) {
-    case 1: StimuliOf_c9f7c0(this)->Add(2, 0, kStimulusMaxDuration, 0); return;
-    case 2: StimuliOf_c9f7c0(this)->Add(4, 0, kStimulusMaxDuration, 0); return;
-    case 3: StimuliOf_c9f7c0(this)->Add(0x10, 0, kStimulusMaxDuration, 0); return;
-    case 4: StimuliOf_c9f7c0(this)->Add(0x20, 0, kStimulusMaxDuration, 0); return;
-    case 5: StimuliOf_c9f7c0(this)->Add(0x40, 0, kStimulusMaxDuration, 0); return;
-    case 7: StimuliOf_c9f7c0(this)->Add(0x100, 0, kStimulusMaxDuration, 0); return;
-    case 6: StimuliOf_c9f7c0(this)->Add(0x80, 0, kStimulusMaxDuration, 0); return;
-    case 8: StimuliOf_c9f7c0(this)->Add(0x200, 0, kStimulusMaxDuration, 0); return;
-    case 9: StimuliOf_c9f7c0(this)->Add(0x400, 0, kStimulusMaxDuration, 0); return;
+    case 1: eff->Add(2, 0, kStimulusMaxDuration, 0); return;
+    case 2: eff->Add(4, 0, kStimulusMaxDuration, 0); return;
+    case 3: eff->Add(0x10, 0, kStimulusMaxDuration, 0); return;
+    case 4: eff->Add(0x20, 0, kStimulusMaxDuration, 0); return;
+    case 5: eff->Add(0x40, 0, kStimulusMaxDuration, 0); return;
+    case 6: eff->Add(0x80, 0, kStimulusMaxDuration, 0); return;
+    case 7: eff->Add(0x100, 0, kStimulusMaxDuration, 0); return;
+    case 8: eff->Add(0x200, 0, kStimulusMaxDuration, 0); return;
+    case 9: eff->Add(0x400, 0, kStimulusMaxDuration, 0); return;
     case 10: {
-        StimuliOf_c9f7c0(this)->Add(0x800, 0, kStimulusMaxDuration, 0);
-        SetC_c9f7c0(StimuliOf_c9f7c0(this)->Add(0x800, 0, kStimulusMaxDuration, 0), 0);
+        eff->Add(0x800, 0, kStimulusMaxDuration, 0);
+        Stimulus* r = eff->Add(0x800, 0, kStimulusMaxDuration, 0);
+        if (r != 0)
+            r->pad0c[0] = 0;
         return;
     }
     case 11: {
-        StimuliOf_c9f7c0(this)->Add(0x800, 0, kStimulusMaxDuration, 0);
-        SetC_c9f7c0(StimuliOf_c9f7c0(this)->Add(0x800, 0, kStimulusMaxDuration, 0), 1);
+        eff->Add(0x800, 0, kStimulusMaxDuration, 0);
+        Stimulus* r = eff->Add(0x800, 0, kStimulusMaxDuration, 0);
+        if (r != 0)
+            r->pad0c[0] = 1;
         return;
     }
     case 12:
-        StimuliOf_c9f7c0(this)->Add(0x4000, 0, kStimulusMaxDuration, 0);
+        eff->Add(0x4000, 0, kStimulusMaxDuration, 0);
         return;
     }
 }
@@ -4404,7 +4384,6 @@ void __cdecl FUN_00ca0ba0(void** first0, void** last0, CompareV_ca0 compare)
     }
 }
 
-
 // @ 0x00ca0cf0
 E18* __cdecl FUN_00ca0cf0(E18* s, E18* last, E18* d)
 {
@@ -4538,7 +4517,6 @@ void __cdecl FUN_00ca0f60(P_ca0f60* first, int top, int hole, P_ca0f60 value, Cm
     }
     first[hole] = value;
 }
-
 
 // @ 0x00ca1010
 void __cdecl FUN_00ca1010(void** a, void** b)
@@ -6050,7 +6028,7 @@ void Simulator::cVehicle_s00ca_75e0::EndAngryCrowdAttack()
 }
 
 // @ 0x00ca81d0
-void Simulator::cVehicle_s00ca_75e0::FUN_00ca81d0(cSPVector3_s00ca_75e0* a, float b, float c, bool d)
+void Simulator::cVehicle_s00ca_75e0::FUN_00ca81d0(cSPVector3_s00ca_75e0* a, float b, float c, int d)
 {
     typedef cSPVector3_s00ca_75e0* (__thiscall *GetPosFn)(void*);
     FUN_00ca72a0();
@@ -6062,7 +6040,6 @@ void Simulator::cVehicle_s00ca_75e0::FUN_00ca81d0(cSPVector3_s00ca_75e0* a, floa
     mF1F8 = c;
     mI2A4 = 4;
     mVecD34 = *a;
-    mId30 = 0;
 
     void* p = ((void*(__thiscall*)(void*, uint32_t))VF(this, 0xc / 4))(this, 0x17f243b);
     if (p) {
@@ -6080,8 +6057,12 @@ void Simulator::cVehicle_s00ca_75e0::FUN_00ca81d0(cSPVector3_s00ca_75e0* a, floa
     if (d)
         ((void(__thiscall*)(void*, float, int))VF(&mpVtbl034, 0xc4 / 4))(&mpVtbl034, 0.0f, 0);
 
-    FUN_00b3d290()->FUN_00ac65d0(nm, ((GetPosFn)VF(&mpVtbl034, 0x2c / 4))(&mpVtbl034),
-        a, b, c, &mU4EC, &mpVtbl108, IsUbc8One(mUbc8), mUd24);
+    typedef void* (__thiscall *Slot2CFn)(void*, const cSPVector3_s00ca_75e0*, float, float, void*, void*, int, uint32_t);
+    void* r = ((Slot2CFn)VF(&mpVtbl034, 0x2c / 4))(
+        &mpVtbl034, a, b, c, &mU4EC, &mpVtbl108, (mUbc8 == 1) ? 1 : 0, mUd24);
+
+    void* r2 = FUN_00b3d290((void*)nm, r);
+    ((RcObj*)r2)->FUN_00ac65d0();
 
     mUbc8 = 0;
     ((SP::cSPTimer*)&mTimerBA0)->Stop();
@@ -6126,101 +6107,20 @@ bool Simulator::cVehicle_s00ca_75e0::FUN_00ca8340(cCity_s00ca_75e0* city)
     return false;
 }
 
-// @ 0x00ca8470
-bool __cdecl FUN_00ca8470(cListArchive* a, int key, UIntDeque* d)
-{
-    if (d->mItBegin.mpCurrent == d->mItEnd.mpCurrent)
-        return true;
+// @ 0x00ca8470 ??$WriteContents@U?$List@U?$Unwritten@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$Deque@U?$Record@$03@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Deque@U?$Record@$03@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteContents<List<Unwritten<Record<4> > >, Deque<List<Unwritten<Record<4> > >::Element> >(Writer*, const char*, const Deque<List<Unwritten<Record<4> > >::Element>*);
+}  // namespace ContainerWriter
 
-    eWstring name;
-    buildListName(&name, key);
-    const wchar_t* nm = (name.mpBegin == name.mpEnd) ? L"list" : (const wchar_t*)name.mpBegin;
-    a->v00(nm);
-
-    bool flag = true;
-    uint32_t* cur = d->mItBegin.mpCurrent;
-    uint32_t* blkEnd = d->mItBegin.mpEnd;
-    uint32_t** blk = d->mItBegin.mpCurrentArrayPtr;
-    uint32_t* end = d->mItEnd.mpCurrent;
-    while (cur != end) {
-        flag = (flag != 0);
-        ++cur;
-        if (cur == blkEnd) {
-            ++blk;
-            uint32_t* nb = *blk;
-            cur = nb;
-            blkEnd = nb + 64;
-        }
-    }
-
-    a->v04(nm);
-    freeName(&name);
-    return flag;
-}
-
-class WStr_ca85c0 {
-public:
-    wchar_t* mpBegin;     // +0x00
-    wchar_t* mpEnd;       // +0x04
-    wchar_t* mpCapacity;  // +0x08
-    uint32_t mAllocator;  // +0x0c
-    WStr_ca85c0() : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(0); }
-    __declspec(noinline) WStr_ca85c0(const WStr_ca85c0& o)   // 0x0056e2d0
-        : mpBegin(0), mpEnd(0), mpCapacity(0)
-    {
-        RangeInit2(o.mpBegin, o.mpEnd);
-    }
-    __declspec(noalias) void RangeInit2(const wchar_t* b, const wchar_t* e);
-    ~WStr_ca85c0()
-    {
-        if ((mpCapacity - mpBegin) > 1 && mpBegin)
-            operator delete[](mpBegin);
-    }
-    void RangeInitialize(const wchar_t* p);         // 0x00579a90
-    bool empty() const { return mpBegin == mpEnd; }
-    const wchar_t* c_str() const { return mpBegin; }
-};
-WStr_ca85c0 __cdecl ConvertToString16_ca85c0(const char* p, int n);   // 0x0093c5a0
-struct Elem18_ca85c0 { uint8_t mData[0x18]; };
-struct Vec18_ca85c0 { Elem18_ca85c0* mpBegin; Elem18_ca85c0* mpEnd; Elem18_ca85c0* mpCapacity; };
-
-// @ 0x00ca85c0
-extern "C" bool __cdecl FUN_00ca85c0(cListArchive* a, const char* key, Vec18_ca85c0* v) throw(...)
-{
-    bool ok = true;
-    if (v->mpBegin != v->mpEnd) {
-        WStr_ca85c0 name(key ? ConvertToString16_ca85c0(key, -1) : WStr_ca85c0());
-        if (!name.empty())
-            a->v00(name.c_str());
-        else
-            a->v00(L"list");
-
-        for (Elem18_ca85c0 *p = v->mpBegin, *e = v->mpEnd; p != e; ++p)
-            ok = ok && FUN_00ac8050(a, 0, p);
-
-        if (!name.empty())
-            a->v04(name.c_str());
-        else
-            a->v04(L"list");
-    }
-    return ok;
-}
+// @ 0x00ca85c0 ??$WriteVector@U?$List@U?$Object@U?$Record@$0BI@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBU?$Record@$0BI@@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteVector<List<Object<Record<24> > > >(Writer*, const char*, const List<Object<Record<24> > >::Vector*);
+}  // namespace ContainerWriter
 
 // @ 0x00ca8710
-extern "C" bool ValidateDebugList(DebugListOwner* owner, const char* name, DebugRange* range) throw(...)
-{
-    bool ok = true;
-    if (range->mpBegin != range->mpEnd) {
-        wchar_t buffer[0x100];
-        WideString converted(name ? ConvertToString16(buffer, name, -1) : L"");
-        const wchar_t* displayName = converted.empty() ? L"list" : converted.c_str();
-        owner->BeginList(displayName);
-        for (DebugItem* it = range->mpBegin; it != range->mpEnd; ++it)
-            ok = ok && CheckDebugListItem(owner, 0, it);
-        owner->EndList(displayName);
-    }
-    return ok;
-}
+namespace ContainerWriter {
+template bool WriteVector<List<Object<DebugItem> > >(Writer*, const char*, const List<Object<DebugItem> >::Vector*);
+}  // namespace ContainerWriter
 
 // @ 0x00ca89b0
 void UpdateClosest(RefCounted** slot, RefCounted** begin, RefCounted** end, Vec4 p)

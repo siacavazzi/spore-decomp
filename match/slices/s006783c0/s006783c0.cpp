@@ -177,10 +177,13 @@ void __fastcall FUN_006792f0(char* p) {
 }
 
 // ---- 0x00679340 : assign an intrusive refcount vector (complete) -----
-extern int* FUN_006782c0(int* first, int* last, int* dest);            // eastl::copy
-struct RefVecCopyTag { };                                              // false_type, passed uninitialised
-struct RefVecIt { int* p; };                                           // generic_iterator, returned in memory
-extern RefVecIt FUN_00829110(int* first, int* last, int* dest, RefVecCopyTag tag);   // uninitialized_copy_impl
+extern int* FUN_006782c0(int* first, int* last, int* dest);   // 0x006782c0 eastl::copy
+struct TrivialTag_679340 { TrivialTag_679340() {} };
+struct GenIt_679340 {
+    int* mIterator;
+    explicit GenIt_679340(int* p) : mIterator(p) {}
+};
+extern GenIt_679340 FUN_00829110(GenIt_679340 first, GenIt_679340 last, GenIt_679340 dest, TrivialTag_679340);   // 0x00829110 uninitialized_copy_impl
 struct RefVec {
     int* mpBegin; int* mpEnd; int* mpCapacity; char pad[4]; int* mpInline;
     void Assign(int* first, int* last, int* extra);
@@ -191,21 +194,21 @@ struct RefVec {
 void RefVec::Assign(int* first, int* last, int* extra) {
     const unsigned n = (unsigned)(last - first);
     if (n > (unsigned)(mpCapacity - mpBegin)) {
-        int* const nb = FUN_00679020(n, first, last);
+        int* const pNewData = FUN_00679020(n, first, last);
         FUN_00b007f0(mpBegin, mpEnd);
         if (mpBegin && mpBegin != mpInline) DeleteObj(mpBegin);
-        mpBegin = nb;
+        mpBegin = pNewData;
         mpEnd = mpBegin + n;
         mpCapacity = mpEnd;
     } else if (n <= (unsigned)(mpEnd - mpBegin)) {
-        int* const ne = FUN_006782c0(first, last, mpBegin);
-        FUN_00b007f0(ne, mpEnd);
-        mpEnd = ne;
+        int* const pNewEnd = FUN_006782c0(first, last, mpBegin);
+        FUN_00b007f0(pNewEnd, mpEnd);
+        mpEnd = pNewEnd;
     } else {
         int* const position = first + (mpEnd - mpBegin);
         FUN_006782c0(first, position, mpBegin);
-        RefVecCopyTag tag;
-        mpEnd = FUN_00829110(position, last, mpEnd, tag).p;
+        const GenIt_679340 i(FUN_00829110(GenIt_679340(position), GenIt_679340(last), GenIt_679340(mpEnd), TrivialTag_679340()));
+        mpEnd = i.mIterator;
     }
 }
 

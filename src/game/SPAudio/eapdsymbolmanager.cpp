@@ -310,6 +310,7 @@ public:
     __declspec(noinline) void ClearBucketsRaw(HashNode** arr, uint32_t n); // 0xa66bf0
     HashIter  find(const uint32_t& key);                              // 0x645ed0
     HashIter  erase(HashIter it);                                     // 0xa66cc0
+    void*     DoAllocateBuckets(uint32_t n);                          // 0xa66ac0
     void      Rehash(uint32_t n);                                     // 0xa66b40
     bool      Init(uint32_t a, uint32_t b, uint32_t c);               // 0xa67440
     HashIter* DoInsertValue(HashIter* sret, const KeyValue* value, const uint32_t* key); // 0xa67370
