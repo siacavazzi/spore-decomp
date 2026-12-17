@@ -1,1 +1,2 @@
 slices/s00d58610/s00d58610.cpp  _FUN_00d58610  00d58610  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00d58610/s00d58610.cpp  ?Sort_d5bb50@@YAXPAUElem_d5bb50@@0UCmp_d5bb50@@@Z  00d5bb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast

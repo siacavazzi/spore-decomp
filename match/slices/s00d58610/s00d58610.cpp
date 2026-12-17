@@ -125,3 +125,32 @@ extern "C" int __cdecl FUN_00d58610(int a4, int a8, int a12)
     }
     return (int)(t1001);
 }
+
+struct Elem_d5bb50 { char mData[4]; };
+struct Cmp_d5bb50 { float x, y, z; Cmp_d5bb50(const Cmp_d5bb50& v) : x(v.x), y(v.y), z(v.z) {} };
+void FUN_00d5ab90(Elem_d5bb50* first, Elem_d5bb50* last, int kRecursionCount, Cmp_d5bb50 compare); // 0x00d5ab90 eastl::quick_sort_impl
+void FUN_00d58610(Elem_d5bb50* first, Elem_d5bb50* last, Cmp_d5bb50 compare);   // 0x00d58610 eastl::insertion_sort
+void FUN_00d58700(Elem_d5bb50* first, Elem_d5bb50* last, Cmp_d5bb50 compare);   // 0x00d58700 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_d5bb50(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x00d5bb50
+void Sort_d5bb50(Elem_d5bb50* first, Elem_d5bb50* last, Cmp_d5bb50 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_00d5ab90(first, last, 2 * Log2_d5bb50(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_00d58610(first, first + 28, compare);
+            FUN_00d58700(first + 28, last, compare);
+        }
+        else
+            FUN_00d58610(first, last, compare);
+    }
+}
+
