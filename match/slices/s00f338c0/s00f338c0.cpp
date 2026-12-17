@@ -30,6 +30,21 @@ struct SmartPtr {
 };
 struct E { SmartPtr sp; int a; int b; float c; };
 
+struct PlaceVec3 {
+    float x, y, z;
+    PlaceVec3() {}
+    PlaceVec3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct PlaceQuat {
+    float x, y, z, w;
+    PlaceQuat() {}
+    PlaceQuat(const PlaceQuat& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+    PlaceQuat& operator=(const PlaceQuat& q) { x = q.x; y = q.y; z = q.z; w = q.w; return *this; }
+};
+struct PlaceMat33 { float m[9]; };
+PlaceQuat __cdecl PlaceQuatFromMatrix(const PlaceMat33& m, float w);   // 0x00472b80 (by-value view)
+float* __cdecl PlaceSurfaceDirection(PlaceVec3* out, const PlaceVec3* dir, int a3, int* flag, int a5);   // 0x00eec2b0
+
 // @ 0x00F33A10
 E* CopyFwd(E* first, E* last, E* dest) {
     for (; first != last; ++first, ++dest)
