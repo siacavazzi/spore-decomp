@@ -1680,6 +1680,58 @@ void MakeHeap_1010c70(Ref_1010c70* first, Ref_1010c70* last, Cmp_1010c70 compare
     }
 }
 
+struct V3_1010ce0 {
+    float x, y, z;
+    V3_1010ce0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_1010ce0(const V3_1010ce0& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_1010ce0 operator-(const V3_1010ce0& v) const { return V3_1010ce0(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_1010ce0 {
+    virtual void AddRef();
+    virtual void Release();
+    struct Pos_1010ce0* GetOwner() const;   // 0x00b8de30
+};
+struct Pos_1010ce0 {
+    const V3_1010ce0& GetPosition() const;   // 0x005c65e0
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_1010ce0 {
+    Obj_1010ce0* mpObject;
+    Ref_1010ce0(const Ref_1010ce0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_1010ce0() { if (mpObject) mpObject->Release(); }
+    Ref_1010ce0& operator=(const Ref_1010ce0& x) { return operator=(x.mpObject); }
+    Ref_1010ce0& operator=(Obj_1010ce0* pObject) {
+        if (pObject != mpObject) {
+            Obj_1010ce0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_1010ce0*() const { return mpObject; }
+};
+// orders objects by their squared distance from a point
+struct Cmp_1010ce0 {
+    V3_1010ce0 mP;
+    bool operator()(Obj_1010ce0* a, Obj_1010ce0* b) const
+    {
+        const V3_1010ce0 da(a->GetOwner()->GetPosition() - mP);
+        const V3_1010ce0 db(b->GetOwner()->GetPosition() - mP);
+        return da.SquaredLength() < db.SquaredLength();
+    }
+};
+void PopHeap_1010ce0(Ref_1010ce0* first, Ref_1010ce0* last, Cmp_1010ce0 compare);    // 0x01010290 eastl::pop_heap
+// @ 0x01010ce0
+void SortHeap_1010ce0(Ref_1010ce0* first, Ref_1010ce0* last, Cmp_1010ce0 compare)
+{
+    // eastl::sort_heap
+    for (; (last - first) > 1; --last)
+        PopHeap_1010ce0(first, last, compare);
+}
+
 // @ 0x01010e30
 tGrobShockData* __cdecl FUN_01010e30(tGrobShockData* first, tGrobShockData* last, tGrobShockData* result)
 {
