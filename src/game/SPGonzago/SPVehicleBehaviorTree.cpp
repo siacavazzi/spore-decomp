@@ -2610,6 +2610,34 @@ void QuickSortImpl_dc3040(Ref_dc3040* first, Ref_dc3040* last, int kRecursionCou
         PartialSort_dc3040(first, last, last, compare);
 }
 
+struct Elem_dc3170 { char mData[4]; };
+struct Cmp_dc3170 { float x, y, z; Cmp_dc3170(const Cmp_dc3170& v) : x(v.x), y(v.y), z(v.z) {} };
+void FUN_00dc3040(Elem_dc3170* first, Elem_dc3170* last, int kRecursionCount, Cmp_dc3170 compare); // 0x00dc3040 eastl::quick_sort_impl
+void FUN_00dc1710(Elem_dc3170* first, Elem_dc3170* last, Cmp_dc3170 compare);   // 0x00dc1710 eastl::insertion_sort
+void FUN_00dc1800(Elem_dc3170* first, Elem_dc3170* last, Cmp_dc3170 compare);   // 0x00dc1800 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_dc3170(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x00dc3170
+void Sort_dc3170(Elem_dc3170* first, Elem_dc3170* last, Cmp_dc3170 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_00dc3040(first, last, 2 * Log2_dc3170(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_00dc1710(first, first + 28, compare);
+            FUN_00dc1800(first + 28, last, compare);
+        }
+        else
+            FUN_00dc1710(first, last, compare);
+    }
+}
+
 // @ 0x00dc4560
 extern "C" void __cdecl FUN_00dc4560(void* name, float x, float y, float z) throw(...)
 {
