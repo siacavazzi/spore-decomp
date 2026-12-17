@@ -278,6 +278,13 @@ struct MotiveMap
     int    m_size;               // +0x14
 
     FeedbackIterator erase(FeedbackIterator position); // 0x00b71730
+    // the same erase (0x00b71730) seen with eastl's iterator copy ctor: callers build the argument in place
+    struct Position {
+        eastl::rbtree_node_base* mpNode;
+        explicit Position(eastl::rbtree_node_base* p) : mpNode(p) {}
+        Position(const Position& x) : mpNode(x.mpNode) {}
+    };
+    FeedbackIterator erase(Position position);         // 0x00b71730
     void  deleteTree(TreeNode* node);             // 0x00b71790
 };
 struct MotiveObjectTree
@@ -307,6 +314,7 @@ void __cdecl WriteUint32(void* stream, const void* value, int count, int flags);
 struct RBTreeFind
 {
     void** find(void** out, void** key);                 // 0x00e5c780
+    void FindNode(eastl::rbtree_node_base** out, const uint32_t& key);   // 0x00e5c780 too, body below
 };
 // ---- items of slice s00b70820 end
 
@@ -888,7 +896,13 @@ struct MR {
     ItR find(const int& k);              // 0x645ed0
     PR insertr(const VTR& v, ZF z);     // 0xb752f0
 };
-struct It8 { void* n; void* b; };
+struct It8Base {
+    void* n; void* b;
+    It8Base(void* pNode, void* pBucket) : n(pNode), b(pBucket) {}
+};
+struct It8 : It8Base {   // an eastl hashtable iterator (node, bucket): copy goes through the base's (node, bucket) ctor
+    It8(const It8& x) : It8Base(x.n, x.b) {}
+};
 struct C764e0 {
     It8 __thiscall Next(It8 i);                                   // 0xb75910
     It8 __thiscall Advance(It8 first, It8 last);
@@ -2823,24 +2837,50 @@ void cOwner::ReadFeedback(IStream* pStream)
     serializer.Serialize(*(SP::cIObjectDatabaseIStream*)pStream);
 }
 
+// eastl::rbtree<uint32_t, ...>::find (0x00e5c780, matched source in match/slices/s00e5c250), with its body
+// visible so cl knows it keeps neither &key nor the result: RemoveFeedback then keeps the key in esi across
+// the call and homes it in the dead pStream slot.
+__declspec(noinline) void RBTreeFind::FindNode(eastl::rbtree_node_base** out, const uint32_t& key)
+{
+    FeedbackTree* tree = (FeedbackTree*)this;
+    eastl::nb* anchor = &tree->mAnchor;
+    FeedbackNode* n = (FeedbackNode*)anchor->mpNodeParent;
+    FeedbackNode* lower = (FeedbackNode*)anchor;
+    while (n) {
+        if (n->mKey >= key) {
+            lower = n;
+            n = (FeedbackNode*)n->mBase.mpNodeLeft;
+        } else {
+            n = (FeedbackNode*)n->mBase.mpNodeRight;
+        }
+    }
+    if ((eastl::nb*)lower != anchor && *(const volatile uint32_t*)&key >= lower->mKey)
+        *out = (eastl::rbtree_node_base*)lower;
+    else
+        *out = (eastl::rbtree_node_base*)anchor;
+}
+
+// intrusive_ptr-style holder for the feedback key object (AddRef slot 47, Release slot 48)
+struct FeedbackKeyRef {
+    IStream* mp;
+    FeedbackKeyRef(IStream* p) : mp(p) { if (mp) mp->AddRefSlot(); }
+    ~FeedbackKeyRef() { if (mp) mp->ReleaseSlot(); }
+};
+
 // @ 0x00b71af0
 void cOwner::RemoveFeedback(IStream* pStream)
 {
     void* pObj = pStream->Slot12();           // 0x30/4 = 12
-    void* pKey = pObj ? ((IStream*)pObj)->Cast(0x1186577) : 0;
-    if (pKey)
-        ((IStream*)pKey)->AddRefSlot();        // 0xbc/4 = 47
+    eastl::rbtree_node_base* node;
+    {
+        FeedbackKeyRef key(pObj ? (IStream*)((IStream*)pObj)->Cast(0x1186577) : 0);
+        ((RBTreeFind*)&mFeedback)->FindNode(&node, *(const uint32_t*)&key.mp);
+    }
 
-    FeedbackIterator it;
-    ((RBTreeFind*)&mFeedback)->find((void**)&it, (void**)&pKey);
-
-    if (pKey)
-        ((IStream*)pKey)->ReleaseSlot();       // 0xc0/4 = 48
-
-    if (it.mpNode != (eastl::rbtree_node_base*)&mFeedback.mAnchor) {
-        void* pNoun = ((FeedbackNode*)it.mpNode)->mpEvent;
+    if (node != (eastl::rbtree_node_base*)&mFeedback.mAnchor) {
+        void* pNoun = ((FeedbackNode*)node)->mpEvent;
         SP_NounManager()->RemoveNoun((SP::cGameData*)pNoun);
-        ((MotiveMap*)&mFeedback)->erase(it);
+        ((MotiveMap*)&mFeedback)->erase(MotiveMap::Position(node));
     }
 }
 
@@ -3420,21 +3460,27 @@ void FUN_00b73200(K12* first, K12* last, Pred12 pred)
     } while (iSorted != last);
 }
 
+void FUN_00b732a0(K12* first, K12* last, Pred12 pred); // 0x00b732a0, the old view for the callers
+// a Vector3 with a memberwise copy ctor (the value copy is movss) and the implicit dword assignment
+struct V3 {
+    float x, y, z;
+    V3(const V3& v) : x(v.x), y(v.y), z(v.z) {}
+};
 // @ 0x00b732a0
-void FUN_00b732a0(K12* first, K12* last, Pred12 pred)
+void FUN_00b732a0(V3* first, V3* last, bool (*compare)(const V3*, const V3*))
 {
-    for (K12* current = first; current != last; ++current) {
-        K12* end = current;
-        K12* prev = current - 1;
-        K12 value = *current;
-        while (pred(&value, prev)) {
+    // eastl::insertion_sort_simple (unguarded)
+    for (V3* current = first; current != last; ++current) {
+        V3* end = current;
+        V3* prev = current;
+        const V3 temp(*current);
+        for (--prev; compare(&temp, prev); --end, --prev)
             *end = *prev;
-            --end;
-            --prev;
-        }
-        *end = value;
+        *end = temp;
     }
 }
+
+
 
 // @ 0x00b73350
 void FUN_00b73350(Op** first, Op** last, float x, float y, float z)
@@ -4159,35 +4205,43 @@ void FUN_00b74cc0(char* begin, char* end, void* cmp)
     }
 }
 
+// heap of node pointers ordered by squared distance from the comparator's Vector3 (memberwise copy ctor)
+struct Vec3_00b74d60 {
+    float x, y, z;
+    Vec3_00b74d60(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_00b74d60(const Vec3_00b74d60& v) : x(v.x), y(v.y), z(v.z) {}
+    Vec3_00b74d60 operator-(const Vec3_00b74d60& v) const { return Vec3_00b74d60(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+struct Node_00b74d60 {
+    char mPad[0x38];
+    Vec3_00b74d60 mPos;        // +0x38
+    const Vec3_00b74d60& GetPosition() const { return mPos; }
+};
+struct DistCmp_00b74d60 {
+    Vec3_00b74d60 mPos;
+    bool operator()(const Node_00b74d60* a, const Node_00b74d60* b) const
+        { return (mPos - a->GetPosition()).SquaredLength() < (mPos - b->GetPosition()).SquaredLength(); }
+};
+void __cdecl PromoteHeap_00b74d60(Node_00b74d60** first, int topPosition, int position, Node_00b74d60* value, DistCmp_00b74d60 compare); // 0x00b73920
 // @ 0x00b74d60
-void FUN_00b74d60(int* base, void* b, int n, int i, void* cmp, float x, float y, float z)
+void __cdecl FUN_00b74d60(Node_00b74d60** first, int topPosition, int heapSize, int position, Node_00b74d60* value, DistCmp_00b74d60 compare)
 {
-    int c = i * 2 + 2;
-    if (c < n) {
-        do {
-            int* n1 = (int*)(base[c]);
-            float dz1 = z - *(float*)((char*)n1 + 0x40);
-            float dx1 = x - *(float*)((char*)n1 + 0x38);
-            float dy1 = y - *(float*)((char*)n1 + 0x3c);
-            int* n2 = (int*)(base[c - 1]);
-            float dy2 = y - *(float*)((char*)n2 + 0x3c);
-            float dx2 = x - *(float*)((char*)n2 + 0x38);
-            float dz2 = z - *(float*)((char*)n2 + 0x40);
-            float d1 = dz1 * dz1 + dx1 * dx1 + dy1 * dy1;
-            float d2 = dz2 * dz2 + dy2 * dy2 + dx2 * dx2;
-            c = (d2 > d1) ? (i * 2 + 1) : c;
-            base[i] = base[c];
-            i = c;
-            c = i * 2 + 2;
-        } while (c < n);
+    // eastl::adjust_heap
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
     }
-    if (c == n) {
-        base[i] = base[c - 1];
-        i = c - 1;
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
     }
-    Vec3 v; v.x = x; v.y = y; v.z = z;
-    FUN_00b73920((int)base, b, i, cmp, v);
+    PromoteHeap_00b74d60(first, topPosition, position, value, compare);
 }
+
 
 // @ 0x00b74e90
 struct ObstacleRec { char mPad00[0x5c]; int mId; };               // +0x5c
@@ -4819,21 +4873,35 @@ void E16Vector::Insert(char* at, unsigned n, const void* value)
     }
 }
 
-// @ 0x00b75f70
-Vec3_s00b7_5f70* __cdecl FUN_00b75f70(Vec3_s00b7_5f70* first, Vec3_s00b7_5f70* last, Vec3_s00b7_5f70 pivot, bool (__cdecl* comp)(const Vec3_s00b7_5f70*, const Vec3_s00b7_5f70*))
+Vec3_s00b7_5f70* __cdecl FUN_00b75f70(Vec3_s00b7_5f70* first, Vec3_s00b7_5f70* last, Vec3_s00b7_5f70 pivot, bool (__cdecl* comp)(const Vec3_s00b7_5f70*, const Vec3_s00b7_5f70*)); // 0x00b75f70, the old view for the callers
+// a Vector3 with a memberwise copy ctor (copies are movss) and the implicit dword assignment
+struct V3_b75f70 {
+    float x, y, z;
+    V3_b75f70(const V3_b75f70& v) : x(v.x), y(v.y), z(v.z) {}
+};
+template <typename T>
+inline void IterSwap(T* a, T* b)
 {
-    Vec3_s00b7_5f70* l = last;
-    Vec3_s00b7_5f70* f = first;
-    for (;;) {
-        while (comp(f, &pivot)) ++f;
-        do { --l; } while (comp(&pivot, l));
-        if (f >= l) return f;
-        Vec3_s00b7_5f70 tmp = *f;
-        *f = *l;
-        *l = tmp;
-        ++f;
+    T temp(*a);
+    *a = *b;
+    *b = temp;
+}
+// @ 0x00b75f70
+V3_b75f70* __cdecl FUN_00b75f70(V3_b75f70* first, V3_b75f70* last, V3_b75f70 pivotValue, bool (__cdecl* compare)(const V3_b75f70*, const V3_b75f70*))
+{
+    // eastl::get_partition
+    for (; ; ++first) {
+        while (compare(first, &pivotValue))
+            ++first;
+        --last;
+        while (compare(&pivotValue, last))
+            --last;
+        if (first >= last)
+            return first;
+        IterSwap(first, last);
     }
 }
+
 
 // @ 0x00b76020
 void __cdecl FUN_00b76020(void** base, void** cur, void** end, Vec3_s00b7_5f70 p)
@@ -5073,13 +5141,8 @@ void __cdecl FUN_00b768d0(void* first, void* last, void* a3, void* a4)
 // @ 0x00b76950
 void __cdecl FUN_00b76950(Vec3_s00b7_5f70* first, Vec3_s00b7_5f70* last, int depth, Cmp3 comp)
 {
-    int n = (int)((char*)last - (char*)first) / 0xc;
-    for (;;) {
-        if (n <= 0x1c || depth <= 0) {
-            if (depth == 0) FUN_00b754d0(first, last, last, (void*)comp);
-            return;
-        }
-        Vec3_s00b7_5f70* mid = (Vec3_s00b7_5f70*)((char*)first + (n / 2) * 0xc);
+    while (last - first > 0x1c && depth > 0) {
+        Vec3_s00b7_5f70* mid = first + (last - first) / 2;
         Vec3_s00b7_5f70* pv;
         if (comp(first, mid)) {
             if (comp(mid, last - 1)) pv = mid;
@@ -5090,13 +5153,13 @@ void __cdecl FUN_00b76950(Vec3_s00b7_5f70* first, Vec3_s00b7_5f70* last, int dep
             else if (comp(mid, last - 1)) pv = last - 1;
             else pv = mid;
         }
-        Vec3_s00b7_5f70 pivot = *pv;
-        Vec3_s00b7_5f70* cut = FUN_00b75f70(first, last, pivot, comp);
+        Vec3_s00b7_5f70* cut = FUN_00b75f70(first, last, *pv, comp);
         --depth;
         FUN_00b76950(cut, last, depth, comp);
         last = cut;
-        n = (int)((char*)cut - (char*)first) / 0xc;
     }
+    if (depth == 0)
+        FUN_00b754d0(first, last, last, (void*)comp);
 }
 
 // @ 0x00b76a60
@@ -7381,19 +7444,25 @@ void __fastcall FUN_00b7cc60(int* vec, int /*edx unused*/, int* screen, int flag
         (gPieMenu, 0, f1, f2, scr, 7);
 }
 
+// string16 copy (eastl RangeInitialize: AllocateSelf(n + 1), CharStringUninitializedCopy through the memmove thunk
+// returning dst + n, terminator) followed by two more fields.
+static __forceinline unsigned short* CharStringUninitializedCopy_b7cfa0(const unsigned short* pSource, const unsigned short* pSourceEnd,
+                                                                      unsigned short* pDestination)
+{
+    DoInsertValue(pDestination, pSource, (unsigned)(pSourceEnd - pSource) * sizeof(unsigned short));
+    return pDestination + (pSourceEnd - pSource);
+}
 // @ 0x00b7cfa0
 WStr_s00b7_cc60* WStr_s00b7_cc60::copy(const WStr_s00b7_cc60* src)
 {
     mpBegin = 0;
     mpEnd = 0;
     mpCap = 0;
-    int count = (int)((const char*)src->mpEnd - (const char*)src->mpBegin) >> 1;
-    AllocateSelf(count + 1);
-    void* dst = mpBegin;
-    DoInsertValue(dst, src->mpBegin, count * 2);
-    void* e = (char*)dst + count * 2;
-    mpEnd = e;
-    *(unsigned short*)e = 0;
+    const unsigned short* const pEnd = (const unsigned short*)src->mpEnd;
+    const unsigned short* const pBegin = (const unsigned short*)src->mpBegin;
+    AllocateSelf((int)(pEnd - pBegin) + 1);
+    mpEnd = CharStringUninitializedCopy_b7cfa0(pBegin, pEnd, (unsigned short*)mpBegin);
+    *(unsigned short*)mpEnd = 0;
     f10 = src->f10;
     f14 = src->f14;
     return this;
