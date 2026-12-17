@@ -2348,6 +2348,61 @@ extern "C" void __cdecl FUN_00c332a0(void* stream, ListAnchor* list) throw(...)
     ((EmpStream_c33820*)stream)->Done();
 }
 
+struct V3_c33330 {
+    float x, y, z;
+    V3_c33330(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_c33330(const V3_c33330& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_c33330 operator-(const V3_c33330& v) const { return V3_c33330(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
+};
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_c33330 {
+    virtual void AddRef();
+    virtual void Release();
+    const V3_c33330& GetPosition() const;   // 0x005c65e0
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_c33330 {
+    Obj_c33330* mpObject;
+    Ref_c33330(const Ref_c33330& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_c33330() { if (mpObject) mpObject->Release(); }
+    Ref_c33330& operator=(const Ref_c33330& x) { return operator=(x.mpObject); }
+    Ref_c33330& operator=(Obj_c33330* pObject) {
+        if (pObject != mpObject) {
+            Obj_c33330* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_c33330*() const { return mpObject; }
+};
+// orders objects by their squared distance from a point
+struct Cmp_c33330 {
+    V3_c33330 mP;
+    bool operator()(Obj_c33330* a, Obj_c33330* b) const
+    {
+        const V3_c33330 da(a->GetPosition() - mP);
+        const V3_c33330 db(b->GetPosition() - mP);
+        return da.SquaredLength() < db.SquaredLength();
+    }
+};
+void AdjustHeap_c33330(Ref_c33330* first, int topPosition, int heapSize, int position, Ref_c33330 value, Cmp_c33330 compare); // 0x00c32a60 eastl::adjust_heap
+// @ 0x00c33330
+void MakeHeap_c33330(Ref_c33330* first, Ref_c33330* last, Cmp_c33330 compare)
+{
+    // eastl::make_heap
+    const int heapSize = (int)(last - first);
+    if (heapSize >= 2) {
+        int parentPosition = ((heapSize - 2) >> 1) + 1;
+        do {
+            --parentPosition;
+            AdjustHeap_c33330(first, parentPosition, heapSize, parentPosition, *(first + parentPosition), compare);
+        } while (parentPosition != 0);
+    }
+}
+
 // @ 0x00c33410
 void SP::cEmpire_s00c3_2980::Destroy_33410()
 {
