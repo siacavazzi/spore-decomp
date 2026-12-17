@@ -293,6 +293,56 @@ void HeapPushRange(AutoRef* pBegin, AutoRef* pEnd, float x, float y, float z)
     }
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_b2ac10 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_b2ac10 {
+    Obj_b2ac10* mpObject;
+    Ref_b2ac10(const Ref_b2ac10& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_b2ac10() { if (mpObject) mpObject->Release(); }
+    Ref_b2ac10& operator=(const Ref_b2ac10& x) { return operator=(x.mpObject); }
+    Ref_b2ac10& operator=(Obj_b2ac10* pObject) {
+        if (pObject != mpObject) {
+            Obj_b2ac10* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_b2ac10*() const { return mpObject; }
+};
+struct V3_b2ac10 {
+    float x, y, z;
+    V3_b2ac10(const V3_b2ac10& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_b2ac10 {
+    V3_b2ac10 mP;
+    bool operator()(Obj_b2ac10* a, Obj_b2ac10* b) const;   // 0x00b2a540
+};
+// @ 0x00b2ac10
+const Ref_b2ac10& Median_b2ac10(const Ref_b2ac10& a, const Ref_b2ac10& b, const Ref_b2ac10& c, Cmp_b2ac10 compare)
+{
+    // eastl::median
+    if (compare(a, b)) {
+        if (compare(b, c))
+            return b;
+        else if (compare(a, c))
+            return c;
+        else
+            return a;
+    }
+    else if (compare(a, c))
+        return a;
+    else if (compare(b, c))
+        return c;
+    return b;
+}
+
 // @ 0x00b2ac90
 void CopyAddRef(AutoRef* pDest, uint32_t count, const AutoRef* pSrc)
 {
