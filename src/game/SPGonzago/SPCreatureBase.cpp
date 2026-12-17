@@ -521,14 +521,11 @@ struct F_b316c0 { long long __thiscall f(); };            // 0x00b316c0
 struct F_a05270 { };          // 0x00a05270
 struct F_a048a0 { float* __thiscall f(); };                // 0x00a048a0
 struct F_c0c080 { };              // 0x00c0c080
-struct F_b1daf0 { void* __thiscall f(); };                 // 0x00b1daf0
 struct F_41ea70 { float* __thiscall f(); };                // 0x0041ea70
 struct F_c88670 { };           // 0x00c88670
-struct F_terrain { char __thiscall q(int, void*); };        // 0x00b1daf0 result
 struct F_d9030 {
     int* __thiscall f(void*);                              // 0x004d9030
 };
-void* __cdecl FUN_00b3d320(SP::eGameMode);                         // 0x00b3d320
 float* __cdecl FUN_0099c1a0(void*, void*, void*);          // 0x0099c1a0
 #define G32(a)  (*(uint32_t*)(a))
 #define GF(a)   (*(float*)(a))
@@ -6187,19 +6184,27 @@ void CB_s00c0_53b0::func6500()
     }
 }
 
+// the sort's comparator, an empty-ish functor passed by value (one word of stack)
+struct Cmp { void* mpCtx; };
+extern "C" void __cdecl MakeHeap(P*, P*, Cmp) throw(...);   // 0x00c06120
+extern "C" void __cdecl SortHeap(P*, P*, Cmp) throw(...);   // 0x00c06160
+void __cdecl AdjustHeap(P*, int, int, int, P, Cmp);          // 0x00c04960
+void __cdecl FUN_00c06630(P* first, P* middle, P* last, P key);             // 0x00c06630 as the introsort caller sees it
 // @ 0x00c06630
-void __cdecl FUN_00c06630(P* base, P* first, P* last, P key)
+void __cdecl FUN_00c06630(P* first, P* middle, P* last, Cmp compare)
 {
-    FUN_00c06120(base, first, key);
-    for (P* p = first; p < last; ++p) {
-        if (*(float*)*base > *(float*)*p) {
-            P cur = *p;
-            *p = *base;
-            FUN_00c04960(base, 0, (int)(first - base), 0, cur, key);
+    // eastl::partial_sort
+    MakeHeap(first, middle, compare);
+    for (P* i = middle; i < last; ++i) {
+        if (*(float*)*i < *(float*)*first) {
+            const P temp = *i;
+            *i = *first;
+            AdjustHeap(first, 0, (int)(middle - first), 0, temp, compare);
         }
     }
-    FUN_00c06160(base, first, key);
+    SortHeap(first, middle, compare);
 }
+
 
 // @ 0x00c066a0
 void* __cdecl FUN_00c066a0(char* c, P* value, float f, uint8_t b1, uint8_t b2)
@@ -8552,24 +8557,43 @@ void __thiscall CCB_s00c0_ce80::d970(float* color)
     t->alpha = 1.0f;
 }
 
+struct V3 {
+    float x, y, z;
+    V3() {}
+    V3(float a, float b, float c) : x(a), y(b), z(c) {}
+    V3 operator*(const float& s) const { return V3(x * s, y * s, z * s); }
+    V3 operator-() const { return V3(-x, -y, -z); }
+};
+struct Box;
+struct Bounds {
+    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
+    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
+    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
+    virtual void _v30(); virtual float GetRadius(); virtual void _v38(); virtual void _v3c();
+    virtual void _v40(); virtual void _v44(); virtual void _v48(); virtual void _v4c();
+    virtual void _v50(); virtual void _v54(); virtual void _v58(); virtual void _v5c();
+    virtual void _v60(); virtual void SetBox(Box* b, float w);
+};
+struct Box {
+    V3 mn, mx;
+    Box() {}
+};
 // @ 0x00c0d9b0
 void __thiscall CCB_s00c0_ce80::d9b0()
 {
     void* c = (void*)mAnimCreature.get();
+    const float& f = GF((char*)c + 0x3c);
     void* b = mProfile;
-    float f = GF((char*)c + 0x3c);
-    float x = GF((char*)b + 0x554) * f;
-    float y = GF((char*)b + 0x558) * f;
-    float z = GF((char*)b + 0x55c);
-    float minX = x * -0.5f;
-    float minY = y * -0.5f;
-    float maxZ = z * f;
-    void* self = (char*)this + 0xc0;
-    float r = (*(float(__thiscall*)(void*))((*(void***)self)[0x34 / 4]))(self);
-    float vec[6];
-    vec[0] = minX; vec[1] = minY; vec[2] = 0.0f;
-    vec[3] = -minX; vec[4] = -minY; vec[5] = maxZ;
-    (*(void(__thiscall*)(void*, float*, float))((*(void***)self)[0x64 / 4]))(self, vec, 1.0f);
+    const V3& dim = *(const V3*)((char*)b + 0x554);
+    V3 size = dim * f;
+    V3 half = size * -0.5f;
+    V3 neg = -half;
+    Bounds* self = (Bounds*)((char*)this + 0xc0);
+    float r = self->GetRadius();
+    Box box;
+    box.mn.x = half.x; box.mn.y = half.y; box.mn.z = 0.0f;
+    box.mx.x = neg.x; box.mx.y = neg.y; box.mx.z = size.z;
+    self->SetBox(&box, 1.0f);
     G32((char*)self + 0x50) |= 0x20;
     GF((char*)this + 0x124) = r;
     GF((char*)this + 0x13c) = r;
@@ -8605,34 +8629,51 @@ int __thiscall CCB_s00c0_ce80::db60()
     return *(int*)((char*)this + 0x9c);
 }
 
+// 0x00b3d320 takes no arguments (`mov eax,[g]; ret`): the game mode and the flag
+// pushed around it are the arguments of GetPropertyList (0x00b1daf0).
+struct cPropValue_s00c0_db80 {
+    char  mPad00[0x12];
+    short mType;                                                 // +0x12
+    float* GetFloat();                                           // 0x0041ea70
+};
+struct cPropList_s00c0_db80 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20();
+    virtual bool GetProperty(uint32_t id, cPropValue_s00c0_db80** out);   // +0x24
+};
+struct cGameModeMgr_s00c0_db80 {
+    cPropList_s00c0_db80* GetPropertyList(int mode, int flag);   // 0x00b1daf0 (thiscall, ret 8)
+};
+cGameModeMgr_s00c0_db80* FUN_00b3d320_s00c0_db80();              // 0x00b3d320
+extern const float g_1486114_s00c0_db80;                         // 0x01486114
+
+static inline void GetFloatProp_s00c0_db80(cPropList_s00c0_db80* list, uint32_t id, float* out)
+{
+    cPropValue_s00c0_db80* value;
+    if (list->GetProperty(id, &value) && value->mType == 0xd)
+        *out = *value->GetFloat();
+}
+
 // @ 0x00c0db80
 float __cdecl FUN_00c0db80(float amount, int creature)
 {
-    void* a = FUN_00b3d320(SP::GetCurrentGameMode());
-    void* t = ((F_b1daf0*)a)->f();
-    float factorA = GF(0x13ec4d0);
-    float factorB = GF(0x1486114);
-    float factorC = GF(0x1488874);
-    float reserveFraction = factorB;
-    if (t != 0) {
-        void* h = 0;
-        if (((F_terrain*)t)->q(0x7422b3b, &h) && *(short*)((char*)h + 0x12) == 0xd)
-            factorA = *((F_41ea70*)h)->f();
-        h = 0;
-        if (((F_terrain*)t)->q(0x760c17c, &h) && *(short*)((char*)h + 0x12) == 0xd) {
-            factorB = *((F_41ea70*)h)->f();
-            reserveFraction = factorB;
-        }
-        h = 0;
-        if (((F_terrain*)t)->q(0x760c181, &h) && *(short*)((char*)h + 0x12) == 0xd)
-            factorC = *((F_41ea70*)h)->f();
+    cPropList_s00c0_db80* list =
+        FUN_00b3d320_s00c0_db80()->GetPropertyList(SP::GetCurrentGameMode(), 1);
+    float factorA = _Tolerance;
+    float factorC = kPlenEpsilon;
+    float factorB = g_1486114_s00c0_db80;
+    if (list != 0) {
+        GetFloatProp_s00c0_db80(list, 0x7422b3b, &factorA);
+        GetFloatProp_s00c0_db80(list, 0x760c17c, &factorB);
+        GetFloatProp_s00c0_db80(list, 0x760c181, &factorC);
     }
-    float newReserve = factorC * amount * reserveFraction * factorA + GF(creature + 0xe58);
-    float* pf5 = (float*)(creature + 0xe58);
-    float* pf6 = (float*)(creature + 0xe5c);
-    *pf5 = newReserve;
-    if (newReserve > *pf6) *pf5 = *pf6;
-    return amount - reserveFraction * amount;
+    float kept = factorC * amount;
+    float* pReserve = (float*)(creature + 0xe58);
+    float* pMax = (float*)(creature + 0xe5c);
+    *pReserve = kept * factorB * factorA + *pReserve;
+    *pReserve = *(*pReserve > *pMax ? pMax : pReserve);
+    return amount - kept;
 }
 
 struct CreatureModePropertyManager {
@@ -9301,14 +9342,12 @@ void Simulator_cCreatureBase::ResetCombatants()
 // @ 0x00c0f510
 bool Simulator_cCreatureBase::IsSlotEmpty(uint32_t nIndex)
 {
-    int nCount = (int)(mpSlotsEnd - mpSlotsBegin);
+    struct SlotRange { cCombatantSlot* b; cCombatantSlot* e; };   // size() through the vector, not the fields
+    SlotRange* r = (SlotRange*)&mpSlotsBegin;
     bool bEmpty = true;
-    if (nIndex < (uint32_t)nCount) {
+    if (nIndex < (uint32_t)(r->e - r->b)) {
         cCombatantSlot* pSlot = &mpSlotsBegin[nIndex];
-        if (pSlot->mpCombatant != nullptr)
-            bEmpty = false;
-        if (pSlot->mSecondaryKey != 0)
-            bEmpty = false;
+        bEmpty = pSlot->mpCombatant == nullptr && pSlot->mSecondaryKey == 0;
     }
     return bEmpty;
 }
@@ -9316,9 +9355,13 @@ bool Simulator_cCreatureBase::IsSlotEmpty(uint32_t nIndex)
 // @ 0x00c0f570
 int Simulator_cCreatureBase::CountValid()
 {
+    struct SlotRange { cCombatantSlot* b; cCombatantSlot* e; };
+    SlotRange* r = (SlotRange*)&mpSlotsBegin;
     int nValid = 0;
-    for (int i = 0; i < (int)(mpSlotsEnd - mpSlotsBegin); ++i) {
-        if (mpSlotsBegin[i].mSecondaryKey != 0 || mpSlotsBegin[i].mpCombatant != 0)
+    uint32_t i = 0;
+    uint32_t nCount = (uint32_t)(r->e - r->b);
+    for (; i < nCount; ++i) {
+        if (!IsSlotEmpty(i))
             ++nValid;
     }
     return nValid;
@@ -9333,79 +9376,105 @@ bool Simulator_cCreatureBase::IsFull()
 // @ 0x00c0f620
 uint32_t Simulator_cCreatureBase::FindFirstEmpty()
 {
-    uint32_t nCount = (uint32_t)(mpSlotsEnd - mpSlotsBegin);
-    for (uint32_t i = 0; i < nCount; ++i) {
-        cCombatantSlot* pSlot = &mpSlotsBegin[i];
-        if (pSlot->mpCombatant == nullptr && pSlot->mSecondaryKey == 0)
-            return i;
+    struct SlotRange { cCombatantSlot* b; cCombatantSlot* e; };
+    SlotRange* r = (SlotRange*)&mpSlotsBegin;
+    uint32_t nResult = 0xffffffff;
+    uint32_t i = 0;
+    uint32_t nCount = (uint32_t)(r->e - r->b);
+    for (; i < nCount; ++i) {
+        if (IsSlotEmpty(i)) {
+            nResult = i;
+            break;
+        }
     }
-    return 0xffffffff;
+    return nResult;
 }
 
 // @ 0x00c0f6b0
 uint32_t Simulator_cCreatureBase::FindRandomEmpty()
 {
-    int nValid = CountValid();
-    int nCount = (int)(mpSlotsEnd - mpSlotsBegin);
-    int nEmpty = nCount - nValid;
-    uint32_t nPick = RandomGet().RandomUint32Uniform(nEmpty);
-    int nSeen = 0;
-    for (int i = 0; i < nCount; ++i) {
-        if (mpSlotsBegin[i].mpCombatant == nullptr && mpSlotsBegin[i].mSecondaryKey == 0) {
-            if (nSeen == (int)nPick)
-                return (uint32_t)i;
+    struct SlotRange { cCombatantSlot* b; cCombatantSlot* e; };
+    SlotRange* r = (SlotRange*)&mpSlotsBegin;
+    uint32_t nResult = 0xffffffff;
+    uint32_t nValid = (uint32_t)CountValid();
+    uint32_t nPick = sMathRandom.RandomUint32Uniform((uint32_t)(r->e - r->b) - nValid);
+    uint32_t nSeen = 0;
+    uint32_t i = 0;
+    uint32_t nCount = (uint32_t)(r->e - r->b);
+    for (; i < nCount; ++i) {
+        if (IsSlotEmpty(i)) {
+            if (nSeen == nPick) {
+                nResult = i;
+                break;
+            }
             ++nSeen;
         }
     }
-    return 0xffffffff;
+    return nResult;
 }
 
 // @ 0x00c0f780
 uint32_t Simulator_cCreatureBase::FindFirstValid()
 {
-    uint32_t nCount = (uint32_t)(mpSlotsEnd - mpSlotsBegin);
-    for (uint32_t i = 0; i < nCount; ++i) {
-        if (mpSlotsBegin[i].mpCombatant != nullptr || mpSlotsBegin[i].mSecondaryKey != 0)
-            return i;
+    struct SlotRange { cCombatantSlot* b; cCombatantSlot* e; };
+    SlotRange* r = (SlotRange*)&mpSlotsBegin;
+    uint32_t nResult = 0xffffffff;
+    uint32_t i = 0;
+    uint32_t nCount = (uint32_t)(r->e - r->b);
+    for (; i < nCount; ++i) {
+        if (!IsSlotEmpty(i)) {
+            nResult = i;
+            break;
+        }
     }
-    return 0xffffffff;
+    return nResult;
 }
 
 // @ 0x00c0f810
 uint32_t Simulator_cCreatureBase::FindNextValid(int nAfter)
 {
-    int nCount = (int)(mpSlotsEnd - mpSlotsBegin);
-    for (int i = nAfter + 1; i < nCount; ++i) {
-        if (mpSlotsBegin[i].mpCombatant != nullptr || mpSlotsBegin[i].mSecondaryKey != 0)
-            return (uint32_t)i;
+    struct SlotRange { cCombatantSlot* b; cCombatantSlot* e; };
+    SlotRange* r = (SlotRange*)&mpSlotsBegin;
+    int nCount = (int)(r->e - r->b);
+    uint32_t nResult = 0xffffffff;
+    int i = nAfter + 1;
+    for (; i < nCount; ++i) {
+        if (!IsSlotEmpty(i)) {
+            nResult = i;
+            break;
+        }
     }
-    return 0xffffffff;
+    return nResult;
 }
 
 // @ 0x00c0f8a0
 cCombatant* Simulator_cCreatureBase::GetAt(uint32_t nIndex)
 {
+    struct SlotRange { cCombatantSlot* b; cCombatantSlot* e; };   // size() through the vector, not the fields
+    SlotRange* r = (SlotRange*)&mpSlotsBegin;
     cCombatant* pResult = nullptr;
-    _ReadWriteBarrier();
-    uint32_t nAt = nIndex;
-    unsigned nCount = (unsigned)(mpSlotsEnd - mpSlotsBegin);
-    if (nAt < nCount)
-        pResult = mpSlotsBegin[nAt].mpCombatant;
+    if (nIndex < (unsigned)(r->e - r->b))
+        pResult = mpSlotsBegin[nIndex].mpCombatant;
     return pResult;
 }
 
 // @ 0x00c0f8f0
 uint32_t Simulator_cCreatureBase::FindByCombatant(int nCombatant)
 {
-    uint32_t result = 0xffffffff;
-    uint32_t nCount = (uint32_t)(mpSlotsEnd - mpSlotsBegin);
-    for (uint32_t i = 0; i < nCount; ++i) {
+    struct SlotRange { cCombatantSlot* b; cCombatantSlot* e; };
+    SlotRange* r = (SlotRange*)&mpSlotsBegin;
+    uint32_t nResult = 0xffffffff;
+    uint32_t i = 0;
+    uint32_t nCount = (uint32_t)(r->e - r->b);
+    for (; i < nCount; ++i) {
         if (nCombatant == 0)
-            return 0xffffffff;
-        if ((int)(intptr_t)mpSlotsBegin[i].mpCombatant == nCombatant)
-            return i;
+            break;
+        if ((int)(intptr_t)mpSlotsBegin[i].mpCombatant == nCombatant) {
+            nResult = i;
+            break;
+        }
     }
-    return result;
+    return nResult;
 }
 
 // @ 0x00c0f960
