@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-0047f290  286  IsFlagSet: bitset test and local slots differ
 0047ec40  643  SetState: complete (guard, alpha+colour transitions for model and overdraw model, animate vs direct); /Od local slot layout differs (holes after SetFlag pairs)
