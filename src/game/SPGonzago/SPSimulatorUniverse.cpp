@@ -2606,6 +2606,54 @@ void __cdecl UniverseEventMapIndex()
 void UniverseAdjustShockHeap(tGrobShockData* first, int hole, int count, int top,
                             tGrobShockData value, UniverseShockCompare compare); // 0x01011900
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_1011730 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_1011730 {
+    Obj_1011730* mpObject;
+    Ref_1011730(const Ref_1011730& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_1011730() { if (mpObject) mpObject->Release(); }
+    Ref_1011730& operator=(const Ref_1011730& x) { return operator=(x.mpObject); }
+    Ref_1011730& operator=(Obj_1011730* pObject) {
+        if (pObject != mpObject) {
+            Obj_1011730* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_1011730*() const { return mpObject; }
+};
+struct V3_1011730 {
+    float x, y, z;
+    V3_1011730(const V3_1011730& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_1011730 {
+    V3_1011730 mP;
+    bool operator()(Obj_1011730* a, Obj_1011730* b) const;   // 0x0100dc20
+};
+void FUN_00b2af00(int* a, int* b);   // 0x00b2af00 eastl::iter_swap over intrusive pointers
+// @ 0x01011730
+Ref_1011730* GetPartition_1011730(Ref_1011730* first, Ref_1011730* last, Ref_1011730 pivotValue, Cmp_1011730 compare)
+{
+    // eastl::get_partition
+    for (; ; ++first) {
+        while (compare(*first, pivotValue))
+            ++first;
+        --last;
+        while (compare(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
+        FUN_00b2af00((int*)first, (int*)last);
+    }
+}
+
 // @ 0x01012330
 void UniverseMakeShockHeap(tGrobShockData* first, tGrobShockData* last,
                           UniverseShockCompare compare)
