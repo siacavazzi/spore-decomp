@@ -2834,6 +2834,34 @@ void cSPSimulatorPlayerUFO_OnPlanetMoveDone(void* self)
     SP::MessageServer();
 }
 
+struct Elem_1000660 { char mData[4]; };
+struct Cmp_1000660 { float x, y, z; Cmp_1000660(const Cmp_1000660& v) : x(v.x), y(v.y), z(v.z) {} };
+void FUN_010003f0(Elem_1000660* first, Elem_1000660* last, int kRecursionCount, Cmp_1000660 compare); // 0x010003f0 eastl::quick_sort_impl
+void FUN_00fff2a0(Elem_1000660* first, Elem_1000660* last, Cmp_1000660 compare);   // 0x00fff2a0 eastl::insertion_sort
+void FUN_00fff370(Elem_1000660* first, Elem_1000660* last, Cmp_1000660 compare);   // 0x00fff370 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_1000660(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x01000660
+void Sort_1000660(Elem_1000660* first, Elem_1000660* last, Cmp_1000660 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_010003f0(first, last, 2 * Log2_1000660(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_00fff2a0(first, first + 28, compare);
+            FUN_00fff370(first + 28, last, compare);
+        }
+        else
+            FUN_00fff2a0(first, last, compare);
+    }
+}
+
 // @ 0x01000dc0
 void FUN_01000dc0(void)
 {
