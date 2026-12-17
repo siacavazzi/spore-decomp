@@ -27,7 +27,6 @@
                behavioural mismatch reported.
 011fa2d0  n/a  MeshCompiledStateLinkCreate: complete (ours 28 B vs 59 B; the original inlines
                the 0x40-byte zero fill).  Equiv PASS (100% coverage, return value identical).
-011fa6d0 n/a regalloc: ActiveStateSetTransformConstantC: complete, 417 vs 485 bytes: the row-by-matrix product written with SSE intrinsics on the 16-byte aligned Matrix44. The branch order agrees; from the second row on retail reloads the row of the live transform before each shuffle, ours loads it once.
 #
 # ---- tools/difftest/equiv.py verdicts (flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE) ----
 # PASS: 011f9c50 011f9e50 011f9eb0 011f9fb0 011fa100 011fa2d0
