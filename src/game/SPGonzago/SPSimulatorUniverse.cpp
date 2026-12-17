@@ -1732,6 +1732,52 @@ void SortHeap_1010ce0(Ref_1010ce0* first, Ref_1010ce0* last, Cmp_1010ce0 compare
         PopHeap_1010ce0(first, last, compare);
 }
 
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_1010d50 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_1010d50 {
+    Obj_1010d50* mpObject;
+    Ref_1010d50(const Ref_1010d50& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_1010d50() { if (mpObject) mpObject->Release(); }
+    Ref_1010d50& operator=(const Ref_1010d50& x) { return operator=(x.mpObject); }
+    Ref_1010d50& operator=(Obj_1010d50* pObject) {
+        if (pObject != mpObject) {
+            Obj_1010d50* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_1010d50*() const { return mpObject; }
+};
+struct V3_1010d50 {
+    float x, y, z;
+    V3_1010d50(const V3_1010d50& v) : x(v.x), y(v.y), z(v.z) {}
+};
+// orders objects by their distance from a point (the comparison itself is out of line)
+struct Cmp_1010d50 {
+    V3_1010d50 mP;
+    bool operator()(Obj_1010d50* a, Obj_1010d50* b) const;   // 0x00000000
+};
+void AdjustHeap_1010d50(Ref_1010d50* first, int topPosition, int heapSize, int position, Ref_1010d50 value, Cmp_1010d50 compare); // 0x01010190 eastl::adjust_heap
+// @ 0x01010d50
+void MakeHeap_1010d50(Ref_1010d50* first, Ref_1010d50* last, Cmp_1010d50 compare)
+{
+    // eastl::make_heap
+    const int heapSize = (int)(last - first);
+    if (heapSize >= 2) {
+        int parentPosition = ((heapSize - 2) >> 1) + 1;
+        do {
+            --parentPosition;
+            AdjustHeap_1010d50(first, parentPosition, heapSize, parentPosition, *(first + parentPosition), compare);
+        } while (parentPosition != 0);
+    }
+}
+
 // @ 0x01010e30
 tGrobShockData* __cdecl FUN_01010e30(tGrobShockData* first, tGrobShockData* last, tGrobShockData* result)
 {
