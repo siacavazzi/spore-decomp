@@ -1921,6 +1921,34 @@ Ref_1011350* GetPartition_1011350(Ref_1011350* first, Ref_1011350* last, Ref_101
     }
 }
 
+struct Elem_1012d70 { char mData[4]; };
+struct Cmp_1012d70 { float x, y, z; Cmp_1012d70(const Cmp_1012d70& v) : x(v.x), y(v.y), z(v.z) {} };
+void FUN_01011f00(Elem_1012d70* first, Elem_1012d70* last, int kRecursionCount, Cmp_1012d70 compare); // 0x01011f00 eastl::quick_sort_impl
+void FUN_0100ea20(Elem_1012d70* first, Elem_1012d70* last, Cmp_1012d70 compare);   // 0x0100ea20 eastl::insertion_sort
+void FUN_0100ebb0(Elem_1012d70* first, Elem_1012d70* last, Cmp_1012d70 compare);   // 0x0100ebb0 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_1012d70(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x01012d70
+void Sort_1012d70(Elem_1012d70* first, Elem_1012d70* last, Cmp_1012d70 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_01011f00(first, last, 2 * Log2_1012d70(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_0100ea20(first, first + 28, compare);
+            FUN_0100ebb0(first + 28, last, compare);
+        }
+        else
+            FUN_0100ea20(first, last, compare);
+    }
+}
+
 // @ 0x01012f30  (source in match/slices/s01012f30/s01012f30.cpp)
 namespace eastl {
 cArrayCopyDst* cArrayCopyDst::Assign(const cArrayCopySrc& src)

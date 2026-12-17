@@ -41,3 +41,4 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?SortHeap_1010dc0@@YAXPAURef_1010dc0@@0UCmp_1010dc0@@@Z  01010dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetPartition_1011350@@YAPAURef_1011350@@PAU1@0U1@UCmp_1011350@@@Z  01011350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetPartition_1011730@@YAPAURef_1011730@@PAU1@0U1@UCmp_1011730@@@Z  01011730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Sort_1012d70@@YAXPAUElem_1012d70@@0UCmp_1012d70@@@Z  01012d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
