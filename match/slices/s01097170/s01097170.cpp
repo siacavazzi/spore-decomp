@@ -18,6 +18,12 @@ template <typename T> struct hkArrayRaw
             hkArrayUtil::_reserveMore(this, (int)sizeof(T));
         return m_data[m_size++];
     }
+    T& expandOne()
+    {
+        if (m_size == (m_capacityAndFlags & 0x3fffffff))
+            hkArrayUtil::_reserveMore(this, (int)sizeof(T));
+        return m_data[m_size++];
+    }
     // Copy-assign of a pointer array as the binary does it (reserve exactly when too small, then copy dwords).
     __forceinline void copyFrom(const hkArrayRaw& src)
     {
