@@ -4419,6 +4419,34 @@ void cSPUIPosseItem_s00e2_7310::FUN_00e281a0(u8 flag)
     mFlag1d4 = 1;
 }
 
+struct Elem_e28130 { char mData[8]; };
+typedef bool (*Cmp_e28130)(const Elem_e28130&, const Elem_e28130&);
+void FUN_00e27060(Elem_e28130* first, Elem_e28130* last, int kRecursionCount, Cmp_e28130 compare); // 0x00e27060 eastl::quick_sort_impl
+void FUN_00e23f30(Elem_e28130* first, Elem_e28130* last, Cmp_e28130 compare);   // 0x00e23f30 eastl::insertion_sort
+void FUN_00e240b0(Elem_e28130* first, Elem_e28130* last, Cmp_e28130 compare);   // 0x00e240b0 eastl::insertion_sort_simple
+template <typename Size>
+inline Size Log2_e28130(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+// @ 0x00e28130
+void Sort_e28130(Elem_e28130* first, Elem_e28130* last, Cmp_e28130 compare)
+{
+    // eastl::sort
+    if (first != last) {
+        FUN_00e27060(first, last, 2 * Log2_e28130(last - first), compare);
+        if ((last - first) > 28) {
+            FUN_00e23f30(first, first + 28, compare);
+            FUN_00e240b0(first + 28, last, compare);
+        }
+        else
+            FUN_00e23f30(first, last, compare);
+    }
+}
+
 // @ 0x00e28230
 void cSPUIPosseItem_s00e2_7310::FUN_00e28230()
 {
