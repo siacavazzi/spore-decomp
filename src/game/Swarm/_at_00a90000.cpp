@@ -987,6 +987,7 @@ struct SwarmRecVec {
     Rec7*   AllocMoveN(uint32_t n, const Rec7* first, const Rec7* last); // 0x00a9a2b0
 
     void    insert(Rec7* pos, uint32_t n, const Rec7& v);   // @ 0x00a99640
+    Rec7*   erase(Rec7* first, Rec7* last);                 // 0x00d73090
     void    resize(uint32_t n);                             // @ 0x00a99a10
     void    resizeZero(uint32_t n);                         // @ 0x00a99a90
     SwarmRecVec* reserveFill(const SwarmRecVec* src);                 // @ 0x00a9a310
@@ -3176,26 +3177,23 @@ cEffectParams::~cEffectParams()
 // @ 0x00a99a10
 void SwarmRecVec::resize(uint32_t n)
 {
-    if (size() < n) {
-        uint32_t extra = n - size();
+    if (n > (uint32_t)(mpEnd - mpBegin)) {
         Rec7 tmp;
-        UninitialisedFill(mpEnd, extra, &tmp);   // member helper bumps mpEnd internally
+        UninitialisedFill(mpEnd, n - (uint32_t)(mpEnd - mpBegin), &tmp);   // member helper bumps mpEnd internally
     } else {
-        DestroyRangeRec7(mpBegin + n, mpEnd);
-        mpEnd = mpBegin + n;
+        erase(mpBegin + n, mpEnd);
     }
 }
 
 // @ 0x00a99a90
 void SwarmRecVec::resizeZero(uint32_t n)
 {
-    if (size() < n) {
+    if (n > (uint32_t)(mpEnd - mpBegin)) {
         Rec7 tmp;
-        tmp.w0=0; tmp.w1=0; tmp.w2=0; tmp.w3=0; tmp.w4=0; tmp.w5=0; tmp.w6=0;
-        insert(mpEnd, n - size(), tmp);
+        *(float*)&tmp.w6 = 0.0f;   // the element's ctor only clears its float at +0x18
+        insert(mpEnd, n - (uint32_t)(mpEnd - mpBegin), tmp);
     } else {
-        DestroyRangeRec7(mpBegin + n, mpEnd);
-        mpEnd = mpBegin + n;
+        erase(mpBegin + n, mpEnd);
     }
 }
 
