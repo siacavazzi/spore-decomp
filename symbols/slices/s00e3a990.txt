@@ -13,5 +13,5 @@
 00e3b5d0 ?GetSelectedPaletteId@cSPUITimeline_s00e3_a990@@QAEIXZ  # cSPUITimeline_s00e3_a990::GetSelectedPaletteId migrated from s00e3a990 (verbatim, slice spelling)
 00e3b630 ?IsPaletteIdPresent@@YA_NI@Z  # IsPaletteIdPresent migrated from s00e3a990 (verbatim, slice spelling)
 00e3b670 ?InsertTrackRef@@YAXPAX0PBX_N@Z  # InsertTrackRef migrated from s00e3a990 (verbatim, slice spelling)
-00e3b700 ?InsertTrackPoint@@YAXPAX0PBX_N@Z  # InsertTrackPoint migrated from s00e3a990 (verbatim, slice spelling)
-00e3b790 ?InsertTrackRect@@YAXPAX0PBX_N@Z  # InsertTrackRect migrated from s00e3a990 (verbatim, slice spelling)
+00e3b700 ?DoInsertValueImpl@TrackPointTree_e3b700@@QAE?AUiterator@1@PAUTrackPointNode_e3b700@@ABUTrackPointValue_e3b700@@_N@Z  # rbtree<Key,{x,y}>::DoInsertValueImpl (was InsertTrackPoint, migrated from s00e3a990)
+00e3b790 ?DoInsertValueImpl@TrackRectTree_e3b790@@QAE?AUiterator@1@PAUTrackRectNode_e3b790@@ABUTrackRectValue_e3b790@@_N@Z  # rbtree<Key,{l,t,r,b}>::DoInsertValueImpl (was InsertTrackRect, migrated from s00e3a990)

@@ -1929,10 +1929,16 @@ struct ModelKeySet {
     void**     mppBuckets;          // +0x08
     uint32_t   mBucketCount;        // +0x0c
 };
+struct BoundsIter_s00e3_f7a0 {   // has a user ctor, so find() returns it through a hidden pointer
+    RBNodeBase* mpNode;
+    BoundsIter_s00e3_f7a0() {}
+};
 struct BoundsStringTree {
     void*    mpAllocator;         // +0x00
     RBAnchor mAnchor;             // +0x04
     uint32_t mPad18;              // +0x18
+    BoundsIter_s00e3_f7a0 find(const uint32_t* pKey);                            // 0x00e39fb0
+    float* get(const uint32_t* pKey);                                            // 0x00be0790 operator[]
 };
 struct cSPUILayoutManager_s00e3_eca0 {
     uint32_t         mPad000[0x10];       // +0x000
@@ -2001,9 +2007,29 @@ void  FUN_007eb100(ModelHash* pThis);                                           
 void  SP_GetPropertyVector(Property* pProp, uint32_t id,
                            void* pOutA, void* pOutB);                            // 0x006a0ae0
 float  FUN_00e37d70(void* pThis, float fValue);                    // 0x00e37d70
-float* FUN_00be0790(const uint32_t* pKey);                        // 0x00be0790
+struct TelItem_s00e3_f7a0 {
+    uint32_t     mPad00[3];          // +0x00
+    KeyInstance* mpKeyInstance;      // +0x0c
+};
+struct TelNode_s00e3_f7a0 {
+    TelNode_s00e3_f7a0* mpNext;      // +0x00
+    TelNode_s00e3_f7a0* mpPrev;      // +0x04
+    TelItem_s00e3_f7a0  mValue;      // +0x08
+};
+struct PropPtr_s00e3_f7a0 {
+    Property* mp;
+    PropPtr_s00e3_f7a0() : mp(0) {}
+    ~PropPtr_s00e3_f7a0() { if (mp) mp->Release(); }
+    void operator=(Property* p)
+    {
+        if (p != mp) {
+            Property* old = mp;
+            mp = p;
+            if (old) old->Release();
+        }
+    }
+};
 void*  FUN_0067de90(int nSize);                                   // pool alloc (sized)
-uint32_t* FindInBoundsTree(BoundsStringTree* pTree, const uint32_t* pKey);  // 0x00e39fb0
 float  g_flHeightLimit;                                           // 0x016ace30
 // ---- items of slice s00e3eca0 end
 
@@ -2410,8 +2436,7 @@ public:
     cTerrainSphere_s00e4_3270* GetCurrentTerrainSphere();             // 0x00f67d90 (thiscall)
 };
 cGameNounManager_s00e4_3270* NounManager_s00e4_3270();                           // 0x00b3d300
-struct cKeyCollector { void FUN_00acc800(); };             // 0x00acc800 (thiscall, no arguments)
-cKeyCollector* __stdcall FUN_00b3d480(KeyVector_s00e4_3270* keys);    // 0x00b3d480 (callee pops its argument)
+struct cKeyCollector { void FUN_00acc800(KeyVector_s00e4_3270* keys); };   // 0x00acc800 (thiscall, ret 4)
 class cSPEditorSpeciesManager_s00e4_3270 {
 public:
     cSpeciesProfile_s00e4_3270* GetAvatarProfile();                   // 0x004df420 (thiscall)
@@ -4723,22 +4748,101 @@ void InsertTrackRef(void* pResult, void* pParent, const void* pValue, bool bLeft
     (void)bLeft;
 }
 
+// rbtree<uint32_t, pair<const uint32_t, {float x, y}>>::DoInsertValueImpl(parent, value, bForceToLeft):
+// allocate a 0x1c-byte node from the EASTL allocator, copy the value in, link it, count it.
+struct TrackPointValue_e3b700 {
+    uint32_t mKey;
+    float    mX;
+    float    mY;
+};
+struct TrackPointNode_e3b700 {
+    TrackPointNode_e3b700* mpNodeRight;    // +0x00
+    TrackPointNode_e3b700* mpNodeLeft;     // +0x04
+    TrackPointNode_e3b700* mpNodeParent;   // +0x08
+    char                   mColor;         // +0x0c
+    TrackPointValue_e3b700 mValue;         // +0x10
+};
+extern "C" void RBTreeInsert_009216a0(void* node, void* parent, void* head, int side) throw(...); // 0x009216a0
+extern const char gSimulatorName[];   // 0x013f09b4 "Simulator"
+extern const char kAllocatorFile[];   // 0x013ebb38 EASTL/allocator.h
+struct TrackPointTree_e3b700 {
+    struct iterator { TrackPointNode_e3b700* mpNode; };
+    uint32_t               mCompare;       // +0x00
+    char                   mAnchor[0x10];  // +0x04 rbtree_node_base
+    uint32_t               mnSize;         // +0x14
+    iterator DoInsertValueImpl(TrackPointNode_e3b700* pNodeParent, const TrackPointValue_e3b700& value, bool bForceToLeft);
+};
+
 // @ 0x00e3b700
-void InsertTrackPoint(void* pResult, void* pParent, const void* pValue, bool bLeft)
+TrackPointTree_e3b700::iterator TrackPointTree_e3b700::DoInsertValueImpl(TrackPointNode_e3b700* pNodeParent,
+                                                                          const TrackPointValue_e3b700& value, bool bForceToLeft)
 {
-    (void)pResult;
-    (void)pParent;
-    (void)pValue;
-    (void)bLeft;
+    int side;
+    if (bForceToLeft || ((void*)pNodeParent == (void*)mAnchor) || (value.mKey < pNodeParent->mValue.mKey))
+        side = 0;
+    else
+        side = 1;
+    TrackPointNode_e3b700* const pNodeNew = (TrackPointNode_e3b700*)operator new(sizeof(TrackPointNode_e3b700),
+        gSimulatorName, 0, 0, kAllocatorFile, 0xd1);
+    TrackPointValue_e3b700* const pValue = &pNodeNew->mValue;
+    if (pValue) {
+        pValue->mKey = value.mKey;
+        pValue->mX = value.mX;
+        pValue->mY = value.mY;
+    }
+    RBTreeInsert_009216a0(pNodeNew, pNodeParent, mAnchor, side);
+    ++mnSize;
+    iterator it;
+    it.mpNode = pNodeNew;
+    return it;
 }
 
+struct TrackRectValue_e3b790 {
+    uint32_t mKey;
+    float    mLeft;
+    float    mTop;
+    float    mRight;
+    float    mBottom;
+};
+struct TrackRectNode_e3b790 {
+    TrackRectNode_e3b790* mpNodeRight;     // +0x00
+    TrackRectNode_e3b790* mpNodeLeft;      // +0x04
+    TrackRectNode_e3b790* mpNodeParent;    // +0x08
+    char                  mColor;          // +0x0c
+    TrackRectValue_e3b790 mValue;          // +0x10
+};
+struct TrackRectTree_e3b790 {
+    struct iterator { TrackRectNode_e3b790* mpNode; };
+    uint32_t mCompare;                     // +0x00
+    char     mAnchor[0x10];                // +0x04 rbtree_node_base
+    uint32_t mnSize;                       // +0x14
+    iterator DoInsertValueImpl(TrackRectNode_e3b790* pNodeParent, const TrackRectValue_e3b790& value, bool bForceToLeft);
+};
+
 // @ 0x00e3b790
-void InsertTrackRect(void* pResult, void* pParent, const void* pValue, bool bLeft)
+TrackRectTree_e3b790::iterator TrackRectTree_e3b790::DoInsertValueImpl(TrackRectNode_e3b790* pNodeParent,
+                                                                       const TrackRectValue_e3b790& value, bool bForceToLeft)
 {
-    (void)pResult;
-    (void)pParent;
-    (void)pValue;
-    (void)bLeft;
+    int side;
+    if (bForceToLeft || ((void*)pNodeParent == (void*)mAnchor) || (value.mKey < pNodeParent->mValue.mKey))
+        side = 0;
+    else
+        side = 1;
+    TrackRectNode_e3b790* const pNodeNew = (TrackRectNode_e3b790*)operator new(sizeof(TrackRectNode_e3b790),
+        gSimulatorName, 0, 0, kAllocatorFile, 0xd1);
+    TrackRectValue_e3b790* const pValue = &pNodeNew->mValue;
+    if (pValue) {
+        pValue->mKey = value.mKey;
+        pValue->mLeft = value.mLeft;
+        pValue->mTop = value.mTop;
+        pValue->mRight = value.mRight;
+        pValue->mBottom = value.mBottom;
+    }
+    RBTreeInsert_009216a0(pNodeNew, pNodeParent, mAnchor, side);
+    ++mnSize;
+    iterator it;
+    it.mpNode = pNodeNew;
+    return it;
 }
 
 // @ 0x00e3b9e0
@@ -5673,44 +5777,35 @@ float __fastcall FUN_00e3f7a0(cSPUILayoutManager_s00e3_eca0* pThis, int, uint32_
     if (iKey != 0xa426730b && iKey != 0xad56080c)
         return 0.0f;
 
-    if (FindInBoundsTree(&pThis->m_boundsTree, &iKey) != (uint32_t*)&pThis->m_boundsTree.mAnchor)
-        return *FUN_00be0790(&iKey);
+    BoundsStringTree* pMap = &pThis->m_boundsTree;
+    if (pMap->find(&iKey).mpNode != (RBNodeBase*)&pThis->m_boundsTree.mAnchor)
+        return *pMap->get(&iKey);
 
     if (FUN_0067de90() == 0)
         return 0.0f;
 
-    ModelHash* pHash = (ModelHash*)FUN_0067de90(0x0c);
-    if (pHash == 0) {
-        *FUN_00be0790(&iKey) = 0.0f;
-        return 0.0f;
-    }
-    FUN_007eb100(pHash);
-
-    cMWModel* pEnd = pHash->mpFirst;
-    if (pEnd != 0) {
-        for (cMWModel* pNode = pHash->mpFirst; pNode != pEnd; pNode = pNode->mpNext) {
-            KeyInstance* pInst     = pNode->mpKeyInstance;
-            uint32_t     iModelKey = pInst->mId;
-            Property*    pProp     = 0;
-
-            SP_PropertyManager()->GetProperty(iModelKey, 0xe1d7164f, &pProp);
-
-            if (pProp != 0) {
-                uint32_t iOtherKey = 0;
-                SP_GetPropertyAsKeyInstance(pProp, 0x91ad064, &iOtherKey);
-                if (iOtherKey == iKey) {
-                    float fValue = FUN_00e37d70(pThis, pInst->mValue);
-                    if (fValue < -g_flHeightLimit) fValue = -g_flHeightLimit;
-                    if (fValue >  g_flHeightLimit) fValue =  g_flHeightLimit;
-                    *FUN_00be0790(&iKey) = fValue;
-                    pProp->Release();
+    TelNode_s00e3_f7a0* pList = (TelNode_s00e3_f7a0*)static_cast<SP::cTelemetry*>(FUN_0067de90())->GetItems(0x0c);
+    if (pList != 0) {
+        for (TelNode_s00e3_f7a0* p = pList, *pEnd = pList->mpNext; p != pEnd; p = p->mpPrev) {
+            TelItem_s00e3_f7a0& item = p->mpPrev->mValue;
+            uint32_t iModelKey = item.mpKeyInstance->mId;
+            PropPtr_s00e3_f7a0 pProp;
+            PropertyManager* pm = SP_PropertyManager();
+            pProp = 0;
+            pm->GetProperty(iModelKey, 0xe1d7164f, &pProp.mp);
+            if (pProp.mp != 0) {
+                uint32_t iOtherKey;
+                SP_GetPropertyAsKeyInstance(pProp.mp, 0x91ad064, &iOtherKey);
+                if (iKey == iOtherKey) {
+                    float fValue = SseClamp((float)((SP::cSPUITimeline*)pThis)->FUN_00e37d70(item.mpKeyInstance->mValue),
+                                            -g_flHeightLimit, g_flHeightLimit);
+                    *pMap->get(&iKey) = fValue;
                     return fValue;
                 }
-                pProp->Release();
             }
         }
     }
-    *FUN_00be0790(&iKey) = 0.0f;
+    *pMap->get(&iKey) = 0.0f;
     return 0.0f;
 }
 
@@ -6280,27 +6375,33 @@ void CollectAllSpeciesModelKeys(KeyVector_s00e4_3270* keys)
     keys->erase(pNewEnd, keys->mpEnd);
 }
 
+extern "C" void FUN_00b21080();   // 0x00b21080
+extern "C" void FUN_00d3d420();   // 0x00d3d420
+extern "C" void FUN_00b236c0();   // 0x00b236c0
+extern "C" void FUN_00b1e500();   // 0x00b1e500
 // @ 0x00e43710
 void CollectCivilizationModelKeys(KeyVector_s00e4_3270* keys)
 {
-    if (GetActivePlanet() == 0)
-        return;
-    FUN_00b3d480(keys)->FUN_00acc800();
-    cGameNounManager_s00e4_3270* pManager = NounManager_s00e4_3270();
-    GameDataVector* nouns = static_cast<GameDataVector*>(pManager->GetGameDataVector(
-        (void*)0x00b21080, (void*)0x00d3d420, (void*)0x00b236c0, (void*)0x00b1e500, (void*)0x018c816a));
-    if (nouns->mList.mpBegin != nouns->mList.mpEnd) {
-        cGameNoun* pCiv = *nouns->mList.mpBegin;
-        for (uint32_t i = 0; i < 7; ++i) {
-            if (pCiv->HasProperty(gCreaturePropertyIDs[i]))
-                keys->push_back(*pCiv->GetModelTypeKey(gCreaturePropertyIDs[i]));
+    if (GetActivePlanet() != 0) {
+        ((cKeyCollector*)FUN_00b3d480())->FUN_00acc800(keys);
+        cGameNounManager_s00e4_3270* pManager = NounManager_s00e4_3270();
+        GameDataVector* nouns = static_cast<GameDataVector*>(pManager->GetGameDataVector(
+            (void*)FUN_00b21080, (void*)FUN_00d3d420, (void*)FUN_00b236c0, (void*)FUN_00b1e500, (void*)0x018c816a));
+        GameDataList& list = nouns->mList;
+        if (list.mpBegin != list.mpEnd) {
+            cGameNoun* pCiv = *list.mpBegin;
+            for (uint32_t i = 0; i < 7; ++i) {
+                if (pCiv->HasProperty(gCreaturePropertyIDs[i]))
+                    keys->push_back(*pCiv->GetModelTypeKey(gCreaturePropertyIDs[i]));
+            }
         }
+        cTerrainSphere_s00e4_3270* pSphere = NounManager_s00e4_3270()->GetCurrentTerrainSphere();
+        keys->push_back(pSphere->mKey1168);
+        KeyVector* kv = (KeyVector*)keys;
+        FUN_004f6b70(kv->begin(), kv->end());
+        uint32_t* pLast = FUN_004f6830(kv->begin(), kv->end());
+        kv->erase(pLast, kv->end());
     }
-    cTerrainSphere_s00e4_3270* pSphere = NounManager_s00e4_3270()->GetCurrentTerrainSphere();
-    keys->push_back(pSphere->mKey1168);
-    SortKeys(keys->mpBegin, keys->mpEnd);
-    ResourceKey_s00e4_3270* pNewEnd = UniqueKeys(keys->mpBegin, keys->mpEnd);
-    keys->erase(pNewEnd, keys->mpEnd);
 }
 
 // @ 0x00e44200
