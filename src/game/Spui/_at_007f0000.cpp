@@ -14,7 +14,7 @@ extern "C" void RefCountAdd(void*) throw(...);  // 0x007fd140
 extern "C" void RefCountRelease(void*) throw(...);  // 0x007fcff0
 struct Pair8;
 struct Pair8Vector {  // defined in Spui/SPUIBehavior.cpp
-    Pair8* Insert(Pair8*, Pair8*);  // 0x007fcca0
+    void Insert(Pair8*, Pair8*);  // 0x007fcca0
 };
 namespace EA { namespace UTFWin { struct SerInfo; } }
 struct PredicateBaseObj {  // defined in Spui/SPUIBehavior.cpp

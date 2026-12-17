@@ -979,7 +979,7 @@ struct Pair8Vector {
   Pair8* mEnd;
   Pair8* mCap;
   PairAllocator mAlloc;
-  Pair8* Insert(Pair8* pos, Pair8* value);  // 0x007fcca0
+  void Insert(Pair8* pos, Pair8* value);  // 0x007fcca0
 };
 
 struct PluginWinProc {
@@ -2081,14 +2081,14 @@ bool WinProcHandlerSubobject::OnMessage(int msg, void* arg)
 // @ 0x007fc600
 bool BehaviorWinProcDispatcher::DispatchWinMsg(EA::COM::IRefCount* win, WinEventMsg* winMsg)
 {
-  BehaviorMsg* filled;
+  BehaviorMsg* filledMsg;
   BehaviorMsg msg;
-  bool ok;
-  filled = FillBehaviorMessage(&msg, win, winMsg);
-  mNotifier.Notify(msg.mBasic.mId, filled);
-  ok = false;
+  bool handled;
+  filledMsg = FillBehaviorMessage(&msg, win, winMsg);
+  mNotifier.Notify(msg.mBasic.mId, filledMsg);
+  handled = false;
   msg.Dtor();
-  return ok;
+  return handled;
 }
 
 // 0x007fc690: not byte-exact; the byte-exact version is the lifted one in match/slices/s007fc690/s007fc690.cpp
@@ -2202,43 +2202,59 @@ void CreateBehaviorMessage(BehaviorMsg** out, uint32_t msgId)
   InitBehaviorMessage(*out, msgId);
 }
 
-// @ 0x007fcca0
-Pair8* Pair8Vector::Insert(Pair8* pos, Pair8* value)
+// eastl's vector<Pair8>::DoInsertValue helpers, as retail's /Od body inlines them
+namespace p8 {
+struct P8 {   // Pair8 with eastl's out-of-line placement operator new (0x008ac360)
+  unsigned first;
+  unsigned second;
+  static void* operator new(size_t size, void* p);
+};
+struct copy_backward_impl {
+  static P8* do_copy(P8* first, P8* last, P8* dest)
+  {
+    while (last != first)
+      *--dest = *--last;
+    return dest;
+  }
+};
+inline void CopyBackward(P8* first, P8* last, P8* dest)
 {
-  if (mEnd == mCap) {
-    int cap = mEnd - mBegin;
-    int newCap = cap > 0 ? cap << 1 : 1;
-    Pair8* newData = newCap ? (Pair8*)EASTL_Allocate(&mAlloc, newCap << 3, 4, 0) : 0;
-    Pair8* at = UninitializedCopyPair8(mBegin, pos, newData);
-    Pair8* placed = FUN_008ac360(8, at);
-    if (placed) {
-      *placed = *value;
-    }
-    at = UninitializedCopyPair8(pos, mEnd, at + 1);
-    if (mBegin)
-      mAlloc.deallocate(mBegin, (mCap - mBegin) << 3);
-    mBegin = newData;
-    mEnd = at;
-    mCap = newData + newCap;
-    return at;
+  const bool bHasTrivialAssign = false;
+  const bool bIsPointer = false;
+  const bool bIsTrivial = false;
+  copy_backward_impl::do_copy(first, last, dest);
+}
+inline void DoFree(Pair8Vector* v, Pair8* p, unsigned n)
+{
+  if (p)
+    v->mAlloc.deallocate(p, n * sizeof(Pair8));
+}
+}  // namespace p8
+// @ 0x007fcca0
+void Pair8Vector::Insert(Pair8* pos, Pair8* value)
+{
+  using namespace p8;
+  if (mEnd != mCap) {
+    const Pair8* pValue = value;
+    if ((pValue >= pos) && (pValue < mEnd))
+      ++pValue;
+    new((void*)mEnd) P8(*(P8*)(mEnd - 1));
+    CopyBackward((P8*)pos, (P8*)(mEnd - 1), (P8*)mEnd);
+    *pos = *pValue;
+    ++mEnd;
+  } else {
+    const unsigned nPrevSize = (unsigned)(mEnd - mBegin);
+    const unsigned nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+    Pair8* const pNewData = nNewSize ? (Pair8*)EASTL_Allocate(&mAlloc, nNewSize * sizeof(Pair8), 4, 0) : 0;
+    Pair8* pNewEnd = UninitializedCopyPair8(mBegin, pos, pNewData);
+    new((void*)pNewEnd) P8(*(P8*)value);
+    pNewEnd = UninitializedCopyPair8(pos, mEnd, ++pNewEnd);
+    ScratchSlots<17>();
+    DoFree(this, mBegin, (unsigned)(mCap - mBegin));
+    mBegin = pNewData;
+    mEnd = pNewEnd;
+    mCap = pNewData + nNewSize;
   }
-  Pair8* at = value;
-  if (pos <= value && value < mEnd)
-    at = value + 1;
-  Pair8* placed = FUN_008ac360(8, mEnd);
-  if (placed) {
-    *placed = *(mEnd - 1);
-  }
-  Pair8* cur = mEnd;
-  Pair8* prev = mEnd - 1;
-  while (prev != pos) {
-    *(cur - 1) = *(prev - 1);
-    --cur;
-    --prev;
-  }
-  *pos = *at;
-  ++mEnd;
-  return 0;
 }
 
 // @ 0x007fcf00
