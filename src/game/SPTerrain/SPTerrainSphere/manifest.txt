@@ -61,3 +61,4 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?Assign@ResponseCurve@@QAEAAU1@ABU1@@Z  00fa90e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?CollectFootprintTextures@cTerrainSphere_s00fa_86c0@@QAEXAAUTextureVec@@@Z  00fa86c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9af30@@YAXPAUSortRec16@@HHHU1@USortLess16@@@Z  00f9af30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?Sort_fa2660@@YAXPAUElem_fa2660@@0UCmp_fa2660@@@Z  00fa2660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
